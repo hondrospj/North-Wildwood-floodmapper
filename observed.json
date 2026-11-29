@@ -7,9 +7,9 @@
   "datum": "NAVD88",
   "timeZone": "America/New_York",
   "method": "Hourly maxima derived from the city-primary composite 15-minute archive; Stone Harbor supplies missing city anchors",
-  "lastProcessedISO": "2026-11-29T14:50:17Z",
+  "lastProcessedISO": "2026-11-29T14:52:12Z",
   "archiveStartDate": "2007-10-01",
-  "archiveEndDate": "2026-11-28",
+  "archiveEndDate": "2026-11-29",
   "navd88OffsetFromMllwFt": -2.75,
   "thresholdsMLLW": {
     "minorLow": 6.0,
@@ -1687874,8 +1687874,8 @@
     {
       "date": "2026-11-28",
       "classification": "none",
-      "peakNAVD88": 1.78,
-      "peakMLLW": 4.53,
+      "peakNAVD88": 2.45,
+      "peakMLLW": 5.2,
       "hours": [
         {
           "hourIndex": 0,
@@ -1687973,8 +1687973,256 @@
           "timeLocal": "2026-11-28T09:00",
           "timeEST": "2026-11-28T09:00",
           "displayTimeEST": "2026-11-28T09:00",
-          "navd88StageFt": 1.78,
-          "mllwStageFt": 4.53,
+          "navd88StageFt": 1.99,
+          "mllwStageFt": 4.74,
+          "hydraulicPhase": "filling"
+        },
+        {
+          "hourIndex": 10,
+          "timeUtc": "2026-11-28T15:00:00Z",
+          "timeLocal": "2026-11-28T10:00",
+          "timeEST": "2026-11-28T10:00",
+          "displayTimeEST": "2026-11-28T10:00",
+          "navd88StageFt": 2.44,
+          "mllwStageFt": 5.19,
+          "hydraulicPhase": "slack"
+        },
+        {
+          "hourIndex": 11,
+          "timeUtc": "2026-11-28T16:00:00Z",
+          "timeLocal": "2026-11-28T11:00",
+          "timeEST": "2026-11-28T11:00",
+          "displayTimeEST": "2026-11-28T11:00",
+          "navd88StageFt": 2.45,
+          "mllwStageFt": 5.2,
+          "hydraulicPhase": "slack"
+        },
+        {
+          "hourIndex": 12,
+          "timeUtc": "2026-11-28T17:00:00Z",
+          "timeLocal": "2026-11-28T12:00",
+          "timeEST": "2026-11-28T12:00",
+          "displayTimeEST": "2026-11-28T12:00",
+          "navd88StageFt": 2.02,
+          "mllwStageFt": 4.77,
+          "hydraulicPhase": "draining"
+        },
+        {
+          "hourIndex": 13,
+          "timeUtc": "2026-11-28T18:00:00Z",
+          "timeLocal": "2026-11-28T13:00",
+          "timeEST": "2026-11-28T13:00",
+          "displayTimeEST": "2026-11-28T13:00",
+          "navd88StageFt": 1.28,
+          "mllwStageFt": 4.03,
+          "hydraulicPhase": "draining"
+        },
+        {
+          "hourIndex": 14,
+          "timeUtc": "2026-11-28T19:00:00Z",
+          "timeLocal": "2026-11-28T14:00",
+          "timeEST": "2026-11-28T14:00",
+          "displayTimeEST": "2026-11-28T14:00",
+          "navd88StageFt": 0.21,
+          "mllwStageFt": 2.96,
+          "hydraulicPhase": "draining"
+        },
+        {
+          "hourIndex": 15,
+          "timeUtc": "2026-11-28T20:00:00Z",
+          "timeLocal": "2026-11-28T15:00",
+          "timeEST": "2026-11-28T15:00",
+          "displayTimeEST": "2026-11-28T15:00",
+          "navd88StageFt": -0.96,
+          "mllwStageFt": 1.79,
+          "hydraulicPhase": "draining"
+        },
+        {
+          "hourIndex": 16,
+          "timeUtc": "2026-11-28T21:00:00Z",
+          "timeLocal": "2026-11-28T16:00",
+          "timeEST": "2026-11-28T16:00",
+          "displayTimeEST": "2026-11-28T16:00",
+          "navd88StageFt": -2.04,
+          "mllwStageFt": 0.71,
+          "hydraulicPhase": "draining"
+        },
+        {
+          "hourIndex": 17,
+          "timeUtc": "2026-11-28T22:00:00Z",
+          "timeLocal": "2026-11-28T17:00",
+          "timeEST": "2026-11-28T17:00",
+          "displayTimeEST": "2026-11-28T17:00",
+          "navd88StageFt": -2.79,
+          "mllwStageFt": -0.04,
+          "hydraulicPhase": "slack"
+        },
+        {
+          "hourIndex": 18,
+          "timeUtc": "2026-11-28T23:00:00Z",
+          "timeLocal": "2026-11-28T18:00",
+          "timeEST": "2026-11-28T18:00",
+          "displayTimeEST": "2026-11-28T18:00",
+          "navd88StageFt": -2.19,
+          "mllwStageFt": 0.56,
+          "hydraulicPhase": "filling"
+        },
+        {
+          "hourIndex": 19,
+          "timeUtc": "2026-11-29T00:00:00Z",
+          "timeLocal": "2026-11-28T19:00",
+          "timeEST": "2026-11-28T19:00",
+          "displayTimeEST": "2026-11-28T19:00",
+          "navd88StageFt": -1.4,
+          "mllwStageFt": 1.35,
+          "hydraulicPhase": "filling"
+        },
+        {
+          "hourIndex": 20,
+          "timeUtc": "2026-11-29T01:00:00Z",
+          "timeLocal": "2026-11-28T20:00",
+          "timeEST": "2026-11-28T20:00",
+          "displayTimeEST": "2026-11-28T20:00",
+          "navd88StageFt": -0.52,
+          "mllwStageFt": 2.23,
+          "hydraulicPhase": "filling"
+        },
+        {
+          "hourIndex": 21,
+          "timeUtc": "2026-11-29T02:00:00Z",
+          "timeLocal": "2026-11-28T21:00",
+          "timeEST": "2026-11-28T21:00",
+          "displayTimeEST": "2026-11-28T21:00",
+          "navd88StageFt": 0.26,
+          "mllwStageFt": 3.01,
+          "hydraulicPhase": "filling"
+        },
+        {
+          "hourIndex": 22,
+          "timeUtc": "2026-11-29T03:00:00Z",
+          "timeLocal": "2026-11-28T22:00",
+          "timeEST": "2026-11-28T22:00",
+          "displayTimeEST": "2026-11-28T22:00",
+          "navd88StageFt": 0.95,
+          "mllwStageFt": 3.7,
+          "hydraulicPhase": "filling"
+        },
+        {
+          "hourIndex": 23,
+          "timeUtc": "2026-11-29T04:00:00Z",
+          "timeLocal": "2026-11-28T23:00",
+          "timeEST": "2026-11-28T23:00",
+          "displayTimeEST": "2026-11-28T23:00",
+          "navd88StageFt": 1.25,
+          "mllwStageFt": 4.0,
+          "hydraulicPhase": "filling"
+        }
+      ]
+    },
+    {
+      "date": "2026-11-29",
+      "classification": "none",
+      "peakNAVD88": 1.18,
+      "peakMLLW": 3.93,
+      "hours": [
+        {
+          "hourIndex": 0,
+          "timeUtc": "2026-11-29T05:00:00Z",
+          "timeLocal": "2026-11-29T00:00",
+          "timeEST": "2026-11-29T00:00",
+          "displayTimeEST": "2026-11-29T00:00",
+          "navd88StageFt": 1.18,
+          "mllwStageFt": 3.93,
+          "hydraulicPhase": "draining"
+        },
+        {
+          "hourIndex": 1,
+          "timeUtc": "2026-11-29T06:00:00Z",
+          "timeLocal": "2026-11-29T01:00",
+          "timeEST": "2026-11-29T01:00",
+          "displayTimeEST": "2026-11-29T01:00",
+          "navd88StageFt": 0.63,
+          "mllwStageFt": 3.38,
+          "hydraulicPhase": "draining"
+        },
+        {
+          "hourIndex": 2,
+          "timeUtc": "2026-11-29T07:00:00Z",
+          "timeLocal": "2026-11-29T02:00",
+          "timeEST": "2026-11-29T02:00",
+          "displayTimeEST": "2026-11-29T02:00",
+          "navd88StageFt": -0.26,
+          "mllwStageFt": 2.49,
+          "hydraulicPhase": "draining"
+        },
+        {
+          "hourIndex": 3,
+          "timeUtc": "2026-11-29T08:00:00Z",
+          "timeLocal": "2026-11-29T03:00",
+          "timeEST": "2026-11-29T03:00",
+          "displayTimeEST": "2026-11-29T03:00",
+          "navd88StageFt": -1.2,
+          "mllwStageFt": 1.55,
+          "hydraulicPhase": "draining"
+        },
+        {
+          "hourIndex": 4,
+          "timeUtc": "2026-11-29T09:00:00Z",
+          "timeLocal": "2026-11-29T04:00",
+          "timeEST": "2026-11-29T04:00",
+          "displayTimeEST": "2026-11-29T04:00",
+          "navd88StageFt": -2.11,
+          "mllwStageFt": 0.64,
+          "hydraulicPhase": "draining"
+        },
+        {
+          "hourIndex": 5,
+          "timeUtc": "2026-11-29T10:00:00Z",
+          "timeLocal": "2026-11-29T05:00",
+          "timeEST": "2026-11-29T05:00",
+          "displayTimeEST": "2026-11-29T05:00",
+          "navd88StageFt": -2.79,
+          "mllwStageFt": -0.04,
+          "hydraulicPhase": "slack"
+        },
+        {
+          "hourIndex": 6,
+          "timeUtc": "2026-11-29T11:00:00Z",
+          "timeLocal": "2026-11-29T06:00",
+          "timeEST": "2026-11-29T06:00",
+          "displayTimeEST": "2026-11-29T06:00",
+          "navd88StageFt": -2.24,
+          "mllwStageFt": 0.51,
+          "hydraulicPhase": "filling"
+        },
+        {
+          "hourIndex": 7,
+          "timeUtc": "2026-11-29T12:00:00Z",
+          "timeLocal": "2026-11-29T07:00",
+          "timeEST": "2026-11-29T07:00",
+          "displayTimeEST": "2026-11-29T07:00",
+          "navd88StageFt": -1.2,
+          "mllwStageFt": 1.55,
+          "hydraulicPhase": "filling"
+        },
+        {
+          "hourIndex": 8,
+          "timeUtc": "2026-11-29T13:00:00Z",
+          "timeLocal": "2026-11-29T08:00",
+          "timeEST": "2026-11-29T08:00",
+          "displayTimeEST": "2026-11-29T08:00",
+          "navd88StageFt": -0.11,
+          "mllwStageFt": 2.64,
+          "hydraulicPhase": "filling"
+        },
+        {
+          "hourIndex": 9,
+          "timeUtc": "2026-11-29T14:00:00Z",
+          "timeLocal": "2026-11-29T09:00",
+          "timeEST": "2026-11-29T09:00",
+          "displayTimeEST": "2026-11-29T09:00",
+          "navd88StageFt": 0.84,
+          "mllwStageFt": 3.59,
           "hydraulicPhase": "filling"
         }
       ]
@@ -1687982,7 +1688230,7 @@
   ],
   "fullArchiveBuiltISO": "2026-06-29T21:25:49Z",
   "sourceUrlTemplate": "https://waterservices.usgs.gov/nwis/iv/?format=json&sites=01411360&parameterCd=72279&startDT=2026-06-27T21%3A00%3A00Z&endDT=2026-06-29T21%3A00%3A00Z&siteStatus=all",
-  "lastIncrementalUpdateISO": "2026-11-29T14:50:17Z",
+  "lastIncrementalUpdateISO": "2026-11-29T14:52:12Z",
   "schema": "north-wildwood-composite-gauge-hourly-v2",
   "jonasCalibration": {
     "date": "2016-01-23",
