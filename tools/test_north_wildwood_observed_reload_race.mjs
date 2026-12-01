@@ -19,7 +19,11 @@ const tick = () => new Promise(resolve => setImmediate(resolve));
 let cases = 0;
 function context(extra = {}) {
   const calls = [];
+  const calendarStatus = {hidden: true};
   const c = vm.createContext({
+    currentDataMode: 'forecast',
+    document: {getElementById: id => id === 'observedCalendarFreshness' ? calendarStatus : null},
+    renderCalendar: async () => { calls.push('calendar'); },
     Promise, Map, Set, console: {warn() {}}, archiveGeneration: 1,
     observedData: {archiveEndDate: '2026-10-31', days: [{date: '2026-10-31'}]},
     observed15MinuteData: null, observedDaysCache: null, observedMonthKeys: [], topTideEvents: [],
@@ -48,7 +52,7 @@ function context(extra = {}) {
     ...extra
   });
   for (const name of ['extendObservedArchiveThroughToday', 'loadObserved']) vm.runInContext(extract(name), c);
-  return {c, calls};
+  return {c, calls, calendarStatus};
 }
 
 for (const outcome of ['success', 'failure']) {
@@ -65,7 +69,7 @@ for (const outcome of ['success', 'failure']) {
   await loading;
   assert.equal(c.observedData, null, 'An obsolete USGS request must not recreate cleared history');
   assert.equal(c.observedDaysCache, latestCache, 'An obsolete load must not invalidate the latest cache');
-  assert.deepEqual(calls, [], 'Neither successful nor failed stale backfill may continue placeholders or UI work');
+  assert.deepEqual(calls, ['crests'], 'History enrichment can start in parallel, but obsolete requests cannot update the archive or UI');
   cases++;
 }
 
@@ -97,8 +101,27 @@ for (const stage of ['index', 'crests']) {
   await c.loadObserved();
   assert.equal(c.observedData.archiveEndDate, '2026-11-01');
   assert.equal(c.observedData.days.at(-1).date, '2026-11-01');
-  assert.deepEqual(calls, ['merge', 'placeholders', 'cache', 'crests', 'merge-crests', 'render', 'selectors', 'schedule']);
+  assert.deepEqual(calls, ['crests', 'merge', 'placeholders', 'cache', 'merge-crests', 'render', 'selectors', 'schedule']);
   assert.equal(c.currentMonthKey, '2026-11');
+  cases++;
+}
+
+{
+  const gauge = deferred();
+  const {c, calls, calendarStatus} = context({
+    currentDataMode: 'observed',
+    fetchRecentUsgsObservedDays: () => gauge.promise,
+    loadHistoricalTopTides: async () => { throw new Error('optional crest file unavailable'); },
+  });
+  const updating = c.loadObserved();
+  await tick();
+  assert.equal(calendarStatus.hidden, false);
+  assert.deepEqual(calls, ['calendar'], 'Published dates render before a live gauge answer');
+  gauge.resolve([{date: '2026-11-01'}]);
+  await updating;
+  assert.equal(calendarStatus.hidden, true);
+  assert.equal(calls.filter(call => call === 'calendar').length, 2);
+  assert.ok(calls.includes('schedule'), 'Calendar remains usable despite an optional crest failure');
   cases++;
 }
 

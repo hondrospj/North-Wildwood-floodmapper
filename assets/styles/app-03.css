@@ -10128,7 +10128,6 @@ html.win-compact-ui #timelineDock .timeline-key-swatch{
         align-items:center !important;
         justify-content:center !important;
         gap:4px !important;
-        overflow:hidden !important;
         white-space:nowrap !important;
         font-size:0 !important;
         line-height:1 !important;
@@ -11747,7 +11746,6 @@ html.win-compact-ui #timelineDock .timeline-key-swatch{
         align-items:center !important;
         justify-content:center !important;
         gap:4px !important;
-        overflow:hidden !important;
         white-space:nowrap !important;
         font-size:0 !important;
         line-height:1 !important;
@@ -12154,7 +12152,6 @@ html.win-compact-ui #timelineDock .timeline-key-swatch{
         justify-content:center !important;
         gap:5px !important;
         white-space:nowrap !important;
-        overflow:hidden !important;
       }
 
       body.mobile-optimized #timelineDock .timeline-key-item::after{

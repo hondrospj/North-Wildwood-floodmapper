@@ -947,7 +947,7 @@ function cloneStyleObject(value) {
     }
 
     function physicsManifestMatchesForecastCycle(manifest = getActivePhysicsManifest()) {
-      if (!manifest || !forecastData) return false;
+      if (!manifest || !forecastData || isV41Forecast(forecastData)) return false;
       const physicsCycle = Date.parse(manifest?.petssSource?.cycleUtc || "");
       const dashboardCycle = Date.parse(forecastData?.petssCycleUtc || "");
       return Number.isFinite(physicsCycle) &&
@@ -1093,13 +1093,6 @@ function cloneStyleObject(value) {
     }
 
     async function fetchJson(url, options = {}) {
-      const startup = window.floodmapperStartupForecast;
-      if (options.cache === "no-cache" && startup?.url === url) {
-        delete window.floodmapperStartupForecast;
-        const { data, error } = await startup.request;
-        if (error) throw error;
-        return data;
-      }
       const { timeoutMs = 30000, ...requestOptions } = options;
       const controller = new AbortController();
       const timer = window.setTimeout(() => controller.abort(), timeoutMs);
@@ -1220,8 +1213,13 @@ function cloneStyleObject(value) {
       return getForecastScenarioConfig(scenario).label;
     }
 
+    function isV41Forecast(data) {
+      return data?.experimental === true && data.sourceType === "SHORELYSAFE_V41_WEIGHTED_ECMWF_103_PATHS";
+    }
+
     function getForecastScenarioPercentileLabel(scenario = currentForecastScenario) {
-      return getForecastScenarioConfig(scenario).percentile;
+      const label = getForecastScenarioConfig(scenario).percentile;
+      return isV41Forecast(forecastData) ? ["ShorelySafe V41", label].filter(Boolean).join(" · ") : label;
     }
 
     function getForecastScenarioHours(data = forecastData, scenario = currentForecastScenario) {
@@ -2466,10 +2464,6 @@ function parseStoredLocalNyToDate(timeEST) {
       });
     }
 
-    function buildObservedQuarterHourDisplaySeries(dayRecord, dateStr) {
-      return buildObservedCanonicalSeries(dayRecord, dateStr);
-    }
-
     function buildObservedCanonicalSeries(dayRecord, dateStr) {
       let source = getObservedSourceHoursForDay(dayRecord);
       if (source.length && source.every(entry => entry.isDailyPeakOnly)) return source;
@@ -2657,7 +2651,10 @@ function setDatumHelpOpen(isOpen) {
     function showInfoModal(key, opener) {
       const copy = HELP_COPY[key];
       if (!copy) return;
-      setInfoModalOpen(true, copy.title, copy.body, opener);
+      const body = key === "forecastType" && isV41Forecast(forecastData)
+        ? copy.body.replace("NOAA PETSS guidance", "experimental ShorelySafe V41 guidance")
+        : copy.body;
+      setInfoModalOpen(true, copy.title, body, opener);
     }
 
     function showLegendInfoModal(opener) {
@@ -10326,8 +10323,19 @@ function formatSelectedObservedDate(dateStr) {
           renderTimelineDays();
         }
         try {
-          // Revalidate every fetch while allowing an unchanged model cycle to reuse its response body.
-          const payload = await fetchJson(FORECAST_URL, { cache: "no-cache" });
+          const source = globalThis.floodmapperStartupForecast;
+          let payload;
+          if (source?.url === FORECAST_URL && source.request) {
+            const pending = source.request;
+            source.request = null;
+            const { data, error } = await pending;
+            if (error) throw error;
+            payload = data;
+          } else if (source?.url === FORECAST_URL && typeof source.load === "function") {
+            payload = await source.load();
+          } else {
+            payload = await fetchJson(FORECAST_URL, { cache: "no-cache" });
+          }
           if (generation !== selectionGeneration || floodSelectionToken !== lastRenderToken) return false;
           const scenarios = Object.keys(FORECAST_SCENARIOS);
           const usable = new Set(scenarios.filter(scenario => hasUsableScenario(payload, scenario)));
@@ -10698,11 +10706,24 @@ function formatSelectedObservedDate(dateStr) {
         clearExportAvailabilityCache();
       }
 
-
-      await extendObservedArchiveThroughToday();
-      if (generation !== archiveGeneration) return false;
-
-      if (!historicTopTideEntries.length) await loadHistoricalTopTides();
+      const liveUpdate = extendObservedArchiveThroughToday();
+      const historicalUpdate = historicTopTideEntries.length ? null : loadHistoricalTopTides().catch(error => {
+        console.warn("Historical high tides are unavailable; keeping the published calendar dates.", error);
+      });
+      const status = document.getElementById("observedCalendarFreshness");
+      try {
+        if (currentDataMode === "observed" && observedData.days?.length) {
+          observedMonthKeys = buildObservedMonthKeysFromDays(observedData.days);
+          if (!observedMonthKeys.includes(currentMonthKey)) currentMonthKey = observedMonthKeys.at(-1);
+          if (currentMonthKey) {
+            if (status) status.hidden = false;
+            await renderCalendar();
+          }
+        }
+        await Promise.all([liveUpdate, historicalUpdate]);
+      } finally {
+        if (generation === archiveGeneration && status) status.hidden = true;
+      }
       if (generation !== archiveGeneration) return false;
       mergeHistoricalCrestsIntoObservedIndex();
 
@@ -10718,7 +10739,8 @@ function formatSelectedObservedDate(dateStr) {
           (observedMonthKeys.length ? observedMonthKeys[observedMonthKeys.length - 1] : null);
       }
 
-      populateCalendarSelectors();
+      if (currentDataMode === "observed") await renderCalendar();
+      else populateCalendarSelectors();
       scheduleLewesArchiveIndexWarmup();
     }
 
@@ -10766,7 +10788,6 @@ function formatSelectedObservedDate(dateStr) {
           event.stopPropagation();
           select.value = option.value;
           select.dispatchEvent(new Event("change", { bubbles:true }));
-          buildWindowsDatebarMenu(kind);
           closeWindowsDatebarMenus();
         });
         menu.appendChild(item);
@@ -10895,19 +10916,26 @@ function formatSelectedObservedDate(dateStr) {
       setTimeout(syncLeftPanelLayout, 80);
     }
 
-function populateCalendarSelectors() {
+    function populateCalendarSelectors() {
       const monthSelect = document.getElementById("monthSelect");
       const yearSelect = document.getElementById("yearSelect");
+      const pickingMonth = document.getElementById("calendarPopover")?.classList.contains("open");
+      const [currentYear, currentMonth] = currentMonthKey?.split("-") || [];
+      const month = (pickingMonth && monthSelect.value) || (currentMonth ? String(Number(currentMonth)) : "");
+      const years = [...new Set(observedMonthKeys.map(key => key.slice(0, 4)))].sort();
+      const year = pickingMonth && years.includes(yearSelect.value) ? yearSelect.value : currentYear;
 
-      const years = Array.from(new Set(observedMonthKeys.map(key => key.slice(0, 4)))).sort();
-      monthSelect.innerHTML = MONTH_NAMES.map((name, i) => `<option value="${i + 1}">${name}</option>`).join("");
-      yearSelect.innerHTML = years.map(year => `<option value="${year}">${year}</option>`).join("");
+      const needsMonths = monthSelect.options.length !== MONTH_NAMES.length;
+      const needsYears = years.length !== yearSelect.options.length ||
+        years.some((value, index) => value !== yearSelect.options[index].value);
+      const change = needsMonths || needsYears ||
+        (month && monthSelect.value !== month) || (year && yearSelect.value !== year);
+      if (!change) return;
 
-      if (currentMonthKey) {
-        const [y, m] = currentMonthKey.split("-");
-        monthSelect.value = String(Number(m));
-        yearSelect.value = y;
-      }
+      if (needsMonths) monthSelect.replaceChildren(...MONTH_NAMES.map((name, index) => new Option(name, String(index + 1))));
+      if (needsYears) yearSelect.replaceChildren(...years.map(value => new Option(value, value)));
+      if (month) monthSelect.value = month;
+      if (year) yearSelect.value = year;
       syncWindowsCalendarDatebar();
     }
 
@@ -10918,48 +10946,45 @@ function populateCalendarSelectors() {
       if (monthLabel.textContent !== monthText) monthLabel.textContent = monthText;
 
       const grid = document.getElementById("calendarGrid");
-      grid.innerHTML = "";
-
-      const [year, monthNum] = currentMonthKey.split("-").map(Number);
-      const first = new Date(Date.UTC(year, monthNum - 1, 1));
-      const lastDay = new Date(Date.UTC(year, monthNum, 0)).getUTCDate();
-      const firstWeekday = first.getUTCDay();
-      const monthDays = getObservedDaysForMonth(currentMonthKey);
-      const daysByDate = new Map(monthDays.map(day => [day.date, day]));
-
-      for (let i = 0; i < firstWeekday; i++) {
-        const blank = document.createElement("div");
-        blank.className = "calendar-day empty";
-        grid.appendChild(blank);
+      if (grid.dataset.monthKey !== currentMonthKey) {
+        const [year, month] = currentMonthKey.split("-").map(Number);
+        const firstWeekday = new Date(Date.UTC(year, month - 1, 1)).getUTCDay();
+        const lastDay = new Date(Date.UTC(year, month, 0)).getUTCDate();
+        const cells = document.createDocumentFragment();
+        for (let index = 0; index < firstWeekday; index++) {
+          const blank = document.createElement("div");
+          blank.className = "calendar-day empty";
+          cells.append(blank);
+        }
+        for (let day = 1; day <= lastDay; day++) {
+          const date = `${currentMonthKey}-${pad2(day)}`;
+          const button = document.createElement("button");
+          button.type = "button";
+          button.dataset.observedDate = date;
+          button.textContent = String(day);
+          button.addEventListener("click", () => {
+            setObservedCalendarOpen(false);
+            loadObservedDay(date).catch(error => toast(error.message));
+          });
+          cells.append(button);
+        }
+        grid.replaceChildren(cells);
+        grid.dataset.monthKey = currentMonthKey;
       }
 
-      for (let day = 1; day <= lastDay; day++) {
-        const dateStr = `${year}-${pad2(monthNum)}-${pad2(day)}`;
-        const meta = daysByDate.get(dateStr);
-        const btn = document.createElement("button");
-        btn.type = "button";
-        btn.className = "calendar-day";
-        btn.textContent = String(day);
-
-        if (!meta) {
-          btn.classList.add("day-none");
-          btn.disabled = true;
-          grid.appendChild(btn);
-          continue;
-        }
-
-        const derivedClass = classifyFloodEntries(Array.isArray(meta.hours) ? meta.hours : []);
-        const storedClass = String(meta.classification || "none").toLowerCase();
-        const cls = ["minor", "moderate", "major"].includes(storedClass) ? storedClass : derivedClass;
-        btn.classList.add(`day-${cls}`);
-        if (selectedObservedDate === dateStr && currentViewType !== "top-tide") btn.classList.add("selected");
-        btn.title = `${formatSelectedObservedDate(dateStr)} • ${cls}`;
-        btn.addEventListener("click", () => {
-          setObservedCalendarOpen(false);
-          loadObservedDay(dateStr).catch(err => toast(err.message));
-        });
-
-        grid.appendChild(btn);
+      const daysByDate = new Map(getObservedDaysForMonth(currentMonthKey).map(day => [day.date, day]));
+      for (const button of grid.querySelectorAll("button[data-observed-date]")) {
+        const date = button.dataset.observedDate;
+        const record = daysByDate.get(date);
+        const stored = String(record?.classification || "").toLowerCase();
+        const severity = !record ? "none" : ["minor", "moderate", "major"].includes(stored)
+          ? stored : classifyFloodEntries(record.hours || []);
+        const selected = selectedObservedDate === date && currentViewType !== "top-tide";
+        const className = `calendar-day day-${severity}${selected ? " selected" : ""}`;
+        const title = record ? `${formatSelectedObservedDate(date)} • ${severity}` : "";
+        if (button.className !== className) button.className = className;
+        if (button.title !== title) button.title = title;
+        if (button.disabled !== !record) button.disabled = !record;
       }
 
       const monthIndex = observedMonthKeys.indexOf(currentMonthKey);
@@ -11534,6 +11559,8 @@ function populateCalendarSelectors() {
       const generation = ++selectionGeneration;
       checkNwsAlerts().catch(error => console.warn("Flood alert refresh failed.", error));
       ++archiveGeneration;
+      const calendarStatus = document.getElementById("observedCalendarFreshness");
+      if (calendarStatus) calendarStatus.hidden = true;
       stopPlayback();
       const floodSelectionToken = cancelPendingFloodFrame();
       toast("");

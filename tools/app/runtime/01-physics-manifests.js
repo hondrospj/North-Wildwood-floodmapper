@@ -100,7 +100,7 @@
     }
 
     function physicsManifestMatchesForecastCycle(manifest = getActivePhysicsManifest()) {
-      if (!manifest || !forecastData) return false;
+      if (!manifest || !forecastData || isV41Forecast(forecastData)) return false;
       const physicsCycle = Date.parse(manifest?.petssSource?.cycleUtc || "");
       const dashboardCycle = Date.parse(forecastData?.petssCycleUtc || "");
       return Number.isFinite(physicsCycle) &&

@@ -9,19 +9,113 @@
 (() => {
   const config = JSON.parse(document.getElementById("floodmapperTownData").content.textContent);
   const url = new URL(config.data?.forecastPath || "./forecast.json", window.location.href).href;
-  const controller = new AbortController();
-  const timer = window.setTimeout(() => controller.abort(), 30000);
-  const request = fetch(url, {
-    cache: "no-cache",
-    headers: { Accept: "application/geo+json, application/json" },
-    signal: controller.signal,
-    priority: "high"
-  }).then(response => {
-    if (!response.ok) throw new Error(`HTTP ${response.status} for ${url}`);
-    return response.json();
-  }).then(data => ({ data }), error => ({ error }))
-    .finally(() => window.clearTimeout(timer));
-  window.floodmapperStartupForecast = { url, request };
+
+  async function readForecastResource(resource, body, timeoutMs, cache = "no-cache") {
+    const controller = new AbortController();
+    const timer = window.setTimeout(() => controller.abort(), timeoutMs);
+    try {
+      const response = await fetch(resource, {
+        cache,
+        signal: controller.signal,
+        headers: { Accept: body === "json" ? "application/geo+json, application/json" : "text/csv" },
+        priority: "high"
+      });
+      if (!response.ok) throw new Error(`HTTP ${response.status} for ${resource}`);
+      return await response[body]();
+    } finally {
+      window.clearTimeout(timer);
+    }
+  }
+
+  async function loadV41TownForecast() {
+    const forecast = config.data.v41Forecast;
+    const { petssGaugeId, usgsGaugeId } = config.site;
+    const offset = Number(config.datums.offsets.mllw);
+    const hour = 60 * 60 * 1000;
+    const base = forecast.baseUrl;
+    const sourceType = "SHORELYSAFE_V41_WEIGHTED_ECMWF_103_PATHS";
+    const suffix = `?v=${Date.now()}`;
+    const [manifest, bytes] = await Promise.all([
+      readForecastResource(base + "latest.json" + suffix, "json", 6000),
+      readForecastResource(base + "latest.csv" + suffix, "arrayBuffer", 6000, "no-store")
+    ]);
+    const map = manifest?.mapForecast;
+    const issue = Date.parse(manifest?.issue_utc);
+    const issued = Date.parse(map?.issuedUtc);
+    const now = Date.now();
+    const horizon = new Date(issue).getUTCHours() % 12 === 0 ? 360 : 144;
+    const file = manifest?.files?.["latest.csv"];
+    if (manifest?.status !== "passed" || manifest.experimental !== true ||
+        manifest.weather_paths !== 103 || manifest.forecast_hours !== horizon ||
+        map?.sourceType !== sourceType || map.stationId !== petssGaugeId || map.usgsGaugeId !== usgsGaugeId ||
+        map.mapDatum !== "NAVD88" || map.sourceDatum !== "MLLW" || !Number.isFinite(offset) ||
+        Object.hasOwn(map, "issued_crest_hold") || Date.parse(map.sourceCycleUtc) !== issue ||
+        !Number.isFinite(issue) || issue % (6 * hour) || issue > now || now - issue > 24 * hour ||
+        !Number.isFinite(issued) || issued < issue || issued > now + 5 * 60000 ||
+        !/^[0-9a-f]{64}$/.test(file?.sha256) || map.sourceCsvSha256 !== file.sha256) {
+      throw new Error("No current Stone Harbor V41 forecast");
+    }
+    const checksum = await crypto.subtle.digest("SHA-256", bytes);
+    const hex = Array.from(new Uint8Array(checksum), byte => byte.toString(16).padStart(2, "0")).join("");
+    if (bytes.byteLength !== file.bytes || hex !== file.sha256) throw new Error("V41 release files do not match");
+    const [header, ...rows] = new TextDecoder().decode(bytes).trim().split(/\r?\n/);
+    const columns = header.split(",");
+    const wanted = ["issue_utc", "valid_time_utc", "lead_hours", "weighted_mean_ft_NAVD88",
+                    "weighted_p10_ft_NAVD88", "weighted_p90_ft_NAVD88"];
+    const indexes = wanted.map(key => columns.indexOf(key));
+    if (indexes.includes(-1) || new Set(columns).size !== columns.length || rows.length !== horizon) {
+      throw new Error("Invalid Stone Harbor forecast columns or horizon");
+    }
+    const start = Math.max(issue + hour, Math.floor(now / hour) * hour);
+    const end = start + 96 * hour;
+    const scenarios = {
+      mean: {label: "Mean", percentile: "Ensemble mean", product: "mean", hours: []},
+      lowEnd: {label: "Low End", percentile: "10th percentile", product: "p10", hours: []},
+      highEnd: {label: "High End", percentile: "90th percentile", product: "p90", hours: []}
+    };
+    rows.forEach((row, index) => {
+      const cells = row.split(",");
+      const [run, stamp, lead, mean, low, high] = indexes.map(position => cells[position]);
+      const time = Date.parse(stamp?.replace(" ", "T"));
+      const levels = [mean, low, high].map(Number);
+      if (cells.length !== columns.length || Date.parse(run) !== issue ||
+          time !== issue + (index + 1) * hour || Number(lead) !== index + 1 ||
+          ![mean, low, high].every(value => value?.trim()) ||
+          !levels.every(level => Number.isFinite(level) && Math.abs(level) < 50) || levels[1] > levels[2]) {
+        throw new Error("Invalid Stone Harbor forecast hour");
+      }
+      if (time < start || time > end) return;
+      Object.entries(scenarios).forEach(([scenario, settings], slot) => {
+        const navd88StageFt = levels[slot];
+        const mllwStageFt = Number((navd88StageFt + offset).toFixed(8));
+        settings.hours.push({timeUtc: new Date(time).toISOString(), scenario, navd88StageFt,
+                             mllwStageFt, twlMllwFt: mllwStageFt});
+      });
+    });
+    if (scenarios.mean.hours.length !== 97) throw new Error("V41 coverage is shorter than 96 hours");
+    return {
+      schema: "shorelysafe-v41-town-map-forecast-v1",
+      sourceType, sourceUrl: base + "latest.csv", experimental: true, sourceDatum: "MLLW", mapDatum: "NAVD88",
+      gaugeName: forecast.label, stationId: petssGaugeId, usgsGaugeId, navd88OffsetFromMllwFt: -offset,
+      sourceCsvSha256: hex, weatherPaths: manifest.weather_paths,
+      sourceCycleUtc: map.sourceCycleUtc, petssCycleUtc: map.sourceCycleUtc, issuedUtc: map.issuedUtc,
+      forecastStartUtc: new Date(start).toISOString(), forecastEndUtc: new Date(end).toISOString(),
+      scenarioForecasts: scenarios, hours: scenarios.mean.hours
+    };
+  }
+
+  const load = async () => {
+    if (config.data?.v41Forecast?.baseUrl) {
+      try {
+        return await loadV41TownForecast();
+      } catch (error) {
+        console.warn("V41 forecast unavailable. Using NOAA PETSS guidance.", error);
+      }
+    }
+    return readForecastResource(url, "json", 30000);
+  };
+  const request = load().then(data => ({ data }), error => ({ error }));
+  window.floodmapperStartupForecast = { url, request, load };
 })();
 </script>
 <style>@layer north-wildwood-font, north-wildwood-control-layout, north-wildwood-phone;</style>
@@ -52,7 +146,7 @@
 <!-- nww:style:style-007 -->
 
 <link rel="stylesheet" href="assets/avalon-mobile.css?v=shared">
-<link rel="stylesheet" href="assets/north-wildwood-timeline.css?v=20261021-tablet1">
+<link rel="stylesheet" href="assets/north-wildwood-timeline.css?v=shared">
 <!-- nww:script:script-002 -->
 
   <title><!-- floodmapper:page-title --></title>
@@ -69,14 +163,14 @@
 
 
   <!-- nww:style:style-011 -->
-  <link rel="stylesheet" href="./assets/map-status.css?v=691b3e74990d9d20" />
-<link rel="stylesheet" href="assets/north-wildwood-mobile.css?v=20261026-holistic1">
+  <link rel="stylesheet" href="./assets/map-status.css?v=shared" />
+<link rel="stylesheet" href="assets/north-wildwood-mobile.css?v=shared">
 <!-- nww:style:style-012 -->
-<link rel="stylesheet" href="assets/north-wildwood-layers.css?v=20261021-tablet1">
+<link rel="stylesheet" href="assets/north-wildwood-layers.css?v=shared">
 <link rel="stylesheet" href="assets/north-wildwood-controls.css?v=shared">
-<link rel="stylesheet" href="assets/north-wildwood-calendar.css?v=20261021-tablet1">
-<link rel="stylesheet" href="assets/export-date-time-picker.css?v=9a8f640254cba6b4">
-<link rel="stylesheet" href="assets/north-wildwood-type.css?v=20261021-tablet1">
+<link rel="stylesheet" href="assets/north-wildwood-calendar.css?v=shared">
+<link rel="stylesheet" href="assets/export-date-time-picker.css?v=shared">
+<link rel="stylesheet" href="assets/north-wildwood-type.css?v=shared">
 <!-- Load the complete layout before rendering any controls. -->
 <!-- nww:style:style-013 -->
 <!-- nww:style:style-014 -->
@@ -674,6 +768,7 @@ body:has(#contoursToggle[aria-busy="true"]) #contoursStatus{display:none!importa
           <div class="calendar-key-item moderate"><span class="calendar-key-swatch"></span><span>Moderate</span></div>
           <div class="calendar-key-item major"><span class="calendar-key-swatch"></span><span>Major</span></div>
         </div>
+        <small id="observedCalendarFreshness" role="status" hidden>Checking for newer tide readings…</small>
     </section>
   </div>
 
@@ -862,11 +957,11 @@ body:has(#contoursToggle[aria-busy="true"]) #contoursStatus{display:none!importa
 
 
 
-  <script src="assets/north-wildwood-loading.js?v=32d3957af28d20e8"></script>
+  <script src="assets/north-wildwood-loading.js?v=shared"></script>
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
   <script src="https://unpkg.com/esri-leaflet@3.0.19/dist/esri-leaflet.js"></script>
   <script src="https://unpkg.com/esri-leaflet-vector@4.3.2/dist/esri-leaflet-vector.js"></script>
-  <script src="assets/road-labels.js?v=3ad509cbb4274b6c"></script>
+  <script src="assets/road-labels.js?v=shared"></script>
 
   <script src="./assets/app/raster-readers.js?v=shared"></script>
   <!-- nww:script:script-004 -->
@@ -882,14 +977,14 @@ body:has(#contoursToggle[aria-busy="true"]) #contoursStatus{display:none!importa
 <script src="./assets/road-impacts.js?v=shared"></script>
 <script defer src="./assets/export-road-labels.js?v=shared"></script>
 
-<script defer src="./assets/modal-focus.js?v=77c8d9e9efcb920b"></script>
+<script defer src="./assets/modal-focus.js?v=shared"></script>
 <!-- nww:script:script-007 -->
 
 
-<script src="assets/avalon-mobile.js?v=20261026-holistic1"></script>
+<script src="assets/avalon-mobile.js?v=shared"></script>
 
 
-<script defer src="assets/north-wildwood-mobile.js?v=20261026-holistic1"></script>
+<script defer src="assets/north-wildwood-mobile.js?v=shared"></script>
 
 <script src="assets/export-area.js?v=shared" id="floodmapper-export-area"></script>
 <script defer src="assets/export-preview.js?v=shared" id="floodmapper-export-preview"></script>

@@ -6,6 +6,122 @@ const browser = await playwright[engine].launch({ headless: true,
   ...(engine === "chromium" && process.env.CHROME_PATH ? { executablePath: process.env.CHROME_PATH } : {}) });
 const url = process.env.NWW_TEST_URL || "http://127.0.0.1:8765/index.html";
 const results = [];
+
+async function testDelayedObservations(scenario, viewport) {
+  const page = await browser.newPage({ viewport, reducedMotion: "reduce", timezoneId: "America/New_York" });
+  const result = { engine, scenario, viewport, pageErrors: [] };
+  page.on("pageerror", error => result.pageErrors.push(error.message));
+  let releaseGauge;
+  const holdGauge = new Promise(resolve => { releaseGauge = resolve; });
+  let gaugeResponses = 0;
+  await page.route("https://waterservices.usgs.gov/nwis/iv/**", async route => {
+    await holdGauge;
+    await route.fulfill({
+      json: { value: { timeSeries: [] } },
+      headers: { "access-control-allow-origin": "*" },
+    });
+    gaugeResponses++;
+  });
+
+  try {
+    await page.goto(url, { waitUntil: "domcontentloaded", timeout: 90000 });
+    await page.waitForFunction(() => document.body.classList.contains("nw-app-ready"), null, { timeout: 90000 });
+    const controls = page.locator("#mobileControlsToggle");
+    if (await controls.isVisible()) await controls.click();
+    await page.locator("#observedDataBtn").click();
+    await page.locator("#observedCalendarOpenBtn").click();
+    const calendar = page.locator("#observedCalendarModal");
+    const freshness = page.locator("#observedCalendarFreshness");
+    await calendar.waitFor({ state: "visible" });
+    await freshness.waitFor({ state: "visible" });
+
+    async function finishRefresh() {
+      assert.equal(gaugeResponses, 0, "The browser has not received the late live response yet");
+      releaseGauge();
+      await page.evaluate(() => backgroundDataPromise);
+      await freshness.waitFor({ state: "hidden" });
+      assert.ok(gaugeResponses > 0, "The held live response completed");
+    }
+
+    if (scenario === "month picker") {
+      await page.locator("#calendarTitleBtn").click();
+      const picker = page.locator("#calendarPopover");
+      const month = page.locator("#monthSelect");
+      const year = page.locator("#yearSelect");
+      const currentYear = await year.inputValue();
+      const targetYear = await year.locator("option").evaluateAll((options, currentYear) =>
+        options.map(option => option.value).findLast(value => value !== currentYear), currentYear);
+      assert.ok(targetYear, "The published archive includes multiple years");
+      await month.selectOption("10");
+      await year.selectOption(targetYear);
+      await year.focus();
+      await finishRefresh();
+      assert.equal(await picker.isVisible(), true, "The month picker stays open through the refresh");
+      assert.equal(await month.inputValue(), "10", "The uncommitted month is retained");
+      assert.equal(await year.inputValue(), targetYear, "The uncommitted year is retained");
+      assert.equal(await page.evaluate(() => document.activeElement.id), "yearSelect");
+      await page.locator("#calendarGoBtn").click();
+      await picker.waitFor({ state: "hidden" });
+      await page.waitForFunction(expected => currentMonthKey === expected, targetYear + "-10");
+      assert.equal(await calendar.isVisible(), true, "Go commits the month within the still-open calendar");
+    } else {
+      const previousMonth = page.locator("#prevMonthBtn");
+      await previousMonth.click();
+      const day = page.locator("#calendarGrid button:not(:disabled)").nth(8);
+      const label = (await day.getAttribute("title")).split(" • ")[0];
+      const expectDate = () => page.waitForFunction(label => selectedObservedDate &&
+        formatSelectedObservedDate(selectedObservedDate) === label && floodFrameState === "ready",
+      label, { timeout: 15000 });
+
+      if (scenario === "focused day") {
+        await day.focus();
+        const selectedDay = await day.elementHandle();
+        try {
+          await finishRefresh();
+          assert.equal(await selectedDay.evaluate(button => button.isConnected && document.activeElement === button),
+            true, "A usable day remains the same focused DOM node when observations arrive");
+          await page.keyboard.press("Enter");
+          await expectDate();
+        } finally {
+          await selectedDay.dispose();
+        }
+      } else {
+        await day.click();
+        await expectDate();
+        const play = page.locator("#playBtn");
+        await play.click();
+        const playback = () => page.evaluate(() => ({
+          date: selectedObservedDate,
+          generation: playbackGeneration,
+          index: currentHourIndex,
+          playing: document.getElementById("playBtn").getAttribute("aria-label")?.startsWith("Pause"),
+          stages: currentSeriesHours.map(entry => getStageValue(entry)),
+        }));
+        const before = await playback();
+        assert.equal(before.playing, true);
+        assert.ok(before.stages.some(Number.isFinite), "The selected historic date has observed readings");
+        await finishRefresh();
+        const refreshed = await playback();
+        assert.equal(refreshed.generation, before.generation);
+        await page.waitForFunction(index => currentHourIndex !== index, refreshed.index);
+        const after = await playback();
+        assert.equal(after.playing, true);
+        assert.equal(after.date, before.date);
+        assert.deepEqual(after.stages, before.stages);
+        await play.click();
+      }
+    }
+    assert.deepEqual(result.pageErrors, []);
+    result.passed = true;
+  } catch (error) {
+    result.failure = error.stack;
+  } finally {
+    releaseGauge();
+    await page.close();
+  }
+  return result;
+}
+
 try {
   for (const viewport of [{ width: 1440, height: 900 }, { width: 390, height: 844 }]) {
     const page = await browser.newPage({ viewport, reducedMotion: "reduce" });
@@ -41,6 +157,13 @@ try {
       result.passed = true;
     } catch (error) { result.failure = error.stack; }
     finally { await page.close(); }
+  }
+  for (const [scenario, viewport] of [
+    ["focused day", { width: 1280, height: 850 }],
+    ["month picker", { width: 390, height: 844 }],
+    ["active playback", { width: 1280, height: 850 }],
+  ]) {
+    results.push(await testDelayedObservations(scenario, viewport));
   }
 } finally { await browser.close(); }
 console.log(JSON.stringify(results, null, 2));

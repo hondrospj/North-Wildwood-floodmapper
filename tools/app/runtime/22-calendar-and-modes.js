@@ -41,7 +41,6 @@
           event.stopPropagation();
           select.value = option.value;
           select.dispatchEvent(new Event("change", { bubbles:true }));
-          buildWindowsDatebarMenu(kind);
           closeWindowsDatebarMenus();
         });
         menu.appendChild(item);
@@ -170,19 +169,26 @@
       setTimeout(syncLeftPanelLayout, 80);
     }
 
-function populateCalendarSelectors() {
+    function populateCalendarSelectors() {
       const monthSelect = document.getElementById("monthSelect");
       const yearSelect = document.getElementById("yearSelect");
+      const pickingMonth = document.getElementById("calendarPopover")?.classList.contains("open");
+      const [currentYear, currentMonth] = currentMonthKey?.split("-") || [];
+      const month = (pickingMonth && monthSelect.value) || (currentMonth ? String(Number(currentMonth)) : "");
+      const years = [...new Set(observedMonthKeys.map(key => key.slice(0, 4)))].sort();
+      const year = pickingMonth && years.includes(yearSelect.value) ? yearSelect.value : currentYear;
 
-      const years = Array.from(new Set(observedMonthKeys.map(key => key.slice(0, 4)))).sort();
-      monthSelect.innerHTML = MONTH_NAMES.map((name, i) => `<option value="${i + 1}">${name}</option>`).join("");
-      yearSelect.innerHTML = years.map(year => `<option value="${year}">${year}</option>`).join("");
+      const needsMonths = monthSelect.options.length !== MONTH_NAMES.length;
+      const needsYears = years.length !== yearSelect.options.length ||
+        years.some((value, index) => value !== yearSelect.options[index].value);
+      const change = needsMonths || needsYears ||
+        (month && monthSelect.value !== month) || (year && yearSelect.value !== year);
+      if (!change) return;
 
-      if (currentMonthKey) {
-        const [y, m] = currentMonthKey.split("-");
-        monthSelect.value = String(Number(m));
-        yearSelect.value = y;
-      }
+      if (needsMonths) monthSelect.replaceChildren(...MONTH_NAMES.map((name, index) => new Option(name, String(index + 1))));
+      if (needsYears) yearSelect.replaceChildren(...years.map(value => new Option(value, value)));
+      if (month) monthSelect.value = month;
+      if (year) yearSelect.value = year;
       syncWindowsCalendarDatebar();
     }
 
@@ -193,48 +199,45 @@ function populateCalendarSelectors() {
       if (monthLabel.textContent !== monthText) monthLabel.textContent = monthText;
 
       const grid = document.getElementById("calendarGrid");
-      grid.innerHTML = "";
-
-      const [year, monthNum] = currentMonthKey.split("-").map(Number);
-      const first = new Date(Date.UTC(year, monthNum - 1, 1));
-      const lastDay = new Date(Date.UTC(year, monthNum, 0)).getUTCDate();
-      const firstWeekday = first.getUTCDay();
-      const monthDays = getObservedDaysForMonth(currentMonthKey);
-      const daysByDate = new Map(monthDays.map(day => [day.date, day]));
-
-      for (let i = 0; i < firstWeekday; i++) {
-        const blank = document.createElement("div");
-        blank.className = "calendar-day empty";
-        grid.appendChild(blank);
+      if (grid.dataset.monthKey !== currentMonthKey) {
+        const [year, month] = currentMonthKey.split("-").map(Number);
+        const firstWeekday = new Date(Date.UTC(year, month - 1, 1)).getUTCDay();
+        const lastDay = new Date(Date.UTC(year, month, 0)).getUTCDate();
+        const cells = document.createDocumentFragment();
+        for (let index = 0; index < firstWeekday; index++) {
+          const blank = document.createElement("div");
+          blank.className = "calendar-day empty";
+          cells.append(blank);
+        }
+        for (let day = 1; day <= lastDay; day++) {
+          const date = `${currentMonthKey}-${pad2(day)}`;
+          const button = document.createElement("button");
+          button.type = "button";
+          button.dataset.observedDate = date;
+          button.textContent = String(day);
+          button.addEventListener("click", () => {
+            setObservedCalendarOpen(false);
+            loadObservedDay(date).catch(error => toast(error.message));
+          });
+          cells.append(button);
+        }
+        grid.replaceChildren(cells);
+        grid.dataset.monthKey = currentMonthKey;
       }
 
-      for (let day = 1; day <= lastDay; day++) {
-        const dateStr = `${year}-${pad2(monthNum)}-${pad2(day)}`;
-        const meta = daysByDate.get(dateStr);
-        const btn = document.createElement("button");
-        btn.type = "button";
-        btn.className = "calendar-day";
-        btn.textContent = String(day);
-
-        if (!meta) {
-          btn.classList.add("day-none");
-          btn.disabled = true;
-          grid.appendChild(btn);
-          continue;
-        }
-
-        const derivedClass = classifyFloodEntries(Array.isArray(meta.hours) ? meta.hours : []);
-        const storedClass = String(meta.classification || "none").toLowerCase();
-        const cls = ["minor", "moderate", "major"].includes(storedClass) ? storedClass : derivedClass;
-        btn.classList.add(`day-${cls}`);
-        if (selectedObservedDate === dateStr && currentViewType !== "top-tide") btn.classList.add("selected");
-        btn.title = `${formatSelectedObservedDate(dateStr)} • ${cls}`;
-        btn.addEventListener("click", () => {
-          setObservedCalendarOpen(false);
-          loadObservedDay(dateStr).catch(err => toast(err.message));
-        });
-
-        grid.appendChild(btn);
+      const daysByDate = new Map(getObservedDaysForMonth(currentMonthKey).map(day => [day.date, day]));
+      for (const button of grid.querySelectorAll("button[data-observed-date]")) {
+        const date = button.dataset.observedDate;
+        const record = daysByDate.get(date);
+        const stored = String(record?.classification || "").toLowerCase();
+        const severity = !record ? "none" : ["minor", "moderate", "major"].includes(stored)
+          ? stored : classifyFloodEntries(record.hours || []);
+        const selected = selectedObservedDate === date && currentViewType !== "top-tide";
+        const className = `calendar-day day-${severity}${selected ? " selected" : ""}`;
+        const title = record ? `${formatSelectedObservedDate(date)} • ${severity}` : "";
+        if (button.className !== className) button.className = className;
+        if (button.title !== title) button.title = title;
+        if (button.disabled !== !record) button.disabled = !record;
       }
 
       const monthIndex = observedMonthKeys.indexOf(currentMonthKey);

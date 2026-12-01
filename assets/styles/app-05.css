@@ -4925,7 +4925,6 @@ html.win-compact-ui body #timelineBubble .timeline-bubble-stage{
     min-width:0 !important;
     justify-content:center !important;
     gap:4px !important;
-    overflow:hidden !important;
     font-size:0 !important;
     line-height:1 !important;
   }
@@ -6101,7 +6100,6 @@ html.platform-mac-template .export-simple-datetime-field input[type="datetime-lo
     color:#eaf0ff !important;
     font-size:0 !important;
     line-height:1 !important;
-    overflow:hidden !important;
     white-space:nowrap !important;
   }
 

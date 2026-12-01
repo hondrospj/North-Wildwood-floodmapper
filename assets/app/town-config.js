@@ -1,17 +1,3 @@
-
-const BUNNY_STORAGE_ZONE_ID = "5907481";
-const BUNNY_CDN_BASE_URL = "https://floodmapperv1.b-cdn.net";
-
-function bunnyCdnUrl(path) {
-  const cleanBase = String(BUNNY_CDN_BASE_URL || "").replace(/\/+$/, "");
-  const cleanPath = String(path || "")
-    .replace(/^\/+/, "")
-    .split("/")
-    .map(part => encodeURIComponent(part))
-    .join("/");
-  return `${cleanBase}/${cleanPath}`;
-}
-
 TOWN_CONFIG = FLOODMAPPER_TOWN_DATA;
 if (TOWN_CONFIG.compatibility.hydraulicCatalog !== "v29" ||
     TOWN_CONFIG.data.observedFormat === "days" || TOWN_CONFIG.structures?.certifiedFirstFloorsPath) {

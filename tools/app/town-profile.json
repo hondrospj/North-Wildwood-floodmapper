@@ -6,6 +6,10 @@
     "brandTitleLine2": "Flood Mapper",
     "data": {
       "forecastPath": "./forecast.json",
+      "v41Forecast": {
+        "baseUrl": "https://hondrospj.github.io/North-Wildwood-floodmapper/data/v41/",
+        "label": "Stone Harbor proxy for North Wildwood"
+      },
       "observedPath": "./observed.json",
       "observed15MinPath": "./stone_harbor_observed15min.json",
       "observedArchiveIndexPath": "./observed_archive_index.json?policy=20260921-usgs-first",

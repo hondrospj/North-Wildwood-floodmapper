@@ -42,13 +42,6 @@
     }
 
     async function fetchJson(url, options = {}) {
-      const startup = window.floodmapperStartupForecast;
-      if (options.cache === "no-cache" && startup?.url === url) {
-        delete window.floodmapperStartupForecast;
-        const { data, error } = await startup.request;
-        if (error) throw error;
-        return data;
-      }
       const { timeoutMs = 30000, ...requestOptions } = options;
       const controller = new AbortController();
       const timer = window.setTimeout(() => controller.abort(), timeoutMs);
@@ -169,8 +162,13 @@
       return getForecastScenarioConfig(scenario).label;
     }
 
+    function isV41Forecast(data) {
+      return data?.experimental === true && data.sourceType === "SHORELYSAFE_V41_WEIGHTED_ECMWF_103_PATHS";
+    }
+
     function getForecastScenarioPercentileLabel(scenario = currentForecastScenario) {
-      return getForecastScenarioConfig(scenario).percentile;
+      const label = getForecastScenarioConfig(scenario).percentile;
+      return isV41Forecast(forecastData) ? ["ShorelySafe V41", label].filter(Boolean).join(" · ") : label;
     }
 
     function getForecastScenarioHours(data = forecastData, scenario = currentForecastScenario) {

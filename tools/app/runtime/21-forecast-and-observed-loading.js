@@ -65,8 +65,19 @@
           renderTimelineDays();
         }
         try {
-          // Revalidate every fetch while allowing an unchanged model cycle to reuse its response body.
-          const payload = await fetchJson(FORECAST_URL, { cache: "no-cache" });
+          const source = globalThis.floodmapperStartupForecast;
+          let payload;
+          if (source?.url === FORECAST_URL && source.request) {
+            const pending = source.request;
+            source.request = null;
+            const { data, error } = await pending;
+            if (error) throw error;
+            payload = data;
+          } else if (source?.url === FORECAST_URL && typeof source.load === "function") {
+            payload = await source.load();
+          } else {
+            payload = await fetchJson(FORECAST_URL, { cache: "no-cache" });
+          }
           if (generation !== selectionGeneration || floodSelectionToken !== lastRenderToken) return false;
           const scenarios = Object.keys(FORECAST_SCENARIOS);
           const usable = new Set(scenarios.filter(scenario => hasUsableScenario(payload, scenario)));
@@ -437,11 +448,24 @@
         clearExportAvailabilityCache();
       }
 
-
-      await extendObservedArchiveThroughToday();
-      if (generation !== archiveGeneration) return false;
-
-      if (!historicTopTideEntries.length) await loadHistoricalTopTides();
+      const liveUpdate = extendObservedArchiveThroughToday();
+      const historicalUpdate = historicTopTideEntries.length ? null : loadHistoricalTopTides().catch(error => {
+        console.warn("Historical high tides are unavailable; keeping the published calendar dates.", error);
+      });
+      const status = document.getElementById("observedCalendarFreshness");
+      try {
+        if (currentDataMode === "observed" && observedData.days?.length) {
+          observedMonthKeys = buildObservedMonthKeysFromDays(observedData.days);
+          if (!observedMonthKeys.includes(currentMonthKey)) currentMonthKey = observedMonthKeys.at(-1);
+          if (currentMonthKey) {
+            if (status) status.hidden = false;
+            await renderCalendar();
+          }
+        }
+        await Promise.all([liveUpdate, historicalUpdate]);
+      } finally {
+        if (generation === archiveGeneration && status) status.hidden = true;
+      }
       if (generation !== archiveGeneration) return false;
       mergeHistoricalCrestsIntoObservedIndex();
 
@@ -457,7 +481,8 @@
           (observedMonthKeys.length ? observedMonthKeys[observedMonthKeys.length - 1] : null);
       }
 
-      populateCalendarSelectors();
+      if (currentDataMode === "observed") await renderCalendar();
+      else populateCalendarSelectors();
       scheduleLewesArchiveIndexWarmup();
     }
 

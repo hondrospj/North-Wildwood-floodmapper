@@ -530,10 +530,6 @@
       });
     }
 
-    function buildObservedQuarterHourDisplaySeries(dayRecord, dateStr) {
-      return buildObservedCanonicalSeries(dayRecord, dateStr);
-    }
-
     function buildObservedCanonicalSeries(dayRecord, dateStr) {
       let source = getObservedSourceHoursForDay(dayRecord);
       if (source.length && source.every(entry => entry.isDailyPeakOnly)) return source;

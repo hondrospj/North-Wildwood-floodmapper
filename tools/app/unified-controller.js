@@ -9,7 +9,7 @@
  const utilities=document.getElementById('nwwMobileUtilities');
  const legend=document.getElementById('legendDock'),legendToggle=document.getElementById('nwwMobileLegendToggle');
  const bubble=document.getElementById('timelineBubble'),slider=document.getElementById('hourSlider');
- const mobile=matchMedia('(max-width:900px), (max-height:560px), (max-height:560px) and (pointer:coarse), (max-width:1366px) and (any-pointer:coarse)');
+ const mobile=matchMedia('(max-width:900px), (max-height:560px), (max-width:1366px) and (any-pointer:coarse)');
  const owned=new WeakMap(),bound=new WeakSet();
  const layerOrder=[['satelliteToggle','Satellite'],['buildingsToggle','Buildings'],['parcelsToggle','Parcels'],['nsiStructuresToggle','Structural Impacts'],['roadImpactsToggle','Roads With 6+ Inches of Water'],['roadsToggle','Road Names'],['webcamsToggle','Cameras']];
  const groups={forecast:'.data-source-card,#forecastScenarioCard,#returnIntervalCard,#timelineIntervalCard,#calendarCard,.mobile-top-tides-card',map:'.overlay-card,.datum-card,.opacity-card,.layers-card,.top-tides-card',tools:'#mapperTutorialBtn,#avalonTourBtn'};
@@ -24,7 +24,6 @@
  function attr(e,key,value){if(e&&e.getAttribute(key)!==value)e.setAttribute(key,value);}
  function flag(e,name,value){if(e&&e.classList.contains(name)!==!!value)e.classList.toggle(name,!!value);}
  function leaflet(){return typeof map!=='undefined'?map:null;}
- function standalone(){return window.COUNTY_STANDALONE_3D?.getMap?.()||null;}
  let boundAttribution=null;
  function bindMapCredits(){
   const mapInstance=leaflet();

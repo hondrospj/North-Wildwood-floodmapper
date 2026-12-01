@@ -109,6 +109,8 @@
       const generation = ++selectionGeneration;
       checkNwsAlerts().catch(error => console.warn("Flood alert refresh failed.", error));
       ++archiveGeneration;
+      const calendarStatus = document.getElementById("observedCalendarFreshness");
+      if (calendarStatus) calendarStatus.hidden = true;
       stopPlayback();
       const floodSelectionToken = cancelPendingFloodFrame();
       toast("");

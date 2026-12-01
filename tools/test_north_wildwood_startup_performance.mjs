@@ -43,7 +43,7 @@ assert.deepEqual(parserBlockingScripts, [
   `./assets/app/raster-readers.js?v=${contentVersion(readAsset("assets/app/raster-readers.js"))}`,
   `./assets/3d/north-wildwood-3d.js?v=${rendererVersion}`,
   `./assets/road-impacts.js?v=${roadImpactsVersion}`,
-  "assets/avalon-mobile.js?v=20261026-holistic1",
+  `assets/avalon-mobile.js?v=${contentVersion(readAsset("assets/avalon-mobile.js"))}`,
   `assets/export-area.js?v=${areaVersion}`,
 ]);
 

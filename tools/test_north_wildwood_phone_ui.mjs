@@ -135,19 +135,35 @@ try {
       const moved=await page.locator('#timelineBubble').boundingBox();
       assert.ok(Math.abs(moved.x - state.time.x) > 16,'Touch changes the position of the same time and level pill');
     }
-    const timeline = await page.locator('#timelineDock').evaluate(dock => ({
-      labels: [...dock.querySelectorAll('.timeline-key-item > .timeline-key-label')].map(label => ({
-        size: parseFloat(getComputedStyle(label).fontSize),
-        rect: label.getBoundingClientRect().toJSON(),
-      })),
-      dates: [...dock.querySelectorAll('.timeline-day')].map(day => ({
+    const timeline = await page.locator('#timelineDock').evaluate(dock => {
+      const key = dock.querySelector('#timelineFloodKey');
+      const fits = (text, box) => text.left >= box.left - 0.25 && text.right <= box.right + 0.25 &&
+        text.top >= box.top - 0.25 && text.bottom <= box.bottom + 0.25;
+      const labels = () => [...key.querySelectorAll('.timeline-key-item > .timeline-key-label')].map(label => {
+        const text = document.createRange();
+        text.selectNodeContents(label);
+        const bounds = text.getBoundingClientRect();
+        return {text:label.textContent,
+          fits:bounds.width > 0 && bounds.height > 0 && [label.parentElement, key, dock]
+            .every(container => fits(bounds, container.getBoundingClientRect()))};
+      });
+      const dates = [...dock.querySelectorAll('.timeline-day')].map(day => ({
         colored: getComputedStyle(day).backgroundImage !== 'none',
         stripe: getComputedStyle(day, '::after').content,
-      })),
-    }));
-    assert.equal(timeline.labels.length,4);
-    assert(timeline.labels.every(({size,rect}, index, labels) => size >= 13 && rect.left >= state.dock.left &&
-      rect.right <= state.dock.right && (!index || rect.left > labels[index - 1].rect.right)),layout);
+      }));
+      const forecast = labels();
+      // Past and Modeled use this compact dock when they have one timestamp.
+      const oldSingleTime = dock.getAttribute('data-single-timeline-time');
+      dock.dataset.singleTimelineTime = 'true';
+      const singleTime = labels();
+      if (oldSingleTime === null) dock.removeAttribute('data-single-timeline-time');
+      else dock.dataset.singleTimelineTime = oldSingleTime;
+      return {forecast, singleTime, dates};
+    });
+    for (const labels of [timeline.forecast, timeline.singleTime]) {
+      assert.deepEqual(labels.map(({text}) => text), ['No Flooding', 'Minor', 'Moderate', 'Major']);
+      assert(labels.every(({fits}) => fits), JSON.stringify({viewport, labels}));
+    }
     assert(timeline.dates.length > 0 && timeline.dates.every(date => date.colored && date.stripe === 'none'),layout);
     assert.equal(await page.locator('#mobileMapperTutorialBtn').getAttribute('aria-label'),'Take the Flood Mapper Tour');
     await page.evaluate(()=>{ document.body.dataset.tourAttention='true'; });

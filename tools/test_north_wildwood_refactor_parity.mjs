@@ -159,8 +159,31 @@ function restoreReleaseBytes(bytes, entry, scope) {
   return restored;
 }
 
-function readBeforeRasterRounding(relative) {
+const SOURCE_AUDIT_PATH = "tools/fixtures/north-wildwood-20261201-source-audit.json";
+const priorSourceAuditSnapshot = Boolean(process.env.NWW_PARITY_ROOT) && process.argv.includes("--prior-source-audit-snapshot");
+const sourceAuditText = fs.readFileSync(localPath(SOURCE_AUDIT_PATH));
+assert.equal(hashReleaseBytes(sourceAuditText), "6511904fb7b1d3cd1629f6753759b840d61fcc6d1240a6ad71bcf31b08e879c4", "Retain the exact source audit inverse");
+const sourceAudit = JSON.parse(sourceAuditText);
+assert.equal(sourceAudit.schemaVersion, 1);
+assert.equal(sourceAudit.baselineCommit, "bb158189e1757658fa64acb53e500b7e5a36da4d");
+const sourceAuditFiles = new Map(sourceAudit.files.map(entry => [entry.source, entry]));
+
+function readBeforeSourceAudit(relative) {
   const bytes = fs.readFileSync(localPath(relative));
+  const entry = sourceAuditFiles.get(relative);
+  return priorSourceAuditSnapshot || !entry ? bytes : restoreReleaseBytes(bytes, entry, "source audit");
+}
+if (!priorSourceAuditSnapshot) {
+  for (const file of sourceAudit.files) readBeforeSourceAudit(file.source);
+  for (const entry of sourceAudit.added) {
+    const bytes = fs.readFileSync(localPath(entry.source));
+    assert.equal(bytes.length, entry.bytes, `${entry.source}: exact added source audit byte count`);
+    assert.equal(hashReleaseBytes(bytes), entry.sha256, `${entry.source}: exact added source audit bytes`);
+  }
+}
+
+function readBeforeRasterRounding(relative) {
+  const bytes = readBeforeSourceAudit(relative);
   const entry = rasterRoundingFiles.get(relative);
   return priorRasterRoundingSnapshot || !entry ? bytes : restoreReleaseBytes(bytes, entry, "raster rounding notice");
 }
@@ -2966,6 +2989,7 @@ if (process.argv.includes("--self-test")) {
       SHARED_APP_PATH, ...sharedApp.files.map(file => file.source), ...sharedApp.added.map(file => file.source),
       FIRST_MAP_PAINT_PATH, ...firstMapPaint.files.map(file => file.source), ...firstMapPaint.added.map(file => file.source),
       DATA_DELIVERY_PATH, ...dataDelivery.files.map(file => file.source), ...dataDelivery.added.map(file => file.source),
+      SOURCE_AUDIT_PATH, ...sourceAudit.files.map(file => file.source), ...sourceAudit.added.map(file => file.source),
       RASTER_ROUNDING_PATH, ...rasterRounding.files.map(file => file.source),
       PLAYBACK_AND_MOBILE_PATH, ...playbackAndMobile.files.map(file => file.source),
       VERIFIED_ELEVATION_CARD_PATH, ...verifiedElevationCard.files.map(file => file.source),
@@ -2996,7 +3020,8 @@ if (process.argv.includes("--self-test")) {
     const runRelease = (args = []) => spawnSync(process.execPath, [fileURLToPath(import.meta.url), ...args], {
       env: { ...process.env, NWW_PARITY_ROOT: scratch }, encoding: "utf8"
     });
-    const runBeforeRasterRounding = (args = []) => runRelease(["--prior-raster-rounding-snapshot", ...args]);
+    const runBeforeSourceAudit = (args = []) => runRelease(["--prior-source-audit-snapshot", ...args]);
+    const runBeforeRasterRounding = (args = []) => runBeforeSourceAudit(["--prior-raster-rounding-snapshot", ...args]);
     const runBeforePlaybackAndMobile = (args = []) => runBeforeRasterRounding(["--prior-playback-and-mobile-snapshot", ...args]);
     const runBeforeVerifiedElevationCard = (args = []) => runBeforePlaybackAndMobile(["--prior-verified-elevation-card-snapshot", ...args]);
     const runBeforeElevationVerification = (args = []) => runBeforeVerifiedElevationCard(["--prior-elevation-verification-snapshot", ...args]);
@@ -3029,12 +3054,22 @@ if (process.argv.includes("--self-test")) {
       }
     };
     assertMutationsRejected([
+      ["altered source audit inverse", path.join(scratch, SOURCE_AUDIT_PATH), Buffer.concat([sourceAuditText, Buffer.from(" ")])],
+      ...[...sourceAudit.files, ...sourceAudit.added].map(file => {
+        const target = path.join(scratch, file.source);
+        return ["unreviewed source audit byte in " + file.source, target, Buffer.concat([fs.readFileSync(target), Buffer.from("\n")])];
+      }),
+    ], runRelease);
+    for (const file of sourceAudit.files) fs.writeFileSync(path.join(scratch, file.source), readBeforeSourceAudit(file.source));
+    for (const file of sourceAudit.added) fs.unlinkSync(path.join(scratch, file.source));
+    assert.equal(runBeforeSourceAudit().status, 0, "The exact pre-audit application must pass");
+    assertMutationsRejected([
       ["altered raster rounding inverse", path.join(scratch, RASTER_ROUNDING_PATH), Buffer.concat([rasterRoundingText, Buffer.from(" ")])],
       ...rasterRounding.files.map(file => {
         const target = path.join(scratch, file.source);
         return ["unreviewed raster rounding byte in " + file.source, target, Buffer.concat([fs.readFileSync(target), Buffer.from("\n")])];
       })
-    ], runRelease);
+    ], runBeforeSourceAudit);
     for (const file of rasterRounding.files) fs.writeFileSync(path.join(scratch, file.source), readBeforeRasterRounding(file.source));
     assert.equal(runBeforeRasterRounding().status, 0, "The mapper before removing the raster rounding notice must pass");
     assertMutationsRejected([

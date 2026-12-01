@@ -10,6 +10,13 @@ const index = json("observed_archive_index.json");
 const canonical = json("canonical_daily_v2.json");
 const top = json("toptides.json");
 const shard = json("observed_archive/stone-harbor/2026.json");
+// The archive grows independently of this replay test. Compare rankings using
+// the same historical window before and after loading the detailed series.
+const archiveCutoff = "2026-10-31";
+index.days = index.days.filter(day => day.d <= archiveCutoff);
+canonical.days = canonical.days.filter(([date]) => date <= archiveCutoff);
+top.toptides = top.toptides.filter(entry => entry.date <= archiveCutoff);
+shard.days = shard.days.filter(day => day.d <= archiveCutoff);
 const slider = { value: "0" };
 const context = vm.createContext({
   URL, Date, Intl, Map, Set, Number, Math, Promise, console,
@@ -37,8 +44,10 @@ run(`
 
 const ranking = () => JSON.parse(run("JSON.stringify(buildTopTideEvents().map(event => [event.dateKey, event.peakStage]))"));
 const freshRanking = ranking();
+const replayDate = "2026-09-26";
+const replayRank = freshRanking.findIndex(([date]) => date === replayDate);
 assert.equal(freshRanking.length, 10);
-assert.deepEqual(freshRanking[8], ["2026-09-26", 5.77], "The indexed September crest must be ninth before Past is opened");
+assert.deepEqual(freshRanking[replayRank], [replayDate, 5.77], "The indexed September crest must be listed before Past is opened");
 assert.equal(run("observedData"), null, "Ranking must not require constructing the full history");
 assert.equal(run("observed15MinuteDaysByDate.size"), 0, "Ranking must not download a replay year");
 run("currentTimelineIntervalMinutes = 1440");
@@ -74,11 +83,11 @@ run(`
   };
   topTideEvents = buildTopTideEvents();
 `);
-await run("loadTopTideEvent(8)");
-assert.deepEqual(replayRequests, ["2026-09-26"], "Selecting the indexed crest must load its replay on demand");
+await run(`loadTopTideEvent(${replayRank})`);
+assert.deepEqual(replayRequests, [replayDate], "Selecting the indexed crest must load its replay on demand");
 assert(run("currentRawSeriesHours.length") > 1, "The selected crest must become a detailed replay");
-assert.equal(run("selectedObservedDate"), "2026-09-26");
-assert.equal(run("currentTopTideIndex"), 8);
+assert.equal(run("selectedObservedDate"), replayDate);
+assert.equal(run("currentTopTideIndex"), replayRank);
 assert(renderedStages.length > 0);
 assert.deepEqual(ranking(), freshRanking, "Loading the selected replay must not alter Top 10 dates or heights");
 for (const interval of [15, 60, 1440]) {
@@ -145,7 +154,7 @@ context.fetchJson = async url => {
   throw new Error("Archive is offline");
 };
 context.console = { ...console, warn() {} };
-await run("loadTopTideEvent(8)");
+await run(`loadTopTideEvent(${replayRank})`);
 assert.equal(failedArchiveRequests.length, 2, "Both the year shard and compact fallback must fail in this regression");
 assert.equal(run("currentSeriesHours.length"), 1);
 assert.equal(run("currentSeriesHours[0].isDailyPeakOnly"), true);

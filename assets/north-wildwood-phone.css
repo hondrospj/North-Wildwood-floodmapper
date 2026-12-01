@@ -46,9 +46,10 @@
 
   html[data-nww-phone] body #timelineDock #timelineFloodKey .timeline-key-item {
     gap: 6px !important;
-    height: 14px !important;
-    min-height: 14px !important;
-    max-height: 14px !important;
+    flex: 0 0 auto !important;
+    height: auto !important;
+    min-height: var(--nww-key-row-height, 14px) !important;
+    max-height: none !important;
   }
 
   html[data-nww-phone] body #timelineDock #timelineFloodKey #roadImpactsKey:not([hidden]) {
@@ -246,14 +247,6 @@
       line-height: 16px !important;
       margin-bottom: 1px;
     }
-    html[data-nww-phone]:not(.county-compact) body #timelineDock #timelineFloodKey .timeline-key-label {
-      line-height: 12px !important;
-    }
-    html[data-nww-phone]:not(.county-compact) body #timelineDock #timelineFloodKey .timeline-key-item {
-      height: 12px !important;
-      min-height: 12px !important;
-      max-height: 12px !important;
-    }
     html[data-nww-phone]:not(.county-compact) body #timelineDock #timelineFloodKey #roadImpactsKey:not([hidden]) {
       font-size: 10.5px !important;
       line-height: 10px !important;
@@ -274,6 +267,7 @@
       --phone-popup-top: calc(var(--cm-top, 8px) + var(--phone-header-height) + 8px);
       --phone-legend-width: min(340px, 100%);
       --phone-dock-base: 154px;
+      --nww-key-row-height: 15px;
       --phone-road-space: 0px;
       --nww-phone-dock-height: calc(var(--phone-dock-base) + var(--phone-road-space));
       --nww-mobile-timeline: var(--nww-phone-dock-height) !important;
@@ -282,7 +276,12 @@
 
     html[data-nww-phone] body:has(#roadImpactsKey:not([hidden])) { --phone-road-space: 17px; }
     html[data-nww-phone] body:has(#timelineDock[data-single-timeline-time="true"]) {
-      --phone-dock-base: 119px;
+      --phone-single-key-top: 49px;
+      --phone-single-key-bottom: 5px;
+      --phone-key-title-height: 14px;
+      /* Reserve a full line for each severity label, plus the dock border. */
+      --phone-dock-base: calc(var(--phone-single-key-top) + var(--phone-single-key-bottom)
+        + var(--phone-key-title-height) + 4 * var(--nww-key-row-height) + 2px);
     }
 
     html[data-nww-phone] body #timelineDock {
@@ -778,23 +777,14 @@
     }
 
     html[data-nww-phone] body #timelineDock[data-single-timeline-time="true"] #timelineFloodKey {
-      top: 49px !important;
+      top: var(--phone-single-key-top) !important;
+      bottom: var(--phone-single-key-bottom) !important;
       gap: 0 !important;
     }
 
     html[data-nww-phone] body #timelineDock[data-single-timeline-time="true"] #timelineFloodKey .timeline-key-title {
-      line-height: 14px;
+      line-height: var(--phone-key-title-height);
       margin-bottom: 0;
-    }
-
-    html[data-nww-phone] body #timelineDock[data-single-timeline-time="true"] #timelineFloodKey .timeline-key-item {
-      height: 12px !important;
-      min-height: 12px !important;
-      max-height: 12px !important;
-    }
-
-    html[data-nww-phone] body #timelineDock[data-single-timeline-time="true"] #timelineFloodKey .timeline-key-label {
-      line-height: 12px !important;
     }
 
     html[data-nww-phone] body #timelineDock #timelineFloodKey #roadImpactsKey:not([hidden]) {
@@ -804,6 +794,7 @@
 
     html[data-nww-phone] body #timelineDock #timelineFloodKey .timeline-key-label {
       font-size: 11px !important;
+      line-height: var(--nww-key-row-height) !important;
     }
 
     html[data-nww-phone] body #downloadModal .download-modal-card {
@@ -885,7 +876,8 @@
       --phone-dock-max: 650px;
     }
     html[data-nww-phone] body:has(#timelineDock[data-single-timeline-time="true"]) {
-      --phone-dock-base: 72px;
+      --phone-single-key-top: 4px;
+      --phone-single-key-bottom: 4px;
     }
     html[data-nww-phone] body #timelineDock #timelineStepBack { left: 108px !important; right: auto !important; }
     html[data-nww-phone] body #timelineDock #timelineStepForward { left: 158px !important; right: auto !important; }
@@ -894,10 +886,6 @@
       left: 212px !important; top: 4px !important;
     }
     html[data-nww-phone] body #timelineDock #timelineFloodKey { top: 8px !important; }
-    html[data-nww-phone] body #timelineDock[data-single-timeline-time="true"] #timelineFloodKey {
-      top: 4px !important;
-      bottom: 4px !important;
-    }
     html[data-nww-phone] body #timelineDock .timeline-day-arrow { display: none !important; }
     html[data-nww-phone] body #timelineDock .timeline-trackRow { top: 47px !important; }
   }

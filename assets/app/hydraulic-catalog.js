@@ -21,9 +21,6 @@ function createHydraulicCatalogAdapter(format, palette = {}) {
       const object = assets?.files?.[path];
       return object ? assets.base + object : url.href;
     }
-  function clampStage(value) {
-      return Math.max(MIN_STAGE, Math.min(MAX_STAGE, value));
-    }
   function roundToOneDecimal(value) {
       return Number(value.toFixed(1));
     }
@@ -89,12 +86,6 @@ function createHydraulicCatalogAdapter(format, palette = {}) {
         return stage < MODERATE_FLOOD_FT ? 1 / 3 : 0;
       }
       return 0;
-    }
-  function getPenaltyAdjustedOverlayStage(stageValue, phase = "slack") {
-      const stage = Number(stageValue);
-      const penalty = getVerticalBathtubPenalty(stage);
-      if (!Number.isFinite(stage) || !Number.isFinite(penalty)) return null;
-      return getOverlayStage(stage - penalty * getPenaltyRemainingFraction(stage, phase));
     }
   function getPenalizedWaterSurfaceStage(stageValue, phase = "slack") {
       const stage = Number(stageValue);

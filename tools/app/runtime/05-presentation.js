@@ -19,7 +19,10 @@
     function showInfoModal(key, opener) {
       const copy = HELP_COPY[key];
       if (!copy) return;
-      setInfoModalOpen(true, copy.title, copy.body, opener);
+      const body = key === "forecastType" && isV41Forecast(forecastData)
+        ? copy.body.replace("NOAA PETSS guidance", "experimental ShorelySafe V41 guidance")
+        : copy.body;
+      setInfoModalOpen(true, copy.title, body, opener);
     }
 
     function showLegendInfoModal(opener) {
