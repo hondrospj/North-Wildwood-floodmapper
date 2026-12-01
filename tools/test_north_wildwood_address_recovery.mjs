@@ -54,19 +54,34 @@ const never = () => new Promise(() => {});
 
 // A response or body that never settles cannot withhold a successful peer forever.
 for (const stallBody of [false, true]) {
-  const t = setup(url => url.includes('arcgis') ? Promise.resolve(valid) : stallBody ? Promise.resolve({ ok: true, json: never }) : never());
-  let completed = false;
-  const job = t.context.searchTownAddress(t.input.value).then(() => { completed = true; });
-  await flush();
-  assert.equal(completed, false);
-  assert.equal(t.timers.size, 1, 'Only the stalled provider retains a deadline');
-  for (const { fn, ms } of [...t.timers.values()]) { assert.equal(ms, 8000); fn(); }
-  await job;
-  assert.equal(t.requests.find(r => r.url.includes('nominatim')).signal.aborted, true);
-  assert.equal(t.button.disabled, false);
-  assert.match(t.status.textContent, /Closest match/);
-  assert.equal(t.popups.length, 1);
-  assert.equal(t.timers.size, 0);
+  for (const decisive of [false, true]) {
+    const usable = decisive ? valid : { ...valid, json: async () => {
+      const result = await valid.json();
+      result.candidates[0].score = 72;
+      return result;
+    } };
+    const t = setup(url => url.includes('arcgis') ? Promise.resolve(usable) : stallBody ? Promise.resolve({ ok: true, json: never }) : never());
+    let completed = false;
+    const job = t.context.searchTownAddress(t.input.value).then(() => { completed = true; });
+    await flush();
+    assert.equal(completed, decisive, 'Only a decisive exact result may finish without waiting for the peer deadline');
+    assert.equal(t.timers.size, decisive ? 0 : 1);
+    for (const { fn, ms } of [...t.timers.values()]) { assert.equal(ms, 8000); fn(); }
+    await job;
+    assert.equal(t.requests.find(r => r.url.includes('nominatim')).signal.aborted, true);
+    assert.equal(t.requests.find(r => r.url.includes('arcgis')).signal.aborted, false);
+    assert.equal(t.button.disabled, false);
+    assert.match(t.status.textContent, /Closest match/);
+    assert.equal(t.popups.length, 1);
+    assert.equal(t.timers.size, 0);
+    if (decisive) {
+      await t.context.searchTownAddress(t.input.value);
+      assert.equal(t.requests.length, 4);
+      assert.equal(t.requests[2].signal.aborted, false, 'A later ArcGIS request has its own abort state');
+      assert.equal(t.requests[3].signal.aborted, true);
+      assert.equal(t.popups.length, 2);
+    }
+  }
 }
 
 // Both unavailable providers recover the UI, without placing a fake result.

@@ -86,11 +86,11 @@ try {
   {
     const page = await newPage();
     try {
-      await page.clock.install();
       await ready(page);
-      // Install before navigation so every app timer shares this clock. The
-      // pause precedes the race; later GPU/query pages retain their real clocks.
-      await page.clock.pauseAt(await page.evaluate(()=>Date.now()+60000));
+      // Freeze after navigation so the startup clock and its page origin cannot
+      // offset the playback deadline. Later GPU/query pages use real clocks.
+      await page.clock.install();
+      await page.clock.pauseAt(new Date(Date.now() + 1000));
       await page.evaluate(()=>{
         window.__mapPlaybackOriginal={start:startPlayback,step:stepPlaybackForward,clear:clearPlaybackTimer};
         window.__mapPlaybackTrace={events:[],sessions:[]};

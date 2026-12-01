@@ -66,14 +66,28 @@ try {
       assert.match(await status.textContent(), /Toggle off\/on to retry/);
       assert.equal(await status.evaluate(el => {
         const box = el.getBoundingClientRect();
-        const parent = el.parentElement.getBoundingClientRect();
-        return getComputedStyle(el).clip === "auto" && box.width > 1 && box.height > 1 &&
-          box.left >= Math.max(0, parent.left) && box.right <= Math.min(innerWidth, parent.right) &&
-          box.top >= parent.top && box.bottom <= parent.bottom;
-      }), true, "failure warning is visible and fits the key");
+        const dock = el.closest("#timelineDock").getBoundingClientRect();
+        const text = document.createRange();
+        text.selectNodeContents(el);
+        const rows = Array.from(text.getClientRects());
+        const tolerance = 1;
+        // The mobile warning may wrap past its immediate inline key box.
+        // Check the painted text against the viewport and real clipping boxes.
+        return getComputedStyle(el).clip === "auto" && box.width > 1 && box.height > 1 && rows.length > 0 &&
+          rows.every(row => {
+            if (row.left < Math.max(dock.left, 0) - tolerance || row.right > Math.min(dock.right, innerWidth) + tolerance ||
+                row.top < Math.max(dock.top, 0) - tolerance || row.bottom > Math.min(dock.bottom, innerHeight) + tolerance) return false;
+            for (let ancestor = el.parentElement; ancestor; ancestor = ancestor.parentElement) {
+              const style = getComputedStyle(ancestor);
+              const bounds = ancestor.getBoundingClientRect();
+              if (style.overflowX !== "visible" && (row.left < bounds.left - tolerance || row.right > bounds.right + tolerance)) return false;
+              if (style.overflowY !== "visible" && (row.top < bounds.top - tolerance || row.bottom > bounds.bottom + tolerance)) return false;
+            }
+            return true;
+          });
+      }), true, "the full failure warning stays visible in the timeline dock");
       assert.equal(await key.locator(".road-impacts-swatch").isVisible(), false);
       assert.equal(await key.locator(".road-impacts-label").isVisible(), false);
-      assert.equal(await key.locator(".road-impacts-label-mobile").isVisible(), false);
       assert.equal(requests, 1);
 
       await openLayers();
@@ -83,7 +97,10 @@ try {
       await closeLayers();
       assert.equal(requests, 2);
       assert.equal(await key.locator(".road-impacts-swatch").isVisible(), true);
-      assert.equal(await key.locator(touch ? ".road-impacts-label-mobile" : ".road-impacts-label").isVisible(), true);
+      const label = key.locator(".road-impacts-label");
+      assert.equal(await label.count(), 1);
+      assert.equal(await label.isVisible(), true);
+      assert.equal(await label.textContent(), "Roads With 6+ Inches of Water");
       assert.equal(await status.evaluate(el => el.getBoundingClientRect().width), 1);
 
       await openLayers();

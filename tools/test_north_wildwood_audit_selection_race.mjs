@@ -33,7 +33,7 @@ function setup(stage = 'archive') {
     observedData: stage === 'warmup' ? null : {}, currentDataMode: 'forecast', currentViewType: 'forecast', currentOverlayMode: 'depth',
     currentSeriesHours: [oldEntry], currentRawSeriesHours: [oldEntry], currentHourIndex: 0,
     getTimelineNavigationIndex: () => c.currentHourIndex,
-    currentBaseModeBeforeTopTide: '', currentTopTideIndex: null, selectedObservedDate: '',
+    selectedObservedDate: '',
     currentSelectedLabel: 'Mean', currentSelectedSubLabel: '', currentRangeLabel: '', currentMonthKey: '',
     stopPlayback() {}, cancelPendingFloodFrame(invalidate = true) {if (invalidate) c.lastRenderToken++; return c.lastRenderToken;},
     updateDataModeButtons() {}, updateModeButtons() {}, toast() {}, setFloodFrameStatus() {},
@@ -91,7 +91,6 @@ function attachModeControls(c, mode = 'forecast') {
   c.currentDataMode = mode;
   c.currentFloodLayer = null;
   c.currentViewType = mode === 'observed' ? 'observed-day' : mode;
-  c.currentBaseModeBeforeTopTide = 'prior-base-mode';
   const entry = {timeUtc: '2026-11-02T12:00:00Z', stageFt: 2, marker: `previous ${mode}`};
   c.currentSeriesHours = [entry]; c.currentRawSeriesHours = [entry]; c.displayedEntry = entry;
   c.updateDataModeButtons();
@@ -126,7 +125,7 @@ function navigationStubs(c) {
     const entry = {timeUtc: '2026-11-02T12:00:00Z', stageFt: 2, marker: `reselected ${mode}`};
     c.currentRawSeriesHours = [entry]; c.currentSeriesHours = [entry]; c.currentHourIndex = 0;
     c.currentViewType = mode === 'observed' ? 'observed-day' : mode;
-    c.currentTopTideIndex = null; c.currentSelectedLabel = mode;
+    c.currentSelectedLabel = mode;
   };
   c.loadForecast = async () => apply('forecast');
   c.loadReturnInterval = async () => apply('return-interval');
@@ -149,7 +148,6 @@ function navigationStubs(c) {
   assert.equal(c.currentOverlayMode, 'dynamic');
   assert.equal(c.currentViewType, 'top-tide');
   assert.equal(c.currentSelectedLabel, 'Flood #1');
-  assert.equal(c.currentTopTideIndex, 0);
   assert.equal(calls.lists, 1); assert.equal(calls.warmups, 1);
   cases++;
 }
@@ -198,7 +196,7 @@ for (const stage of ['warmup', 'lewes-index', 'archive', 'crest-image', 'calenda
       else c.selectionGeneration++;
       const latest = [{marker: `newer ${stage} ${outcome}`}];
       c.currentSeriesHours = latest; c.currentRawSeriesHours = latest;
-      c.currentSelectedLabel = 'New selection'; c.currentViewType = 'observed-day'; c.currentTopTideIndex = null;
+      c.currentSelectedLabel = 'New selection'; c.currentViewType = 'observed-day';
       const renders = calls.renders.length;
       if (outcome === 'success') hold.resolve(true);
       else hold.reject(new Error(`Obsolete ${stage} failure`));
@@ -207,7 +205,6 @@ for (const stage of ['warmup', 'lewes-index', 'archive', 'crest-image', 'calenda
       assert.equal(c.currentRawSeriesHours, latest);
       assert.equal(c.currentSelectedLabel, 'New selection');
       assert.equal(c.currentViewType, 'observed-day');
-      assert.equal(c.currentTopTideIndex, null);
       assert.equal(calls.renders.length, renders, `${stage} must not render after cancellation`);
       assert.equal(calls.lists, 0); assert.equal(calls.warmups, 0);
       cases++;
@@ -232,7 +229,6 @@ for (const outcome of ['success', 'failure']) {
   const latestRequest = c.loadTopTideEvent(1); await tick();
   latest.resolve(true); await latestRequest;
   const latestSeries = c.currentSeriesHours;
-  assert.equal(c.currentTopTideIndex, 1);
   assert.equal(c.displayedEntry.marker, 'historical tide 1');
   if (outcome === 'success') old.resolve(true);
   else old.reject(new Error('Old archive failed'));
@@ -268,7 +264,6 @@ for (const mode of ['forecast', 'observed', 'return-interval']) {
       const previousSeries = c.currentSeriesHours, previousView = c.currentViewType;
       const pending = c.loadTopTideEvent(0); await tick();
       controls.assertMode(mode);
-      assert.equal(c.currentBaseModeBeforeTopTide, 'prior-base-mode');
       assert.equal(c.currentViewType, previousView); assert.equal(c.currentSeriesHours, previousSeries);
       assert.equal(c.loadTopTideEvent.pendingSelectionGeneration, c.selectionGeneration);
       if (outcome.startsWith('cancelled')) {
@@ -284,7 +279,6 @@ for (const mode of ['forecast', 'observed', 'return-interval']) {
       assert.equal(c.loadTopTideEvent.pendingSelectionGeneration, null);
       controls.assertMode(commits ? 'observed' : mode);
       assert.equal(c.currentViewType, commits ? 'top-tide' : previousView);
-      assert.equal(c.currentBaseModeBeforeTopTide, commits ? mode : 'prior-base-mode');
       if (!commits) {
         assert.equal(c.currentSeriesHours, previousSeries);
         assert.equal(c.displayedEntry, previousSeries[0]);
@@ -402,6 +396,30 @@ for (const owner of ['day', 'mode']) {
   assert.equal(c.displayedEntry, oldEntry, 'An archive load must retain the last completed frame');
   assert.equal(c.lastRenderToken, 0, 'Changing the requested layer must not start an obsolete frame');
   assert.deepEqual(calls.renders, []);
+  cases++;
+}
+
+for (const change of ['reordered', 'dropped']) {
+  const {c, events} = setup('none');
+  let cadence = 60;
+  c.getTimelineIntervalMinutes = () => cadence;
+  c.updateTimelineIntervalUI = () => { cadence = c.currentTimelineIntervalMinutes; };
+  vm.runInContext(extract('setTimelineIntervalMinutes'), c);
+  await c.loadTopTideEvent(0);
+  const replayDate = events[0].dateKey;
+  const nextRank = [events[1], ...(change === 'reordered' ? [events[0]] : [])];
+  c.buildTopTideEvents = () => nextRank.map((event, index) => ({ ...event, rank: index + 1 }));
+  const opened = [];
+  c.loadObservedDay = async date => { opened.push(date); };
+  await c.setTimelineIntervalMinutes(1440);
+  assert.equal(c.selectedObservedDate, replayDate);
+  if (change === 'reordered') {
+    assert.equal(c.currentSelectedLabel, 'Flood #2');
+    assert.equal(c.currentSeriesHours[0].marker, events[0].entry.marker);
+    assert.deepEqual(opened, []);
+  } else {
+    assert.deepEqual(opened, [replayDate], 'A replay outside the new Top 10 stays on the same date');
+  }
   cases++;
 }
 

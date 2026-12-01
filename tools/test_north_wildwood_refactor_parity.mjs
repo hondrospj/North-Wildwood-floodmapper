@@ -162,7 +162,7 @@ function restoreReleaseBytes(bytes, entry, scope) {
 const SOURCE_AUDIT_PATH = "tools/fixtures/north-wildwood-20261201-source-audit.json";
 const priorSourceAuditSnapshot = Boolean(process.env.NWW_PARITY_ROOT) && process.argv.includes("--prior-source-audit-snapshot");
 const sourceAuditText = fs.readFileSync(localPath(SOURCE_AUDIT_PATH));
-assert.equal(hashReleaseBytes(sourceAuditText), "6511904fb7b1d3cd1629f6753759b840d61fcc6d1240a6ad71bcf31b08e879c4", "Retain the exact source audit inverse");
+assert.equal(hashReleaseBytes(sourceAuditText), "d22b11d53faf21eaa06d2f189903b6f55fa622d457022f55d8da843ee98f4009", "Retain the exact source audit inverse");
 const sourceAudit = JSON.parse(sourceAuditText);
 assert.equal(sourceAudit.schemaVersion, 1);
 assert.equal(sourceAudit.baselineCommit, "bb158189e1757658fa64acb53e500b7e5a36da4d");

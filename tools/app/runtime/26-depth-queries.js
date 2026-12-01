@@ -20,8 +20,9 @@
         image.crossOrigin = "anonymous";
         image.decoding = "async";
         image.onload = () => {
+          let canvas;
           try {
-            const canvas = document.createElement("canvas");
+            canvas = document.createElement("canvas");
             canvas.width = image.naturalWidth;
             canvas.height = image.naturalHeight;
             const context = canvas.getContext("2d", { willReadFrequently: true });
@@ -34,6 +35,8 @@
             });
           } catch (error) {
             finish(error);
+          } finally {
+            if (canvas) canvas.width = canvas.height = 1;
           }
         };
         image.onerror = () => finish(new Error("Packed depth-query image could not be loaded."));

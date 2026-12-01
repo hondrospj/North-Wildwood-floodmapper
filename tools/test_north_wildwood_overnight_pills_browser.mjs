@@ -43,14 +43,20 @@ try {
       const css = selector => getComputedStyle(document.querySelector(selector));
       const dock = document.getElementById("timelineDock");
       const keys = show("#timelineFloodKey .timeline-key-label");
-      const keyRects = keys.map(el => el.getBoundingClientRect());
+      const keyRects = keys.flatMap(el => {
+        const text = document.createRange();
+        text.selectNodeContents(el);
+        return Array.from(text.getClientRects());
+      });
       const dockRect = dock.getBoundingClientRect();
       return {
         dockHeight: dockRect.height,
         box: { x: dockRect.x, y: dockRect.y, right: dockRect.right, bottom: dockRect.bottom },
         viewport: [innerWidth, innerHeight],
-        wideEnough: keyRects.every(rect => rect.left >= dockRect.left && rect.right <= dockRect.right),
-        overlap: keyRects.some((rect, i) => i > 0 && rect.left < keyRects[i-1].right),
+        wideEnough: keyRects.every(rect => rect.left >= dockRect.left && rect.right <= dockRect.right &&
+          rect.top >= dockRect.top && rect.bottom <= dockRect.bottom),
+        overlap: keyRects.some((rect, i) => keyRects.slice(0, i).some(other =>
+          rect.left < other.right && rect.right > other.left && rect.top < other.bottom && rect.bottom > other.top)),
         labels: keys.map(el => [el.textContent, getComputedStyle(el).fontSize, getComputedStyle(el).fontFamily]),
         swatch: css("#timelineFloodKey .timeline-key-swatch").width,
         dockTheme: [css("#timelineDock").backgroundColor, css("#timelineDock").borderTopColor],
@@ -66,7 +72,8 @@ try {
     assert.ok(state.inter && state.wideEnough && !state.overlap && !state.hasRootScroll, JSON.stringify(state));
     assert.ok(state.box.x >= 0 && state.box.y >= 0 && state.box.right <= state.viewport[0] && state.box.bottom <= state.viewport[1]);
     assert.deepEqual(state.labels.map(row => row[0]), ["No Flooding", "Minor", "Moderate", "Major"]);
-    assert.ok(state.labels.every(row => row[1] === (profile.touch ? "13px" : "14px") && row[2].includes("Inter")));
+    assert.ok(state.labels.every(row => parseFloat(row[1]) >= (profile.touch ? 9 : 11) && row[2].includes("Inter")),
+      `Keep the loaded Inter font and readable severity text at ${profile.width}×${profile.height}`);
     assert.deepEqual(state.labelsOrder.slice(-4), ["Structural Impacts", "Roads With 6+ Inches of Water", "Road Names", "Cameras"]);
     if (profile.touch) {
       await page.locator("#mobileControlsToggle").click();

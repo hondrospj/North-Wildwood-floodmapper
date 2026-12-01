@@ -23,6 +23,7 @@ const context = vm.createContext({
   window: { location: { href: "https://cupajoe.live/shorelysafe/floodmapper/north-wildwood/" } },
   document: { body: { dataset: {} }, getElementById: () => slider },
   config, index, canonical, top, shard,
+  isCompactFloodmapperLayout: () => false,
   clearExportAvailabilityCache() {}
 });
 for (const part of ["00-configuration", "01-physics-manifests", "02-data-and-datums", "03-time-series", "04-observation-archives",
@@ -87,7 +88,7 @@ await run(`loadTopTideEvent(${replayRank})`);
 assert.deepEqual(replayRequests, [replayDate], "Selecting the indexed crest must load its replay on demand");
 assert(run("currentRawSeriesHours.length") > 1, "The selected crest must become a detailed replay");
 assert.equal(run("selectedObservedDate"), replayDate);
-assert.equal(run("currentTopTideIndex"), replayRank);
+assert.equal(run("currentViewType"), "top-tide");
 assert(renderedStages.length > 0);
 assert.deepEqual(ranking(), freshRanking, "Loading the selected replay must not alter Top 10 dates or heights");
 for (const interval of [15, 60, 1440]) {
@@ -161,7 +162,7 @@ assert.equal(run("currentSeriesHours[0].isDailyPeakOnly"), true);
 assert.deepEqual(ranking(), freshRanking, "Unavailable replay must retain indexed ranking");
 const timelineElements = new Map();
 context.document.getElementById = id => {
-  if (!timelineElements.has(id)) timelineElements.set(id, { classList: { toggle() {}, remove() {} } });
+  if (!timelineElements.has(id)) timelineElements.set(id, { classList: { toggle() {}, remove() {} }, setAttribute() {} });
   return timelineElements.get(id);
 };
 run(`
@@ -173,6 +174,19 @@ context.requestAnimationFrame = () => {};
 run("renderTimelineMeta(currentSeriesHours[0])");
 assert.match(timelineElements.get("timelineMeta").textContent, /Only the daily peak water level/);
 assert.doesNotMatch(timelineElements.get("timelineMeta").textContent, /storm-tide crest/);
+
+run(`
+  currentTimelineIntervalMinutes = 1440;
+  ensureObservedArchiveForDate = async () => addArchiveShardDays(sandyShard, "stone-harbor");
+  topTideEvents = buildTopTideEvents();
+`);
+await run('loadTopTideEvent(topTideEvents.findIndex(event => event.dateKey === "2012-10-29"))');
+assert.equal(run("currentSeriesHours.length"), 1);
+assert.equal(run("currentSeriesHours[0].isDailyMaximum"), true);
+assert.ok(run("currentRawSeriesHours.length") > 1, "The daily maximum still has a detailed underlying replay");
+run("renderTimelineMeta(currentSeriesHours[0])");
+assert.doesNotMatch(timelineElements.get("timelineMeta").textContent, /Only the.*crest is available/);
+assert.match(run("getSnapshotSubLabel(currentSeriesHours[0])"), /Daily Max.*record/i);
 
 // A successful gauge response can contain numeric no-data sentinels. They are
 // missing readings, while a real zero and a below-zero tide remain valid.

@@ -129,9 +129,7 @@ for (const stage of ['index', 'crests']) {
   const hold = deferred();
   const {c} = context({
     backgroundDataPromise: null, observed15MinuteData: null,
-    ensureCanonicalDailyArchive: async () => ({days: [{date: '2026-10-31'}]}),
-    buildObservedIndexFromCanonical: payload => payload,
-    mergeObservedArchiveIndex() {},
+    warmObservedArchive: async () => c.observedData,
   });
   c.loadObserved = () => hold.promise;
   vm.runInContext(extract('warmBackgroundData'), c);
@@ -146,6 +144,39 @@ for (const stage of ['index', 'crests']) {
   assert.equal(await old, null, 'An obsolete warmup must not report newer history as its own success');
   assert.equal(c.observedData, fresh);
   assert.equal(c.backgroundDataPromise, freshRequest);
+  cases++;
+}
+
+for (const first of ['compact', 'canonical']) {
+  const compact = deferred();
+  const canonical = deferred();
+  const {c, calls, calendarStatus} = context({
+    currentDataMode: 'observed', observedData: null,
+    observedArchivePromise: null, observedCalendarPreviewDays: null,
+    ensureObserved15MinuteArchive: () => compact.promise,
+    ensureCanonicalDailyArchive: () => canonical.promise,
+    buildObservedIndexFromCanonical: payload => payload,
+    mergeObservedArchiveIndex(index) { calls.push(index.source); },
+  });
+  for (const name of ['showObservedCalendarPreview', 'warmObservedArchive']) vm.runInContext(extract(name), c);
+  const pending = c.warmObservedArchive();
+  assert.equal(c.warmObservedArchive(), pending, 'Calendar and day loading share one archive request');
+  const indexes = { compact, canonical };
+  const snapshots = {
+    compact: {source: 'compact', days: [{date: '2026-11-01'}]},
+    canonical: {source: 'canonical', days: [{date: '2026-11-01'}]},
+  };
+  indexes[first].resolve(snapshots[first]);
+  await tick();
+  assert.equal(c.observedCalendarPreviewDays, snapshots[first].days);
+  assert.equal(c.observedData, null, 'The preview does not change the authoritative reading source');
+  assert.equal(calendarStatus.hidden, false);
+  assert.deepEqual(calls, ['calendar']);
+  const second = first === 'compact' ? 'canonical' : 'compact';
+  indexes[second].resolve(snapshots[second]);
+  assert.equal(await pending, snapshots.canonical);
+  assert.equal(c.observedCalendarPreviewDays, null);
+  assert.deepEqual(calls, ['calendar', 'compact']);
   cases++;
 }
 

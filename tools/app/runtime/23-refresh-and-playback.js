@@ -1,17 +1,60 @@
-    async function warmBackgroundData() {
-      if (backgroundDataPromise) return backgroundDataPromise;
+    let observedArchivePromise = null;
+    let observedCalendarPreviewDays = null;
+
+    function showObservedCalendarPreview() {
+      if (currentDataMode !== "observed" || observedData || !observedCalendarPreviewDays?.length) return;
+      observedMonthKeys = buildObservedMonthKeysFromDays(observedCalendarPreviewDays);
+      if (!observedMonthKeys.includes(currentMonthKey)) currentMonthKey = observedMonthKeys.at(-1);
+      const status = document.getElementById("observedCalendarFreshness");
+      if (status) {
+        status.textContent = "Loading the full tide archive…";
+        status.hidden = false;
+      }
+      renderCalendar().catch(error => console.warn("The archive calendar could not be displayed.", error));
+    }
+
+    function warmObservedArchive() {
+      if (observedData) return Promise.resolve(observedData);
+      if (observedArchivePromise) return observedArchivePromise;
       const generation = archiveGeneration;
+      const loadIndex = (load, buildIndex) => load().catch(() => null).then(archive => {
+        if (!archive || generation !== archiveGeneration) return null;
+        const index = buildIndex(archive);
+        if (index.days.length && !observedCalendarPreviewDays) {
+          observedCalendarPreviewDays = index.days;
+          showObservedCalendarPreview();
+        }
+        return { archive, index };
+      });
       const request = (async () => {
-        const [observedCompact, canonical] = await Promise.all([
-          ensureObserved15MinuteArchive().catch(() => null),
-          ensureCanonicalDailyArchive().catch(() => null)
+        const [compact, canonical] = await Promise.all([
+          loadIndex(ensureObserved15MinuteArchive, buildObservedIndexFrom15MinuteArchive),
+          loadIndex(ensureCanonicalDailyArchive, buildObservedIndexFromCanonical)
         ]);
         if (generation !== archiveGeneration) return null;
-        observed15MinuteData = observedCompact;
-        observedData = canonical ? buildObservedIndexFromCanonical(canonical) : (observedCompact ? buildObservedIndexFrom15MinuteArchive(observedCompact) : null);
-        if (observedCompact) mergeObservedArchiveIndex(observedCompact, "stone-harbor");
+        observed15MinuteData = compact?.archive || null;
+        observedData = canonical?.index || compact?.index || null;
+        if (compact) mergeObservedArchiveIndex(compact.archive, "stone-harbor");
         observedDaysCache = null;
-        observedMonthKeys = [];
+        return observedData;
+      })().finally(() => {
+        if (observedArchivePromise !== request) return;
+        observedArchivePromise = null;
+        observedCalendarPreviewDays = null;
+      });
+      observedArchivePromise = request;
+      return request;
+    }
+
+    async function warmBackgroundData() {
+      if (backgroundDataPromise) {
+        showObservedCalendarPreview();
+        return backgroundDataPromise;
+      }
+      const generation = archiveGeneration;
+      const request = (async () => {
+        await warmObservedArchive();
+        if (generation !== archiveGeneration) return null;
         // Keep the rendered flood ranking selectable while the archive loads.
         if (observedData) {
           await loadObserved();
@@ -142,6 +185,8 @@
       observedArchiveYearPromises = new Map();
       observedArchiveLoadedYears = new Set();
       observedData = null;
+      observedArchivePromise = null;
+      observedCalendarPreviewDays = null;
       historicTopTideEntries = [];
       historicalTopTidesPromise = null;
       backgroundDataPromise = null;
@@ -365,8 +410,10 @@
       const year = document.getElementById("yearSelect").value;
       const month = pad2(document.getElementById("monthSelect").value);
       const key = `${year}-${month}`;
+      const status = document.getElementById("calendarMonthMessage");
       if (!observedMonthKeys.includes(key)) {
-        toast("No archive dates are available for that month.");
+        status.textContent = "No archive dates are available for that month.";
+        status.hidden = false;
         return;
       }
       currentMonthKey = key;

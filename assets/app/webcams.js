@@ -287,34 +287,65 @@
     const activeMap = useGl ? glMap : leafletMap;
     if (!activeMap) return;
     const rect = activeMap.getContainer().getBoundingClientRect();
-    const padding = { top: 120, right: 25, bottom: 150, left: 25 };
-    if (innerWidth > 900) {
+    const compact = typeof isCompactFloodmapperLayout === "function" ? isCompactFloodmapperLayout() : innerWidth <= 900;
+    const bodyStyle = getComputedStyle(document.body);
+    const safeEdge = edge => parseFloat(bodyStyle.getPropertyValue(`--cm-${edge}`)) || 8;
+    const padding = { top: safeEdge("top"), right: safeEdge("right"), bottom: safeEdge("bottom"), left: safeEdge("left") };
+    const obstruction = element => {
+      if (!element?.getClientRects().length) return null;
+      const style = getComputedStyle(element);
+      if (style.visibility === "hidden" || style.opacity === "0") return null;
+      const box = element.getBoundingClientRect();
+      return box.width && box.height && box.left < rect.right && box.right > rect.left &&
+        box.top < rect.bottom && box.bottom > rect.top ? box : null;
+    };
+
+    if (!compact) {
       for (const id of ["leftPanel", "rightRail"]) {
-        const element = document.getElementById(id);
-        if (!element || !element.getClientRects().length || getComputedStyle(element).visibility === "hidden") continue;
-        const box = element.getBoundingClientRect();
-        if (box.left < rect.left + rect.width / 2) padding.left = Math.max(padding.left, box.right - rect.left + 25);
-        else padding.right = Math.max(padding.right, rect.right - box.left + 25);
+        const box = obstruction(document.getElementById(id));
+        if (!box) continue;
+        if (id === "leftPanel") padding.left = Math.max(padding.left, box.right - rect.left);
+        else padding.right = Math.max(padding.right, rect.right - box.left);
       }
     }
-    const banner = document.getElementById("topBanner");
-    if (banner?.getClientRects().length && getComputedStyle(banner).visibility !== "hidden") {
-      const box = banner.getBoundingClientRect();
-      if (box.height) padding.top = Math.max(padding.top, box.bottom - rect.top + 25);
-    }
-    const visible = camera => {
-      const point = useGl ? glMap.project([camera.lng, camera.lat]) : leafletMap.latLngToContainerPoint([camera.lat, camera.lng]);
-      return point.x >= padding.left + 18 && point.x <= rect.width - padding.right - 18 && point.y >= padding.top + 18 && point.y <= rect.height - padding.bottom - 18;
+    const headers = ["topBanner", "topBar", "mapTitleBadge", "nwwMobileUtilities"]
+      .map(id => obstruction(document.getElementById(id))).filter(Boolean);
+    padding.top = Math.max(padding.top, headers.length ? Math.max(...headers.map(box => box.bottom - rect.top)) : 120);
+    const footers = ["timelineDock", "timelineBubble", "mapClickModeControl"]
+      .map(id => document.getElementById(id));
+    footers.push(leafletMap?.attributionControl?.getContainer());
+    const bottoms = footers.map(obstruction).filter(Boolean);
+    padding.bottom = Math.max(padding.bottom, bottoms.length ? Math.max(...bottoms.map(box => rect.bottom - box.top)) : 150);
+
+    // Both renderers center their 44px camera button on the projected point.
+    // Fit its entire touch target in the lane, with clearance from overlays.
+    for (const edge of Object.keys(padding)) padding[edge] += 26;
+    if (padding.left + padding.right >= rect.width || padding.top + padding.bottom >= rect.height) return;
+    const points = located.map(({ lat, lng }) => useGl ? glMap.project([lng, lat]) : leafletMap.latLngToContainerPoint([lat, lng]));
+    const x = points.map(point => point.x);
+    const y = points.map(point => point.y);
+    const shift = (coordinates, start, end) => {
+      const minimum = start - Math.min(...coordinates);
+      const maximum = end - Math.max(...coordinates);
+      return minimum <= maximum ? Math.max(minimum, Math.min(0, maximum)) : null;
     };
-    if (located.every(visible)) return;
-    // Keep the town in view while bringing offscreen/covered cameras into clear map space.
+    const dx = shift(x, padding.left, rect.width - padding.right);
+    const dy = shift(y, padding.top, rect.height - padding.bottom);
+    if (dx !== null && dy !== null) {
+      if (dx || dy) {
+        if (useGl) glMap.panBy([-dx, -dy], { duration: 0 });
+        else leafletMap.panBy([-dx, -dy], { animate: false });
+      }
+      return;
+    }
+    // When the locations cannot all fit at the current zoom, fit just their
+    // geographic extent. Padding the previous full map would zoom out further.
     if (useGl) {
-      const bounds = glMap.getBounds();
+      const bounds = new window.maplibregl.LngLatBounds();
       located.forEach(c => bounds.extend([c.lng, c.lat]));
       glMap.fitBounds(bounds, { padding, maxZoom: glMap.getZoom(), duration: 0 });
-    } else if (leafletMap) {
-      const bounds = leafletMap.getBounds();
-      located.forEach(c => bounds.extend([c.lat, c.lng]));
+    } else {
+      const bounds = L.latLngBounds(located.map(c => [c.lat, c.lng]));
       leafletMap.fitBounds(bounds, { paddingTopLeft: [padding.left, padding.top], paddingBottomRight: [padding.right, padding.bottom], maxZoom: leafletMap.getZoom(), animate: false });
     }
   }

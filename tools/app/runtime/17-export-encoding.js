@@ -268,6 +268,12 @@
     async function addFastCompositeGifFrames(gif, frameItems, progressStart = 4, progressEnd = 96) {
       const total = Math.max(1, frameItems.length);
       throwIfExportCancelled();
+      const captureFrames = () => withExportFrames(frameItems, async ({ canvas }) => {
+        await gif.addFrame(canvas, { delay: getGifFrameDelayMs() });
+      }, progressStart, progressEnd);
+      // Palette initialization already mounted the first export frame. An
+      // affine raster needs per-frame Leaflet capture to retain its geometry.
+      if (exportFloodLayer?._worldFileAffine) return captureFrames();
       const {
         baseCanvas,
         overlayRect,
@@ -283,9 +289,7 @@
         const ctx = frameCanvas.getContext("2d", { alpha: false, willReadFrequently: false });
         if (ctx) { ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = "high"; }
         if (!ctx || !overlayRect) {
-          await withExportFrames(frameItems, async ({ canvas }) => {
-            await gif.addFrame(canvas, { delay: getGifFrameDelayMs() });
-          }, progressStart, progressEnd);
+          await captureFrames();
           return;
         }
         for (let i = 0; i < frameItems.length; i++) {

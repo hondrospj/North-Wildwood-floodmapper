@@ -256,15 +256,11 @@ function formatSelectedObservedDate(dateStr) {
       return d ? d.getTime() : null;
     }
 
-    function formatTopTideDateLabelFromDateKey(dateKey) {
-      return formatSelectedObservedDate(dateKey);
-    }
-
     function formatTopTideDateLabelFromEntry(entry) {
       if (entry?.topTideDisplayDate) return entry.topTideDisplayDate;
       if (entry?.display_date) return entry.display_date;
       if (entry?.displayDate) return entry.displayDate;
-      if (entry?.observedDate) return formatTopTideDateLabelFromDateKey(entry.observedDate);
+      if (entry?.observedDate) return formatSelectedObservedDate(entry.observedDate);
       const d = getEntryESTDate(entry);
       if (!d) return "--";
       const parts = getNyParts(d);
@@ -289,7 +285,7 @@ function formatSelectedObservedDate(dateStr) {
       const localTime = crestTimeKnown ? formatNyLocalIso(crestDate) : `${date}T12:00`;
       const observedDate = localTime.slice(0, 10);
       const displayDate = String((observedDate === date && (item.display_date || item.displayDate))
-        || formatTopTideDateLabelFromDateKey(observedDate));
+        || formatSelectedObservedDate(observedDate));
       const sourceArea = String(item.source_area || item.sourceArea || "historical");
       const sourceSite = String(item.site_no || item.siteNo || "");
       const sourceStation = String(item.station_name || item.stationName || "");
@@ -415,7 +411,6 @@ function formatSelectedObservedDate(dateStr) {
       const sortedDays = Array.from(daysByDate.values())
         .filter(day => !day?.isHistoricalCrestOnly && !day?.isLewesSurrogate && !day?.officialCrestEntry
           && !officialDates.has(day.date) && Number.isFinite(normalizeStageValue(day?.peakNAVD88)))
-        .slice()
         .sort((a, b) => Number(b.peakNAVD88) - Number(a.peakNAVD88));
 
       const chosen = [];
@@ -448,7 +443,7 @@ function formatSelectedObservedDate(dateStr) {
           ...sourceEntry,
           observedDate: dateKey,
           topTideDateOnly: false,
-          topTideDisplayDate: formatTopTideDateLabelFromDateKey(dateKey),
+          topTideDisplayDate: formatSelectedObservedDate(dateKey),
           topTideSource: "modern",
           sourceArea: "stone-harbor",
           sourceSite: String(TOWN_CONFIG?.observed?.usgsGaugeId || TOWN_CONFIG?.site?.usgsGaugeId || ""),
@@ -462,7 +457,7 @@ function formatSelectedObservedDate(dateStr) {
           entry,
           dateKey,
           peakStage: Number(dayRecord.peakNAVD88),
-          title: formatTopTideDateLabelFromDateKey(dateKey),
+          title: formatSelectedObservedDate(dateKey),
           subtitle: "",
           series: daySeries,
           canonicalSeries,
@@ -566,9 +561,8 @@ function formatSelectedObservedDate(dateStr) {
         .map(entry => {
           const dateKey = entry.observedDate || "";
           const dayRecord = dateKey ? getObservedDayRecord(dateKey) : null;
-          const usesStoneHarborReplayShape = true;
           const canUseStoneHarborArchive = Boolean(
-            dayRecord && !dayRecord.isHistoricalCrestOnly && !dayRecord.isLewesSurrogate && usesStoneHarborReplayShape
+            dayRecord && !dayRecord.isHistoricalCrestOnly && !dayRecord.isLewesSurrogate
           );
           const canUseLewesSurrogate = Boolean(
             dayRecord && dayRecord.isLewesSurrogate
@@ -673,7 +667,9 @@ function formatSelectedObservedDate(dateStr) {
       btn.dataset.floodDate = event.dateKey || "";
       btn.dataset.sourceType = event.sourceType || "unknown";
       if (event.surrogateSource) btn.dataset.surrogateSource = event.surrogateSource;
-      btn.classList.toggle("active", currentViewType === "top-tide" && currentTopTideIndex === idx);
+      const selected = currentViewType === "top-tide" && event.dateKey === selectedObservedDate;
+      btn.classList.toggle("active", selected);
+      if (selected) btn.setAttribute("aria-current", "true");
       const stage = formatStageForDisplay(event.peakStage);
       const title = options.inline
         ? event.title.replace(/^[A-Za-z]{4,}(?=\s+\d)/, month => month.slice(0, 3))

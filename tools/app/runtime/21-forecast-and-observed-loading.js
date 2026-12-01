@@ -52,7 +52,6 @@
           // Retain the previous image while data loads, but its timeline must
           // not be rendered under the Forecast selection.
           currentViewType = "forecast";
-          currentTopTideIndex = null;
           currentRawSeriesHours = [];
           currentSeriesHours = [];
           currentHourIndex = 0;
@@ -123,7 +122,6 @@
         currentSeriesHours = buildForecastDisplaySeries(currentRawSeriesHours);
       }
       currentViewType = "forecast";
-      currentTopTideIndex = null;
       currentSelectedLabel = getForecastScenarioLabel();
       currentSelectedSubLabel = getForecastScenarioPercentileLabel();
 
@@ -156,7 +154,6 @@
         currentSeriesHours = [];
         currentHourIndex = 0;
         currentViewType = "forecast";
-        currentTopTideIndex = null;
         currentSelectedLabel = getForecastScenarioLabel();
         currentSelectedSubLabel = getForecastScenarioPercentileLabel();
         syncSliderBounds();
@@ -458,7 +455,10 @@
           observedMonthKeys = buildObservedMonthKeysFromDays(observedData.days);
           if (!observedMonthKeys.includes(currentMonthKey)) currentMonthKey = observedMonthKeys.at(-1);
           if (currentMonthKey) {
-            if (status) status.hidden = false;
+            if (status) {
+              status.textContent = "Checking for newer tide readings…";
+              status.hidden = false;
+            }
             await renderCalendar();
           }
         }

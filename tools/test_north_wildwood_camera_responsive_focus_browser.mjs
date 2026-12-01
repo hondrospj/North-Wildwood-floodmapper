@@ -88,6 +88,32 @@ try {
   assert.deepEqual(portraitState.scroll, [0, 0]);
   assert.deepEqual(errors, []);
   console.log(`${engine} kept the camera player and Help ownership through resize, then returned focus to Controls or the visible marker.`);
+
+  const phone = await browser.newPage({ viewport: { width: 320, height: 568 }, hasTouch: true,
+    isMobile: engine !== "firefox", reducedMotion: "reduce" });
+  await phone.route("https://g1.ipcamlive.com/**", route => route.fulfill({ contentType: "text/html", body: "Camera player fixture" }));
+  await phone.goto(url, { waitUntil: "domcontentloaded", timeout: 90000 });
+  await phone.waitForFunction(() => document.body.classList.contains("nw-app-ready") &&
+    document.getElementById("nwSiteLoader").hidden, null, { timeout: 90000 });
+  await phone.locator("#mobileControlsToggle").tap();
+  await phone.getByRole("tab", { name: "Map layers", exact: true }).tap();
+  await phone.locator("#webcamsToggle").tap();
+  const phoneViewer = phone.locator("#webcamPanel");
+  await phone.locator(markerSelector).tap();
+  await phoneViewer.waitFor();
+  await phone.locator("#webcamClose").tap();
+  await phoneViewer.waitFor({ state: "hidden" });
+  const beach = phone.locator('[data-webcam-marker="north-beach"]');
+  assert(await beach.evaluate(marker => {
+    const { x, y, width, height } = marker.getBoundingClientRect();
+    return [[0, 0], [18, 0], [-18, 0], [0, 18], [0, -18]].every(([dx, dy]) =>
+      marker.contains(document.elementFromPoint(x + width / 2 + dx, y + height / 2 + dy)));
+  }), "The Beach camera touch target clears the timeline and attribution");
+  await beach.tap();
+  await phoneViewer.waitFor();
+  assert.equal(await phoneViewer.getAttribute("data-player-state"), "external");
+  assert.equal(await phone.locator("#webcamSourceLink").isVisible(), true);
+  console.log(`${engine} opened the Beach camera by touch at 320×568.`);
 } finally {
   await browser.close();
 }

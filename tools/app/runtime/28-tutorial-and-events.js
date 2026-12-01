@@ -442,7 +442,6 @@
       const playButton = document.getElementById("playBtn");
       if (playButton) {
         playButton.disabled = false;
-        playButton.removeAttribute("disabled");
         playButton.removeAttribute("title");
         playButton.style.pointerEvents = "auto";
         updatePlayPauseButton();
@@ -578,7 +577,6 @@
 
       const stopPlaybackFromPrompt = () => {
         stopPlayback();
-        setPlaybackStillThereOpen(false);
       };
       document.getElementById("playbackStillThereCloseBtn")?.addEventListener("click", stopPlaybackFromPrompt);
       document.getElementById("playbackStillThereStopBtn")?.addEventListener("click", stopPlaybackFromPrompt);
@@ -658,10 +656,13 @@
       document.getElementById("calendarPopoverCloseBtn")?.addEventListener("click", () => setCalendarPopoverOpen(false));
 
       document.getElementById("calendarGoBtn").addEventListener("click", () => {
-        closeWindowsDatebarMenus();
-        goToCalendarSelection().then(() => setCalendarPopoverOpen(false)).catch(err => toast(err.message));
+        goToCalendarSelection().catch(err => toast(err.message));
       });
 
+      const calendarMonthMessage = document.getElementById("calendarMonthMessage");
+      document.getElementById("calendarPopover").addEventListener("change", () => {
+        calendarMonthMessage.hidden = true;
+      });
       document.getElementById("calendarPopover").addEventListener("click", e => {
         e.stopPropagation();
       });
@@ -672,10 +673,6 @@
         if (!popover || !popover.classList.contains("open")) return;
         if (popover.contains(e.target) || titleBtn?.contains(e.target)) return;
         setCalendarPopoverOpen(false);
-      });
-
-      document.addEventListener("keydown", e => {
-        if (e.key === "Escape") setCalendarPopoverOpen(false);
       });
 
       const observedDateInput = document.getElementById("observedDateInput");
@@ -933,6 +930,7 @@ document.querySelectorAll("#downloadExtentControl button[data-extent]").forEach(
 
       document.getElementById("timelineDock").addEventListener("wheel", e => {
         if (currentDataMode !== "observed" || !currentSeriesHours.length) return;
+        if (e.ctrlKey || !e.deltaY || Math.abs(e.deltaX) >= Math.abs(e.deltaY)) return;
         e.preventDefault();
         stopPlayback();
         stepSeriesBy(e.deltaY > 0 ? 1 : -1).catch(err => toast(err.message));
@@ -984,7 +982,6 @@ document.querySelectorAll("#downloadExtentControl button[data-extent]").forEach(
       wireTownAddressLookup();
       wireFloodHistoryPane();
       ensureCalendarPopoverIsBodyChild();
-      initWindowsCalendarDatebar();
       wireMobileControlShell();
       updateRoadLayerAppearance();
       updateExportSegmentedUI();

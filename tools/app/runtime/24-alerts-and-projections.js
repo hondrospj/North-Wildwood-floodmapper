@@ -356,8 +356,10 @@
       if (houseAlertCdfData) return houseAlertCdfData;
       if (!HOUSE_ALERT_CDF_URL) throw new Error("Flood projection data is not configured.");
       if (!houseAlertCdfPromise) {
-        houseAlertCdfPromise = fetchJson(HOUSE_ALERT_CDF_URL, { cache: "no-cache" })
+        const generation = archiveGeneration;
+        const request = fetchJson(HOUSE_ALERT_CDF_URL, { cache: "no-cache" })
           .then(payload => {
+            if (generation !== archiveGeneration) throw new Error("Flood projection request superseded by Reload.");
             if (!hasValidFloodProjectionData(payload)) {
               throw new Error("The flood projection dataset needs to be refreshed.");
             }
@@ -365,9 +367,10 @@
             return payload;
           })
           .catch(error => {
-            houseAlertCdfPromise = null;
+            if (houseAlertCdfPromise === request) houseAlertCdfPromise = null;
             throw error;
           });
+        houseAlertCdfPromise = request;
       }
       return houseAlertCdfPromise;
     }
@@ -455,15 +458,16 @@
       const grid = Array.isArray(data?.elevationGridFtNavd88) ? data.elevationGridFtNavd88 : [];
       const p = feature?.properties || {};
       if (verifiedElevation == null) {
-        const preferred = Number(p.nsi2026ModelElevationIndex ?? p.modelElevationIndex);
+        const preferred = finiteStructureNumber(p.nsi2026ModelElevationIndex ?? p.modelElevationIndex);
         if (Number.isInteger(preferred) && preferred >= 0 && preferred < grid.length) return preferred;
       } else if (!grid.length || verifiedElevation < grid[0] || verifiedElevation > grid.at(-1)) {
         return -1;
       }
-      const elevation = verifiedElevation ?? Number(
+      const elevation = verifiedElevation ?? finiteStructureNumber(
         p.nsi2026ModelElevationNavd88Ft ?? p.nsi2026ModeledFirstFloorNavd88Ft ??
         p.modelElevationNavd88Ft ?? p.elevationNavd88Ft
       );
+      if (!Number.isFinite(elevation) || !grid.length) return -1;
       let bestIndex = 0;
       let bestDifference = Infinity;
       grid.forEach((candidate, index) => {
@@ -542,7 +546,8 @@
         : verifiedElevation != null ? "Verified Elevation"
         : hasFloor ? "Estimated Occupied Floor" : "Parcel Ground";
       const displayElevation = parcelOption?.stage.toFixed(1) ??
-        verifiedElevation ?? (hasFloor ? firstFloor : Number(p.elevationNavd88Ft)).toFixed(1);
+        verifiedElevation ?? (hasFloor ? firstFloor : finiteStructureNumber(p.elevationNavd88Ft))?.toFixed(1);
+      const elevationValue = displayElevation == null ? "—" : `${displayElevation} <small>ft NAVD88</small>`;
       const summary = `
         <div class="flood-history-summary">
           <div class="flood-summary-item">
@@ -551,11 +556,14 @@
           </div>
           <div class="flood-summary-item">
             <span>${elevationLabel}</span>
-            <strong>${displayElevation} <small>ft NAVD88</small></strong>
+            <strong>${elevationValue}</strong>
           </div>
         </div>`;
       if (elevationIndex < 0) {
-        body.innerHTML = summary + '<div class="flood-history-error">The verified elevation is outside the flood model’s range.</div>';
+        const message = verifiedElevation != null
+          ? "The verified elevation is outside the flood model’s range."
+          : "This property has no elevation available for flood projections.";
+        body.innerHTML = `${summary}<div class="flood-history-error">${message}</div>`;
         return;
       }
       const defaultYearIndex = yearIndex ?? Math.max(0, years.indexOf(2050));

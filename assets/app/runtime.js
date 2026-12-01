@@ -704,7 +704,7 @@ function cloneStyleObject(value) {
       };
       if (ESRI_API_KEY) options.apikey = ESRI_API_KEY;
 
-      return L.esri.Vector.vectorTileLayer(ESRI_OSM_VECTOR_TILE_URL, options);
+      return makeEsriVectorLayerRemovable(L.esri.Vector.vectorTileLayer(ESRI_OSM_VECTOR_TILE_URL, options));
     }
 
     function makeEsriBuildingForegroundLayer(paneName = "buildingsPane") {
@@ -715,11 +715,15 @@ function cloneStyleObject(value) {
         style: styleEsriBuildingForeground
       };
       if (ESRI_API_KEY) options.apikey = ESRI_API_KEY;
-      const layer = L.esri.Vector.vectorTileLayer(ESRI_OSM_VECTOR_TILE_URL, options);
+      return makeEsriVectorLayerRemovable(L.esri.Vector.vectorTileLayer(ESRI_OSM_VECTOR_TILE_URL, options));
+    }
+
+    function makeEsriVectorLayerRemovable(layer) {
       const { onAdd, onRemove } = layer;
       let pendingAdd;
       // Esri 4.3.2 cannot remove a vector layer until its metadata creates
-      // the inner renderer. Cancel the deferred attachment on an early off.
+      // the inner renderer. Cancel the deferred attachment on removal so
+      // the same layer can be safely mounted again after a 3D handoff.
       layer.onAdd = function (targetMap) {
         if (this._ready) return onAdd.call(this, targetMap);
         pendingAdd = () => {
@@ -839,8 +843,6 @@ function cloneStyleObject(value) {
     let currentSelectedLabel = "Forecast";
     let currentSelectedSubLabel = "--";
     let currentViewType = "forecast";
-    let currentTopTideIndex = null;
-    let currentBaseModeBeforeTopTide = "observed";
     let currentDatum = "mllw";
     let currentTimelineIntervalMinutes = 60;
     let currentRawSeriesHours = [];
@@ -1353,7 +1355,6 @@ function cloneStyleObject(value) {
         // changes may update that selection while its first response loads.
         currentDataMode = "return-interval";
         currentViewType = "return-interval";
-        currentTopTideIndex = null;
         currentRawSeriesHours = [];
         currentSeriesHours = [];
         currentHourIndex = 0;
@@ -2329,6 +2330,10 @@ function parseStoredLocalNyToDate(timeEST) {
       if (source === "stone-harbor") await ensureObserved15MinuteArchive();
       const index = source === "lewes" ? await ensureLewesArchiveIndex() : observed15MinuteData;
       if (generation !== archiveGeneration) throw new Error("Archive request superseded by Reload");
+      // Replay and export can reach the same year while the shared index loads.
+      if (observedArchiveLoadedYears.has(key)) return true;
+      if (observedArchiveUnavailableYears.has(key)) return false;
+      if (observedArchiveYearPromises.has(key)) return observedArchiveYearPromises.get(key);
       const indexedDates = (index?.days || []).filter(day => day.d.startsWith(`${year}-`)).map(day => day.d);
       if (index?.days?.length && !indexedDates.length) {
         observedArchiveUnavailableYears.add(key);
@@ -4796,39 +4801,30 @@ function normalizeBoundaryRingsFromArcGIS(rings, sourceWkid = 3857) {
       map.getPane("popupPane").style.zIndex = 800;
 
       basemapGrayLayer = null;
-      basemapColorLayer = makeEsriBuildingBasemapLayer();
+      const createRasterBasemap = () => L.tileLayer(FALLBACK_BASEMAP_URL, {
+        attribution: "Esri, HERE, Garmin, USGS, &copy; OpenStreetMap contributors",
+        minZoom: 11,
+        maxNativeZoom: 19,
+        maxZoom: map.getMaxZoom(),
+        crossOrigin: true,
+        updateWhenIdle: true,
+        keepBuffer: 1,
+        className: "basemap-color-layer",
+        pane: "basemapColorPane"
+      });
+      const vectorLayer = makeEsriBuildingBasemapLayer();
+      basemapColorLayer = vectorLayer || createRasterBasemap();
 
-      if (basemapColorLayer) {
-        const vectorLayer = basemapColorLayer;
-        vectorLayer.once("error", () => {
+      if (vectorLayer) {
+        const switchToRaster = () => {
+          vectorLayer.off("error load-error", switchToRaster);
           const wasActive = map.hasLayer(vectorLayer);
           if (wasActive) map.removeLayer(vectorLayer);
-          basemapColorLayer = L.tileLayer(FALLBACK_BASEMAP_URL, {
-            attribution: "Esri, HERE, Garmin, USGS, &copy; OpenStreetMap contributors",
-            minZoom: 11,
-            maxZoom: 19,
-            subdomains: "abc",
-            crossOrigin: true,
-            updateWhenIdle: true,
-            keepBuffer: 1,
-            className: "basemap-color-layer",
-            pane: "basemapColorPane"
-          });
+          basemapColorLayer = createRasterBasemap();
           if (startupPreview) basemapColorLayer.once("load", retireStartupPreview);
           if (wasActive) basemapColorLayer.addTo(map);
-        });
-      } else {
-        basemapColorLayer = L.tileLayer(FALLBACK_BASEMAP_URL, {
-          attribution: "Esri, HERE, Garmin, USGS, &copy; OpenStreetMap contributors",
-          minZoom: 11,
-          maxZoom: 19,
-          subdomains: "abc",
-          crossOrigin: true,
-          updateWhenIdle: true,
-          keepBuffer: 1,
-          className: "basemap-color-layer",
-          pane: "basemapColorPane"
-        });
+        };
+        vectorLayer.on("error load-error", switchToRaster);
       }
 
       satelliteLayer = L.tileLayer(ESRI_WORLD_IMAGERY_URL, {
@@ -4981,12 +4977,21 @@ function normalizeBoundaryRingsFromArcGIS(rings, sourceWkid = 3857) {
       if (!buildingsLayer) {
         buildingsLayer = makeEsriBuildingForegroundLayer("buildingsPane");
         if (!buildingsLayer) throw new Error("The exact building layer is unavailable in this browser.");
-        buildingsLayer.on("error", () => {
-          setBuildingsEnabled(false, { rollback: true }).catch(() => {});
-          toast("The exact building layer could not be loaded.");
-        });
+        const layer = buildingsLayer;
+        const handleFailure = () => {
+          layer.off("error load-error", handleFailure);
+          if (buildingsLayer !== layer) return;
+          if (map.hasLayer(layer)) {
+            setBuildingsEnabled(false, { rollback: true }).catch(() => {});
+            toast("The exact building layer could not be loaded.");
+          }
+          buildingsLayer = null;
+        };
+        layer.on("error load-error", handleFailure);
       }
-      if (!map.hasLayer(buildingsLayer)) buildingsLayer.addTo(map);
+      const layer = buildingsLayer;
+      if (!map.hasLayer(layer)) layer.addTo(map);
+      if (buildingsLayer !== layer) return;
       if (!options.preserveClickMode) setMapClickMode("building", { closePopup: false });
       updateExportBuildingsLayer();
       toast("");
@@ -8168,6 +8173,12 @@ function findClosestExportEntryForSlot(entries, slotMs, usedKeys = new Set(), to
     async function addFastCompositeGifFrames(gif, frameItems, progressStart = 4, progressEnd = 96) {
       const total = Math.max(1, frameItems.length);
       throwIfExportCancelled();
+      const captureFrames = () => withExportFrames(frameItems, async ({ canvas }) => {
+        await gif.addFrame(canvas, { delay: getGifFrameDelayMs() });
+      }, progressStart, progressEnd);
+      // Palette initialization already mounted the first export frame. An
+      // affine raster needs per-frame Leaflet capture to retain its geometry.
+      if (exportFloodLayer?._worldFileAffine) return captureFrames();
       const {
         baseCanvas,
         overlayRect,
@@ -8183,9 +8194,7 @@ function findClosestExportEntryForSlot(entries, slotMs, usedKeys = new Set(), to
         const ctx = frameCanvas.getContext("2d", { alpha: false, willReadFrequently: false });
         if (ctx) { ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = "high"; }
         if (!ctx || !overlayRect) {
-          await withExportFrames(frameItems, async ({ canvas }) => {
-            await gif.addFrame(canvas, { delay: getGifFrameDelayMs() });
-          }, progressStart, progressEnd);
+          await captureFrames();
           return;
         }
         for (let i = 0; i < frameItems.length; i++) {
@@ -9181,15 +9190,11 @@ function formatSelectedObservedDate(dateStr) {
       return d ? d.getTime() : null;
     }
 
-    function formatTopTideDateLabelFromDateKey(dateKey) {
-      return formatSelectedObservedDate(dateKey);
-    }
-
     function formatTopTideDateLabelFromEntry(entry) {
       if (entry?.topTideDisplayDate) return entry.topTideDisplayDate;
       if (entry?.display_date) return entry.display_date;
       if (entry?.displayDate) return entry.displayDate;
-      if (entry?.observedDate) return formatTopTideDateLabelFromDateKey(entry.observedDate);
+      if (entry?.observedDate) return formatSelectedObservedDate(entry.observedDate);
       const d = getEntryESTDate(entry);
       if (!d) return "--";
       const parts = getNyParts(d);
@@ -9214,7 +9219,7 @@ function formatSelectedObservedDate(dateStr) {
       const localTime = crestTimeKnown ? formatNyLocalIso(crestDate) : `${date}T12:00`;
       const observedDate = localTime.slice(0, 10);
       const displayDate = String((observedDate === date && (item.display_date || item.displayDate))
-        || formatTopTideDateLabelFromDateKey(observedDate));
+        || formatSelectedObservedDate(observedDate));
       const sourceArea = String(item.source_area || item.sourceArea || "historical");
       const sourceSite = String(item.site_no || item.siteNo || "");
       const sourceStation = String(item.station_name || item.stationName || "");
@@ -9340,7 +9345,6 @@ function formatSelectedObservedDate(dateStr) {
       const sortedDays = Array.from(daysByDate.values())
         .filter(day => !day?.isHistoricalCrestOnly && !day?.isLewesSurrogate && !day?.officialCrestEntry
           && !officialDates.has(day.date) && Number.isFinite(normalizeStageValue(day?.peakNAVD88)))
-        .slice()
         .sort((a, b) => Number(b.peakNAVD88) - Number(a.peakNAVD88));
 
       const chosen = [];
@@ -9373,7 +9377,7 @@ function formatSelectedObservedDate(dateStr) {
           ...sourceEntry,
           observedDate: dateKey,
           topTideDateOnly: false,
-          topTideDisplayDate: formatTopTideDateLabelFromDateKey(dateKey),
+          topTideDisplayDate: formatSelectedObservedDate(dateKey),
           topTideSource: "modern",
           sourceArea: "stone-harbor",
           sourceSite: String(TOWN_CONFIG?.observed?.usgsGaugeId || TOWN_CONFIG?.site?.usgsGaugeId || ""),
@@ -9387,7 +9391,7 @@ function formatSelectedObservedDate(dateStr) {
           entry,
           dateKey,
           peakStage: Number(dayRecord.peakNAVD88),
-          title: formatTopTideDateLabelFromDateKey(dateKey),
+          title: formatSelectedObservedDate(dateKey),
           subtitle: "",
           series: daySeries,
           canonicalSeries,
@@ -9491,9 +9495,8 @@ function formatSelectedObservedDate(dateStr) {
         .map(entry => {
           const dateKey = entry.observedDate || "";
           const dayRecord = dateKey ? getObservedDayRecord(dateKey) : null;
-          const usesStoneHarborReplayShape = true;
           const canUseStoneHarborArchive = Boolean(
-            dayRecord && !dayRecord.isHistoricalCrestOnly && !dayRecord.isLewesSurrogate && usesStoneHarborReplayShape
+            dayRecord && !dayRecord.isHistoricalCrestOnly && !dayRecord.isLewesSurrogate
           );
           const canUseLewesSurrogate = Boolean(
             dayRecord && dayRecord.isLewesSurrogate
@@ -9598,7 +9601,9 @@ function formatSelectedObservedDate(dateStr) {
       btn.dataset.floodDate = event.dateKey || "";
       btn.dataset.sourceType = event.sourceType || "unknown";
       if (event.surrogateSource) btn.dataset.surrogateSource = event.surrogateSource;
-      btn.classList.toggle("active", currentViewType === "top-tide" && currentTopTideIndex === idx);
+      const selected = currentViewType === "top-tide" && event.dateKey === selectedObservedDate;
+      btn.classList.toggle("active", selected);
+      if (selected) btn.setAttribute("aria-current", "true");
       const stage = formatStageForDisplay(event.peakStage);
       const title = options.inline
         ? event.title.replace(/^[A-Za-z]{4,}(?=\s+\d)/, month => month.slice(0, 3))
@@ -9701,6 +9706,14 @@ function formatSelectedObservedDate(dateStr) {
       renderTopTidesModal();
     }
 
+    function isCrestOnlySelection(entry) {
+      if (currentViewType === "top-tide") {
+        return Boolean(entry?.isHistoricalTopTide || entry?.topTideDateOnly || entry?.isDailyPeakOnly ||
+          entry?.observationInterval === "crest");
+      }
+      return currentSeriesHours.length <= 1 && entry?.observationInterval === "crest";
+    }
+
     function renderTimelineMeta(currentEntry = null) {
       syncSliderBounds();
       const timelineValue = document.getElementById("timelineValue");
@@ -9737,8 +9750,7 @@ function formatSelectedObservedDate(dateStr) {
         label.textContent = "Top 10 Highest Floods";
       }
 
-      const crestOnlyTopTide = (currentViewType === "top-tide" && (entry?.isHistoricalTopTide || currentSeriesHours.length <= 1 || entry?.observationInterval === "crest"))
-        || (currentSeriesHours.length <= 1 && entry?.observationInterval === "crest");
+      const crestOnlyTopTide = isCrestOnlySelection(entry);
       const timelineDock = document.getElementById("timelineDock");
       if (timelineDock) timelineDock.classList.toggle("top-tide-crest-only", Boolean(crestOnlyTopTide));
 
@@ -9757,7 +9769,6 @@ function formatSelectedObservedDate(dateStr) {
           bubble.innerHTML = `<span class="timeline-bubble-current">Maximum extent</span><span class="timeline-bubble-stage timeline-bubble-stage-${stageClass}">${stageText}</span>`;
         }
       } else {
-        if (timelineDock) timelineDock.classList.remove("top-tide-crest-only");
         timelineMeta.textContent = "";
 
         timelineStart.textContent = "";
@@ -9799,11 +9810,9 @@ function formatSelectedObservedDate(dateStr) {
       if (entry?.isDailyPeakOnly) return "Daily peak only • detailed observations unavailable";
       if (currentViewType === "forecast") return getForecastScenarioPercentileLabel();
       if (currentViewType === "return-interval") return `Synthetic ${returnIntervalData?.windowHours || 84}-hour storm`;
-      if (entry?.observationInterval === "crest" && currentSeriesHours.length <= 1) return "Maximum extent only";
+      if (isCrestOnlySelection(entry)) return "Maximum extent only";
       if (currentViewType === "top-tide") {
-        return (entry?.isHistoricalTopTide || currentSeriesHours.length <= 1 || entry?.observationInterval === "crest")
-          ? "Maximum extent only"
-          : `${getTimelineIntervalLabel()} record`;
+        return `${getTimelineIntervalLabel()} record`;
       }
       return "";
     }
@@ -9824,7 +9833,7 @@ function formatSelectedObservedDate(dateStr) {
           : currentViewType === "return-interval"
             ? `${getReturnIntervalLabel()} synthetic • ${getDatumLabel()}`
             : currentViewType === "top-tide"
-              ? ((entry?.isHistoricalTopTide || currentSeriesHours.length <= 1 || entry?.observationInterval === "crest") ? "Maximum extent only" : `${getTimelineIntervalLabel()} record`)
+              ? (isCrestOnlySelection(entry) ? "Maximum extent only" : `${getTimelineIntervalLabel()} record`)
               : entry?.observationInterval === "crest"
                 ? `USGS crest • ${getDatumLabel()}`
                 : `${classifyFloodStage(rawStage) === "none" ? "No flooding" : `${classifyFloodStage(rawStage).charAt(0).toUpperCase() + classifyFloodStage(rawStage).slice(1)} flooding`} • ${getDatumLabel()}`;
@@ -10310,7 +10319,6 @@ function formatSelectedObservedDate(dateStr) {
           // Retain the previous image while data loads, but its timeline must
           // not be rendered under the Forecast selection.
           currentViewType = "forecast";
-          currentTopTideIndex = null;
           currentRawSeriesHours = [];
           currentSeriesHours = [];
           currentHourIndex = 0;
@@ -10381,7 +10389,6 @@ function formatSelectedObservedDate(dateStr) {
         currentSeriesHours = buildForecastDisplaySeries(currentRawSeriesHours);
       }
       currentViewType = "forecast";
-      currentTopTideIndex = null;
       currentSelectedLabel = getForecastScenarioLabel();
       currentSelectedSubLabel = getForecastScenarioPercentileLabel();
 
@@ -10414,7 +10421,6 @@ function formatSelectedObservedDate(dateStr) {
         currentSeriesHours = [];
         currentHourIndex = 0;
         currentViewType = "forecast";
-        currentTopTideIndex = null;
         currentSelectedLabel = getForecastScenarioLabel();
         currentSelectedSubLabel = getForecastScenarioPercentileLabel();
         syncSliderBounds();
@@ -10716,7 +10722,10 @@ function formatSelectedObservedDate(dateStr) {
           observedMonthKeys = buildObservedMonthKeysFromDays(observedData.days);
           if (!observedMonthKeys.includes(currentMonthKey)) currentMonthKey = observedMonthKeys.at(-1);
           if (currentMonthKey) {
-            if (status) status.hidden = false;
+            if (status) {
+              status.textContent = "Checking for newer tide readings…";
+              status.hidden = false;
+            }
             await renderCalendar();
           }
         }
@@ -10744,117 +10753,6 @@ function formatSelectedObservedDate(dateStr) {
       scheduleLewesArchiveIndexWarmup();
     }
 
-
-    function isWindowsShell() {
-      return document.documentElement.classList.contains("os-windows");
-    }
-
-    function closeWindowsDatebarMenus(exceptField = null) {
-      if (!isWindowsShell()) return;
-      document.querySelectorAll(".windows-datebar-field.open").forEach(field => {
-        if (field !== exceptField) {
-          field.classList.remove("open");
-          const btn = field.querySelector(".windows-datebar-button");
-          if (btn) btn.setAttribute("aria-expanded", "false");
-        }
-      });
-    }
-
-    function buildWindowsDatebarMenu(kind) {
-      const select = document.getElementById(kind === "month" ? "monthSelect" : "yearSelect");
-      const field = document.querySelector(`.windows-datebar-field[data-kind="${kind}"]`);
-      if (!select || !field) return;
-
-      const button = field.querySelector(".windows-datebar-button");
-      const menu = field.querySelector(".windows-datebar-menu");
-      if (!button || !menu) return;
-
-      const selectedOption = select.options[select.selectedIndex];
-      button.textContent = selectedOption ? selectedOption.textContent : "--";
-      button.setAttribute("title", selectedOption ? selectedOption.textContent : "");
-      menu.innerHTML = "";
-
-      Array.from(select.options).forEach(option => {
-        const item = document.createElement("button");
-        item.type = "button";
-        item.className = "windows-datebar-option";
-        item.textContent = option.textContent;
-        item.dataset.value = option.value;
-        const active = option.value === select.value;
-        item.classList.toggle("active", active);
-        item.setAttribute("aria-selected", active ? "true" : "false");
-        item.addEventListener("click", event => {
-          event.preventDefault();
-          event.stopPropagation();
-          select.value = option.value;
-          select.dispatchEvent(new Event("change", { bubbles:true }));
-          closeWindowsDatebarMenus();
-        });
-        menu.appendChild(item);
-      });
-    }
-
-    function syncWindowsCalendarDatebar() {
-      if (!isWindowsShell()) return;
-      buildWindowsDatebarMenu("month");
-      buildWindowsDatebarMenu("year");
-    }
-
-    function initWindowsCalendarDatebar() {
-      if (!isWindowsShell()) return;
-      const popover = document.getElementById("calendarPopover");
-      const grid = popover?.querySelector(".calendar-popover-grid");
-      const monthSelect = document.getElementById("monthSelect");
-      const yearSelect = document.getElementById("yearSelect");
-      const goBtn = document.getElementById("calendarGoBtn");
-      if (!popover || !grid || !monthSelect || !yearSelect || !goBtn || grid.querySelector(".windows-datebar-controls")) return;
-
-      popover.classList.add("windows-datebar");
-      monthSelect.closest("label")?.classList.add("native-datebar-field");
-      yearSelect.closest("label")?.classList.add("native-datebar-field");
-
-      const controls = document.createElement("div");
-      controls.className = "windows-datebar-controls";
-      controls.innerHTML = `
-        <div class="windows-datebar-field" data-kind="month">
-          <span class="windows-datebar-label">Month</span>
-          <button class="windows-datebar-button" type="button" aria-haspopup="listbox" aria-expanded="false">--</button>
-          <div class="windows-datebar-menu" role="listbox" aria-label="Month"></div>
-        </div>
-        <div class="windows-datebar-field" data-kind="year">
-          <span class="windows-datebar-label">Year</span>
-          <button class="windows-datebar-button" type="button" aria-haspopup="listbox" aria-expanded="false">--</button>
-          <div class="windows-datebar-menu" role="listbox" aria-label="Year"></div>
-        </div>
-      `;
-      grid.insertBefore(controls, goBtn);
-
-      controls.querySelectorAll(".windows-datebar-button").forEach(button => {
-        button.addEventListener("click", event => {
-          event.preventDefault();
-          event.stopPropagation();
-          const field = button.closest(".windows-datebar-field");
-          const willOpen = !field.classList.contains("open");
-          closeWindowsDatebarMenus(field);
-          field.classList.toggle("open", willOpen);
-          button.setAttribute("aria-expanded", willOpen ? "true" : "false");
-        });
-      });
-
-      [monthSelect, yearSelect].forEach(select => {
-        select.addEventListener("change", syncWindowsCalendarDatebar);
-      });
-
-      document.addEventListener("click", event => {
-        if (!popover.contains(event.target)) closeWindowsDatebarMenus();
-      });
-
-      document.addEventListener("keydown", event => {
-        if (event.key === "Escape") closeWindowsDatebarMenus();
-      });
-
-      syncWindowsCalendarDatebar();
-    }
 
     function setObservedCalendarOpen(open) {
       const modal = document.getElementById("observedCalendarModal");
@@ -10899,6 +10797,7 @@ function formatSelectedObservedDate(dateStr) {
       popover.setAttribute("aria-hidden", open ? "false" : "true");
 
       if (open) {
+        document.getElementById("calendarMonthMessage").hidden = true;
         popover.style.setProperty("position", "fixed", "important");
         popover.style.setProperty("top", "50%", "important");
         popover.style.setProperty("left", "50%", "important");
@@ -10911,7 +10810,6 @@ function formatSelectedObservedDate(dateStr) {
       }
 
       document.body.classList.remove("calendar-picker-open");
-      if (!open) closeWindowsDatebarMenus();
       requestAnimationFrame(syncLeftPanelLayout);
       setTimeout(syncLeftPanelLayout, 80);
     }
@@ -10936,11 +10834,10 @@ function formatSelectedObservedDate(dateStr) {
       if (needsYears) yearSelect.replaceChildren(...years.map(value => new Option(value, value)));
       if (month) monthSelect.value = month;
       if (year) yearSelect.value = year;
-      syncWindowsCalendarDatebar();
     }
 
     async function renderCalendar() {
-      if (!observedData || !currentMonthKey) return;
+      if ((!observedData && !observedCalendarPreviewDays) || !currentMonthKey) return;
       const monthLabel = document.getElementById("monthLabel");
       const monthText = prettyMonthShort(currentMonthKey);
       if (monthLabel.textContent !== monthText) monthLabel.textContent = monthText;
@@ -10964,7 +10861,8 @@ function formatSelectedObservedDate(dateStr) {
           button.textContent = String(day);
           button.addEventListener("click", () => {
             setObservedCalendarOpen(false);
-            loadObservedDay(date).catch(error => toast(error.message));
+            const archiveReady = observedData ? null : warmObservedArchive();
+            loadObservedDay(date, null, null, { archiveReady }).catch(error => toast(error.message));
           });
           cells.append(button);
         }
@@ -10972,16 +10870,21 @@ function formatSelectedObservedDate(dateStr) {
         grid.dataset.monthKey = currentMonthKey;
       }
 
-      const daysByDate = new Map(getObservedDaysForMonth(currentMonthKey).map(day => [day.date, day]));
+      const preview = !observedData;
+      const days = preview
+        ? observedCalendarPreviewDays.filter(day => getMonthKeyFromDate(day.date) === currentMonthKey)
+        : getObservedDaysForMonth(currentMonthKey);
+      const daysByDate = new Map(days.map(day => [day.date, day]));
       for (const button of grid.querySelectorAll("button[data-observed-date]")) {
         const date = button.dataset.observedDate;
         const record = daysByDate.get(date);
         const stored = String(record?.classification || "").toLowerCase();
-        const severity = !record ? "none" : ["minor", "moderate", "major"].includes(stored)
+        const severity = preview || !record ? "none" : ["minor", "moderate", "major"].includes(stored)
           ? stored : classifyFloodEntries(record.hours || []);
         const selected = selectedObservedDate === date && currentViewType !== "top-tide";
-        const className = `calendar-day day-${severity}${selected ? " selected" : ""}`;
-        const title = record ? `${formatSelectedObservedDate(date)} • ${severity}` : "";
+        // The first index confirms dates. Use the merged archive for flood classifications.
+        const className = `calendar-day${preview && record ? "" : ` day-${severity}`}${selected ? " selected" : ""}`;
+        const title = record ? formatSelectedObservedDate(date) + (preview ? "" : ` • ${severity}`) : "";
         if (button.className !== className) button.className = className;
         if (button.title !== title) button.title = title;
         if (button.disabled !== !record) button.disabled = !record;
@@ -10995,9 +10898,9 @@ function formatSelectedObservedDate(dateStr) {
       syncLeftPanelLayout();
     }
 
-    function setObservedDaySelection(dateStr, dayRecord) {
+    function setObservedDaySelection(dateStr, dayRecord, followCalendar = true) {
       selectedObservedDate = dateStr;
-      currentMonthKey = dateStr.slice(0, 7);
+      if (followCalendar) currentMonthKey = dateStr.slice(0, 7);
       const rankedEvent = topTideEvents.find(event => event?.dateKey === dateStr);
       currentSelectedLabel = dateStr;
       if (rankedEvent) {
@@ -11022,6 +10925,10 @@ function formatSelectedObservedDate(dateStr) {
       }
       loadObservedDay.pendingSelection = { generation, dateStr };
       try {
+      if (options.archiveReady) {
+        await options.archiveReady;
+        if (generation !== selectionGeneration || token !== lastRenderToken) return false;
+      }
       let archiveAvailable = true;
       try {
         await ensureObservedArchiveForDate(dateStr);
@@ -11044,7 +10951,6 @@ function formatSelectedObservedDate(dateStr) {
         currentSeriesHours = [];
         currentHourIndex = 0;
         currentViewType = "observed-day";
-        currentTopTideIndex = null;
         currentSelectedLabel = "Observed";
         currentSelectedSubLabel = "";
         updateDataModeButtons();
@@ -11084,11 +10990,11 @@ function formatSelectedObservedDate(dateStr) {
       const commit = () => {
         currentDataMode = "observed";
         currentViewType = "observed-day";
-        currentTopTideIndex = null;
         // Cadence changes rebuild the committed series, rather than editing an in-flight request.
         if (loadObservedDay.pendingSelection?.generation === generation) loadObservedDay.pendingSelection = null;
         topTideEvents = buildTopTideEvents();
-        setObservedDaySelection(dateStr, dayRecord);
+        const calendarOpen = document.getElementById("observedCalendarModal")?.hidden === false;
+        setObservedDaySelection(dateStr, dayRecord, !options.initialSelection || !calendarOpen);
         currentRawSeriesHours = rawSeries;
         currentSeriesHours = series;
         currentHourIndex = index;
@@ -11152,7 +11058,6 @@ function formatSelectedObservedDate(dateStr) {
         topTideEvents = buildTopTideEvents();
         event = topTideEvents.find(candidate => candidate?.dateKey === requestedDate) || event;
       }
-      currentBaseModeBeforeTopTide = currentDataMode;
       currentDataMode = "observed";
       updateDataModeButtons();
       // Overlay/cadence changes belonged to this data request while it loaded.
@@ -11162,7 +11067,6 @@ function formatSelectedObservedDate(dateStr) {
       }
       floodSelectionToken = lastRenderToken;
       currentViewType = "top-tide";
-      currentTopTideIndex = Math.max(0, topTideEvents.indexOf(event));
       currentSelectedLabel = `Flood #${event.rank}`;
       currentSelectedSubLabel = formatStageForDisplay(event.peakStage);
       selectedObservedDate = event.dateKey || event.entry.observedDate || null;
@@ -11308,11 +11212,13 @@ function formatSelectedObservedDate(dateStr) {
         return;
       }
 
-      if (currentViewType === "top-tide" && currentTopTideIndex != null) {
+      if (currentViewType === "top-tide" && selectedObservedDate) {
         topTideEvents = buildTopTideEvents();
-        const nextIndex = Math.min(currentTopTideIndex, Math.max(0, topTideEvents.length - 1));
-        if (topTideEvents[nextIndex]) {
+        const nextIndex = topTideEvents.findIndex(event => event.dateKey === selectedObservedDate);
+        if (nextIndex >= 0) {
           await loadTopTideEvent(nextIndex, referenceEntry);
+        } else {
+          await loadObservedDay(selectedObservedDate, null, referenceEntry);
         }
         return;
       }
@@ -11391,7 +11297,6 @@ function formatSelectedObservedDate(dateStr) {
       // The old image may remain visible while loading, but its forecast
       // timeline and labels must not be presented as observations.
       currentViewType = "observed-day";
-      currentTopTideIndex = null;
       currentRawSeriesHours = [];
       currentSeriesHours = [];
       currentHourIndex = 0;
@@ -11411,7 +11316,7 @@ function formatSelectedObservedDate(dateStr) {
 
       const defaultDate = preferredObservedDate || getLatestObservedDate();
       if (defaultDate) {
-        await loadObservedDay(defaultDate);
+        await loadObservedDay(defaultDate, null, null, { initialSelection: true });
         scheduleHistoricalTopTideWarmup();
       } else {
         throw new Error("No observed dates were found in observed.json.");
@@ -11426,7 +11331,6 @@ function formatSelectedObservedDate(dateStr) {
         currentSeriesHours = [];
         currentHourIndex = 0;
         currentViewType = failedMode === "observed" ? "observed-day" : failedMode;
-        currentTopTideIndex = null;
         currentSelectedLabel = failedMode === "forecast" ? getForecastScenarioLabel() : failedLabel;
         currentSelectedSubLabel = "";
         updateDataModeButtons();
@@ -11448,20 +11352,63 @@ function formatSelectedObservedDate(dateStr) {
       }
     }
 
-    async function warmBackgroundData() {
-      if (backgroundDataPromise) return backgroundDataPromise;
+    let observedArchivePromise = null;
+    let observedCalendarPreviewDays = null;
+
+    function showObservedCalendarPreview() {
+      if (currentDataMode !== "observed" || observedData || !observedCalendarPreviewDays?.length) return;
+      observedMonthKeys = buildObservedMonthKeysFromDays(observedCalendarPreviewDays);
+      if (!observedMonthKeys.includes(currentMonthKey)) currentMonthKey = observedMonthKeys.at(-1);
+      const status = document.getElementById("observedCalendarFreshness");
+      if (status) {
+        status.textContent = "Loading the full tide archive…";
+        status.hidden = false;
+      }
+      renderCalendar().catch(error => console.warn("The archive calendar could not be displayed.", error));
+    }
+
+    function warmObservedArchive() {
+      if (observedData) return Promise.resolve(observedData);
+      if (observedArchivePromise) return observedArchivePromise;
       const generation = archiveGeneration;
+      const loadIndex = (load, buildIndex) => load().catch(() => null).then(archive => {
+        if (!archive || generation !== archiveGeneration) return null;
+        const index = buildIndex(archive);
+        if (index.days.length && !observedCalendarPreviewDays) {
+          observedCalendarPreviewDays = index.days;
+          showObservedCalendarPreview();
+        }
+        return { archive, index };
+      });
       const request = (async () => {
-        const [observedCompact, canonical] = await Promise.all([
-          ensureObserved15MinuteArchive().catch(() => null),
-          ensureCanonicalDailyArchive().catch(() => null)
+        const [compact, canonical] = await Promise.all([
+          loadIndex(ensureObserved15MinuteArchive, buildObservedIndexFrom15MinuteArchive),
+          loadIndex(ensureCanonicalDailyArchive, buildObservedIndexFromCanonical)
         ]);
         if (generation !== archiveGeneration) return null;
-        observed15MinuteData = observedCompact;
-        observedData = canonical ? buildObservedIndexFromCanonical(canonical) : (observedCompact ? buildObservedIndexFrom15MinuteArchive(observedCompact) : null);
-        if (observedCompact) mergeObservedArchiveIndex(observedCompact, "stone-harbor");
+        observed15MinuteData = compact?.archive || null;
+        observedData = canonical?.index || compact?.index || null;
+        if (compact) mergeObservedArchiveIndex(compact.archive, "stone-harbor");
         observedDaysCache = null;
-        observedMonthKeys = [];
+        return observedData;
+      })().finally(() => {
+        if (observedArchivePromise !== request) return;
+        observedArchivePromise = null;
+        observedCalendarPreviewDays = null;
+      });
+      observedArchivePromise = request;
+      return request;
+    }
+
+    async function warmBackgroundData() {
+      if (backgroundDataPromise) {
+        showObservedCalendarPreview();
+        return backgroundDataPromise;
+      }
+      const generation = archiveGeneration;
+      const request = (async () => {
+        await warmObservedArchive();
+        if (generation !== archiveGeneration) return null;
         // Keep the rendered flood ranking selectable while the archive loads.
         if (observedData) {
           await loadObserved();
@@ -11592,6 +11539,8 @@ function formatSelectedObservedDate(dateStr) {
       observedArchiveYearPromises = new Map();
       observedArchiveLoadedYears = new Set();
       observedData = null;
+      observedArchivePromise = null;
+      observedCalendarPreviewDays = null;
       historicTopTideEntries = [];
       historicalTopTidesPromise = null;
       backgroundDataPromise = null;
@@ -11815,8 +11764,10 @@ function formatSelectedObservedDate(dateStr) {
       const year = document.getElementById("yearSelect").value;
       const month = pad2(document.getElementById("monthSelect").value);
       const key = `${year}-${month}`;
+      const status = document.getElementById("calendarMonthMessage");
       if (!observedMonthKeys.includes(key)) {
-        toast("No archive dates are available for that month.");
+        status.textContent = "No archive dates are available for that month.";
+        status.hidden = false;
         return;
       }
       currentMonthKey = key;
@@ -12182,8 +12133,10 @@ function formatSelectedObservedDate(dateStr) {
       if (houseAlertCdfData) return houseAlertCdfData;
       if (!HOUSE_ALERT_CDF_URL) throw new Error("Flood projection data is not configured.");
       if (!houseAlertCdfPromise) {
-        houseAlertCdfPromise = fetchJson(HOUSE_ALERT_CDF_URL, { cache: "no-cache" })
+        const generation = archiveGeneration;
+        const request = fetchJson(HOUSE_ALERT_CDF_URL, { cache: "no-cache" })
           .then(payload => {
+            if (generation !== archiveGeneration) throw new Error("Flood projection request superseded by Reload.");
             if (!hasValidFloodProjectionData(payload)) {
               throw new Error("The flood projection dataset needs to be refreshed.");
             }
@@ -12191,9 +12144,10 @@ function formatSelectedObservedDate(dateStr) {
             return payload;
           })
           .catch(error => {
-            houseAlertCdfPromise = null;
+            if (houseAlertCdfPromise === request) houseAlertCdfPromise = null;
             throw error;
           });
+        houseAlertCdfPromise = request;
       }
       return houseAlertCdfPromise;
     }
@@ -12281,15 +12235,16 @@ function formatSelectedObservedDate(dateStr) {
       const grid = Array.isArray(data?.elevationGridFtNavd88) ? data.elevationGridFtNavd88 : [];
       const p = feature?.properties || {};
       if (verifiedElevation == null) {
-        const preferred = Number(p.nsi2026ModelElevationIndex ?? p.modelElevationIndex);
+        const preferred = finiteStructureNumber(p.nsi2026ModelElevationIndex ?? p.modelElevationIndex);
         if (Number.isInteger(preferred) && preferred >= 0 && preferred < grid.length) return preferred;
       } else if (!grid.length || verifiedElevation < grid[0] || verifiedElevation > grid.at(-1)) {
         return -1;
       }
-      const elevation = verifiedElevation ?? Number(
+      const elevation = verifiedElevation ?? finiteStructureNumber(
         p.nsi2026ModelElevationNavd88Ft ?? p.nsi2026ModeledFirstFloorNavd88Ft ??
         p.modelElevationNavd88Ft ?? p.elevationNavd88Ft
       );
+      if (!Number.isFinite(elevation) || !grid.length) return -1;
       let bestIndex = 0;
       let bestDifference = Infinity;
       grid.forEach((candidate, index) => {
@@ -12368,7 +12323,8 @@ function formatSelectedObservedDate(dateStr) {
         : verifiedElevation != null ? "Verified Elevation"
         : hasFloor ? "Estimated Occupied Floor" : "Parcel Ground";
       const displayElevation = parcelOption?.stage.toFixed(1) ??
-        verifiedElevation ?? (hasFloor ? firstFloor : Number(p.elevationNavd88Ft)).toFixed(1);
+        verifiedElevation ?? (hasFloor ? firstFloor : finiteStructureNumber(p.elevationNavd88Ft))?.toFixed(1);
+      const elevationValue = displayElevation == null ? "—" : `${displayElevation} <small>ft NAVD88</small>`;
       const summary = `
         <div class="flood-history-summary">
           <div class="flood-summary-item">
@@ -12377,11 +12333,14 @@ function formatSelectedObservedDate(dateStr) {
           </div>
           <div class="flood-summary-item">
             <span>${elevationLabel}</span>
-            <strong>${displayElevation} <small>ft NAVD88</small></strong>
+            <strong>${elevationValue}</strong>
           </div>
         </div>`;
       if (elevationIndex < 0) {
-        body.innerHTML = summary + '<div class="flood-history-error">The verified elevation is outside the flood model’s range.</div>';
+        const message = verifiedElevation != null
+          ? "The verified elevation is outside the flood model’s range."
+          : "This property has no elevation available for flood projections.";
+        body.innerHTML = `${summary}<div class="flood-history-error">${message}</div>`;
         return;
       }
       const defaultYearIndex = yearIndex ?? Math.max(0, years.indexOf(2050));
@@ -13035,8 +12994,9 @@ function formatSelectedObservedDate(dateStr) {
         image.crossOrigin = "anonymous";
         image.decoding = "async";
         image.onload = () => {
+          let canvas;
           try {
-            const canvas = document.createElement("canvas");
+            canvas = document.createElement("canvas");
             canvas.width = image.naturalWidth;
             canvas.height = image.naturalHeight;
             const context = canvas.getContext("2d", { willReadFrequently: true });
@@ -13049,6 +13009,8 @@ function formatSelectedObservedDate(dateStr) {
             });
           } catch (error) {
             finish(error);
+          } finally {
+            if (canvas) canvas.width = canvas.height = 1;
           }
         };
         image.onerror = () => finish(new Error("Packed depth-query image could not be loaded."));
@@ -14331,13 +14293,19 @@ function formatSelectedObservedDate(dateStr) {
       setTownAddressStatus(`Finding the closest ${townName} match…`);
 
       try {
-        const candidateSets = await Promise.allSettled([
-          fetchArcgisTownCandidates(clean, controller.signal),
-          fetchNominatimTownCandidates(clean, controller.signal)
-        ]);
+        const arcgis = fetchArcgisTownCandidates(clean, controller.signal).catch(() => []);
+        const nominatim = fetchNominatimTownCandidates(clean, controller.signal).catch(() => []);
+        const arcgisCandidates = await arcgis;
         if (generation !== townAddressSearchGeneration) return;
-        const candidates = candidateSets.flatMap(result => result.status === "fulfilled" && Array.isArray(result.value) ? result.value : []);
-        const match = pickBestTownAddressCandidate(candidates);
+        const arcgisMatch = pickBestTownAddressCandidate(arcgisCandidates);
+        // An exact numbered ArcGIS match above Nominatim's maximum score can
+        // finish while the backup provider is still waiting on its response.
+        const decisive = arcgisMatch?.arcgisScore === 100 && arcgisMatch.score > 1.45 &&
+          arcgisMatch.streetAddress && arcgisMatch.streetAddress === normalizeTownStreetAddress(clean);
+        if (decisive) controller.abort();
+        const match = decisive ? arcgisMatch
+          : pickBestTownAddressCandidate([...arcgisCandidates, ...await nominatim]);
+        if (generation !== townAddressSearchGeneration) return;
         if (!match) {
           setTownAddressStatus(`No close ${townName} match found. Try a street number and street name.`, "error");
           return;
@@ -14909,7 +14877,6 @@ function formatSelectedObservedDate(dateStr) {
       const playButton = document.getElementById("playBtn");
       if (playButton) {
         playButton.disabled = false;
-        playButton.removeAttribute("disabled");
         playButton.removeAttribute("title");
         playButton.style.pointerEvents = "auto";
         updatePlayPauseButton();
@@ -15045,7 +15012,6 @@ function formatSelectedObservedDate(dateStr) {
 
       const stopPlaybackFromPrompt = () => {
         stopPlayback();
-        setPlaybackStillThereOpen(false);
       };
       document.getElementById("playbackStillThereCloseBtn")?.addEventListener("click", stopPlaybackFromPrompt);
       document.getElementById("playbackStillThereStopBtn")?.addEventListener("click", stopPlaybackFromPrompt);
@@ -15125,10 +15091,13 @@ function formatSelectedObservedDate(dateStr) {
       document.getElementById("calendarPopoverCloseBtn")?.addEventListener("click", () => setCalendarPopoverOpen(false));
 
       document.getElementById("calendarGoBtn").addEventListener("click", () => {
-        closeWindowsDatebarMenus();
-        goToCalendarSelection().then(() => setCalendarPopoverOpen(false)).catch(err => toast(err.message));
+        goToCalendarSelection().catch(err => toast(err.message));
       });
 
+      const calendarMonthMessage = document.getElementById("calendarMonthMessage");
+      document.getElementById("calendarPopover").addEventListener("change", () => {
+        calendarMonthMessage.hidden = true;
+      });
       document.getElementById("calendarPopover").addEventListener("click", e => {
         e.stopPropagation();
       });
@@ -15139,10 +15108,6 @@ function formatSelectedObservedDate(dateStr) {
         if (!popover || !popover.classList.contains("open")) return;
         if (popover.contains(e.target) || titleBtn?.contains(e.target)) return;
         setCalendarPopoverOpen(false);
-      });
-
-      document.addEventListener("keydown", e => {
-        if (e.key === "Escape") setCalendarPopoverOpen(false);
       });
 
       const observedDateInput = document.getElementById("observedDateInput");
@@ -15400,6 +15365,7 @@ document.querySelectorAll("#downloadExtentControl button[data-extent]").forEach(
 
       document.getElementById("timelineDock").addEventListener("wheel", e => {
         if (currentDataMode !== "observed" || !currentSeriesHours.length) return;
+        if (e.ctrlKey || !e.deltaY || Math.abs(e.deltaX) >= Math.abs(e.deltaY)) return;
         e.preventDefault();
         stopPlayback();
         stepSeriesBy(e.deltaY > 0 ? 1 : -1).catch(err => toast(err.message));
@@ -15451,7 +15417,6 @@ document.querySelectorAll("#downloadExtentControl button[data-extent]").forEach(
       wireTownAddressLookup();
       wireFloodHistoryPane();
       ensureCalendarPopoverIsBodyChild();
-      initWindowsCalendarDatebar();
       wireMobileControlShell();
       updateRoadLayerAppearance();
       updateExportSegmentedUI();

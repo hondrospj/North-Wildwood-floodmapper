@@ -9,6 +9,8 @@ const browser=await engine.launch({headless:true,
 });
 const url=process.env.NWW_TEST_URL || 'http://127.0.0.1:8765/index.html';
 const twoPaints=page=>page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
+const forecastRelease=/\/data\/v41\/latest\.(json|csv)(?:\?|$)/;
+const forecastFallback='**/forecast.json*';
 
 async function earlyPreviewScenario(viewport) {
   const context=await browser.newContext({viewport});
@@ -16,11 +18,12 @@ async function earlyPreviewScenario(viewport) {
   let releaseStyles,receiveStyles;
   const stylesReleased=new Promise(resolve=>{releaseStyles=resolve;});
   const stylesRequested=new Promise(resolve=>{receiveStyles=resolve;});
-  let forecastRequests=0;
+  const forecastRequests=[];
   let navigation;
   try {
     page.on('request',request=>{
-      if (new URL(request.url()).pathname.endsWith('/forecast.json')) forecastRequests++;
+      const path=new URL(request.url()).pathname;
+      if(forecastRelease.test(path))forecastRequests.push(path.split('/').at(-1));
     });
     await page.route('**/assets/styles/app-01.css*',async route=>{
       receiveStyles();await stylesReleased;await route.continue();
@@ -65,10 +68,12 @@ async function earlyPreviewScenario(viewport) {
       'The loading screen, spinner and progress bar must render above the geographic preview while app-01.css is stalled');
     assert.equal(splash.cardFits,true,`The loading card fits a ${viewport.width}px viewport before app styles arrive`);
     assert.equal(splash.app,false,'The loader and preview can render without mounting the app');
-    assert.equal(forecastRequests,1,'Start the forecast request while the startup stylesheet is still blocked');
+    assert.deepEqual([...forecastRequests].sort(),['latest.csv','latest.json'],
+      'Request both V41 release files while the startup stylesheet is still blocked');
     releaseStyles();
     await page.waitForFunction(()=>document.body?.dataset.siteLoader==='complete');
-    assert.equal(forecastRequests,1,'Use the early forecast response to render the first frame');
+    assert.deepEqual([...forecastRequests].sort(),['latest.csv','latest.json'],
+      'Reuse the early V41 provider request for the first forecast selection');
     console.log(`PASS ${viewport.width}px loading screen, geographic preview and forecast request while the startup stylesheet is held`);
   } finally {
     releaseStyles();await navigation?.catch(()=>{});await context.close();
@@ -82,6 +87,7 @@ async function scenario({mobile=false,reduced=false,timeout=false,fail=false,cac
   const page=await context.newPage();page.setDefaultTimeout(30000);
   const errors=[];page.on('pageerror',error=>errors.push(error.message));
   let release,received,requestedCount=0;
+  const unavailableReleaseFiles=new Set();
   const released=new Promise(resolve=>{release=resolve;});
   const requested=new Promise(resolve=>{received=resolve;});
   let releaseController,receiveController;
@@ -153,7 +159,14 @@ async function scenario({mobile=false,reduced=false,timeout=false,fail=false,cac
       }
       requestAnimationFrame(sample);
     });
-    await page.route('**/forecast.json*',async route=>{
+    // Force the short-deadline V41 provider to fail immediately so the
+    // separate, intentionally held fallback can span the 20-second loader
+    // deadline. In the total-outage case both providers must fail.
+    await page.route(forecastRelease,async route=>{
+      unavailableReleaseFiles.add(new URL(route.request().url()).pathname.split('/').at(-1));
+      await route.fulfill({status:503,contentType:'text/plain',body:'Intentional V41 outage'});
+    });
+    await page.route(forecastFallback,async route=>{
       requestedCount++;received();await released;
       if(fail)await route.abort('failed');else await route.continue();
     });
@@ -206,8 +219,15 @@ async function scenario({mobile=false,reduced=false,timeout=false,fail=false,cac
     const controllerReleasedAt=Date.now();
     releaseController();
     await navigation;
-    assert.ok(requestedCount>0,'Hold the real initial forecast request, not a manufactured loading state');
-    await requested;
+    await Promise.race([
+      requested,
+      page.waitForFunction(()=>document.body.classList.contains('nw-app-ready')).then(()=>{
+        throw new Error('The app completed without requesting the fallback forecast');
+      }),
+    ]);
+    assert.ok(requestedCount>0,'Hold the real fallback forecast request, not a manufactured loading state');
+    assert.deepEqual([...unavailableReleaseFiles].sort(),['latest.csv','latest.json'],
+      'Exercise fallback only after both V41 release files have been requested');
     await twoPaints(page);
     pending=await page.evaluate(()=>window.__captureLoaderBrowser());
     assert.ok(pending.visible&&pending.spinner&&pending.progressTrack,`${name}: show the branded loader while real data is pending`);
@@ -264,7 +284,12 @@ async function scenario({mobile=false,reduced=false,timeout=false,fail=false,cac
         assert.equal(await page.locator('#startupMapPreview').count(),0,'Retire the startup preview on the first real camera movement');
       }
     }
-    if(fail)assert.notEqual(await page.locator('body').getAttribute('data-initial-flood-frame'),'ready','A forecast failure must not masquerade as a rendered flood frame');
+    if(fail){
+      assert.equal(await page.locator('body').getAttribute('data-initial-flood-frame'),'failed',
+        'A total forecast outage must not masquerade as a rendered flood frame');
+      assert.match(await page.locator('#toastMessage').textContent(),/Forecast could not load/i,
+        'Explain that both forecast providers are unavailable');
+    }
     if(mobile) {
       await page.locator('#mobileControlsToggle').focus();await page.keyboard.press('Enter');
       await page.locator('#leftPanel').waitFor({state:'visible'});
@@ -295,7 +320,7 @@ async function scenario({mobile=false,reduced=false,timeout=false,fail=false,cac
     }
     for(let index=1;index<audit.samples.length;index++)assert.ok(audit.samples[index].progress>=audit.samples[index-1].progress,'Loading progress must not move backward');
     if(cached) {
-      await page.unroute('**/forecast.json*');
+      await page.unroute(forecastFallback);
       await page.reload({waitUntil:'domcontentloaded',timeout:90000});
       await page.waitForFunction(()=>document.body.dataset.siteLoader==='complete',{},{timeout:90000});
       await page.locator('#nwSiteLoader').waitFor({state:'hidden'});

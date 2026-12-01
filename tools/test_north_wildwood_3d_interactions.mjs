@@ -54,10 +54,14 @@ const configuration = fs.readFileSync(new URL('./app/runtime/00-configuration.js
 const geometryRuntime = fs.readFileSync(new URL('./app/runtime/10-map-geometry-and-layers.js', import.meta.url), 'utf8');
 const disableBuildingInfo = geometryRuntime.match(/^    function disableBuildingInfo\([\s\S]+?^    }/m)?.[0];
 assert.ok(disableBuildingInfo, 'Exercise the shared building interaction cleanup');
-const buildingLayerFactory = configuration.match(/^    function makeEsriBuildingForegroundLayer\([\s\S]+?^    }/m)?.[0];
-assert.ok(buildingLayerFactory, 'Exercise the actual Esri foreground layer factory');
+const esriFactories = ['makeEsriBuildingForegroundLayer', 'makeEsriBuildingBasemapLayer'];
+const layerFactories = [...esriFactories, 'makeEsriVectorLayerRemovable'].map(name => {
+  const factory = configuration.match(new RegExp(`^    function ${name}\\([\\s\\S]+?^    }`, 'm'))?.[0];
+  assert.ok(factory, `Exercise ${name}`);
+  return factory;
+}).join('\n');
 
-function esriLayerFixture(ready = false) {
+function esriLayerFixture(ready = false, factory = esriFactories[0]) {
   const renderer = {};
   const operations = [];
   const pending = new Set();
@@ -78,8 +82,9 @@ function esriLayerFixture(ready = false) {
     off(event, callback) { assert.equal(event, 'ready'); pending.delete(callback); }
   };
   const L = { esri: { Vector: { vectorTileLayer: () => esriLayer } } };
-  const layer = vm.runInNewContext(buildingLayerFactory + '\nmakeEsriBuildingForegroundLayer()', {
-    window: { L }, L, ESRI_API_KEY: '', ESRI_OSM_VECTOR_TILE_URL: 'test', styleEsriBuildingForeground() {}
+  const layer = vm.runInNewContext(`${layerFactories}\n${factory}()`, {
+    window: { L }, L, ESRI_API_KEY: '', ESRI_OSM_VECTOR_TILE_URL: 'test',
+    styleEsriBuildingForeground() {}, styleEsriBuildingBasemap() {}
   });
   return {
     layer, map, operations, pending,
@@ -94,18 +99,21 @@ function esriLayerFixture(ready = false) {
   };
 }
 
-for (const reenable of [false, true]) {
-  const test = esriLayerFixture();
-  test.layer.onAdd(test.map);
-  assert.equal(test.pending.size, 1);
-  test.layer.onRemove(test.map);
-  assert.equal(test.pending.size, 0, 'Removing a pending layer cancels its exact ready handler');
-  if (reenable) test.layer.onAdd(test.map);
-  test.finishLoading();
-  assert.deepEqual(test.operations, reenable ? ['attach'] : [], 'Late readiness honors only the latest toggle');
-  if (reenable) {
+for (const factory of esriFactories) {
+  for (const returnToLeaflet of ['never', 'before-ready', 'after-ready']) {
+    const test = esriLayerFixture(false, factory);
+    test.layer.onAdd(test.map);
+    assert.equal(test.pending.size, 1);
     test.layer.onRemove(test.map);
-    assert.deepEqual(test.operations, ['attach', 'detach']);
+    assert.equal(test.pending.size, 0, 'Removing a pending layer cancels its exact ready handler');
+    if (returnToLeaflet === 'before-ready') test.layer.onAdd(test.map);
+    test.finishLoading();
+    assert.deepEqual(test.operations, returnToLeaflet === 'before-ready' ? ['attach'] : []);
+    if (returnToLeaflet === 'after-ready') test.layer.onAdd(test.map);
+    if (returnToLeaflet !== 'never') {
+      test.layer.onRemove(test.map);
+      assert.deepEqual(test.operations, ['attach', 'detach'], 'Restoring Leaflet mounts the renderer exactly once');
+    }
   }
 }
 {

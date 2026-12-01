@@ -704,7 +704,7 @@ function cloneStyleObject(value) {
       };
       if (ESRI_API_KEY) options.apikey = ESRI_API_KEY;
 
-      return L.esri.Vector.vectorTileLayer(ESRI_OSM_VECTOR_TILE_URL, options);
+      return makeEsriVectorLayerRemovable(L.esri.Vector.vectorTileLayer(ESRI_OSM_VECTOR_TILE_URL, options));
     }
 
     function makeEsriBuildingForegroundLayer(paneName = "buildingsPane") {
@@ -715,11 +715,15 @@ function cloneStyleObject(value) {
         style: styleEsriBuildingForeground
       };
       if (ESRI_API_KEY) options.apikey = ESRI_API_KEY;
-      const layer = L.esri.Vector.vectorTileLayer(ESRI_OSM_VECTOR_TILE_URL, options);
+      return makeEsriVectorLayerRemovable(L.esri.Vector.vectorTileLayer(ESRI_OSM_VECTOR_TILE_URL, options));
+    }
+
+    function makeEsriVectorLayerRemovable(layer) {
       const { onAdd, onRemove } = layer;
       let pendingAdd;
       // Esri 4.3.2 cannot remove a vector layer until its metadata creates
-      // the inner renderer. Cancel the deferred attachment on an early off.
+      // the inner renderer. Cancel the deferred attachment on removal so
+      // the same layer can be safely mounted again after a 3D handoff.
       layer.onAdd = function (targetMap) {
         if (this._ready) return onAdd.call(this, targetMap);
         pendingAdd = () => {
@@ -839,8 +843,6 @@ function cloneStyleObject(value) {
     let currentSelectedLabel = "Forecast";
     let currentSelectedSubLabel = "--";
     let currentViewType = "forecast";
-    let currentTopTideIndex = null;
-    let currentBaseModeBeforeTopTide = "observed";
     let currentDatum = "mllw";
     let currentTimelineIntervalMinutes = 60;
     let currentRawSeriesHours = [];

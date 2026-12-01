@@ -9,7 +9,9 @@
  const utilities=document.getElementById('nwwMobileUtilities');
  const legend=document.getElementById('legendDock'),legendToggle=document.getElementById('nwwMobileLegendToggle');
  const bubble=document.getElementById('timelineBubble'),slider=document.getElementById('hourSlider');
+ const notice=document.getElementById('floodFrameStatus');
  const mobile=matchMedia('(max-width:900px), (max-height:560px), (max-width:1366px) and (any-pointer:coarse)');
+ const shortNoticeLayout=matchMedia('(orientation:landscape) and (max-height:280px) and (min-width:500px)');
  const owned=new WeakMap(),bound=new WeakSet();
  const layerOrder=[['satelliteToggle','Satellite'],['buildingsToggle','Buildings'],['parcelsToggle','Parcels'],['nsiStructuresToggle','Structural Impacts'],['roadImpactsToggle','Roads With 6+ Inches of Water'],['roadsToggle','Road Names'],['webcamsToggle','Cameras']];
  const groups={forecast:'.data-source-card,#forecastScenarioCard,#returnIntervalCard,#timelineIntervalCard,#calendarCard,.mobile-top-tides-card',map:'.overlay-card,.datum-card,.opacity-card,.layers-card,.top-tides-card',tools:'#mapperTutorialBtn,#avalonTourBtn'};
@@ -189,6 +191,9 @@
   if(!bubble||!slider)return;
   const min=Number(slider.min),max=Number(slider.max);
   const desktop=!mobile.matches;
+  const noticeBesideReading=shortNoticeLayout.matches&&root.hasAttribute('data-nww-phone')&&notice&&!notice.hidden;
+  if(noticeBesideReading&&notice.scrollHeight>notice.clientHeight+1)attr(notice,'tabindex','0');
+  else notice?.removeAttribute('tabindex');
   // Reserve the pill's space before measuring either end of the desktop track.
   timeline.toggleAttribute('data-nww-centered-slider',desktop&&max>min);
   const track=slider.getBoundingClientRect();
@@ -197,7 +202,8 @@
   const bubbleRect=bubble.getBoundingClientRect();
   if(desktop&&followsThumb)set(body,'--nww-timeline-notice-bottom',`${Math.ceil(innerHeight-bubbleRect.top+8)}px`);
   else body.style.removeProperty('--nww-timeline-notice-bottom');
-  if(!followsThumb){
+  // Leave the adjacent lane available to a visible warning in short landscape.
+  if(!followsThumb||noticeBesideReading){
    bubble.style.removeProperty('left');
   }else{
    const fraction=(slider.valueAsNumber-min)/(max-min);
@@ -261,10 +267,13 @@
    const computed=getComputedStyle(safeProbe),safe={top:parseFloat(computed.paddingTop)||0,right:parseFloat(computed.paddingRight)||0,bottom:parseFloat(computed.paddingBottom)||0,left:parseFloat(computed.paddingLeft)||0};
    const top=Math.max(0,viewport.offsetTop||0)+safe.top+8,left=Math.max(0,viewport.offsetLeft||0)+safe.left+8,right=Math.max(0,innerWidth-(viewport.offsetLeft||0)-(viewport.width||innerWidth))+safe.right+8,bottom=Math.max(0,innerHeight-(viewport.offsetTop||0)-(viewport.height||innerHeight))+safe.bottom+8;
    for(const [key,value]of Object.entries({top,left,right,bottom,height:Math.max(1,(viewport.height||innerHeight)-16)})){const valueText=value.toFixed(2)+'px';if(body.style.getPropertyValue('--cm-'+key)!==valueText)body.style.setProperty('--cm-'+key,valueText);}
+   const utilitiesHeight=utilities?.getBoundingClientRect().height;
+   if(utilitiesHeight)set(body,'--phone-utilities-height',Math.ceil(utilitiesHeight)+'px');
    for(const [key,value]of Object.entries({position:'fixed',left:left+'px',right:right+'px',top:top+'px',bottom:bottom+'px',width:'auto','max-width':'var(--nww-drawer-max, none)',height:'auto','max-height':'none','min-height':'0px','overflow-y':'auto','overflow-x':'hidden'}))set(panel,key,value);
    const header=panel.querySelector('#nwwMobileControlHeader');
    if(body.classList.contains('mobile-controls-open')&&header){
-    set(panel,'scroll-padding-top',`${Math.max(136,Math.ceil(header.getBoundingClientRect().height)+8)}px`);
+    const sticky=getComputedStyle(header).position==='sticky';
+    set(panel,'scroll-padding-top',sticky?`${Math.max(136,Math.ceil(header.getBoundingClientRect().height)+8)}px`:'0px');
    }else panel.style.removeProperty('scroll-padding-top');
    set(rail,'display','none');set(timeline,'bottom',bottom+'px');set(timeline,'left',left+'px');set(timeline,'right',right+'px');for(const size of ['height','min-height','max-height'])set(timeline,size,'var(--nww-phone-dock-height, 180px)');
    alignTimelineBubble();
@@ -273,6 +282,7 @@
    const focused=document.activeElement;if(body.classList.contains('mobile-controls-open')&&focused?.matches('input,textarea,select')&&panel.contains(focused)){const r=focused.getBoundingClientRect(),p=panel.getBoundingClientRect();if(r.bottom>p.bottom-20||r.top<p.top+130)requestAnimationFrame(()=>focused.scrollIntoView({block:'nearest',inline:'nearest'}));}
   }else{
    for(const key of ['top','left','right','bottom','height'])body.style.removeProperty('--cm-'+key);
+   body.style.removeProperty('--phone-utilities-height');
    set(timeline,'position','fixed');set(timeline,'left','16px');set(timeline,'right','16px');set(timeline,'bottom','16px');set(timeline,'height','112px');set(timeline,'min-height','112px');set(timeline,'max-height','112px');
    alignTimelineBubble();
    for(const [pane,width]of [[panel,300],[rail,280]])for(const [key,value]of Object.entries({position:'absolute',top:'16px',bottom:'auto',left:pane===panel?'16px':'auto',right:pane===rail?'16px':'auto',width:width+'px','max-width':width+'px',height:'auto','max-height':'none','min-height':'0px','overflow-y':'visible','overflow-x':'visible',display:'flex'}))set(pane,key,value);
@@ -309,6 +319,14 @@
   }
  }
  function schedule(){if(!frame)frame=requestAnimationFrame(layout);}
+ notice?.addEventListener('keydown',event=>{
+  if(notice.tabIndex!==0)return;
+  const distance={ArrowDown:16,ArrowUp:-16,PageDown:notice.clientHeight,PageUp:-notice.clientHeight,
+   End:notice.scrollHeight,Home:-notice.scrollHeight}[event.key];
+  if(!Number.isFinite(distance))return;
+  event.preventDefault();
+  notice.scrollTop+=distance;
+ });
  document.addEventListener('focusin',event=>{
   lastLegendFocus=event.target===legendToggle||legend?.contains(event.target)?event.target:null;
   lastPaneFocus=panel.contains(event.target)||rail.contains(event.target)?event.target:null;
@@ -353,9 +371,10 @@
  const geometryObserver=new MutationObserver(records=>{if(records.some(m=>owned.get(m.target)!==m.target.getAttribute('style')))schedule();});
  for(const e of [panel,rail,timeline,document.getElementById('mapTitleBadge'),document.getElementById('timelineBubble')])if(e)geometryObserver.observe(e,{attributes:true,attributeFilter:['style']});
  observer.observe(body,{attributes:true,attributeFilter:['class']});
+ if(notice)observer.observe(notice,{subtree:true,childList:true,characterData:true,attributes:true,attributeFilter:['hidden']});
  for(const modal of document.querySelectorAll('[role="dialog"],dialog,.download-modal,.datum-modal'))if(modal!==panel)observer.observe(modal,{attributes:true,attributeFilter:['class','hidden','open','aria-modal','style']});
  const resizeObserver=new ResizeObserver(schedule);
- for(const element of [timeline,panel,rail,legend,legend?.querySelector('#legendBody')])if(element)resizeObserver.observe(element);if(sourceCard)resizeObserver.observe(sourceCard);mobile.addEventListener('change',schedule);addEventListener('resize',schedule,{passive:true});window.visualViewport?.addEventListener('resize',schedule,{passive:true});window.visualViewport?.addEventListener('scroll',schedule,{passive:true});
+ for(const element of [timeline,panel,rail,utilities,legend,notice,legend?.querySelector('#legendBody')])if(element)resizeObserver.observe(element);if(sourceCard)resizeObserver.observe(sourceCard);mobile.addEventListener('change',schedule);addEventListener('resize',schedule,{passive:true});window.visualViewport?.addEventListener('resize',schedule,{passive:true});window.visualViewport?.addEventListener('scroll',schedule,{passive:true});
  if(bubble&&slider){
   const bubbleResize=new ResizeObserver(scheduleTimelineBubble);
   bubbleResize.observe(bubble);

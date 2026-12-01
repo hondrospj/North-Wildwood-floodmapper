@@ -70,6 +70,7 @@ for (const fallback of [false, true]) {
   const captures = Array.from({length:5},()=>({width:100,height:200,getContext:()=>({drawImage(){}})}));
   const composite = vm.createContext({
     document:{createElement:()=>captures[4]},
+    exportFloodLayer:null,
     captureFastGifBaseCanvas:async()=>({baseCanvas:captures[0],mapForegroundCanvas:captures[1],roadLabelsCanvas:captures[2],chromeCanvas:captures[3],overlayRect:fallback?null:{x:0,y:0,width:100,height:200}}),
     throwIfExportCancelled(){}, setDownloadStatus(){}, setExportProgress(){},
     EXPORT_PROGRESS_UPDATE_EVERY:8, overlayOpacity:0.75,
@@ -81,6 +82,29 @@ for (const fallback of [false, true]) {
   if (fallback) await result;
   else await assert.rejects(result, /image failed/);
   assert.ok(captures.every(c=>c.width===1&&c.height===1), 'Release all large canvases on every exit');
+}
+
+{
+  const items = [{ entry: {} }, { entry: {} }];
+  const frames = [{ id: 1 }, { id: 2 }];
+  const encoded = [];
+  const composite = vm.createContext({
+    exportFloodLayer: { _worldFileAffine: true },
+    throwIfExportCancelled() {},
+    captureFastGifBaseCanvas() { assert.fail('Affine exports must skip the unused static captures'); },
+    getGifFrameDelayMs() { return 500; },
+    async withExportFrames(actualItems, onFrame, progressStart, progressEnd) {
+      assert.equal(actualItems, items);
+      assert.equal(progressStart, 8);
+      assert.equal(progressEnd, 96);
+      for (const frame of frames) await onFrame({ canvas: frame });
+    },
+  });
+  vm.runInContext(extract('addFastCompositeGifFrames'), composite);
+  await composite.addFastCompositeGifFrames({ async addFrame(frame, { delay }) {
+    encoded.push([frame, delay]);
+  } }, items, 8, 96);
+  assert.deepEqual(encoded, frames.map(frame => [frame, 500]));
 }
 
 // Adjacent water levels and distinct physics frames must resolve independently.

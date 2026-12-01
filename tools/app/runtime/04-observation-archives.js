@@ -395,6 +395,10 @@
       if (source === "stone-harbor") await ensureObserved15MinuteArchive();
       const index = source === "lewes" ? await ensureLewesArchiveIndex() : observed15MinuteData;
       if (generation !== archiveGeneration) throw new Error("Archive request superseded by Reload");
+      // Replay and export can reach the same year while the shared index loads.
+      if (observedArchiveLoadedYears.has(key)) return true;
+      if (observedArchiveUnavailableYears.has(key)) return false;
+      if (observedArchiveYearPromises.has(key)) return observedArchiveYearPromises.get(key);
       const indexedDates = (index?.days || []).filter(day => day.d.startsWith(`${year}-`)).map(day => day.d);
       if (index?.days?.length && !indexedDates.length) {
         observedArchiveUnavailableYears.add(key);

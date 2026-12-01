@@ -88,7 +88,7 @@ try {
     }));
     assert.ok(helpShapes.length >= 8);
     assert.deepEqual(helpShapes, Array.from({ length: helpShapes.length }, () => ({
-      width: helpSize, height: helpSize, fontSize: '16px', fontFamily: controlFont,
+      width: helpSize, height: helpSize, fontSize: isMobile ? '16px' : '14px', fontFamily: controlFont,
     })));
     const layers = page.locator('.layers-card');
     assert.equal(await layers.locator('.help-btn').count(), 1);

@@ -16,6 +16,19 @@ const out=process.env.NWW_PENDING_TIDE_ARTIFACT_DIR||path.join(process.env.NWW_A
 fs.mkdirSync(out,{recursive:true});const evidence=[],errors=[];
 const payloads={1962:fs.readFileSync(new URL('../observed_archive/lewes/1962.json',import.meta.url)),2012:fs.readFileSync(new URL('../observed_archive/stone-harbor/2012.json',import.meta.url))};
 const dates={1962:'1962-03-07',2012:'2012-10-29'};
+const archiveCutoff='2026-10-31';
+const fixedHistory=(file,key,dateFor)=>{
+ const data=JSON.parse(fs.readFileSync(new URL(`../${file}`,import.meta.url),'utf8'));
+ data[key]=data[key].filter(row=>dateFor(row)<=archiveCutoff);
+ if(data.archiveEndDate)data.archiveEndDate=dateFor(data[key].at(-1));
+ return data;
+};
+const fixedRankSources={
+ 'observed_archive_index.json':fixedHistory('observed_archive_index.json','days',row=>row.d),
+ 'stone_harbor_observed15min.json':fixedHistory('stone_harbor_observed15min.json','days',row=>row.d),
+ 'canonical_daily_v2.json':fixedHistory('canonical_daily_v2.json','days',row=>row[0]),
+ 'toptides.json':fixedHistory('toptides.json','toptides',row=>row.date),
+};
 const snapshot=page=>page.evaluate(()=>({mode:currentDataMode,view:currentViewType,interval:getTimelineIntervalMinutes(),overlay:currentOverlayMode,datum:currentDatum,date:selectedObservedDate,label:currentSelectedLabel,pending:loadTopTideEvent.pendingSelectionGeneration,generation:selectionGeneration,count:currentSeriesHours.length,time:currentSeriesHours[currentHourIndex]?.timeUtc,stage:getStageValue(currentSeriesHours[currentHourIndex]),layerDate:currentFloodLayer?._floodmapperFrame?.entry?.observedDate,layerUrl:currentFloodLayer?._url,frame:floodFrameState,status:document.getElementById('floodFrameStatus').textContent,timeText:document.getElementById('timeText').textContent}));
 async function open(years=[1962], holdArchiveIndex=false){
  const context=await browser.newContext({viewport:{width:1440,height:1000},timezoneId:'America/New_York'});const page=await context.newPage();page.setDefaultTimeout(30000);page.on('pageerror',e=>errors.push(e.message));
@@ -23,7 +36,13 @@ async function open(years=[1962], holdArchiveIndex=false){
  let releaseIndex=()=>{};
  if(holdArchiveIndex){
   const heldIndex=new Promise(resolve=>{releaseIndex=resolve;});
-  await page.route('**/observed_archive_index.json?*',async route=>{await heldIndex;await route.continue();});
+  // Later storms must not shift the two ranks used by the focus-preservation fixture.
+  for(const [file,data] of Object.entries(fixedRankSources)){
+   await page.route(`**/${file}*`,async route=>{
+    if(file==='observed_archive_index.json'||file==='stone_harbor_observed15min.json')await heldIndex;
+    await route.fulfill({json:data});
+   });
+  }
  }
  for(const year of years){let release,entered;const hold=new Promise(r=>release=r),held=new Promise(r=>entered=r);let requests=0;
   gates.set(year,{held,release,get requests(){return requests;}});

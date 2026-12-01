@@ -700,39 +700,30 @@ function normalizeBoundaryRingsFromArcGIS(rings, sourceWkid = 3857) {
       map.getPane("popupPane").style.zIndex = 800;
 
       basemapGrayLayer = null;
-      basemapColorLayer = makeEsriBuildingBasemapLayer();
+      const createRasterBasemap = () => L.tileLayer(FALLBACK_BASEMAP_URL, {
+        attribution: "Esri, HERE, Garmin, USGS, &copy; OpenStreetMap contributors",
+        minZoom: 11,
+        maxNativeZoom: 19,
+        maxZoom: map.getMaxZoom(),
+        crossOrigin: true,
+        updateWhenIdle: true,
+        keepBuffer: 1,
+        className: "basemap-color-layer",
+        pane: "basemapColorPane"
+      });
+      const vectorLayer = makeEsriBuildingBasemapLayer();
+      basemapColorLayer = vectorLayer || createRasterBasemap();
 
-      if (basemapColorLayer) {
-        const vectorLayer = basemapColorLayer;
-        vectorLayer.once("error", () => {
+      if (vectorLayer) {
+        const switchToRaster = () => {
+          vectorLayer.off("error load-error", switchToRaster);
           const wasActive = map.hasLayer(vectorLayer);
           if (wasActive) map.removeLayer(vectorLayer);
-          basemapColorLayer = L.tileLayer(FALLBACK_BASEMAP_URL, {
-            attribution: "Esri, HERE, Garmin, USGS, &copy; OpenStreetMap contributors",
-            minZoom: 11,
-            maxZoom: 19,
-            subdomains: "abc",
-            crossOrigin: true,
-            updateWhenIdle: true,
-            keepBuffer: 1,
-            className: "basemap-color-layer",
-            pane: "basemapColorPane"
-          });
+          basemapColorLayer = createRasterBasemap();
           if (startupPreview) basemapColorLayer.once("load", retireStartupPreview);
           if (wasActive) basemapColorLayer.addTo(map);
-        });
-      } else {
-        basemapColorLayer = L.tileLayer(FALLBACK_BASEMAP_URL, {
-          attribution: "Esri, HERE, Garmin, USGS, &copy; OpenStreetMap contributors",
-          minZoom: 11,
-          maxZoom: 19,
-          subdomains: "abc",
-          crossOrigin: true,
-          updateWhenIdle: true,
-          keepBuffer: 1,
-          className: "basemap-color-layer",
-          pane: "basemapColorPane"
-        });
+        };
+        vectorLayer.on("error load-error", switchToRaster);
       }
 
       satelliteLayer = L.tileLayer(ESRI_WORLD_IMAGERY_URL, {
@@ -885,12 +876,21 @@ function normalizeBoundaryRingsFromArcGIS(rings, sourceWkid = 3857) {
       if (!buildingsLayer) {
         buildingsLayer = makeEsriBuildingForegroundLayer("buildingsPane");
         if (!buildingsLayer) throw new Error("The exact building layer is unavailable in this browser.");
-        buildingsLayer.on("error", () => {
-          setBuildingsEnabled(false, { rollback: true }).catch(() => {});
-          toast("The exact building layer could not be loaded.");
-        });
+        const layer = buildingsLayer;
+        const handleFailure = () => {
+          layer.off("error load-error", handleFailure);
+          if (buildingsLayer !== layer) return;
+          if (map.hasLayer(layer)) {
+            setBuildingsEnabled(false, { rollback: true }).catch(() => {});
+            toast("The exact building layer could not be loaded.");
+          }
+          buildingsLayer = null;
+        };
+        layer.on("error load-error", handleFailure);
       }
-      if (!map.hasLayer(buildingsLayer)) buildingsLayer.addTo(map);
+      const layer = buildingsLayer;
+      if (!map.hasLayer(layer)) layer.addTo(map);
+      if (buildingsLayer !== layer) return;
       if (!options.preserveClickMode) setMapClickMode("building", { closePopup: false });
       updateExportBuildingsLayer();
       toast("");

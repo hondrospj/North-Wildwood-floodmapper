@@ -14,7 +14,9 @@ assert.deepEqual(plain(townConfig.boundary.startupFeature), officialBoundary,
 function extractFunction(name) {
   const start = source.indexOf(`function ${name}(`);
   assert.notEqual(start, -1, `Missing browser function ${name}`);
-  const bodyStart = source.indexOf('{', start);
+  const signatureEnd = source.indexOf(') {', start);
+  assert.notEqual(signatureEnd, -1, `Missing body for browser function ${name}`);
+  const bodyStart = signatureEnd + 2;
   let depth = 0;
   for (let index = bodyStart; index < source.length; index += 1) {
     if (source[index] === '{') depth += 1;
@@ -314,6 +316,129 @@ for (const invalid of [null, {}, { type: 'Point', coordinates: [-74.8, 39] }, {
   await pending;
   assert.deepEqual(plain(h.context.municipalBoundaryFeature), officialBoundary);
   assert.deepEqual(plain(h.context.municipalBoundaryRings), plain(h.context.normalizeRingsFromGeoJsonGeometry(officialBoundary.geometry)));
+}
+
+function eventLayer() {
+  const events = new Map();
+  return {
+    on(names, callback, once = false) {
+      for (const name of names.split(' ')) {
+        if (!events.has(name)) events.set(name, new Map());
+        events.get(name).set(callback, once);
+      }
+    },
+    off(names, callback) {
+      for (const name of names.split(' ')) {
+        if (callback) events.get(name)?.delete(callback);
+        else events.delete(name);
+      }
+    },
+    once(name, callback) { this.on(name, callback, true); },
+    fire(name) {
+      for (const [callback, once] of [...(events.get(name) || [])]) {
+        if (once) this.off(name, callback);
+        callback();
+      }
+    },
+    addTo(target) { target.addLayer(this); this.onAdd?.(target); return this; },
+  };
+}
+
+// The live map must survive Esri 4.3.2 service/style rejection before
+// _maplibreGL exists, and keep its fallback at the highest live zoom.
+for (const startup of ['load-error', 'error', 'unsupported']) {
+  const { context, map, layers } = harness();
+  const preview = { style: {}, removed: 0, remove() { this.removed++; } };
+  let lateAttachments = 0;
+  const vectorLayer = startup === 'unsupported' ? null : Object.assign(eventLayer(), {
+    _createMaplibreLayer() {},
+    onAdd(target) { lateAttachments++; target.addLayer(this._maplibreGL); },
+    onRemove(target) { target.removeLayer(this._maplibreGL); },
+  });
+  const remove = map.removeLayer;
+  const panes = new Map([['popupPane', { style: {} }]]);
+  Object.assign(map, {
+    removeLayer(layer) { assert.ok(layer, 'Esri onRemove must not remove an undefined renderer'); layer.onRemove?.(this); return remove.call(this, layer); },
+    createPane(name) { panes.set(name, { style: {} }); },
+    getPane: name => panes.get(name), getMaxZoom: () => 22,
+    fitBounds() {}, latLngToContainerPoint: ([x, y]) => ({ x, y }),
+    on() {}, once() {},
+  });
+  const rasterLayers = [];
+  Object.assign(context.L, {
+    map: () => map, control: { zoom: () => ({ addTo() {} }) },
+    tileLayer(url, options) {
+      const layer = Object.assign(eventLayer(), { url, options });
+      rasterLayers.push(layer);
+      return layer;
+    },
+  });
+  Object.assign(context, {
+    map: null, basemapGrayLayer: null, basemapColorLayer: null, satelliteLayer: null,
+    document: { getElementById: name => name === 'startupMapPreview' ? preview : null, body: { dataset: {} } },
+    makeEsriBuildingBasemapLayer: () => vectorLayer && context.makeEsriVectorLayerRemovable(vectorLayer),
+    FALLBACK_BASEMAP_URL: 'test/imagery', ESRI_WORLD_IMAGERY_URL: 'test/satellite',
+    updateMunicipalBoundaryLayer() {}, updateRoadLayerAppearance() {}, updateColorBasemapClip() {},
+    updateParcelBoundaryResolution() {}, handleDepthQueryClick() {}, requestAnimationFrame() {},
+    getBoundaryDrivenOverlayBounds: () => ({ getNorthWest: () => [0, 0], getSouthEast: () => [1, 1] }),
+  });
+  vm.runInContext(['makeEsriVectorLayerRemovable', 'ensureMap'].map(extractFunction).join('\n'), context);
+  context.ensureMap();
+  if (vectorLayer) {
+    assert.ok(layers.has(vectorLayer), 'The vector layer remains primary while initializing');
+    vectorLayer.fire(startup);
+    vectorLayer.fire('load-error');
+    vectorLayer.fire('error');
+    vectorLayer.fire('ready');
+    assert.equal(lateAttachments, 0, 'A detached pending vector layer cannot attach after fallback');
+    assert.ok(!layers.has(vectorLayer));
+  }
+  const fallbacks = rasterLayers.filter(layer => layer.url === 'test/imagery');
+  assert.equal(fallbacks.length, 1);
+  const fallback = fallbacks[0];
+  assert.ok(layers.has(fallback));
+  assert.equal(fallback.options.maxNativeZoom, 19);
+  assert.equal(fallback.options.maxZoom, map.getMaxZoom());
+  assert.equal(preview.removed, 0);
+  fallback.fire('load');
+  assert.equal(preview.removed, 1, 'The preview retires after fallback imagery loads');
+}
+
+{
+  const { context, layers } = harness();
+  const created = [];
+  const notices = [];
+  let enabled = false;
+  const toggle = { classList: { toggle(_name, value) { enabled = value; } }, setAttribute() {} };
+  Object.assign(context, {
+    document: { getElementById: () => toggle },
+    buildingsLayer: null,
+    makeEsriBuildingForegroundLayer() {
+      const layer = eventLayer();
+      created.push(layer);
+      return layer;
+    },
+    updateExportBuildingsLayer() {}, disableBuildingInfo() {}, setMapClickMode() {},
+    toast: value => { if (value) notices.push(value); },
+    ensureParcelAssets: async () => {},
+  });
+  vm.runInContext(extractFunction('setBuildingsEnabled'), context);
+  await context.setBuildingsEnabled(true);
+  const failed = created[0];
+  assert.ok(enabled && layers.has(failed));
+  failed.fire('load-error');
+  assert.ok(!enabled && !layers.has(failed));
+  assert.equal(notices.length, 1);
+  await context.setBuildingsEnabled(true);
+  const retry = created[1];
+  assert.ok(enabled && layers.has(retry), 'Enabling again constructs a fresh vector request');
+  failed.fire('error');
+  assert.ok(enabled && layers.has(retry), 'A stale layer cannot disable its replacement');
+  await context.setBuildingsEnabled(false);
+  retry.fire('load-error');
+  assert.equal(notices.length, 1, 'A request that failed after an explicit disable stays quiet');
+  await context.setBuildingsEnabled(true);
+  assert.ok(enabled && layers.has(created[2]));
 }
 
 // Unseeded configurations also request their boundary immediately, alongside data.

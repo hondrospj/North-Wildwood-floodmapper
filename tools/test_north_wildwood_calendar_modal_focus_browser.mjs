@@ -122,6 +122,73 @@ async function testDelayedObservations(scenario, viewport) {
   return result;
 }
 
+async function testColdArchiveCalendar() {
+  const viewport = { width: 390, height: 844 };
+  const page = await browser.newPage({ viewport, reducedMotion: "reduce" });
+  const result = { engine, scenario: "calendar before the canonical archive", viewport, pageErrors: [] };
+  page.on("pageerror", error => result.pageErrors.push(error.message));
+  let releaseArchive;
+  const held = new Promise(resolve => { releaseArchive = resolve; });
+  let archivePending = false;
+  await page.route("**/canonical_daily_v2.json*", async route => {
+    archivePending = true;
+    await held;
+    await route.continue();
+  });
+  try {
+    await page.goto(url, { waitUntil: "domcontentloaded", timeout: 90000 });
+    await page.waitForFunction(() => document.body.classList.contains("nw-app-ready"), null, { timeout: 90000 });
+    await page.locator("#mobileControlsToggle").click();
+    await page.locator("#observedDataBtn").click();
+    await page.locator("#observedCalendarOpenBtn").click();
+    const days = page.locator("#calendarGrid button:not(:disabled)");
+    await days.first().waitFor({ timeout: 10000 });
+    assert.equal(archivePending, true, "The second archive request is held");
+    assert.match(await page.locator("#observedCalendarFreshness").textContent(), /full tide archive/);
+
+    await page.locator("#calendarTitleBtn").click();
+    const missing = await page.evaluate(() => {
+      for (const year of document.getElementById("yearSelect").options) {
+        for (let month = 1; month <= 12; month++) {
+          if (!observedMonthKeys.includes(`${year.value}-${String(month).padStart(2, "0")}`)) {
+            return { year: year.value, month: String(month) };
+          }
+        }
+      }
+    });
+    assert.ok(missing, "The compact archive has a boundary year with unavailable months");
+    await page.locator("#yearSelect").selectOption(missing.year);
+    await page.locator("#monthSelect").selectOption(missing.month);
+    await page.locator("#calendarGoBtn").click();
+    await page.locator("#calendarMonthMessage").waitFor({ state: "visible" });
+    assert.equal(await page.locator("#calendarPopover").isVisible(), true);
+    await page.keyboard.press("Escape");
+
+    await page.locator("#prevMonthBtn").click();
+    const previousMonth = await page.locator("#monthLabel").textContent();
+    const button = await days.nth(8).elementHandle();
+    try {
+      await button.focus();
+      releaseArchive();
+      await page.evaluate(() => backgroundDataPromise);
+      await page.waitForFunction(() => selectedObservedDate && !loadObservedDay.pendingSelection, null, { timeout: 30000 });
+      assert.equal(await page.locator("#monthLabel").textContent(), previousMonth);
+      assert.equal(await button.evaluate(el => el.isConnected && document.activeElement === el), true,
+        "The automatic initial replay keeps the visible month and its focused date");
+    } finally {
+      await button.dispose();
+    }
+    assert.deepEqual(result.pageErrors, []);
+    result.passed = true;
+  } catch (error) {
+    result.failure = error.stack;
+  } finally {
+    releaseArchive();
+    await page.close();
+  }
+  return result;
+}
+
 try {
   for (const viewport of [{ width: 1440, height: 900 }, { width: 390, height: 844 }]) {
     const page = await browser.newPage({ viewport, reducedMotion: "reduce" });
@@ -165,6 +232,7 @@ try {
   ]) {
     results.push(await testDelayedObservations(scenario, viewport));
   }
+  results.push(await testColdArchiveCalendar());
 } finally { await browser.close(); }
 console.log(JSON.stringify(results, null, 2));
 if (results.some(result => !result.passed)) process.exitCode = 1;

@@ -77,6 +77,11 @@ assert.deepEqual(JSON.parse(JSON.stringify(waterfront[0])), { share: 0, stage: 0
 assert.equal(waterfront.at(-1).elevationIndex, 53);
 const projectionBody = { style: { setProperty() {} }, innerHTML: '' };
 ctx.document = { getElementById: id => id === 'floodHistoryBody' ? projectionBody : null };
+const unavailableElevation = { properties: { nsi2026ModelElevationIndex: '', elevationNavd88Ft: null } };
+assert.equal(ctx.findProjectionElevationIndex(unavailableElevation, cdf), -1);
+ctx.renderFloodHistoryProjection(unavailableElevation, cdf);
+assert.match(projectionBody.innerHTML, /no elevation available for flood projections/);
+assert.doesNotMatch(projectionBody.innerHTML, /NaN|flood-projection-chart/);
 ctx.renderFloodHistoryProjection({ id: 518840 }, cdf, options);
 assert.match(projectionBody.innerHTML, /value="25" selected>At least 25%/);
 ctx.renderFloodHistoryProjection({ id: 518840 }, cdf, options, 0, 40);
@@ -110,7 +115,7 @@ assert.equal(areaRequests, 2);
 const corruptCdf = structuredClone(cdf);
 corruptCdf.annualFloodEventCount.intermediate.estimate[32][24] = null;
 let cdfRequests = 0;
-Object.assign(ctx, { HOUSE_ALERT_CDF_URL: 'cdf.json', houseAlertCdfData: null, houseAlertCdfPromise: null,
+Object.assign(ctx, { HOUSE_ALERT_CDF_URL: 'cdf.json', houseAlertCdfData: null, houseAlertCdfPromise: null, archiveGeneration: 1,
   fetchJson: async () => ++cdfRequests === 1 ? corruptCdf : cdf });
 assert.equal(ctx.hasValidFloodProjectionData(cdf), true);
 await assert.rejects(ctx.ensureFloodProjectionData(), /needs to be refreshed/);
@@ -118,6 +123,18 @@ assert.equal(ctx.houseAlertCdfData, null, 'A missing annual estimate must never 
 assert.equal(await ctx.ensureFloodProjectionData(), cdf);
 assert.equal(await ctx.ensureFloodProjectionData(), cdf);
 assert.equal(cdfRequests, 2, 'A corrected CDF is cached only after validation');
+
+let releaseOldProjection;
+Object.assign(ctx, { houseAlertCdfData: null, houseAlertCdfPromise: null,
+  fetchJson: () => new Promise(resolve => { releaseOldProjection = resolve; }) });
+const oldProjection = ctx.ensureFloodProjectionData();
+const priorProjection = { ...cdf, release: 'older' };
+const newProjection = { ...cdf, release: 'newer' };
+Object.assign(ctx, { archiveGeneration: 2, houseAlertCdfPromise: null, fetchJson: async () => newProjection });
+assert.equal(await ctx.ensureFloodProjectionData(), newProjection);
+releaseOldProjection(priorProjection);
+await assert.rejects(oldProjection, /superseded by Reload/);
+assert.equal(await ctx.ensureFloodProjectionData(), newProjection, 'Reload keeps the current projection dataset cached');
 
 const historyElements = {
   floodHistoryBackdrop: { hidden: true, setAttribute() {} },

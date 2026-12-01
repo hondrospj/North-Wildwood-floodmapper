@@ -1475,7 +1475,7 @@
   }
   html body[data-shorelysafe-ui] #observedCalendarModal .calendar-key {
     display:grid !important;
-    grid-template-columns:repeat(3,minmax(0,1fr)) !important;
+    grid-template-columns:repeat(auto-fit,minmax(min(100%,86px),1fr)) !important;
     gap:6px !important;
     margin:0 !important;
   }

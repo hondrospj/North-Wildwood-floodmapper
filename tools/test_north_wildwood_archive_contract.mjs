@@ -87,6 +87,7 @@ const loader=context(['ensureObservedArchiveYear'],{
 });
 assert.equal(await loader.ensureObservedArchiveYear('stone-harbor','2026'),false);
 assert.equal(loader.observedArchiveLoadedYears.size,0,'Failed year marked loaded');
+assert.equal(loader.observedArchiveYearPromises.size,0,'Failed year kept a pending request');
 available=true;
 assert.equal(await loader.ensureObservedArchiveYear('stone-harbor','2026'),true,'Network error did not retry');
 assert.equal(requests,3);
@@ -96,6 +97,22 @@ loader.ensureLewesArchiveIndex=async()=>({days:[{d:'1962-03-06'}]});
 const before=requests;
 assert.equal(await loader.ensureObservedArchiveYear('lewes','2025'),false);
 assert.equal(requests,before,'Requested a shard outside declared coverage');
+
+let releaseIndex, shardRequests=0, yearInstalls=0;
+const heldIndex=new Promise(resolve=>{releaseIndex=resolve});
+const concurrent=context(['ensureObservedArchiveYear'],{
+  observed15MinuteData:{days:[{d:'2026-01-01'}]},
+  ensureObserved15MinuteArchive:()=>heldIndex,
+  getObservedArchiveShardUrl:()=> 'shard',
+  async fetchJson(){shardRequests++;return primary;},
+  addArchiveShardDays(){yearInstalls++;},
+});
+const callers=Array.from({length:2},()=>concurrent.ensureObservedArchiveYear('stone-harbor','2026'));
+releaseIndex();
+assert.deepEqual(await Promise.all(callers),[true,true]);
+assert.equal(shardRequests,1,'Concurrent index waiters should share the same year download');
+assert.equal(yearInstalls,1,'The shared year should install only once');
+assert.equal(concurrent.observedArchiveYearPromises.size,0,'Successful year kept a pending request');
 
 const lewesMetadata={stationId:'8557380'};
 const fullLewes={source:'lewes',stationId:'8557380',intervalMinutes:60,days:[
@@ -130,6 +147,7 @@ releaseOld(primary);
 assert.match((await old).message,/superseded/);
 assert.equal(loader.observedArchiveYearPromises.size,1,'Old request removed the new in-flight request');
 releaseNew(primary);assert.equal(await latest,true);
+assert.equal(loader.observedArchiveYearPromises.size,0,'Latest request did not clear its pending entry');
 
 let finishCanonical;
 const daily=context(['ensureCanonicalDailyArchive'],{canonicalDailyData:null,CANONICAL_DAILY_URL:'daily',fetchJson:()=>new Promise(resolve=>{finishCanonical=resolve})});

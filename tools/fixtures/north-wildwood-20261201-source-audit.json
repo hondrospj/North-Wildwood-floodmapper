@@ -20,79 +20,466 @@
       ]
     },
     {
-      "source": "assets/app/runtime.js",
-      "beforeSha256": "8d81107ca914f462b08621b6a56a76fb985621a1260755114a64988f39e512d0",
-      "afterSha256": "68aa7a70f53fdb02f08354977a6e15025514ef038532012553bbae3bddfd7bfe",
+      "source": "assets/app/platform.js",
+      "beforeSha256": "be7a7d894330018d46388569845de75bf03bdd78fe3321c9471a95e22730d589",
+      "afterSha256": "ddb32da3c41211c7067ffa94f0cc06f9161b498ada08c24744dbc04e3d2dd484",
       "edits": [
         [
-          42307,
-          42390,
+          316,
+          456,
+          "    const floodmapperLayoutMedia = window.matchMedia(\"(max-width:900px), (max-height:560px), (max-height:560px) and (pointer:coarse), (max-width:1366px) and (any-pointer:coarse)\");\n"
+        ]
+      ]
+    },
+    {
+      "source": "assets/app/runtime.js",
+      "beforeSha256": "8d81107ca914f462b08621b6a56a76fb985621a1260755114a64988f39e512d0",
+      "afterSha256": "e902d34f80b7c0854843c18db55531e822fc0eabd50e9b1a12e185864dcf58ce",
+      "edits": [
+        [
+          31680,
+          31789,
+          "      return L.esri.Vector.vectorTileLayer(ESRI_OSM_VECTOR_TILE_URL, options);\n"
+        ],
+        [
+          32159,
+          32326,
+          "      const layer = L.esri.Vector.vectorTileLayer(ESRI_OSM_VECTOR_TILE_URL, options);\n"
+        ],
+        [
+          32465,
+          32611,
+          "      // the inner renderer. Cancel the deferred attachment on an early off.\n"
+        ],
+        [
+          36993,
+          36993,
+          "    let currentTopTideIndex = null;\n    let currentBaseModeBeforeTopTide = \"observed\";\n"
+        ],
+        [
+          42400,
+          42483,
           "      if (!manifest || !forecastData) return false;\n"
         ],
         [
-          47796,
-          47796,
+          47889,
+          47889,
           "      const startup = window.floodmapperStartupForecast;\n      if (options.cache === \"no-cache\" && startup?.url === url) {\n        delete window.floodmapperStartupForecast;\n        const { data, error } = await startup.request;\n        if (error) throw error;\n        return data;\n      }\n"
         ],
         [
-          52200,
-          52350,
+          52293,
+          52443,
           ""
         ],
         [
-          52436,
-          52612,
+          52529,
+          52705,
           "      return getForecastScenarioConfig(scenario).percentile;\n"
         ],
         [
-          113149,
-          113149,
+          58567,
+          58567,
+          "        currentTopTideIndex = null;\n"
+        ],
+        [
+          105860,
+          106160,
+          ""
+        ],
+        [
+          113506,
+          113506,
           "    }\n\n    function buildObservedQuarterHourDisplaySeries(dayRecord, dateStr) {\n      return buildObservedCanonicalSeries(dayRecord, dateStr);\n"
         ],
         [
-          122935,
-          123177,
+          123292,
+          123534,
           "      setInfoModalOpen(true, copy.title, copy.body, opener);\n"
         ],
         [
-          475732,
-          476317,
+          218266,
+          218924,
+          "      basemapColorLayer = makeEsriBuildingBasemapLayer();\n\n      if (basemapColorLayer) {\n        const vectorLayer = basemapColorLayer;\n        vectorLayer.once(\"error\", () => {\n"
+        ],
+        [
+          219034,
+          219087,
+          "          basemapColorLayer = L.tileLayer(FALLBACK_BASEMAP_URL, {\n            attribution: \"Esri, HERE, Garmin, USGS, &copy; OpenStreetMap contributors\",\n            minZoom: 11,\n            maxZoom: 19,\n            subdomains: \"abc\",\n            crossOrigin: true,\n            updateWhenIdle: true,\n            keepBuffer: 1,\n            className: \"basemap-color-layer\",\n            pane: \"basemapColorPane\"\n          });\n"
+        ],
+        [
+          219226,
+          219297,
+          "        });\n      } else {\n        basemapColorLayer = L.tileLayer(FALLBACK_BASEMAP_URL, {\n          attribution: \"Esri, HERE, Garmin, USGS, &copy; OpenStreetMap contributors\",\n          minZoom: 11,\n          maxZoom: 19,\n          subdomains: \"abc\",\n          crossOrigin: true,\n          updateWhenIdle: true,\n          keepBuffer: 1,\n          className: \"basemap-color-layer\",\n          pane: \"basemapColorPane\"\n        });\n"
+        ],
+        [
+          226334,
+          226942,
+          "        buildingsLayer.on(\"error\", () => {\n          setBuildingsEnabled(false, { rollback: true }).catch(() => {});\n          toast(\"The exact building layer could not be loaded.\");\n        });\n      }\n      if (!map.hasLayer(buildingsLayer)) buildingsLayer.addTo(map);\n"
+        ],
+        [
+          372907,
+          373325,
+          ""
+        ],
+        [
+          373935,
+          373968,
+          "          await withExportFrames(frameItems, async ({ canvas }) => {\n            await gif.addFrame(canvas, { delay: getGifFrameDelayMs() });\n          }, progressStart, progressEnd);\n"
+        ],
+        [
+          418421,
+          418421,
+          "    function formatTopTideDateLabelFromDateKey(dateKey) {\n      return formatSelectedObservedDate(dateKey);\n    }\n\n"
+        ],
+        [
+          418659,
+          418745,
+          "      if (entry?.observedDate) return formatTopTideDateLabelFromDateKey(entry.observedDate);\n"
+        ],
+        [
+          420167,
+          420221,
+          "        || formatTopTideDateLabelFromDateKey(observedDate));\n"
+        ],
+        [
+          425934,
+          425934,
+          "        .slice()\n"
+        ],
+        [
+          427450,
+          427517,
+          "          topTideDisplayDate: formatTopTideDateLabelFromDateKey(dateKey),\n"
+        ],
+        [
+          428032,
+          428086,
+          "          title: formatTopTideDateLabelFromDateKey(dateKey),\n"
+        ],
+        [
+          432442,
+          432442,
+          "          const usesStoneHarborReplayShape = true;\n"
+        ],
+        [
+          432494,
+          432583,
+          "            dayRecord && !dayRecord.isHistoricalCrestOnly && !dayRecord.isLewesSurrogate && usesStoneHarborReplayShape\n"
+        ],
+        [
+          438139,
+          438346,
+          "      btn.classList.toggle(\"active\", currentViewType === \"top-tide\" && currentTopTideIndex === idx);\n"
+        ],
+        [
+          443066,
+          443411,
+          ""
+        ],
+        [
+          445143,
+          445203,
+          "      const crestOnlyTopTide = (currentViewType === \"top-tide\" && (entry?.isHistoricalTopTide || currentSeriesHours.length <= 1 || entry?.observationInterval === \"crest\"))\n        || (currentSeriesHours.length <= 1 && entry?.observationInterval === \"crest\");\n"
+        ],
+        [
+          446349,
+          446349,
+          "        if (timelineDock) timelineDock.classList.remove(\"top-tide-crest-only\");\n"
+        ],
+        [
+          448769,
+          448838,
+          "      if (entry?.observationInterval === \"crest\" && currentSeriesHours.length <= 1) return \"Maximum extent only\";\n"
+        ],
+        [
+          448882,
+          448937,
+          "        return (entry?.isHistoricalTopTide || currentSeriesHours.length <= 1 || entry?.observationInterval === \"crest\")\n          ? \"Maximum extent only\"\n          : `${getTimelineIntervalLabel()} record`;\n"
+        ],
+        [
+          450044,
+          450155,
+          "              ? ((entry?.isHistoricalTopTide || currentSeriesHours.length <= 1 || entry?.observationInterval === \"crest\") ? \"Maximum extent only\" : `${getTimelineIntervalLabel()} record`)\n"
+        ],
+        [
+          475622,
+          475622,
+          "          currentTopTideIndex = null;\n"
+        ],
+        [
+          476063,
+          476648,
           "          // Revalidate every fetch while allowing an unchanged model cycle to reuse its response body.\n          const payload = await fetchJson(FORECAST_URL, { cache: \"no-cache\" });\n"
         ],
         [
-          494496,
-          495437,
+          479291,
+          479291,
+          "      currentTopTideIndex = null;\n"
+        ],
+        [
+          481069,
+          481069,
+          "        currentTopTideIndex = null;\n"
+        ],
+        [
+          494757,
+          495802,
           "\n      await extendObservedArchiveThroughToday();\n      if (generation !== archiveGeneration) return false;\n\n      if (!historicTopTideEntries.length) await loadHistoricalTopTides();\n"
         ],
         [
-          496004,
-          496110,
+          496369,
+          496475,
           "      populateCalendarSelectors();\n"
         ],
         [
-          498070,
-          498070,
-          "          buildWindowsDatebarMenu(kind);\n"
+          496523,
+          496523,
+          "\n    function isWindowsShell() {\n      return document.documentElement.classList.contains(\"os-windows\");\n    }\n\n    function closeWindowsDatebarMenus(exceptField = null) {\n      if (!isWindowsShell()) return;\n      document.querySelectorAll(\".windows-datebar-field.open\").forEach(field => {\n        if (field !== exceptField) {\n          field.classList.remove(\"open\");\n          const btn = field.querySelector(\".windows-datebar-button\");\n          if (btn) btn.setAttribute(\"aria-expanded\", \"false\");\n        }\n      });\n    }\n\n    function buildWindowsDatebarMenu(kind) {\n      const select = document.getElementById(kind === \"month\" ? \"monthSelect\" : \"yearSelect\");\n      const field = document.querySelector(`.windows-datebar-field[data-kind=\"${kind}\"]`);\n      if (!select || !field) return;\n\n      const button = field.querySelector(\".windows-datebar-button\");\n      const menu = field.querySelector(\".windows-datebar-menu\");\n      if (!button || !menu) return;\n\n      const selectedOption = select.options[select.selectedIndex];\n      button.textContent = selectedOption ? selectedOption.textContent : \"--\";\n      button.setAttribute(\"title\", selectedOption ? selectedOption.textContent : \"\");\n      menu.innerHTML = \"\";\n\n      Array.from(select.options).forEach(option => {\n        const item = document.createElement(\"button\");\n        item.type = \"button\";\n        item.className = \"windows-datebar-option\";\n        item.textContent = option.textContent;\n        item.dataset.value = option.value;\n        const active = option.value === select.value;\n        item.classList.toggle(\"active\", active);\n        item.setAttribute(\"aria-selected\", active ? \"true\" : \"false\");\n        item.addEventListener(\"click\", event => {\n          event.preventDefault();\n          event.stopPropagation();\n          select.value = option.value;\n          select.dispatchEvent(new Event(\"change\", { bubbles:true }));\n          buildWindowsDatebarMenu(kind);\n          closeWindowsDatebarMenus();\n        });\n        menu.appendChild(item);\n      });\n    }\n\n    function syncWindowsCalendarDatebar() {\n      if (!isWindowsShell()) return;\n      buildWindowsDatebarMenu(\"month\");\n      buildWindowsDatebarMenu(\"year\");\n    }\n\n    function initWindowsCalendarDatebar() {\n      if (!isWindowsShell()) return;\n      const popover = document.getElementById(\"calendarPopover\");\n      const grid = popover?.querySelector(\".calendar-popover-grid\");\n      const monthSelect = document.getElementById(\"monthSelect\");\n      const yearSelect = document.getElementById(\"yearSelect\");\n      const goBtn = document.getElementById(\"calendarGoBtn\");\n      if (!popover || !grid || !monthSelect || !yearSelect || !goBtn || grid.querySelector(\".windows-datebar-controls\")) return;\n\n      popover.classList.add(\"windows-datebar\");\n      monthSelect.closest(\"label\")?.classList.add(\"native-datebar-field\");\n      yearSelect.closest(\"label\")?.classList.add(\"native-datebar-field\");\n\n      const controls = document.createElement(\"div\");\n      controls.className = \"windows-datebar-controls\";\n      controls.innerHTML = `\n        <div class=\"windows-datebar-field\" data-kind=\"month\">\n          <span class=\"windows-datebar-label\">Month</span>\n          <button class=\"windows-datebar-button\" type=\"button\" aria-haspopup=\"listbox\" aria-expanded=\"false\">--</button>\n          <div class=\"windows-datebar-menu\" role=\"listbox\" aria-label=\"Month\"></div>\n        </div>\n        <div class=\"windows-datebar-field\" data-kind=\"year\">\n          <span class=\"windows-datebar-label\">Year</span>\n          <button class=\"windows-datebar-button\" type=\"button\" aria-haspopup=\"listbox\" aria-expanded=\"false\">--</button>\n          <div class=\"windows-datebar-menu\" role=\"listbox\" aria-label=\"Year\"></div>\n        </div>\n      `;\n      grid.insertBefore(controls, goBtn);\n\n      controls.querySelectorAll(\".windows-datebar-button\").forEach(button => {\n        button.addEventListener(\"click\", event => {\n          event.preventDefault();\n          event.stopPropagation();\n          const field = button.closest(\".windows-datebar-field\");\n          const willOpen = !field.classList.contains(\"open\");\n          closeWindowsDatebarMenus(field);\n          field.classList.toggle(\"open\", willOpen);\n          button.setAttribute(\"aria-expanded\", willOpen ? \"true\" : \"false\");\n        });\n      });\n\n      [monthSelect, yearSelect].forEach(select => {\n        select.addEventListener(\"change\", syncWindowsCalendarDatebar);\n      });\n\n      document.addEventListener(\"click\", event => {\n        if (!popover.contains(event.target)) closeWindowsDatebarMenus();\n      });\n\n      document.addEventListener(\"keydown\", event => {\n        if (event.key === \"Escape\") closeWindowsDatebarMenus();\n      });\n\n      syncWindowsCalendarDatebar();\n    }\n"
         ],
         [
-          503865,
-          503908,
+          498590,
+          498661,
+          ""
+        ],
+        [
+          499407,
+          499407,
+          "      if (!open) closeWindowsDatebarMenus();\n"
+        ],
+        [
+          499507,
+          499550,
           "function populateCalendarSelectors() {\n"
         ],
         [
-          504038,
-          505220,
-          "\n      const years = Array.from(new Set(observedMonthKeys.map(key => key.slice(0, 4)))).sort();\n      monthSelect.innerHTML = MONTH_NAMES.map((name, i) => `<option value=\"${i + 1}\">${name}</option>`).join(\"\");\n      yearSelect.innerHTML = years.map(year => `<option value=\"${year}\">${year}</option>`).join(\"\");\n\n      if (currentMonthKey) {\n        const [y, m] = currentMonthKey.split(\"-\");\n        monthSelect.value = String(Number(m));\n        yearSelect.value = y;\n      }\n"
+          499680,
+          500862,
+          "\n      const years = Array.from(new Set(observedMonthKeys.map(key => key.slice(0, 4)))).sort();\n      monthSelect.innerHTML = MONTH_NAMES.map((name, i) => `<option value=\"${i + 1}\">${name}</option>`).join(\"\");\n      yearSelect.innerHTML = years.map(year => `<option value=\"${year}\">${year}</option>`).join(\"\");\n\n      if (currentMonthKey) {\n        const [y, m] = currentMonthKey.split(\"-\");\n        monthSelect.value = String(Number(m));\n        yearSelect.value = y;\n      }\n      syncWindowsCalendarDatebar();\n"
         ],
         [
-          505622,
-          507755,
+          500907,
+          500994,
+          "      if (!observedData || !currentMonthKey) return;\n"
+        ],
+        [
+          501262,
+          503837,
           "      grid.innerHTML = \"\";\n\n      const [year, monthNum] = currentMonthKey.split(\"-\").map(Number);\n      const first = new Date(Date.UTC(year, monthNum - 1, 1));\n      const lastDay = new Date(Date.UTC(year, monthNum, 0)).getUTCDate();\n      const firstWeekday = first.getUTCDay();\n      const monthDays = getObservedDaysForMonth(currentMonthKey);\n      const daysByDate = new Map(monthDays.map(day => [day.date, day]));\n\n      for (let i = 0; i < firstWeekday; i++) {\n        const blank = document.createElement(\"div\");\n        blank.className = \"calendar-day empty\";\n        grid.appendChild(blank);\n      }\n\n      for (let day = 1; day <= lastDay; day++) {\n        const dateStr = `${year}-${pad2(monthNum)}-${pad2(day)}`;\n        const meta = daysByDate.get(dateStr);\n        const btn = document.createElement(\"button\");\n        btn.type = \"button\";\n        btn.className = \"calendar-day\";\n        btn.textContent = String(day);\n\n        if (!meta) {\n          btn.classList.add(\"day-none\");\n          btn.disabled = true;\n          grid.appendChild(btn);\n          continue;\n        }\n\n        const derivedClass = classifyFloodEntries(Array.isArray(meta.hours) ? meta.hours : []);\n        const storedClass = String(meta.classification || \"none\").toLowerCase();\n        const cls = [\"minor\", \"moderate\", \"major\"].includes(storedClass) ? storedClass : derivedClass;\n        btn.classList.add(`day-${cls}`);\n        if (selectedObservedDate === dateStr && currentViewType !== \"top-tide\") btn.classList.add(\"selected\");\n        btn.title = `${formatSelectedObservedDate(dateStr)} • ${cls}`;\n        btn.addEventListener(\"click\", () => {\n          setObservedCalendarOpen(false);\n          loadObservedDay(dateStr).catch(err => toast(err.message));\n        });\n\n        grid.appendChild(btn);\n"
         ],
         [
-          534332,
-          534471,
+          504204,
+          504286,
+          "    function setObservedDaySelection(dateStr, dayRecord) {\n"
+        ],
+        [
+          504324,
+          504389,
+          "      currentMonthKey = dateStr.slice(0, 7);\n"
+        ],
+        [
+          505539,
+          505708,
           ""
+        ],
+        [
+          506540,
+          506540,
+          "        currentTopTideIndex = null;\n"
+        ],
+        [
+          508314,
+          508314,
+          "        currentTopTideIndex = null;\n"
+        ],
+        [
+          508573,
+          508767,
+          "        setObservedDaySelection(dateStr, dayRecord);\n"
+        ],
+        [
+          511891,
+          511891,
+          "      currentBaseModeBeforeTopTide = currentDataMode;\n"
+        ],
+        [
+          512340,
+          512340,
+          "      currentTopTideIndex = Math.max(0, topTideEvents.indexOf(event));\n"
+        ],
+        [
+          519435,
+          519503,
+          "      if (currentViewType === \"top-tide\" && currentTopTideIndex != null) {\n"
+        ],
+        [
+          519549,
+          519679,
+          "        const nextIndex = Math.min(currentTopTideIndex, Math.max(0, topTideEvents.length - 1));\n        if (topTideEvents[nextIndex]) {\n"
+        ],
+        [
+          519740,
+          519834,
+          ""
+        ],
+        [
+          523272,
+          523272,
+          "      currentTopTideIndex = null;\n"
+        ],
+        [
+          524003,
+          524087,
+          "        await loadObservedDay(defaultDate);\n"
+        ],
+        [
+          524863,
+          524863,
+          "        currentTopTideIndex = null;\n"
+        ],
+        [
+          525850,
+          528061,
+          ""
+        ],
+        [
+          528103,
+          528223,
+          "      if (backgroundDataPromise) return backgroundDataPromise;\n"
+        ],
+        [
+          528304,
+          528341,
+          "        const [observedCompact, canonical] = await Promise.all([\n          ensureObserved15MinuteArchive().catch(() => null),\n          ensureCanonicalDailyArchive().catch(() => null)\n        ]);\n"
+        ],
+        [
+          528400,
+          528400,
+          "        observed15MinuteData = observedCompact;\n        observedData = canonical ? buildObservedIndexFromCanonical(canonical) : (observedCompact ? buildObservedIndexFrom15MinuteArchive(observedCompact) : null);\n        if (observedCompact) mergeObservedArchiveIndex(observedCompact, \"stone-harbor\");\n        observedDaysCache = null;\n        observedMonthKeys = [];\n"
+        ],
+        [
+          532364,
+          532503,
+          ""
+        ],
+        [
+          533684,
+          533763,
+          ""
+        ],
+        [
+          542229,
+          542299,
+          ""
+        ],
+        [
+          542345,
+          542455,
+          "        toast(\"No archive dates are available for that month.\");\n"
+        ],
+        [
+          561061,
+          561185,
+          "        houseAlertCdfPromise = fetchJson(HOUSE_ALERT_CDF_URL, { cache: \"no-cache\" })\n"
+        ],
+        [
+          561214,
+          561331,
+          ""
+        ],
+        [
+          561598,
+          561677,
+          "            houseAlertCdfPromise = null;\n"
+        ],
+        [
+          561716,
+          561756,
+          ""
+        ],
+        [
+          566307,
+          566411,
+          "        const preferred = Number(p.nsi2026ModelElevationIndex ?? p.modelElevationIndex);\n"
+        ],
+        [
+          566641,
+          566709,
+          "      const elevation = verifiedElevation ?? Number(\n"
+        ],
+        [
+          566855,
+          566921,
+          ""
+        ],
+        [
+          571882,
+          572105,
+          "        verifiedElevation ?? (hasFloor ? firstFloor : Number(p.elevationNavd88Ft)).toFixed(1);\n"
+        ],
+        [
+          572555,
+          572602,
+          "            <strong>${displayElevation} <small>ft NAVD88</small></strong>\n"
+        ],
+        [
+          572668,
+          572960,
+          "        body.innerHTML = summary + '<div class=\"flood-history-error\">The verified elevation is outside the flood model’s range.</div>';\n"
+        ],
+        [
+          606415,
+          606437,
+          ""
+        ],
+        [
+          606453,
+          606508,
+          "            const canvas = document.createElement(\"canvas\");\n"
+        ],
+        [
+          607071,
+          607151,
+          ""
+        ],
+        [
+          663706,
+          663943,
+          "        const candidateSets = await Promise.allSettled([\n          fetchArcgisTownCandidates(clean, controller.signal),\n          fetchNominatimTownCandidates(clean, controller.signal)\n        ]);\n"
+        ],
+        [
+          664007,
+          664668,
+          "        const candidates = candidateSets.flatMap(result => result.status === \"fulfilled\" && Array.isArray(result.value) ? result.value : []);\n        const match = pickBestTownAddressCandidate(candidates);\n"
+        ],
+        [
+          692651,
+          692651,
+          "        playButton.removeAttribute(\"disabled\");\n"
+        ],
+        [
+          698517,
+          698517,
+          "        setPlaybackStillThereOpen(false);\n"
+        ],
+        [
+          702229,
+          702528,
+          "        closeWindowsDatebarMenus();\n        goToCalendarSelection().then(() => setCalendarPopoverOpen(false)).catch(err => toast(err.message));\n      });\n\n"
+        ],
+        [
+          703024,
+          703024,
+          "      });\n\n      document.addEventListener(\"keydown\", e => {\n        if (e.key === \"Escape\") setCalendarPopoverOpen(false);\n"
+        ],
+        [
+          714774,
+          714862,
+          ""
+        ],
+        [
+          716876,
+          716876,
+          "      initWindowsCalendarDatebar();\n"
         ]
       ]
     },
@@ -111,17 +498,128 @@
     {
       "source": "assets/app/unified-controller.js",
       "beforeSha256": "7879396007ed457d7ccbb771eeb938bb98f791943d224e0a6d4d92337fce6a68",
-      "afterSha256": "c783728a311ae1c68f433c56d460a3256161c7a8830283d2210c3c63a72e0b82",
+      "afterSha256": "ab2b7c95ee36fb22a81f7e497a3e7efab4e9fad2ba46e48411afd7cad2505944",
       "edits": [
         [
           900,
-          1012,
+          1180,
           " const mobile=matchMedia('(max-width:900px), (max-height:560px), (max-height:560px) and (pointer:coarse), (max-width:1366px) and (any-pointer:coarse)');\n"
         ],
         [
-          2845,
-          2845,
+          3013,
+          3013,
           " function standalone(){return window.COUNTY_STANDALONE_3D?.getMap?.()||null;}\n"
+        ],
+        [
+          16996,
+          17253,
+          ""
+        ],
+        [
+          17810,
+          17932,
+          "  if(!followsThumb){\n"
+        ],
+        [
+          21416,
+          21576,
+          ""
+        ],
+        [
+          22002,
+          22187,
+          "    set(panel,'scroll-padding-top',`${Math.max(136,Math.ceil(header.getBoundingClientRect().height)+8)}px`);\n"
+        ],
+        [
+          23328,
+          23386,
+          ""
+        ],
+        [
+          27236,
+          27582,
+          ""
+        ],
+        [
+          31247,
+          31376,
+          ""
+        ],
+        [
+          31652,
+          32092,
+          " for(const element of [timeline,panel,rail,legend,legend?.querySelector('#legendBody')])if(element)resizeObserver.observe(element);if(sourceCard)resizeObserver.observe(sourceCard);mobile.addEventListener('change',schedule);addEventListener('resize',schedule,{passive:true});window.visualViewport?.addEventListener('resize',schedule,{passive:true});window.visualViewport?.addEventListener('scroll',schedule,{passive:true});\n"
+        ]
+      ]
+    },
+    {
+      "source": "assets/app/webcams.js",
+      "beforeSha256": "2545e723928445389604fe209c89bf517223567a2ce9b5cf5c15a3e53dce1c7c",
+      "afterSha256": "e327fecfca2c02f4177c0b8f1b84e12166f3ca70d5dc5785382e3d04020fcf63",
+      "edits": [
+        [
+          14238,
+          15087,
+          "    const padding = { top: 120, right: 25, bottom: 150, left: 25 };\n    if (innerWidth > 900) {\n"
+        ],
+        [
+          15140,
+          15401,
+          "        const element = document.getElementById(id);\n        if (!element || !element.getClientRects().length || getComputedStyle(element).visibility === \"hidden\") continue;\n        const box = element.getBoundingClientRect();\n        if (box.left < rect.left + rect.width / 2) padding.left = Math.max(padding.left, box.right - rect.left + 25);\n        else padding.right = Math.max(padding.right, rect.right - box.left + 25);\n"
+        ],
+        [
+          15415,
+          16865,
+          "    const banner = document.getElementById(\"topBanner\");\n    if (banner?.getClientRects().length && getComputedStyle(banner).visibility !== \"hidden\") {\n      const box = banner.getBoundingClientRect();\n      if (box.height) padding.top = Math.max(padding.top, box.bottom - rect.top + 25);\n    }\n    const visible = camera => {\n      const point = useGl ? glMap.project([camera.lng, camera.lat]) : leafletMap.latLngToContainerPoint([camera.lat, camera.lng]);\n      return point.x >= padding.left + 18 && point.x <= rect.width - padding.right - 18 && point.y >= padding.top + 18 && point.y <= rect.height - padding.bottom - 18;\n"
+        ],
+        [
+          16872,
+          17376,
+          "    if (located.every(visible)) return;\n    // Keep the town in view while bringing offscreen/covered cameras into clear map space.\n"
+        ],
+        [
+          17393,
+          17452,
+          "      const bounds = glMap.getBounds();\n"
+        ],
+        [
+          17594,
+          17678,
+          "    } else if (leafletMap) {\n      const bounds = leafletMap.getBounds();\n      located.forEach(c => bounds.extend([c.lat, c.lng]));\n"
+        ]
+      ]
+    },
+    {
+      "source": "assets/map-status.css",
+      "beforeSha256": "691b3e74990d9d209e0754d535a73650893b29f152da5c467352413c30f5693a",
+      "afterSha256": "d0b140a74aa42bfee6e84e6fa558b8500b0ac80d921ad0359d99c42ec5ab761c",
+      "edits": [
+        [
+          637,
+          725,
+          "/* Short layouts reserve 180px for the dock, including open space above its key. */\n"
+        ],
+        [
+          796,
+          960,
+          "    bottom: calc(var(--cm-bottom, 8px) + 72px);\n"
+        ],
+        [
+          1094,
+          1954,
+          ""
+        ]
+      ]
+    },
+    {
+      "source": "assets/north-wildwood-calendar.css",
+      "beforeSha256": "4e45522f065e59c8e072d337785dae9b8509caf5ab53fec04cae5c4617f8273f",
+      "afterSha256": "5bdba4060a4f078267c0fa8745fe1506130a2291a5f40adc96c8b645aefa492e",
+      "edits": [
+        [
+          4986,
+          5068,
+          "    grid-template-columns:repeat(3,minmax(0,1fr)) !important;\n"
         ]
       ]
     },
@@ -140,7 +638,7 @@
     {
       "source": "assets/north-wildwood-phone.css",
       "beforeSha256": "9e288317b8e63880e3ceeb527874e4472848eb735e257a86307cae8fa4afabf0",
-      "afterSha256": "f6257b7f1b2e7a0f89ed89ce11140dd2ff24ceaadc5d6cc3afa8a1c7635fc8e7",
+      "afterSha256": "c9049ece8c471919fc079da5e5c90b2a05b0fad510b58bd76f3f4d008ea36a7c",
       "edits": [
         [
           1561,
@@ -153,51 +651,123 @@
           "    html[data-nww-phone]:not(.county-compact) body #timelineDock #timelineFloodKey .timeline-key-label {\n      line-height: 12px !important;\n    }\n    html[data-nww-phone]:not(.county-compact) body #timelineDock #timelineFloodKey .timeline-key-item {\n      height: 12px !important;\n      min-height: 12px !important;\n      max-height: 12px !important;\n    }\n"
         ],
         [
-          9370,
-          9404,
+          9090,
+          9126,
           ""
         ],
         [
-          9810,
-          10172,
+          9242,
+          9359,
+          "      --phone-popup-top: calc(var(--cm-top, 8px) + var(--phone-header-height) + 8px);\n"
+        ],
+        [
+          9437,
+          9471,
+          ""
+        ],
+        [
+          9877,
+          10239,
           "      --phone-dock-base: 119px;\n"
         ],
         [
-          27559,
-          27667,
-          "      top: 49px !important;\n"
-        ],
-        [
-          27817,
-          27867,
-          "      line-height: 14px;\n"
-        ],
-        [
-          27891,
-          27891,
-          "    }\n\n    html[data-nww-phone] body #timelineDock[data-single-timeline-time=\"true\"] #timelineFloodKey .timeline-key-item {\n      height: 12px !important;\n      min-height: 12px !important;\n      max-height: 12px !important;\n    }\n\n    html[data-nww-phone] body #timelineDock[data-single-timeline-time=\"true\"] #timelineFloodKey .timeline-key-label {\n      line-height: 12px !important;\n"
-        ],
-        [
-          28256,
-          28313,
+          12003,
+          12023,
           ""
         ],
         [
-          31596,
-          31669,
+          12161,
+          12192,
+          ""
+        ],
+        [
+          21886,
+          21962,
+          "      width: min(180px, calc(100% - 16px)) !important;\n"
+        ],
+        [
+          23392,
+          23468,
+          "      width: min(180px, calc(100% - 16px)) !important;\n"
+        ],
+        [
+          26461,
+          26461,
+          "    html[data-nww-phone] body #timelineDock #hourSlider::-webkit-slider-thumb { margin-top: -8.5px !important; }\n"
+        ],
+        [
+          26636,
+          26673,
+          ""
+        ],
+        [
+          27643,
+          27751,
+          "      top: 49px !important;\n"
+        ],
+        [
+          27901,
+          27951,
+          "      line-height: 14px;\n"
+        ],
+        [
+          27982,
+          27982,
+          "    html[data-nww-phone] body #timelineDock[data-single-timeline-time=\"true\"] #timelineFloodKey .timeline-key-item {\n      height: 12px !important;\n      min-height: 12px !important;\n      max-height: 12px !important;\n    }\n\n    html[data-nww-phone] body #timelineDock[data-single-timeline-time=\"true\"] #timelineFloodKey .timeline-key-label {\n      line-height: 12px !important;\n    }\n\n"
+        ],
+        [
+          28076,
+          28131,
+          ""
+        ],
+        [
+          28395,
+          28452,
+          ""
+        ],
+        [
+          28903,
+          29124,
+          ""
+        ],
+        [
+          31397,
+          31397,
+          "    html[data-nww-phone] body #timelineDock #timelineDayTabs { touch-action: pan-x !important; }\n\n"
+        ],
+        [
+          31589,
+          33173,
+          "  @media (orientation: landscape) and (max-height: 560px) and (min-width: 540px) {\n"
+        ],
+        [
+          33359,
+          33432,
           "      --phone-dock-base: 72px;\n"
         ],
         [
-          32209,
-          32209,
-          "    html[data-nww-phone] body #timelineDock[data-single-timeline-time=\"true\"] #timelineFloodKey {\n      top: 4px !important;\n      bottom: 4px !important;\n    }\n"
+          33972,
+          33972,
+          "    html[data-nww-phone] body #timelineDock[data-single-timeline-time=\"true\"] #timelineFloodKey {\n      top: 4px !important;\n      bottom: 4px !important;\n    }\n    html[data-nww-phone] body #timelineDock .timeline-day-arrow { display: none !important; }\n"
+        ]
+      ]
+    },
+    {
+      "source": "assets/styles/app-01.css",
+      "beforeSha256": "763fb8da3b870f071e3e239557f055dda8ac000ca577cffbdd7f83935fdc44fe",
+      "afterSha256": "575fd5ccbbcd074cd1a5a04fba693902c19a0f3e5cb5ea58b092b7fe823d0fcb",
+      "edits": [
+        [
+          93051,
+          93133,
+          "    grid-template-columns:repeat(3,minmax(0,1fr)) !important;\n"
         ]
       ]
     },
     {
       "source": "assets/styles/app-03.css",
       "beforeSha256": "dc8e796a1b301262eeea68faa589a6e34e207f7092c3afc50d08f4303a2814ca",
-      "afterSha256": "2f9ac025aa95e4cb3e6bcb5ce904c988e467ed587125536bcccb80c6387ef791",
+      "afterSha256": "65465a1f091ba213be4d652fa97af9ff2b11394584f9a8dffb10f583b7444183",
       "edits": [
         [
           274292,
@@ -213,13 +783,23 @@
           344550,
           344550,
           "        overflow:hidden !important;\n"
+        ],
+        [
+          368079,
+          368198,
+          ""
+        ],
+        [
+          368905,
+          368905,
+          "#calendarPopover.windows-datebar .native-datebar-field{\n  display:none !important;\n}\n#calendarPopover .windows-datebar-controls{\n  grid-column:1 / -1 !important;\n  display:grid !important;\n  grid-template-columns:1fr 1fr !important;\n  gap:12px !important;\n  width:100% !important;\n}\n#calendarPopover .windows-datebar-field{\n  position:relative !important;\n  display:grid !important;\n  gap:7px !important;\n  min-width:0 !important;\n  text-align:center !important;\n}\n#calendarPopover .windows-datebar-label{\n  color:#c7d2fe !important;\n  font-size:10px !important;\n  font-weight:950 !important;\n  letter-spacing:.09em !important;\n  line-height:1.1 !important;\n  text-transform:uppercase !important;\n  text-align:center !important;\n}\n#calendarPopover .windows-datebar-button{\n  width:100% !important;\n  min-height:44px !important;\n  border-radius:14px !important;\n  background:#172033 !important;\n  border:1px solid rgba(191,219,254,.20) !important;\n  color:#eaf0ff !important;\n  font-size:13px !important;\n  font-weight:950 !important;\n  text-align:center !important;\n  justify-content:center !important;\n  box-shadow:inset 0 1px 0 rgba(255,255,255,.04) !important;\n}\n#calendarPopover .windows-datebar-menu{\n  position:absolute !important;\n  top:calc(100% + 6px) !important;\n  left:0 !important;\n  right:0 !important;\n  z-index:3 !important;\n  display:none !important;\n  max-height:min(34dvh, 260px) !important;\n  overflow-y:auto !important;\n  padding:6px !important;\n  border-radius:14px !important;\n  border:1px solid rgba(191,219,254,.20) !important;\n  background:#111827 !important;\n  box-shadow:0 18px 34px rgba(0,0,0,.42) !important;\n}\n#calendarPopover .windows-datebar-field.open .windows-datebar-menu{\n  display:grid !important;\n  gap:4px !important;\n}\n#calendarPopover .windows-datebar-option{\n  min-height:34px !important;\n  padding:0 8px !important;\n  border-radius:10px !important;\n  background:rgba(255,255,255,.04) !important;\n  border:1px solid rgba(255,255,255,.06) !important;\n  color:#eaf0ff !important;\n  font-size:12px !important;\n  font-weight:850 !important;\n  text-align:center !important;\n  justify-content:center !important;\n}\n#calendarPopover .windows-datebar-option.active{\n  background:rgba(96,165,250,.22) !important;\n  border-color:rgba(191,219,254,.58) !important;\n}\n"
         ]
       ]
     },
     {
       "source": "assets/styles/app-05.css",
       "beforeSha256": "244aa39c8a42ca08fd7b10b9a8f283cc510c9687b94e0c5d608ca4e5281f145b",
-      "afterSha256": "2a341fa91fedf93da5338ad536624e5c6d40b37e7a7c2fcd65b66e5ec88ab53f",
+      "afterSha256": "790b91be64b0c542e4314bbf03723f4beec42421d4151d617c6a4e8657647f09",
       "edits": [
         [
           156949,
@@ -227,8 +807,23 @@
           "    overflow:hidden !important;\n"
         ],
         [
-          196954,
-          196954,
+          190676,
+          190676,
+          "  .road-impacts-label-mobile{display:none}\n"
+        ],
+        [
+          190941,
+          191015,
+          "    :is(.road-impacts-swatch,.road-impacts-label,.road-impacts-label-mobile){display:none!important}\n"
+        ],
+        [
+          192041,
+          192041,
+          "  html body.mobile-optimized #roadImpactsKey .road-impacts-label{display:none}\n  html body.mobile-optimized #roadImpactsKey .road-impacts-label-mobile{display:inline}\n"
+        ],
+        [
+          196717,
+          196717,
           "    overflow:hidden !important;\n"
         ]
       ]
@@ -236,7 +831,7 @@
     {
       "source": "index.html",
       "beforeSha256": "6942b471f8e9e2a96b9a74d8f3a549b7cee7d417ed15c646166436ebdf73a7ad",
-      "afterSha256": "e7a36fcb449faf4bda0b809518bd95dbb6dc83a545547901a66cee3af7ca44cd",
+      "afterSha256": "57076c44ac207989c44af1236116ccc890372ffb4d55bb2dc6b550d1061af606",
       "edits": [
         [
           248,
@@ -254,9 +849,19 @@
           "<link rel=\"preload\" as=\"style\" href=\"./assets/north-wildwood-phone.css?v=9e288317b8e63880\">\n"
         ],
         [
+          39360,
+          39445,
+          "<link rel=\"preload\" as=\"style\" href=\"./assets/styles/app-01.css?v=763fb8da3b870f07\">\n"
+        ],
+        [
           40388,
           40481,
           "<link rel=\"preload\" as=\"style\" href=\"assets/north-wildwood-timeline.css?v=20261021-tablet1\">\n"
+        ],
+        [
+          40708,
+          40794,
+          "  <link rel=\"preload\" as=\"script\" href=\"./assets/app/platform.js?v=be7a7d894330018d\">\n"
         ],
         [
           40885,
@@ -264,9 +869,9 @@
           "  <link rel=\"preload\" as=\"style\" href=\"./assets/styles/app-03.css?v=dc8e796a1b301262\">\n"
         ],
         [
-          41152,
+          41068,
           41243,
-          "<link rel=\"preload\" as=\"style\" href=\"assets/north-wildwood-mobile.css?v=20261026-holistic1\">\n"
+          "  <link rel=\"preload\" as=\"style\" href=\"./assets/map-status.css?v=691b3e74990d9d20\">\n<link rel=\"preload\" as=\"style\" href=\"assets/north-wildwood-mobile.css?v=20261026-holistic1\">\n"
         ],
         [
           41328,
@@ -289,19 +894,24 @@
           "<link data-nww-startup-style rel=\"stylesheet\" href=\"./assets/north-wildwood-phone.css?v=9e288317b8e63880\">\n"
         ],
         [
+          70556,
+          70687,
+          "<link data-nww-startup-style rel=\"stylesheet\" data-nww-style-bundle=\"app-01\" href=\"./assets/styles/app-01.css?v=763fb8da3b870f07\">\n"
+        ],
+        [
           71046,
           71154,
           "<link data-nww-startup-style rel=\"stylesheet\" href=\"assets/north-wildwood-timeline.css?v=20261021-tablet1\">\n"
         ],
         [
-          71457,
-          71588,
-          "<link data-nww-startup-style rel=\"stylesheet\" data-nww-style-bundle=\"app-03\" href=\"./assets/styles/app-03.css?v=dc8e796a1b301262\">\n"
+          71255,
+          71352,
+          "<script data-nww-script=\"script-003\" src=\"./assets/app/platform.js?v=be7a7d894330018d\"></script>\n"
         ],
         [
-          71687,
+          71457,
           71793,
-          "<link data-nww-startup-style rel=\"stylesheet\" href=\"assets/north-wildwood-mobile.css?v=20261026-holistic1\">\n"
+          "<link data-nww-startup-style rel=\"stylesheet\" data-nww-style-bundle=\"app-03\" href=\"./assets/styles/app-03.css?v=dc8e796a1b301262\">\n<link data-nww-startup-style rel=\"stylesheet\" href=\"./assets/map-status.css?v=691b3e74990d9d20\" />\n<link data-nww-startup-style rel=\"stylesheet\" href=\"assets/north-wildwood-mobile.css?v=20261026-holistic1\">\n"
         ],
         [
           71924,
@@ -314,23 +924,38 @@
           "<link data-nww-startup-style rel=\"stylesheet\" href=\"assets/north-wildwood-type.css?v=20261021-tablet1\">\n<link data-nww-startup-style rel=\"stylesheet\" data-nww-style-bundle=\"app-05\" href=\"./assets/styles/app-05.css?v=244aa39c8a42ca08\">\n"
         ],
         [
-          101555,
-          101666,
+          94634,
+          94634,
+          "            <span class=\"road-impacts-label-mobile\">Roads With 6+ Inches of Water</span>\n"
+        ],
+        [
+          100716,
+          100783,
           ""
         ],
         [
-          115561,
-          115659,
+          101533,
+          101644,
+          ""
+        ],
+        [
+          115539,
+          115637,
           "  <script data-nww-script=\"script-004\" src=\"./assets/app/runtime.js?v=8d81107ca914f462\"></script>\n"
         ],
         [
-          116034,
-          116359,
+          116012,
+          116337,
           "<script defer src=\"./assets/modal-focus.js?v=77c8d9e9efcb920b\"></script>\n<script data-nww-script=\"script-007\" src=\"./assets/app/town-config.js?v=c14b5f7c1ddaedea\"></script>\n\n\n<script src=\"assets/avalon-mobile.js?v=20261026-holistic1\"></script>\n\n\n<script defer src=\"assets/north-wildwood-mobile.js?v=20261026-holistic1\"></script>\n"
         ],
         [
-          118218,
-          118452,
+          117879,
+          118005,
+          "<script id=\"shorelysafeWebcamsScript\" data-nww-script=\"script-008\" src=\"./assets/app/webcams.js?v=2545e72392844538\"></script>\n"
+        ],
+        [
+          118196,
+          118430,
           "<script id=\"floodmapper-unified-controller-20261017\" data-ui-sha256=\"3668b4912f612ae595cb1ee4e11fdf9aa7a80ccfbdbfff78d243e7714470baf7\" data-nww-script=\"script-011\" src=\"./assets/app/unified-controller.js?v=7879396007ed457d\"></script>\n"
         ]
       ]
@@ -338,7 +963,7 @@
     {
       "source": "tools/app/index.template.html",
       "beforeSha256": "d9cf9a0c5541295889ecaec49f74d63c791f6dee5a19fc115a23179b9755cc5a",
-      "afterSha256": "6acaed94900928ede9ca7e77c1e3b712fb34a089dee2360b381ad3ae2dce49aa",
+      "afterSha256": "988cb50dca1910a54e4862b80658d84fd5d75021ec55b4be0a3ce5f2e9241553",
       "edits": [
         [
           568,
@@ -366,29 +991,78 @@
           "<link rel=\"stylesheet\" href=\"assets/north-wildwood-calendar.css?v=20261021-tablet1\">\n<link rel=\"stylesheet\" href=\"assets/export-date-time-picker.css?v=9a8f640254cba6b4\">\n<link rel=\"stylesheet\" href=\"assets/north-wildwood-type.css?v=20261021-tablet1\">\n"
         ],
         [
-          42851,
-          42962,
+          35926,
+          35926,
+          "            <span class=\"road-impacts-label-mobile\">Roads With 6+ Inches of Water</span>\n"
+        ],
+        [
+          42012,
+          42079,
           ""
         ],
         [
-          56410,
-          56478,
+          42829,
+          42940,
+          ""
+        ],
+        [
+          56388,
+          56456,
           "  <script src=\"assets/north-wildwood-loading.js?v=32d3957af28d20e8\"></script>\n"
         ],
         [
-          56735,
-          56792,
+          56713,
+          56770,
           "  <script src=\"assets/road-labels.js?v=3ad509cbb4274b6c\"></script>\n"
         ],
         [
-          57202,
-          57265,
+          57180,
+          57243,
           "<script defer src=\"./assets/modal-focus.js?v=77c8d9e9efcb920b\"></script>\n"
         ],
         [
-          57298,
-          57428,
+          57276,
+          57406,
           "<script src=\"assets/avalon-mobile.js?v=20261026-holistic1\"></script>\n\n\n<script defer src=\"assets/north-wildwood-mobile.js?v=20261026-holistic1\"></script>\n"
+        ]
+      ]
+    },
+    {
+      "source": "tools/app/platform.js",
+      "beforeSha256": "be7a7d894330018d46388569845de75bf03bdd78fe3321c9471a95e22730d589",
+      "afterSha256": "ddb32da3c41211c7067ffa94f0cc06f9161b498ada08c24744dbc04e3d2dd484",
+      "edits": [
+        [
+          316,
+          456,
+          "    const floodmapperLayoutMedia = window.matchMedia(\"(max-width:900px), (max-height:560px), (max-height:560px) and (pointer:coarse), (max-width:1366px) and (any-pointer:coarse)\");\n"
+        ]
+      ]
+    },
+    {
+      "source": "tools/app/runtime/00-configuration.js",
+      "beforeSha256": "9db93de7f04cc8529829a5647efbdb2028cb8e79c1a51c47f3d6f150bc7297da",
+      "afterSha256": "610a06f0e5dbfb20042933b3427c0c627daa8df305c9a595c0fd1a5ea49cae01",
+      "edits": [
+        [
+          31680,
+          31789,
+          "      return L.esri.Vector.vectorTileLayer(ESRI_OSM_VECTOR_TILE_URL, options);\n"
+        ],
+        [
+          32159,
+          32326,
+          "      const layer = L.esri.Vector.vectorTileLayer(ESRI_OSM_VECTOR_TILE_URL, options);\n"
+        ],
+        [
+          32465,
+          32611,
+          "      // the inner renderer. Cancel the deferred attachment on an early off.\n"
+        ],
+        [
+          36993,
+          36993,
+          "    let currentTopTideIndex = null;\n    let currentBaseModeBeforeTopTide = \"observed\";\n"
         ]
       ]
     },
@@ -407,7 +1081,7 @@
     {
       "source": "tools/app/runtime/02-data-and-datums.js",
       "beforeSha256": "f98daad5157ed18866fe59333957000da9822be0cca9a71e882ca48c2a880b2d",
-      "afterSha256": "bad4aea25b72516e9ed7f4e7c4ce3ae6a3786faf6972288e1ccb3f53f7d86614",
+      "afterSha256": "3767814e572f843305892c7b5916c8882049e01a517417bab688f366f5cb7f54",
       "edits": [
         [
           1622,
@@ -423,17 +1097,27 @@
           6262,
           6438,
           "      return getForecastScenarioConfig(scenario).percentile;\n"
+        ],
+        [
+          12300,
+          12300,
+          "        currentTopTideIndex = null;\n"
         ]
       ]
     },
     {
       "source": "tools/app/runtime/04-observation-archives.js",
       "beforeSha256": "d71a0bdeb1327b42242fa888a00a93a26916e096ae7d734d966b422d0420d1ff",
-      "afterSha256": "a2be1731fda3c94e2db17fd0f3f6db468e0a7f1728351906e52cbfd2df375c08",
+      "afterSha256": "61a3af40b366e39b200c1a759d7b9aa021c9b348f24b9f3c4474e68616644b88",
       "edits": [
         [
-          28176,
-          28176,
+          20830,
+          21130,
+          ""
+        ],
+        [
+          28476,
+          28476,
           "    }\n\n    function buildObservedQuarterHourDisplaySeries(dayRecord, dateStr) {\n      return buildObservedCanonicalSeries(dayRecord, dateStr);\n"
         ]
       ]
@@ -451,23 +1135,171 @@
       ]
     },
     {
-      "source": "tools/app/runtime/21-forecast-and-observed-loading.js",
-      "beforeSha256": "9af88cb8b8f896931762e98efcb9e00016c85fcf7b136f5a2c7656d3c2b548ac",
-      "afterSha256": "4004c86abf15e3340dc495def4a3be9c6bea25b30a29722861085be7121cf35e",
+      "source": "tools/app/runtime/10-map-geometry-and-layers.js",
+      "beforeSha256": "46468145e9d94263fe7fca9567794be71a057af9165ad83ac8b1a206fcc61f4c",
+      "afterSha256": "246056155d358dfd721ba862b645819a51a21de416dff7a52069ca3422ca2247",
       "edits": [
         [
-          3244,
-          3829,
+          28189,
+          28847,
+          "      basemapColorLayer = makeEsriBuildingBasemapLayer();\n\n      if (basemapColorLayer) {\n        const vectorLayer = basemapColorLayer;\n        vectorLayer.once(\"error\", () => {\n"
+        ],
+        [
+          28957,
+          29010,
+          "          basemapColorLayer = L.tileLayer(FALLBACK_BASEMAP_URL, {\n            attribution: \"Esri, HERE, Garmin, USGS, &copy; OpenStreetMap contributors\",\n            minZoom: 11,\n            maxZoom: 19,\n            subdomains: \"abc\",\n            crossOrigin: true,\n            updateWhenIdle: true,\n            keepBuffer: 1,\n            className: \"basemap-color-layer\",\n            pane: \"basemapColorPane\"\n          });\n"
+        ],
+        [
+          29149,
+          29220,
+          "        });\n      } else {\n        basemapColorLayer = L.tileLayer(FALLBACK_BASEMAP_URL, {\n          attribution: \"Esri, HERE, Garmin, USGS, &copy; OpenStreetMap contributors\",\n          minZoom: 11,\n          maxZoom: 19,\n          subdomains: \"abc\",\n          crossOrigin: true,\n          updateWhenIdle: true,\n          keepBuffer: 1,\n          className: \"basemap-color-layer\",\n          pane: \"basemapColorPane\"\n        });\n"
+        ],
+        [
+          36257,
+          36865,
+          "        buildingsLayer.on(\"error\", () => {\n          setBuildingsEnabled(false, { rollback: true }).catch(() => {});\n          toast(\"The exact building layer could not be loaded.\");\n        });\n      }\n      if (!map.hasLayer(buildingsLayer)) buildingsLayer.addTo(map);\n"
+        ]
+      ]
+    },
+    {
+      "source": "tools/app/runtime/17-export-encoding.js",
+      "beforeSha256": "c9e2280a67ae476a472403c6d124edbc925d2c17498846ee2e97dcf6c7787532",
+      "afterSha256": "6c5709ac413663b5d059cf864ac233b310aaf394ac416ec26cb7f1ecafda5687",
+      "edits": [
+        [
+          12496,
+          12914,
+          ""
+        ],
+        [
+          13524,
+          13557,
+          "          await withExportFrames(frameItems, async ({ canvas }) => {\n            await gif.addFrame(canvas, { delay: getGifFrameDelayMs() });\n          }, progressStart, progressEnd);\n"
+        ]
+      ]
+    },
+    {
+      "source": "tools/app/runtime/19-observed-history.js",
+      "beforeSha256": "1702b66905d6088222c33941f47a9c7f92ed007fe841d6a21eea4933fa43ef88",
+      "afterSha256": "94cc9e6d4e1b65fd694e3e527b7c6eecde885ef51873f9beb231b1d9bf4efb0f",
+      "edits": [
+        [
+          10314,
+          10314,
+          "    function formatTopTideDateLabelFromDateKey(dateKey) {\n      return formatSelectedObservedDate(dateKey);\n    }\n\n"
+        ],
+        [
+          10552,
+          10638,
+          "      if (entry?.observedDate) return formatTopTideDateLabelFromDateKey(entry.observedDate);\n"
+        ],
+        [
+          12060,
+          12114,
+          "        || formatTopTideDateLabelFromDateKey(observedDate));\n"
+        ],
+        [
+          17827,
+          17827,
+          "        .slice()\n"
+        ],
+        [
+          19343,
+          19410,
+          "          topTideDisplayDate: formatTopTideDateLabelFromDateKey(dateKey),\n"
+        ],
+        [
+          19925,
+          19979,
+          "          title: formatTopTideDateLabelFromDateKey(dateKey),\n"
+        ],
+        [
+          24335,
+          24335,
+          "          const usesStoneHarborReplayShape = true;\n"
+        ],
+        [
+          24387,
+          24476,
+          "            dayRecord && !dayRecord.isHistoricalCrestOnly && !dayRecord.isLewesSurrogate && usesStoneHarborReplayShape\n"
+        ],
+        [
+          30032,
+          30239,
+          "      btn.classList.toggle(\"active\", currentViewType === \"top-tide\" && currentTopTideIndex === idx);\n"
+        ]
+      ]
+    },
+    {
+      "source": "tools/app/runtime/20-timeline-rendering.js",
+      "beforeSha256": "c040ecf99beb1a67ee1eab0b917a3731514898b342bdd1a7c4b4791d780921ad",
+      "afterSha256": "125ccf6b7feee36024ff2bae82623baa79b288610c137cd81bfda48430e18c28",
+      "edits": [
+        [
+          0,
+          345,
+          ""
+        ],
+        [
+          2077,
+          2137,
+          "      const crestOnlyTopTide = (currentViewType === \"top-tide\" && (entry?.isHistoricalTopTide || currentSeriesHours.length <= 1 || entry?.observationInterval === \"crest\"))\n        || (currentSeriesHours.length <= 1 && entry?.observationInterval === \"crest\");\n"
+        ],
+        [
+          3283,
+          3283,
+          "        if (timelineDock) timelineDock.classList.remove(\"top-tide-crest-only\");\n"
+        ],
+        [
+          5703,
+          5772,
+          "      if (entry?.observationInterval === \"crest\" && currentSeriesHours.length <= 1) return \"Maximum extent only\";\n"
+        ],
+        [
+          5816,
+          5871,
+          "        return (entry?.isHistoricalTopTide || currentSeriesHours.length <= 1 || entry?.observationInterval === \"crest\")\n          ? \"Maximum extent only\"\n          : `${getTimelineIntervalLabel()} record`;\n"
+        ],
+        [
+          6978,
+          7089,
+          "              ? ((entry?.isHistoricalTopTide || currentSeriesHours.length <= 1 || entry?.observationInterval === \"crest\") ? \"Maximum extent only\" : `${getTimelineIntervalLabel()} record`)\n"
+        ]
+      ]
+    },
+    {
+      "source": "tools/app/runtime/21-forecast-and-observed-loading.js",
+      "beforeSha256": "9af88cb8b8f896931762e98efcb9e00016c85fcf7b136f5a2c7656d3c2b548ac",
+      "afterSha256": "47d00e5680f8a135f97f10b4775a634ae8cb98363f033f68a40e082e6a819f7a",
+      "edits": [
+        [
+          2765,
+          2765,
+          "          currentTopTideIndex = null;\n"
+        ],
+        [
+          3206,
+          3791,
           "          // Revalidate every fetch while allowing an unchanged model cycle to reuse its response body.\n          const payload = await fetchJson(FORECAST_URL, { cache: \"no-cache\" });\n"
         ],
         [
-          22008,
-          22949,
+          6434,
+          6434,
+          "      currentTopTideIndex = null;\n"
+        ],
+        [
+          8212,
+          8212,
+          "        currentTopTideIndex = null;\n"
+        ],
+        [
+          21900,
+          22945,
           "\n      await extendObservedArchiveThroughToday();\n      if (generation !== archiveGeneration) return false;\n\n      if (!historicTopTideEntries.length) await loadHistoricalTopTides();\n"
         ],
         [
-          23516,
-          23622,
+          23512,
+          23618,
           "      populateCalendarSelectors();\n"
         ]
       ]
@@ -475,51 +1307,311 @@
     {
       "source": "tools/app/runtime/22-calendar-and-modes.js",
       "beforeSha256": "fa1df7300dce55fca8ff013e52058f482faf25209638113a4b2283eb6eb0242d",
-      "afterSha256": "b25488e3d0d2a2db0a44f4acc6131e6cb87a683b497dbad34e59e465b2d712fb",
+      "afterSha256": "bfbb35774ecaa562c30cf919da437d0bef18620f326d8ae9e358eccb90f2675d",
       "edits": [
         [
-          1911,
-          1911,
-          "          buildWindowsDatebarMenu(kind);\n"
+          0,
+          0,
+          "    function isWindowsShell() {\n      return document.documentElement.classList.contains(\"os-windows\");\n    }\n\n    function closeWindowsDatebarMenus(exceptField = null) {\n      if (!isWindowsShell()) return;\n      document.querySelectorAll(\".windows-datebar-field.open\").forEach(field => {\n        if (field !== exceptField) {\n          field.classList.remove(\"open\");\n          const btn = field.querySelector(\".windows-datebar-button\");\n          if (btn) btn.setAttribute(\"aria-expanded\", \"false\");\n        }\n      });\n    }\n\n    function buildWindowsDatebarMenu(kind) {\n      const select = document.getElementById(kind === \"month\" ? \"monthSelect\" : \"yearSelect\");\n      const field = document.querySelector(`.windows-datebar-field[data-kind=\"${kind}\"]`);\n      if (!select || !field) return;\n\n      const button = field.querySelector(\".windows-datebar-button\");\n      const menu = field.querySelector(\".windows-datebar-menu\");\n      if (!button || !menu) return;\n\n      const selectedOption = select.options[select.selectedIndex];\n      button.textContent = selectedOption ? selectedOption.textContent : \"--\";\n      button.setAttribute(\"title\", selectedOption ? selectedOption.textContent : \"\");\n      menu.innerHTML = \"\";\n\n      Array.from(select.options).forEach(option => {\n        const item = document.createElement(\"button\");\n        item.type = \"button\";\n        item.className = \"windows-datebar-option\";\n        item.textContent = option.textContent;\n        item.dataset.value = option.value;\n        const active = option.value === select.value;\n        item.classList.toggle(\"active\", active);\n        item.setAttribute(\"aria-selected\", active ? \"true\" : \"false\");\n        item.addEventListener(\"click\", event => {\n          event.preventDefault();\n          event.stopPropagation();\n          select.value = option.value;\n          select.dispatchEvent(new Event(\"change\", { bubbles:true }));\n          buildWindowsDatebarMenu(kind);\n          closeWindowsDatebarMenus();\n        });\n        menu.appendChild(item);\n      });\n    }\n\n    function syncWindowsCalendarDatebar() {\n      if (!isWindowsShell()) return;\n      buildWindowsDatebarMenu(\"month\");\n      buildWindowsDatebarMenu(\"year\");\n    }\n\n    function initWindowsCalendarDatebar() {\n      if (!isWindowsShell()) return;\n      const popover = document.getElementById(\"calendarPopover\");\n      const grid = popover?.querySelector(\".calendar-popover-grid\");\n      const monthSelect = document.getElementById(\"monthSelect\");\n      const yearSelect = document.getElementById(\"yearSelect\");\n      const goBtn = document.getElementById(\"calendarGoBtn\");\n      if (!popover || !grid || !monthSelect || !yearSelect || !goBtn || grid.querySelector(\".windows-datebar-controls\")) return;\n\n      popover.classList.add(\"windows-datebar\");\n      monthSelect.closest(\"label\")?.classList.add(\"native-datebar-field\");\n      yearSelect.closest(\"label\")?.classList.add(\"native-datebar-field\");\n\n      const controls = document.createElement(\"div\");\n      controls.className = \"windows-datebar-controls\";\n      controls.innerHTML = `\n        <div class=\"windows-datebar-field\" data-kind=\"month\">\n          <span class=\"windows-datebar-label\">Month</span>\n          <button class=\"windows-datebar-button\" type=\"button\" aria-haspopup=\"listbox\" aria-expanded=\"false\">--</button>\n          <div class=\"windows-datebar-menu\" role=\"listbox\" aria-label=\"Month\"></div>\n        </div>\n        <div class=\"windows-datebar-field\" data-kind=\"year\">\n          <span class=\"windows-datebar-label\">Year</span>\n          <button class=\"windows-datebar-button\" type=\"button\" aria-haspopup=\"listbox\" aria-expanded=\"false\">--</button>\n          <div class=\"windows-datebar-menu\" role=\"listbox\" aria-label=\"Year\"></div>\n        </div>\n      `;\n      grid.insertBefore(controls, goBtn);\n\n      controls.querySelectorAll(\".windows-datebar-button\").forEach(button => {\n        button.addEventListener(\"click\", event => {\n          event.preventDefault();\n          event.stopPropagation();\n          const field = button.closest(\".windows-datebar-field\");\n          const willOpen = !field.classList.contains(\"open\");\n          closeWindowsDatebarMenus(field);\n          field.classList.toggle(\"open\", willOpen);\n          button.setAttribute(\"aria-expanded\", willOpen ? \"true\" : \"false\");\n        });\n      });\n\n      [monthSelect, yearSelect].forEach(select => {\n        select.addEventListener(\"change\", syncWindowsCalendarDatebar);\n      });\n\n      document.addEventListener(\"click\", event => {\n        if (!popover.contains(event.target)) closeWindowsDatebarMenus();\n      });\n\n      document.addEventListener(\"keydown\", event => {\n        if (event.key === \"Escape\") closeWindowsDatebarMenus();\n      });\n\n      syncWindowsCalendarDatebar();\n    }\n\n"
         ],
         [
-          7706,
-          7749,
+          2066,
+          2137,
+          ""
+        ],
+        [
+          2883,
+          2883,
+          "      if (!open) closeWindowsDatebarMenus();\n"
+        ],
+        [
+          2983,
+          3026,
           "function populateCalendarSelectors() {\n"
         ],
         [
-          7879,
-          9061,
-          "\n      const years = Array.from(new Set(observedMonthKeys.map(key => key.slice(0, 4)))).sort();\n      monthSelect.innerHTML = MONTH_NAMES.map((name, i) => `<option value=\"${i + 1}\">${name}</option>`).join(\"\");\n      yearSelect.innerHTML = years.map(year => `<option value=\"${year}\">${year}</option>`).join(\"\");\n\n      if (currentMonthKey) {\n        const [y, m] = currentMonthKey.split(\"-\");\n        monthSelect.value = String(Number(m));\n        yearSelect.value = y;\n      }\n"
+          3156,
+          4338,
+          "\n      const years = Array.from(new Set(observedMonthKeys.map(key => key.slice(0, 4)))).sort();\n      monthSelect.innerHTML = MONTH_NAMES.map((name, i) => `<option value=\"${i + 1}\">${name}</option>`).join(\"\");\n      yearSelect.innerHTML = years.map(year => `<option value=\"${year}\">${year}</option>`).join(\"\");\n\n      if (currentMonthKey) {\n        const [y, m] = currentMonthKey.split(\"-\");\n        monthSelect.value = String(Number(m));\n        yearSelect.value = y;\n      }\n      syncWindowsCalendarDatebar();\n"
         ],
         [
-          9463,
-          9996,
-          "      grid.innerHTML = \"\";\n\n      const [year, monthNum] = currentMonthKey.split(\"-\").map(Number);\n      const first = new Date(Date.UTC(year, monthNum - 1, 1));\n      const lastDay = new Date(Date.UTC(year, monthNum, 0)).getUTCDate();\n      const firstWeekday = first.getUTCDay();\n      const monthDays = getObservedDaysForMonth(currentMonthKey);\n      const daysByDate = new Map(monthDays.map(day => [day.date, day]));\n\n      for (let i = 0; i < firstWeekday; i++) {\n        const blank = document.createElement(\"div\");\n        blank.className = \"calendar-day empty\";\n        grid.appendChild(blank);\n      }\n\n      for (let day = 1; day <= lastDay; day++) {\n        const dateStr = `${year}-${pad2(monthNum)}-${pad2(day)}`;\n        const meta = daysByDate.get(dateStr);\n        const btn = document.createElement(\"button\");\n        btn.type = \"button\";\n        btn.className = \"calendar-day\";\n        btn.textContent = String(day);\n\n        if (!meta) {\n          btn.classList.add(\"day-none\");\n          btn.disabled = true;\n          grid.appendChild(btn);\n          continue;\n"
+          4383,
+          4470,
+          "      if (!observedData || !currentMonthKey) return;\n"
         ],
         [
-          10006,
-          11596,
-          "\n        const derivedClass = classifyFloodEntries(Array.isArray(meta.hours) ? meta.hours : []);\n        const storedClass = String(meta.classification || \"none\").toLowerCase();\n        const cls = [\"minor\", \"moderate\", \"major\"].includes(storedClass) ? storedClass : derivedClass;\n        btn.classList.add(`day-${cls}`);\n        if (selectedObservedDate === dateStr && currentViewType !== \"top-tide\") btn.classList.add(\"selected\");\n        btn.title = `${formatSelectedObservedDate(dateStr)} • ${cls}`;\n        btn.addEventListener(\"click\", () => {\n          setObservedCalendarOpen(false);\n          loadObservedDay(dateStr).catch(err => toast(err.message));\n        });\n\n        grid.appendChild(btn);\n"
+          4738,
+          7313,
+          "      grid.innerHTML = \"\";\n\n      const [year, monthNum] = currentMonthKey.split(\"-\").map(Number);\n      const first = new Date(Date.UTC(year, monthNum - 1, 1));\n      const lastDay = new Date(Date.UTC(year, monthNum, 0)).getUTCDate();\n      const firstWeekday = first.getUTCDay();\n      const monthDays = getObservedDaysForMonth(currentMonthKey);\n      const daysByDate = new Map(monthDays.map(day => [day.date, day]));\n\n      for (let i = 0; i < firstWeekday; i++) {\n        const blank = document.createElement(\"div\");\n        blank.className = \"calendar-day empty\";\n        grid.appendChild(blank);\n      }\n\n      for (let day = 1; day <= lastDay; day++) {\n        const dateStr = `${year}-${pad2(monthNum)}-${pad2(day)}`;\n        const meta = daysByDate.get(dateStr);\n        const btn = document.createElement(\"button\");\n        btn.type = \"button\";\n        btn.className = \"calendar-day\";\n        btn.textContent = String(day);\n\n        if (!meta) {\n          btn.classList.add(\"day-none\");\n          btn.disabled = true;\n          grid.appendChild(btn);\n          continue;\n        }\n\n        const derivedClass = classifyFloodEntries(Array.isArray(meta.hours) ? meta.hours : []);\n        const storedClass = String(meta.classification || \"none\").toLowerCase();\n        const cls = [\"minor\", \"moderate\", \"major\"].includes(storedClass) ? storedClass : derivedClass;\n        btn.classList.add(`day-${cls}`);\n        if (selectedObservedDate === dateStr && currentViewType !== \"top-tide\") btn.classList.add(\"selected\");\n        btn.title = `${formatSelectedObservedDate(dateStr)} • ${cls}`;\n        btn.addEventListener(\"click\", () => {\n          setObservedCalendarOpen(false);\n          loadObservedDay(dateStr).catch(err => toast(err.message));\n        });\n\n        grid.appendChild(btn);\n"
+        ],
+        [
+          7680,
+          7762,
+          "    function setObservedDaySelection(dateStr, dayRecord) {\n"
+        ],
+        [
+          7800,
+          7865,
+          "      currentMonthKey = dateStr.slice(0, 7);\n"
+        ],
+        [
+          9015,
+          9184,
+          ""
+        ],
+        [
+          10016,
+          10016,
+          "        currentTopTideIndex = null;\n"
+        ],
+        [
+          11790,
+          11790,
+          "        currentTopTideIndex = null;\n"
+        ],
+        [
+          12049,
+          12243,
+          "        setObservedDaySelection(dateStr, dayRecord);\n"
+        ],
+        [
+          15367,
+          15367,
+          "      currentBaseModeBeforeTopTide = currentDataMode;\n"
+        ],
+        [
+          15816,
+          15816,
+          "      currentTopTideIndex = Math.max(0, topTideEvents.indexOf(event));\n"
+        ],
+        [
+          22911,
+          22979,
+          "      if (currentViewType === \"top-tide\" && currentTopTideIndex != null) {\n"
+        ],
+        [
+          23025,
+          23155,
+          "        const nextIndex = Math.min(currentTopTideIndex, Math.max(0, topTideEvents.length - 1));\n        if (topTideEvents[nextIndex]) {\n"
+        ],
+        [
+          23216,
+          23310,
+          ""
+        ],
+        [
+          26748,
+          26748,
+          "      currentTopTideIndex = null;\n"
+        ],
+        [
+          27479,
+          27563,
+          "        await loadObservedDay(defaultDate);\n"
+        ],
+        [
+          28339,
+          28339,
+          "        currentTopTideIndex = null;\n"
         ]
       ]
     },
     {
       "source": "tools/app/runtime/23-refresh-and-playback.js",
       "beforeSha256": "221ff17850cf6ea46b7af0a649eb4d4597f85f1f4fbea0ab02cfc5ee12a3557f",
-      "afterSha256": "d6eefd6bc33e605007b9305f9306c355d6436cdaa58cbae1079d3cd223c1fcaf",
+      "afterSha256": "8319d41449428bf8767927c325fb778822fd323d2cde6422023b0f4ebcb4cf18",
       "edits": [
         [
-          4771,
-          4910,
+          0,
+          2211,
           ""
+        ],
+        [
+          2253,
+          2373,
+          "      if (backgroundDataPromise) return backgroundDataPromise;\n"
+        ],
+        [
+          2454,
+          2491,
+          "        const [observedCompact, canonical] = await Promise.all([\n          ensureObserved15MinuteArchive().catch(() => null),\n          ensureCanonicalDailyArchive().catch(() => null)\n        ]);\n"
+        ],
+        [
+          2550,
+          2550,
+          "        observed15MinuteData = observedCompact;\n        observedData = canonical ? buildObservedIndexFromCanonical(canonical) : (observedCompact ? buildObservedIndexFrom15MinuteArchive(observedCompact) : null);\n        if (observedCompact) mergeObservedArchiveIndex(observedCompact, \"stone-harbor\");\n        observedDaysCache = null;\n        observedMonthKeys = [];\n"
+        ],
+        [
+          6514,
+          6653,
+          ""
+        ],
+        [
+          7834,
+          7913,
+          ""
+        ],
+        [
+          16379,
+          16449,
+          ""
+        ],
+        [
+          16495,
+          16605,
+          "        toast(\"No archive dates are available for that month.\");\n"
+        ]
+      ]
+    },
+    {
+      "source": "tools/app/runtime/24-alerts-and-projections.js",
+      "beforeSha256": "96ee915a358120f2ea8b904d585bce04268275318664118b26b8f946ab258ff7",
+      "afterSha256": "26d551213886f257953e4141adb7b4f2f2141811712e3280bc11498161a7a45d",
+      "edits": [
+        [
+          18479,
+          18603,
+          "        houseAlertCdfPromise = fetchJson(HOUSE_ALERT_CDF_URL, { cache: \"no-cache\" })\n"
+        ],
+        [
+          18632,
+          18749,
+          ""
+        ],
+        [
+          19016,
+          19095,
+          "            houseAlertCdfPromise = null;\n"
+        ],
+        [
+          19134,
+          19174,
+          ""
+        ],
+        [
+          23725,
+          23829,
+          "        const preferred = Number(p.nsi2026ModelElevationIndex ?? p.modelElevationIndex);\n"
+        ],
+        [
+          24059,
+          24127,
+          "      const elevation = verifiedElevation ?? Number(\n"
+        ],
+        [
+          24273,
+          24339,
+          ""
+        ],
+        [
+          29300,
+          29523,
+          "        verifiedElevation ?? (hasFloor ? firstFloor : Number(p.elevationNavd88Ft)).toFixed(1);\n"
+        ],
+        [
+          29973,
+          30020,
+          "            <strong>${displayElevation} <small>ft NAVD88</small></strong>\n"
+        ],
+        [
+          30086,
+          30378,
+          "        body.innerHTML = summary + '<div class=\"flood-history-error\">The verified elevation is outside the flood model’s range.</div>';\n"
+        ]
+      ]
+    },
+    {
+      "source": "tools/app/runtime/26-depth-queries.js",
+      "beforeSha256": "9458fb67df520249e3f655fcb5f7b60c36132c15ed077df92f8b104594723b2c",
+      "afterSha256": "017645b85502b9a19a1e9e77d127cd70d816fdcb4a6fd40e3450b311478fd1eb",
+      "edits": [
+        [
+          840,
+          862,
+          ""
+        ],
+        [
+          878,
+          933,
+          "            const canvas = document.createElement(\"canvas\");\n"
+        ],
+        [
+          1496,
+          1576,
+          ""
+        ]
+      ]
+    },
+    {
+      "source": "tools/app/runtime/27-mobile-and-address.js",
+      "beforeSha256": "bd2c41dcdc1289a7b41c239476d1ec8082b14e0fcf75703556bc2ba650b2e9ac",
+      "afterSha256": "bc159446cfe98f1e8ad3fd8a15f355b2326621a5ef3a291096024f4d127333ed",
+      "edits": [
+        [
+          28464,
+          28701,
+          "        const candidateSets = await Promise.allSettled([\n          fetchArcgisTownCandidates(clean, controller.signal),\n          fetchNominatimTownCandidates(clean, controller.signal)\n        ]);\n"
+        ],
+        [
+          28765,
+          29426,
+          "        const candidates = candidateSets.flatMap(result => result.status === \"fulfilled\" && Array.isArray(result.value) ? result.value : []);\n        const match = pickBestTownAddressCandidate(candidates);\n"
+        ]
+      ]
+    },
+    {
+      "source": "tools/app/runtime/28-tutorial-and-events.js",
+      "beforeSha256": "5aa1f1a20f53a18e8b72f5337553892008a3bbe9e48ad69df7265ab5bbc55398",
+      "afterSha256": "f6f3db97cf8d4f554af459fd7970546e6bfb3fe89f4962bf99dc4661de239dc1",
+      "edits": [
+        [
+          22449,
+          22449,
+          "        playButton.removeAttribute(\"disabled\");\n"
+        ],
+        [
+          28315,
+          28315,
+          "        setPlaybackStillThereOpen(false);\n"
+        ],
+        [
+          32027,
+          32326,
+          "        closeWindowsDatebarMenus();\n        goToCalendarSelection().then(() => setCalendarPopoverOpen(false)).catch(err => toast(err.message));\n      });\n\n"
+        ],
+        [
+          32822,
+          32822,
+          "      });\n\n      document.addEventListener(\"keydown\", e => {\n        if (e.key === \"Escape\") setCalendarPopoverOpen(false);\n"
+        ],
+        [
+          44572,
+          44660,
+          ""
+        ],
+        [
+          46674,
+          46674,
+          "      initWindowsCalendarDatebar();\n"
+        ]
+      ]
+    },
+    {
+      "source": "tools/app/styles/style-002.css",
+      "beforeSha256": "c56bbc7f9e7dd5158d32b18fd4f75cd22dd2eccf5caf37ca9c3956603d8848f9",
+      "afterSha256": "bb453c7b40377e0319b06e4b2c9ec172c575e1a5ce666218c7da81ce06b4cc9d",
+      "edits": [
+        [
+          84572,
+          84654,
+          "    grid-template-columns:repeat(3,minmax(0,1fr)) !important;\n"
         ]
       ]
     },
     {
       "source": "tools/app/styles/style-009.css",
       "beforeSha256": "4fa26212c74b69d6731a6ca4b31397d2699e109625810ba2f848943463d0dada",
-      "afterSha256": "b6e0c624842c414644459d79021a5a7f40edb335400753801ea237daf80ac9ae",
+      "afterSha256": "fdbce6c4fb1fccbc1896bae2952f6aa9357a0073562e8e51b54643d2d51a41c8",
       "edits": [
         [
           270599,
@@ -535,6 +1627,16 @@
           340857,
           340857,
           "        overflow:hidden !important;\n"
+        ],
+        [
+          364386,
+          364505,
+          ""
+        ],
+        [
+          365212,
+          365212,
+          "#calendarPopover.windows-datebar .native-datebar-field{\n  display:none !important;\n}\n#calendarPopover .windows-datebar-controls{\n  grid-column:1 / -1 !important;\n  display:grid !important;\n  grid-template-columns:1fr 1fr !important;\n  gap:12px !important;\n  width:100% !important;\n}\n#calendarPopover .windows-datebar-field{\n  position:relative !important;\n  display:grid !important;\n  gap:7px !important;\n  min-width:0 !important;\n  text-align:center !important;\n}\n#calendarPopover .windows-datebar-label{\n  color:#c7d2fe !important;\n  font-size:10px !important;\n  font-weight:950 !important;\n  letter-spacing:.09em !important;\n  line-height:1.1 !important;\n  text-transform:uppercase !important;\n  text-align:center !important;\n}\n#calendarPopover .windows-datebar-button{\n  width:100% !important;\n  min-height:44px !important;\n  border-radius:14px !important;\n  background:#172033 !important;\n  border:1px solid rgba(191,219,254,.20) !important;\n  color:#eaf0ff !important;\n  font-size:13px !important;\n  font-weight:950 !important;\n  text-align:center !important;\n  justify-content:center !important;\n  box-shadow:inset 0 1px 0 rgba(255,255,255,.04) !important;\n}\n#calendarPopover .windows-datebar-menu{\n  position:absolute !important;\n  top:calc(100% + 6px) !important;\n  left:0 !important;\n  right:0 !important;\n  z-index:3 !important;\n  display:none !important;\n  max-height:min(34dvh, 260px) !important;\n  overflow-y:auto !important;\n  padding:6px !important;\n  border-radius:14px !important;\n  border:1px solid rgba(191,219,254,.20) !important;\n  background:#111827 !important;\n  box-shadow:0 18px 34px rgba(0,0,0,.42) !important;\n}\n#calendarPopover .windows-datebar-field.open .windows-datebar-menu{\n  display:grid !important;\n  gap:4px !important;\n}\n#calendarPopover .windows-datebar-option{\n  min-height:34px !important;\n  padding:0 8px !important;\n  border-radius:10px !important;\n  background:rgba(255,255,255,.04) !important;\n  border:1px solid rgba(255,255,255,.06) !important;\n  color:#eaf0ff !important;\n  font-size:12px !important;\n  font-weight:850 !important;\n  text-align:center !important;\n  justify-content:center !important;\n}\n#calendarPopover .windows-datebar-option.active{\n  background:rgba(96,165,250,.22) !important;\n  border-color:rgba(191,219,254,.58) !important;\n}\n"
         ]
       ]
     },
@@ -547,6 +1649,28 @@
           16741,
           16741,
           "    overflow:hidden !important;\n"
+        ]
+      ]
+    },
+    {
+      "source": "tools/app/styles/style-040.css",
+      "beforeSha256": "c20b7eb732e9199eefdea2d16fcdab4b00754f8d2638f9e12a66acef2e353c54",
+      "afterSha256": "1a4082e22dcbb542bbe95b97fa16316b3b883ca37fec5da230b84641b50d5b8d",
+      "edits": [
+        [
+          561,
+          561,
+          "  .road-impacts-label-mobile{display:none}\n"
+        ],
+        [
+          826,
+          900,
+          "    :is(.road-impacts-swatch,.road-impacts-label,.road-impacts-label-mobile){display:none!important}\n"
+        ],
+        [
+          1926,
+          1926,
+          "  html body.mobile-optimized #roadImpactsKey .road-impacts-label{display:none}\n  html body.mobile-optimized #roadImpactsKey .road-impacts-label-mobile{display:inline}\n"
         ]
       ]
     },
@@ -589,17 +1713,94 @@
     {
       "source": "tools/app/unified-controller.js",
       "beforeSha256": "7879396007ed457d7ccbb771eeb938bb98f791943d224e0a6d4d92337fce6a68",
-      "afterSha256": "c783728a311ae1c68f433c56d460a3256161c7a8830283d2210c3c63a72e0b82",
+      "afterSha256": "ab2b7c95ee36fb22a81f7e497a3e7efab4e9fad2ba46e48411afd7cad2505944",
       "edits": [
         [
           900,
-          1012,
+          1180,
           " const mobile=matchMedia('(max-width:900px), (max-height:560px), (max-height:560px) and (pointer:coarse), (max-width:1366px) and (any-pointer:coarse)');\n"
         ],
         [
-          2845,
-          2845,
+          3013,
+          3013,
           " function standalone(){return window.COUNTY_STANDALONE_3D?.getMap?.()||null;}\n"
+        ],
+        [
+          16996,
+          17253,
+          ""
+        ],
+        [
+          17810,
+          17932,
+          "  if(!followsThumb){\n"
+        ],
+        [
+          21416,
+          21576,
+          ""
+        ],
+        [
+          22002,
+          22187,
+          "    set(panel,'scroll-padding-top',`${Math.max(136,Math.ceil(header.getBoundingClientRect().height)+8)}px`);\n"
+        ],
+        [
+          23328,
+          23386,
+          ""
+        ],
+        [
+          27236,
+          27582,
+          ""
+        ],
+        [
+          31247,
+          31376,
+          ""
+        ],
+        [
+          31652,
+          32092,
+          " for(const element of [timeline,panel,rail,legend,legend?.querySelector('#legendBody')])if(element)resizeObserver.observe(element);if(sourceCard)resizeObserver.observe(sourceCard);mobile.addEventListener('change',schedule);addEventListener('resize',schedule,{passive:true});window.visualViewport?.addEventListener('resize',schedule,{passive:true});window.visualViewport?.addEventListener('scroll',schedule,{passive:true});\n"
+        ]
+      ]
+    },
+    {
+      "source": "tools/app/webcams.js",
+      "beforeSha256": "2545e723928445389604fe209c89bf517223567a2ce9b5cf5c15a3e53dce1c7c",
+      "afterSha256": "e327fecfca2c02f4177c0b8f1b84e12166f3ca70d5dc5785382e3d04020fcf63",
+      "edits": [
+        [
+          14238,
+          15087,
+          "    const padding = { top: 120, right: 25, bottom: 150, left: 25 };\n    if (innerWidth > 900) {\n"
+        ],
+        [
+          15140,
+          15401,
+          "        const element = document.getElementById(id);\n        if (!element || !element.getClientRects().length || getComputedStyle(element).visibility === \"hidden\") continue;\n        const box = element.getBoundingClientRect();\n        if (box.left < rect.left + rect.width / 2) padding.left = Math.max(padding.left, box.right - rect.left + 25);\n        else padding.right = Math.max(padding.right, rect.right - box.left + 25);\n"
+        ],
+        [
+          15415,
+          16865,
+          "    const banner = document.getElementById(\"topBanner\");\n    if (banner?.getClientRects().length && getComputedStyle(banner).visibility !== \"hidden\") {\n      const box = banner.getBoundingClientRect();\n      if (box.height) padding.top = Math.max(padding.top, box.bottom - rect.top + 25);\n    }\n    const visible = camera => {\n      const point = useGl ? glMap.project([camera.lng, camera.lat]) : leafletMap.latLngToContainerPoint([camera.lat, camera.lng]);\n      return point.x >= padding.left + 18 && point.x <= rect.width - padding.right - 18 && point.y >= padding.top + 18 && point.y <= rect.height - padding.bottom - 18;\n"
+        ],
+        [
+          16872,
+          17376,
+          "    if (located.every(visible)) return;\n    // Keep the town in view while bringing offscreen/covered cameras into clear map space.\n"
+        ],
+        [
+          17393,
+          17452,
+          "      const bounds = glMap.getBounds();\n"
+        ],
+        [
+          17594,
+          17678,
+          "    } else if (leafletMap) {\n      const bounds = leafletMap.getBounds();\n      located.forEach(c => bounds.extend([c.lat, c.lng]));\n"
         ]
       ]
     }

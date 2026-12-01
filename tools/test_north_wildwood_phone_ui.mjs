@@ -20,6 +20,96 @@ const viewports = [
 ];
 const overlap = (a,b) => a && b && Math.min(a.right,b.right) - Math.max(a.x,b.x) > 1 &&
   Math.min(a.bottom,b.bottom) - Math.max(a.y,b.y) > 1;
+
+async function checkExtremeViewports(page) {
+  await page.locator('#mobileControlsClose').tap();
+  await page.setViewportSize({ width: 200, height: 550 });
+  await page.waitForFunction(() => {
+    const header = document.getElementById('nwwMobileUtilities');
+    return parseFloat(document.body.style.getPropertyValue('--phone-utilities-height')) === Math.ceil(header.getBoundingClientRect().height);
+  });
+  const portrait = await page.evaluate(() => {
+    const title = document.getElementById('mapTitleBadge');
+    const bounds = title.getBoundingClientRect();
+    const labels = [...title.querySelectorAll('.nww-mobile-title > *')];
+    const transport = [...document.querySelectorAll('#playBtn,#timelineSpeedBtn,#timelineStepBack,#timelineStepForward')]
+      .map(button => button.getBoundingClientRect().toJSON());
+    return { transport, fits: labels.every(label => {
+      const range = document.createRange();
+      range.selectNodeContents(label);
+      return [...range.getClientRects()].every(rect => rect.left >= bounds.left && rect.right <= bounds.right);
+    }) };
+  });
+  assert(portrait.fits, 'The full town name fits at a narrow browser zoom width');
+  const ordered = portrait.transport.sort((a,b) => a.left - b.left);
+  assert(ordered.every((box,index) => box.width >= 44 && box.left >= 0 && box.right <= 200 &&
+    (index === 0 || ordered[index - 1].right <= box.left)), JSON.stringify(ordered));
+
+  await page.locator('#mobileControlsToggle').tap();
+  const drawer = page.locator('#leftPanel[aria-modal="true"]');
+  await drawer.getByRole('tab',{name:'Flood data'}).tap();
+  await drawer.locator('#observedDataBtn').tap();
+  await drawer.locator('#observedCalendarOpenBtn').tap();
+  const calendar = page.locator('#observedCalendarModal');
+  await calendar.locator('#calendarGrid button:not([disabled])').first().waitFor();
+  const categories = await calendar.locator('.calendar-key-item').evaluateAll(items => items.map(item => {
+    const label = item.lastElementChild;
+    const range = document.createRange();
+    range.selectNodeContents(label);
+    const text = range.getBoundingClientRect();
+    const bounds = item.getBoundingClientRect();
+    return {text:label.textContent, fits:text.left >= bounds.left && text.right <= bounds.right};
+  }));
+  assert.deepEqual(categories, ['Minor','Moderate','Major'].map(text => ({text, fits:true})));
+  await calendar.locator('#observedCalendarCloseBtn').tap();
+  await calendar.waitFor({state:'hidden'});
+  const controls = page.locator('#mobileControlsToggle');
+  if (await controls.isVisible()) await controls.tap();
+  await drawer.locator('#forecastDataBtn').tap();
+  await drawer.locator('#mobileControlsClose').tap();
+
+  for (const width of [500,568]) {
+    await page.setViewportSize({ width, height: width === 500 ? 250 : 240 });
+    await page.waitForFunction(() => floodFrameState === 'ready' && !pendingTimelineSelection && !requestedTimelineSelection);
+    const warning = 'Observed detail could not load. Previous interval shown. Select an interval to retry.';
+    await page.evaluate(message => {
+      setFloodFrameStatus(message,'error');
+      updateFloodFrameStatus();
+    },warning);
+    const notice = page.locator('#floodFrameStatus');
+    await notice.waitFor();
+    await page.waitForFunction(() => !document.getElementById('timelineBubble').style.left);
+    assert.equal(await notice.textContent(),warning);
+    const noticeBounds = await notice.evaluate(element => element.getBoundingClientRect().toJSON());
+    for (const id of ['nwwMobileUtilities','timelineBubble','timelineDock']) {
+      const bounds = await page.locator(`#${id}`).evaluate(element => element.getBoundingClientRect().toJSON());
+      assert(!overlap(noticeBounds,bounds), `The wrapping flood warning clears ${id} at width ${width}`);
+    }
+    await page.evaluate(() => { setFloodFrameStatus('');updateFloodFrameStatus(); });
+    await notice.waitFor({state:'hidden'});
+    await page.waitForFunction(() => Boolean(document.getElementById('timelineBubble').style.left));
+  }
+
+  await page.setViewportSize({ width: 568, height: 240 });
+  await page.locator('#mobileControlsToggle').tap();
+  await drawer.waitFor();
+  const drawerBox = await drawer.boundingBox();
+  const closeBox = await page.locator('#mobileControlsClose').boundingBox();
+  assert(closeBox.x >= drawerBox.x && closeBox.x + closeBox.width <= drawerBox.x + drawerBox.width,
+    'The landscape close button belongs inside its drawer');
+  await drawer.getByRole('tab',{name:'Tools'}).tap();
+  const exportButton = drawer.locator('#openDownloadModalBtn');
+  await exportButton.focus();
+  assert(await exportButton.evaluate(button => {
+    const {left,top,width,bottom} = button.getBoundingClientRect();
+    return [top + 2, bottom - 2].every(y => button.contains(document.elementFromPoint(left + width / 2,y)));
+  }), 'Short landscape exposes both ends of the keyboard-focused Export button');
+  await exportButton.press('Enter');
+  await page.locator('#downloadModal').waitFor();
+  await page.locator('#downloadModalCloseBtn').tap();
+  await page.locator('#downloadModal').waitFor({state:'hidden'});
+}
+
 try {
   for (const viewport of viewports) {
     const context = await browser.newContext({ viewport, isMobile: true, hasTouch: true });
@@ -280,6 +370,7 @@ try {
         await page.waitForFunction(zoom => NORTH_WILDWOOD_3D.getMap().getZoom() > zoom,initial.zoom);
       }
     }
+    if (viewport.width === 820) await checkExtremeViewports(page);
     assert.deepEqual(errors,[]);
     console.log(`${name} ${viewport.width}×${viewport.height}: header, credits, navigation, timeline, and drawer passed`);
     await context.close();

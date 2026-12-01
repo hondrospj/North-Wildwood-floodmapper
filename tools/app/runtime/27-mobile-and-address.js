@@ -668,13 +668,19 @@
       setTownAddressStatus(`Finding the closest ${townName} match…`);
 
       try {
-        const candidateSets = await Promise.allSettled([
-          fetchArcgisTownCandidates(clean, controller.signal),
-          fetchNominatimTownCandidates(clean, controller.signal)
-        ]);
+        const arcgis = fetchArcgisTownCandidates(clean, controller.signal).catch(() => []);
+        const nominatim = fetchNominatimTownCandidates(clean, controller.signal).catch(() => []);
+        const arcgisCandidates = await arcgis;
         if (generation !== townAddressSearchGeneration) return;
-        const candidates = candidateSets.flatMap(result => result.status === "fulfilled" && Array.isArray(result.value) ? result.value : []);
-        const match = pickBestTownAddressCandidate(candidates);
+        const arcgisMatch = pickBestTownAddressCandidate(arcgisCandidates);
+        // An exact numbered ArcGIS match above Nominatim's maximum score can
+        // finish while the backup provider is still waiting on its response.
+        const decisive = arcgisMatch?.arcgisScore === 100 && arcgisMatch.score > 1.45 &&
+          arcgisMatch.streetAddress && arcgisMatch.streetAddress === normalizeTownStreetAddress(clean);
+        if (decisive) controller.abort();
+        const match = decisive ? arcgisMatch
+          : pickBestTownAddressCandidate([...arcgisCandidates, ...await nominatim]);
+        if (generation !== townAddressSearchGeneration) return;
         if (!match) {
           setTownAddressStatus(`No close ${townName} match found. Try a street number and street name.`, "error");
           return;

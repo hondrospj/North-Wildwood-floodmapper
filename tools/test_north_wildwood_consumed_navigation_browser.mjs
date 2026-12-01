@@ -92,6 +92,14 @@ try{
  await page.keyboard.press('ArrowLeft');
  await page.waitForFunction(()=>currentHourIndex===1&&floodFrameState==='ready'&&!pendingTimelineSelection&&!requestedTimelineSelection,{},{timeout:60000});
  result.checks.push('Unhandled document ArrowRight/ArrowLeft retain ordinary Past timeline navigation');
+ const wheelReceived=await page.evaluate(()=>{
+  const dock=document.getElementById('timelineDock');
+  const wheel=options=>dock.dispatchEvent(new WheelEvent('wheel',{bubbles:true,cancelable:true,...options}));
+  return {horizontal:wheel({deltaX:100,deltaY:1}), zoom:wheel({deltaY:100,ctrlKey:true}), vertical:wheel({deltaY:100})};
+ });
+ assert.deepEqual(wheelReceived,{horizontal:true,zoom:true,vertical:false});
+ await page.waitForFunction(()=>currentHourIndex===2&&floodFrameState==='ready'&&!pendingTimelineSelection&&!requestedTimelineSelection,{},{timeout:60000});
+ result.checks.push('Horizontal scrolling and trackpad zoom pass through the Past timeline while a vertical wheel advances one frame');
  result.rendererCoverage={threeDimensionalCases:result.states.filter(row=>row.after.camera.ready).length,
   twoDimensionalFallbackCases:result.states.filter(row=>row.after.graphics==='fallback').length};
  result.cameraAssertionScope='Exact bearing is required for every healthy 3D case; fallback cases require a visible retained 2D flood map and nonbusy view control.';

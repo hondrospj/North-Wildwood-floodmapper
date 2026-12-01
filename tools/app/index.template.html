@@ -654,7 +654,6 @@ body:has(#contoursToggle[aria-busy="true"]) #contoursStatus{display:none!importa
           <div id="roadImpactsKey" hidden aria-label="Roads With 6+ Inches of Water">
             <span class="road-impacts-swatch" aria-hidden="true"></span>
             <span class="road-impacts-label">Roads With 6+ Inches of Water</span>
-            <span class="road-impacts-label-mobile">Roads With 6+ Inches of Water</span>
             <span id="roadImpactsStatus" class="road-impacts-status" role="status">Modeled road water depth &gt; 0.5 ft</span>
           </div>
         </div>
@@ -754,6 +753,7 @@ body:has(#contoursToggle[aria-busy="true"]) #contoursStatus{display:none!importa
               Year
               <select id="yearSelect"></select>
             </label>
+            <p id="calendarMonthMessage" role="status" hidden></p>
             <button id="calendarGoBtn" type="button">Go</button>
           </div>
         </div>

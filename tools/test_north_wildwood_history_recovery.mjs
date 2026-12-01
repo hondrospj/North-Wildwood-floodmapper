@@ -120,8 +120,9 @@ for (const failIndex of [false, true]) {
 
 function warmContext(extra = {}) {
   const stats = {compact: 0, canonical: 0, loaded: 0, catalogs: 0};
-  const c = create(['warmBackgroundData'], {
+  const c = create(['showObservedCalendarPreview', 'warmObservedArchive', 'warmBackgroundData'], {
     archiveGeneration: 0, backgroundDataPromise: null, observedData: null, observed15MinuteData: null,
+    observedArchivePromise: null, observedCalendarPreviewDays: null, currentDataMode: 'forecast',
     observedDaysCache: null, observedMonthKeys: [], topTideEvents: [],
     async ensureObserved15MinuteArchive() { stats.compact++; throw Error('Offline'); },
     async ensureCanonicalDailyArchive() { stats.canonical++; throw Error('Offline'); },
@@ -150,7 +151,7 @@ function warmContext(extra = {}) {
   const old = deferred(), latest = deferred();
   const {c} = warmContext({ensureObserved15MinuteArchive: () => old.promise});
   const stale = c.warmBackgroundData();
-  c.archiveGeneration++; c.backgroundDataPromise = null;
+  c.archiveGeneration++; c.backgroundDataPromise = null; c.observedArchivePromise = null;
   c.ensureObserved15MinuteArchive = () => latest.promise;
   const pending = c.warmBackgroundData();
   const newestRequest = c.backgroundDataPromise;
@@ -189,7 +190,7 @@ function intervalContext(extra = {}) {
     currentTimelineIntervalMinutes: 60,
     switchDataMode() {},
     currentSeriesHours: [{observedDate: '2026-10-01', timeUtc: '2026-10-01T01:00Z'}],
-    currentHourIndex: 0, currentDataMode: 'observed', currentViewType: 'top-tide', currentTopTideIndex: 0,
+    currentHourIndex: 0, currentDataMode: 'observed', currentViewType: 'top-tide',
     currentFloodLayer: {}, floodFrameState: 'ready', document: {body: {dataset: {}}}, setFloodFrameStatus() {},
     selectedObservedDate: '2026-10-01',
     getTimelineIntervalMinutes: () => c.currentTimelineIntervalMinutes, getTimelineNavigationIndex: () => c.currentHourIndex,

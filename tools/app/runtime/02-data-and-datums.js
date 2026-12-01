@@ -302,7 +302,6 @@
         // changes may update that selection while its first response loads.
         currentDataMode = "return-interval";
         currentViewType = "return-interval";
-        currentTopTideIndex = null;
         currentRawSeriesHours = [];
         currentSeriesHours = [];
         currentHourIndex = 0;

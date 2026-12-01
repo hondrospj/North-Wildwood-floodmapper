@@ -1,114 +1,3 @@
-    function isWindowsShell() {
-      return document.documentElement.classList.contains("os-windows");
-    }
-
-    function closeWindowsDatebarMenus(exceptField = null) {
-      if (!isWindowsShell()) return;
-      document.querySelectorAll(".windows-datebar-field.open").forEach(field => {
-        if (field !== exceptField) {
-          field.classList.remove("open");
-          const btn = field.querySelector(".windows-datebar-button");
-          if (btn) btn.setAttribute("aria-expanded", "false");
-        }
-      });
-    }
-
-    function buildWindowsDatebarMenu(kind) {
-      const select = document.getElementById(kind === "month" ? "monthSelect" : "yearSelect");
-      const field = document.querySelector(`.windows-datebar-field[data-kind="${kind}"]`);
-      if (!select || !field) return;
-
-      const button = field.querySelector(".windows-datebar-button");
-      const menu = field.querySelector(".windows-datebar-menu");
-      if (!button || !menu) return;
-
-      const selectedOption = select.options[select.selectedIndex];
-      button.textContent = selectedOption ? selectedOption.textContent : "--";
-      button.setAttribute("title", selectedOption ? selectedOption.textContent : "");
-      menu.innerHTML = "";
-
-      Array.from(select.options).forEach(option => {
-        const item = document.createElement("button");
-        item.type = "button";
-        item.className = "windows-datebar-option";
-        item.textContent = option.textContent;
-        item.dataset.value = option.value;
-        const active = option.value === select.value;
-        item.classList.toggle("active", active);
-        item.setAttribute("aria-selected", active ? "true" : "false");
-        item.addEventListener("click", event => {
-          event.preventDefault();
-          event.stopPropagation();
-          select.value = option.value;
-          select.dispatchEvent(new Event("change", { bubbles:true }));
-          closeWindowsDatebarMenus();
-        });
-        menu.appendChild(item);
-      });
-    }
-
-    function syncWindowsCalendarDatebar() {
-      if (!isWindowsShell()) return;
-      buildWindowsDatebarMenu("month");
-      buildWindowsDatebarMenu("year");
-    }
-
-    function initWindowsCalendarDatebar() {
-      if (!isWindowsShell()) return;
-      const popover = document.getElementById("calendarPopover");
-      const grid = popover?.querySelector(".calendar-popover-grid");
-      const monthSelect = document.getElementById("monthSelect");
-      const yearSelect = document.getElementById("yearSelect");
-      const goBtn = document.getElementById("calendarGoBtn");
-      if (!popover || !grid || !monthSelect || !yearSelect || !goBtn || grid.querySelector(".windows-datebar-controls")) return;
-
-      popover.classList.add("windows-datebar");
-      monthSelect.closest("label")?.classList.add("native-datebar-field");
-      yearSelect.closest("label")?.classList.add("native-datebar-field");
-
-      const controls = document.createElement("div");
-      controls.className = "windows-datebar-controls";
-      controls.innerHTML = `
-        <div class="windows-datebar-field" data-kind="month">
-          <span class="windows-datebar-label">Month</span>
-          <button class="windows-datebar-button" type="button" aria-haspopup="listbox" aria-expanded="false">--</button>
-          <div class="windows-datebar-menu" role="listbox" aria-label="Month"></div>
-        </div>
-        <div class="windows-datebar-field" data-kind="year">
-          <span class="windows-datebar-label">Year</span>
-          <button class="windows-datebar-button" type="button" aria-haspopup="listbox" aria-expanded="false">--</button>
-          <div class="windows-datebar-menu" role="listbox" aria-label="Year"></div>
-        </div>
-      `;
-      grid.insertBefore(controls, goBtn);
-
-      controls.querySelectorAll(".windows-datebar-button").forEach(button => {
-        button.addEventListener("click", event => {
-          event.preventDefault();
-          event.stopPropagation();
-          const field = button.closest(".windows-datebar-field");
-          const willOpen = !field.classList.contains("open");
-          closeWindowsDatebarMenus(field);
-          field.classList.toggle("open", willOpen);
-          button.setAttribute("aria-expanded", willOpen ? "true" : "false");
-        });
-      });
-
-      [monthSelect, yearSelect].forEach(select => {
-        select.addEventListener("change", syncWindowsCalendarDatebar);
-      });
-
-      document.addEventListener("click", event => {
-        if (!popover.contains(event.target)) closeWindowsDatebarMenus();
-      });
-
-      document.addEventListener("keydown", event => {
-        if (event.key === "Escape") closeWindowsDatebarMenus();
-      });
-
-      syncWindowsCalendarDatebar();
-    }
-
     function setObservedCalendarOpen(open) {
       const modal = document.getElementById("observedCalendarModal");
       const trigger = document.getElementById("observedCalendarOpenBtn");
@@ -152,6 +41,7 @@
       popover.setAttribute("aria-hidden", open ? "false" : "true");
 
       if (open) {
+        document.getElementById("calendarMonthMessage").hidden = true;
         popover.style.setProperty("position", "fixed", "important");
         popover.style.setProperty("top", "50%", "important");
         popover.style.setProperty("left", "50%", "important");
@@ -164,7 +54,6 @@
       }
 
       document.body.classList.remove("calendar-picker-open");
-      if (!open) closeWindowsDatebarMenus();
       requestAnimationFrame(syncLeftPanelLayout);
       setTimeout(syncLeftPanelLayout, 80);
     }
@@ -189,11 +78,10 @@
       if (needsYears) yearSelect.replaceChildren(...years.map(value => new Option(value, value)));
       if (month) monthSelect.value = month;
       if (year) yearSelect.value = year;
-      syncWindowsCalendarDatebar();
     }
 
     async function renderCalendar() {
-      if (!observedData || !currentMonthKey) return;
+      if ((!observedData && !observedCalendarPreviewDays) || !currentMonthKey) return;
       const monthLabel = document.getElementById("monthLabel");
       const monthText = prettyMonthShort(currentMonthKey);
       if (monthLabel.textContent !== monthText) monthLabel.textContent = monthText;
@@ -217,7 +105,8 @@
           button.textContent = String(day);
           button.addEventListener("click", () => {
             setObservedCalendarOpen(false);
-            loadObservedDay(date).catch(error => toast(error.message));
+            const archiveReady = observedData ? null : warmObservedArchive();
+            loadObservedDay(date, null, null, { archiveReady }).catch(error => toast(error.message));
           });
           cells.append(button);
         }
@@ -225,16 +114,21 @@
         grid.dataset.monthKey = currentMonthKey;
       }
 
-      const daysByDate = new Map(getObservedDaysForMonth(currentMonthKey).map(day => [day.date, day]));
+      const preview = !observedData;
+      const days = preview
+        ? observedCalendarPreviewDays.filter(day => getMonthKeyFromDate(day.date) === currentMonthKey)
+        : getObservedDaysForMonth(currentMonthKey);
+      const daysByDate = new Map(days.map(day => [day.date, day]));
       for (const button of grid.querySelectorAll("button[data-observed-date]")) {
         const date = button.dataset.observedDate;
         const record = daysByDate.get(date);
         const stored = String(record?.classification || "").toLowerCase();
-        const severity = !record ? "none" : ["minor", "moderate", "major"].includes(stored)
+        const severity = preview || !record ? "none" : ["minor", "moderate", "major"].includes(stored)
           ? stored : classifyFloodEntries(record.hours || []);
         const selected = selectedObservedDate === date && currentViewType !== "top-tide";
-        const className = `calendar-day day-${severity}${selected ? " selected" : ""}`;
-        const title = record ? `${formatSelectedObservedDate(date)} • ${severity}` : "";
+        // The first index confirms dates. Use the merged archive for flood classifications.
+        const className = `calendar-day${preview && record ? "" : ` day-${severity}`}${selected ? " selected" : ""}`;
+        const title = record ? formatSelectedObservedDate(date) + (preview ? "" : ` • ${severity}`) : "";
         if (button.className !== className) button.className = className;
         if (button.title !== title) button.title = title;
         if (button.disabled !== !record) button.disabled = !record;
@@ -248,9 +142,9 @@
       syncLeftPanelLayout();
     }
 
-    function setObservedDaySelection(dateStr, dayRecord) {
+    function setObservedDaySelection(dateStr, dayRecord, followCalendar = true) {
       selectedObservedDate = dateStr;
-      currentMonthKey = dateStr.slice(0, 7);
+      if (followCalendar) currentMonthKey = dateStr.slice(0, 7);
       const rankedEvent = topTideEvents.find(event => event?.dateKey === dateStr);
       currentSelectedLabel = dateStr;
       if (rankedEvent) {
@@ -275,6 +169,10 @@
       }
       loadObservedDay.pendingSelection = { generation, dateStr };
       try {
+      if (options.archiveReady) {
+        await options.archiveReady;
+        if (generation !== selectionGeneration || token !== lastRenderToken) return false;
+      }
       let archiveAvailable = true;
       try {
         await ensureObservedArchiveForDate(dateStr);
@@ -297,7 +195,6 @@
         currentSeriesHours = [];
         currentHourIndex = 0;
         currentViewType = "observed-day";
-        currentTopTideIndex = null;
         currentSelectedLabel = "Observed";
         currentSelectedSubLabel = "";
         updateDataModeButtons();
@@ -337,11 +234,11 @@
       const commit = () => {
         currentDataMode = "observed";
         currentViewType = "observed-day";
-        currentTopTideIndex = null;
         // Cadence changes rebuild the committed series, rather than editing an in-flight request.
         if (loadObservedDay.pendingSelection?.generation === generation) loadObservedDay.pendingSelection = null;
         topTideEvents = buildTopTideEvents();
-        setObservedDaySelection(dateStr, dayRecord);
+        const calendarOpen = document.getElementById("observedCalendarModal")?.hidden === false;
+        setObservedDaySelection(dateStr, dayRecord, !options.initialSelection || !calendarOpen);
         currentRawSeriesHours = rawSeries;
         currentSeriesHours = series;
         currentHourIndex = index;
@@ -405,7 +302,6 @@
         topTideEvents = buildTopTideEvents();
         event = topTideEvents.find(candidate => candidate?.dateKey === requestedDate) || event;
       }
-      currentBaseModeBeforeTopTide = currentDataMode;
       currentDataMode = "observed";
       updateDataModeButtons();
       // Overlay/cadence changes belonged to this data request while it loaded.
@@ -415,7 +311,6 @@
       }
       floodSelectionToken = lastRenderToken;
       currentViewType = "top-tide";
-      currentTopTideIndex = Math.max(0, topTideEvents.indexOf(event));
       currentSelectedLabel = `Flood #${event.rank}`;
       currentSelectedSubLabel = formatStageForDisplay(event.peakStage);
       selectedObservedDate = event.dateKey || event.entry.observedDate || null;
@@ -561,11 +456,13 @@
         return;
       }
 
-      if (currentViewType === "top-tide" && currentTopTideIndex != null) {
+      if (currentViewType === "top-tide" && selectedObservedDate) {
         topTideEvents = buildTopTideEvents();
-        const nextIndex = Math.min(currentTopTideIndex, Math.max(0, topTideEvents.length - 1));
-        if (topTideEvents[nextIndex]) {
+        const nextIndex = topTideEvents.findIndex(event => event.dateKey === selectedObservedDate);
+        if (nextIndex >= 0) {
           await loadTopTideEvent(nextIndex, referenceEntry);
+        } else {
+          await loadObservedDay(selectedObservedDate, null, referenceEntry);
         }
         return;
       }
@@ -644,7 +541,6 @@
       // The old image may remain visible while loading, but its forecast
       // timeline and labels must not be presented as observations.
       currentViewType = "observed-day";
-      currentTopTideIndex = null;
       currentRawSeriesHours = [];
       currentSeriesHours = [];
       currentHourIndex = 0;
@@ -664,7 +560,7 @@
 
       const defaultDate = preferredObservedDate || getLatestObservedDate();
       if (defaultDate) {
-        await loadObservedDay(defaultDate);
+        await loadObservedDay(defaultDate, null, null, { initialSelection: true });
         scheduleHistoricalTopTideWarmup();
       } else {
         throw new Error("No observed dates were found in observed.json.");
@@ -679,7 +575,6 @@
         currentSeriesHours = [];
         currentHourIndex = 0;
         currentViewType = failedMode === "observed" ? "observed-day" : failedMode;
-        currentTopTideIndex = null;
         currentSelectedLabel = failedMode === "forecast" ? getForecastScenarioLabel() : failedLabel;
         currentSelectedSubLabel = "";
         updateDataModeButtons();

@@ -1,3 +1,11 @@
+    function isCrestOnlySelection(entry) {
+      if (currentViewType === "top-tide") {
+        return Boolean(entry?.isHistoricalTopTide || entry?.topTideDateOnly || entry?.isDailyPeakOnly ||
+          entry?.observationInterval === "crest");
+      }
+      return currentSeriesHours.length <= 1 && entry?.observationInterval === "crest";
+    }
+
     function renderTimelineMeta(currentEntry = null) {
       syncSliderBounds();
       const timelineValue = document.getElementById("timelineValue");
@@ -34,8 +42,7 @@
         label.textContent = "Top 10 Highest Floods";
       }
 
-      const crestOnlyTopTide = (currentViewType === "top-tide" && (entry?.isHistoricalTopTide || currentSeriesHours.length <= 1 || entry?.observationInterval === "crest"))
-        || (currentSeriesHours.length <= 1 && entry?.observationInterval === "crest");
+      const crestOnlyTopTide = isCrestOnlySelection(entry);
       const timelineDock = document.getElementById("timelineDock");
       if (timelineDock) timelineDock.classList.toggle("top-tide-crest-only", Boolean(crestOnlyTopTide));
 
@@ -54,7 +61,6 @@
           bubble.innerHTML = `<span class="timeline-bubble-current">Maximum extent</span><span class="timeline-bubble-stage timeline-bubble-stage-${stageClass}">${stageText}</span>`;
         }
       } else {
-        if (timelineDock) timelineDock.classList.remove("top-tide-crest-only");
         timelineMeta.textContent = "";
 
         timelineStart.textContent = "";
@@ -96,11 +102,9 @@
       if (entry?.isDailyPeakOnly) return "Daily peak only • detailed observations unavailable";
       if (currentViewType === "forecast") return getForecastScenarioPercentileLabel();
       if (currentViewType === "return-interval") return `Synthetic ${returnIntervalData?.windowHours || 84}-hour storm`;
-      if (entry?.observationInterval === "crest" && currentSeriesHours.length <= 1) return "Maximum extent only";
+      if (isCrestOnlySelection(entry)) return "Maximum extent only";
       if (currentViewType === "top-tide") {
-        return (entry?.isHistoricalTopTide || currentSeriesHours.length <= 1 || entry?.observationInterval === "crest")
-          ? "Maximum extent only"
-          : `${getTimelineIntervalLabel()} record`;
+        return `${getTimelineIntervalLabel()} record`;
       }
       return "";
     }
@@ -121,7 +125,7 @@
           : currentViewType === "return-interval"
             ? `${getReturnIntervalLabel()} synthetic • ${getDatumLabel()}`
             : currentViewType === "top-tide"
-              ? ((entry?.isHistoricalTopTide || currentSeriesHours.length <= 1 || entry?.observationInterval === "crest") ? "Maximum extent only" : `${getTimelineIntervalLabel()} record`)
+              ? (isCrestOnlySelection(entry) ? "Maximum extent only" : `${getTimelineIntervalLabel()} record`)
               : entry?.observationInterval === "crest"
                 ? `USGS crest • ${getDatumLabel()}`
                 : `${classifyFloodStage(rawStage) === "none" ? "No flooding" : `${classifyFloodStage(rawStage).charAt(0).toUpperCase() + classifyFloodStage(rawStage).slice(1)} flooding`} • ${getDatumLabel()}`;
