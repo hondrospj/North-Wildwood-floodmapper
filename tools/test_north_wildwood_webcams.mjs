@@ -201,7 +201,7 @@ try {
       await playerPosition.fill('42');
       await chooser.focus();
       await page.emulateMedia({reducedMotion: 'reduce'});
-      for (const [height, overlay] of [[460, 'true'], [1000, 'false']]) {
+      for (const [height, overlay] of [[400, 'true'], [1000, 'false']]) {
         await page.setViewportSize({width, height});
         await page.waitForFunction(expected => document.getElementById('webcamPanel').dataset.viewportOverlay === expected, overlay);
         assert.equal(await chooser.evaluate(el => el === document.activeElement), true, 'Viewer resize preserves chooser focus');
