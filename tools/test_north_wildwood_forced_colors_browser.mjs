@@ -1,3 +1,4 @@
+import { ensureMultiHourTimeline } from "./helpers/north_wildwood_timeline_browser.mjs";
 import assert from "node:assert/strict";
 
 const { chromium } = await import(process.env.PLAYWRIGHT_MODULE || "playwright");
@@ -46,7 +47,7 @@ try {
         });
         assert.equal(await page.evaluate(() => matchMedia("(forced-colors: active)").matches), forced);
 
-        const track = page.locator("#hourSlider");
+        const track = await ensureMultiHourTimeline(page, day => day.press("Enter"));
         const [trackPaint] = await styles(track, ["backgroundImage"]);
         assert.ok(isGradient(trackPaint), "timeline slider paints the stage rail");
         const activeDay = page.locator('#timelineDayTabs .timeline-day[aria-current="true"]');

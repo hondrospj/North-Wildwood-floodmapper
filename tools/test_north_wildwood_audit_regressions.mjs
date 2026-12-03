@@ -1,3 +1,4 @@
+import { ensureMultiHourTimeline } from './helpers/north_wildwood_timeline_browser.mjs';
 // Full-app tests for the eight September 21 audit findings. No flood-data mocks.
 // Run with the same NWW_TEST_URL / PLAYWRIGHT_MODULE / CHROME_PATH as the layout suite.
 import assert from 'node:assert/strict';
@@ -73,10 +74,16 @@ try{
   await page.waitForFunction(()=>document.body.classList.contains('map-3d-ready'),{},{timeout:90000});
   await page.setViewportSize({width:390,height:844});
   await page.waitForTimeout(1000);
+  const slider=await ensureMultiHourTimeline(page,day=>day.tap());
   await page.evaluate(feature=>{openParcelFloodPrompt(feature,map.getCenter());},parcel);
   await checkReachable('.nw-mobile-popup .maplibregl-popup-close-button','Popup close inaccessible when opened');
-  const targetIndex=await page.locator('#hourSlider').evaluate(element=>Number(element.max));
-  await page.locator('#hourSlider').focus();await page.keyboard.press('End');
+  const { beforeIndex, targetIndex, key } = await slider.evaluate(range => {
+    const beforeIndex = range.valueAsNumber;
+    const toStart = beforeIndex === Number(range.max);
+    return { beforeIndex, targetIndex: Number(toStart ? range.min : range.max), key: toStart ? 'Home' : 'End' };
+  });
+  check(targetIndex !== beforeIndex, 'The popup refresh must move to a different timeline reading');
+  await slider.focus();await page.keyboard.press(key);
   await page.waitForFunction(target=>currentHourIndex===target&&floodFrameState==='ready'&&!pendingTimelineSelection&&!requestedTimelineSelection,targetIndex,{timeout:90000});
   await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
   const popup=await page.evaluate(feature=>({actual:document.querySelector('.nw-mobile-popup .house-alert-popup').textContent,expected:new DOMParser().parseFromString(buildHouseAlertPopup(feature),'text/html').querySelector('.house-alert-popup').textContent}),parcel);

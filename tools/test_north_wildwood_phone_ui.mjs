@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { stat } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
+import { ensureMultiHourTimeline } from './helpers/north_wildwood_timeline_browser.mjs';
 import { touchMapGesture } from './browser_map_view.mjs';
 
 const playwright = await import(process.env.PLAYWRIGHT_MODULE || 'playwright');
@@ -167,7 +168,10 @@ try {
         const element = document.querySelector(id);
         return element?.getClientRects().length ? element.getBoundingClientRect().toJSON() : null;
       };
+      const range=document.getElementById('hourSlider');
       return {
+        singleTime:range.min === range.max, sliderDisabled:range.disabled,
+        singleTimeLayout:document.getElementById('timelineDock').dataset.singleTimelineTime,
         title:box('#mapTitleBadge'), key:box('#nwwMobileLegendToggle'), controls:box('#mobileControlsToggle'),
         tour:box('#mobileMapperTutorialBtn'), credits:box('#mapCredits summary'),
         toolbar:box('#nwwMobileUtilities'), dock:box('#timelineDock'),
@@ -179,11 +183,16 @@ try {
     });
     const layout = JSON.stringify({viewport,state});
     assert.equal(state.width,state.scrollWidth,layout);
+    assert.equal(state.sliderDisabled,state.singleTime,layout);
+    assert.equal(state.singleTimeLayout,String(state.singleTime),layout);
+    if (state.singleTime) assert.equal(state.slider,null,layout);
     for (const part of [state.title,state.key,state.controls,state.tour,state.toolbar,state.dock,
-      ...state.steps,state.days,state.slider,state.legend]) {
+      ...state.steps,state.days,...(state.singleTime ? [] : [state.slider]),state.legend]) {
       assert(part && part.x>=-1 && part.right<=state.width+1 && part.y>=0 && part.bottom<=state.height+1,layout);
     }
-    assert.equal(state.dock.height,viewport.height<500 ? 106 : 154,layout);
+    const shortLandscape=viewport.height<500;
+    const dockHeight=state.singleTime ? (shortLandscape ? 84 : 130) : (shortLandscape ? 106 : 154);
+    assert.equal(state.dock.height,dockHeight,layout);
     assert(state.nav.every(box => box === null),layout);
     assert.equal(state.credits,null,'Map credits disclosure is removed');
     assert.ok(state.toolbar.height === 50 && state.toolbar.bottom < state.dock.top,layout);
@@ -246,19 +255,29 @@ try {
     assert.deepEqual(decoration,{pointer:'none',background:'rgba(0, 0, 0, 0)',border:'0px'},
       'Compact slider readings have plain text and no pointer decoration');
     if (viewport.width === 390) {
-      const slider=page.locator('#hourSlider');
-      const ends=await slider.evaluate(input=>({min:Number(input.min),max:Number(input.max),value:input.valueAsNumber}));
+      const slider=await ensureMultiHourTimeline(page,day=>day.tap());
+      await page.waitForFunction(()=>{
+        const pill=document.getElementById('timelineBubble');
+        return pill.hasAttribute('data-nww-thumb-follow') && Boolean(pill.style.left);
+      },null,{timeout:3_000});
+      const track=await slider.boundingBox();
+      const ends=await slider.evaluate(input=>({
+        min:Number(input.min), max:Number(input.max), value:input.valueAsNumber,
+        startX:document.getElementById('timelineBubble').getBoundingClientRect().x,
+      }));
       assert.ok(ends.max > ends.min);
       const factor=ends.value >= (ends.max + ends.min)/2 ? .12 : .88;
-      await page.touchscreen.tap(state.slider.left + state.slider.width * factor,
-        state.slider.top + state.slider.height/2);
+      await page.touchscreen.tap(track.x + track.width * factor,track.y + track.height/2);
       await page.waitForFunction(start=>{
         const range=document.getElementById('hourSlider');
         return range.valueAsNumber !== start && range.valueAsNumber === currentHourIndex &&
           !pendingTimelineSelection && !requestedTimelineSelection;
       },ends.value);
-      const moved=await page.locator('#timelineBubble').boundingBox();
-      assert.ok(Math.abs(moved.x - state.time.x) > 16,'Touch changes the position of the same time and level pill');
+      // On phones the reading follows the committed hour on the next animation frame.
+      await page.waitForFunction(({startX,direction})=>{
+        const pill=document.getElementById('timelineBubble');
+        return (pill.getBoundingClientRect().x - startX) * direction > 16;
+      },{startX:ends.startX,direction:factor < .5 ? -1 : 1},{timeout:3_000});
       await checkAttributionClearance(page);
     }
     const timeline = await page.locator('#timelineDock').evaluate(dock => {

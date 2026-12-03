@@ -7,6 +7,7 @@ const browser = await playwright[engine].launch({ headless: true,
 const url = process.env.NWW_TEST_URL || "http://127.0.0.1:8765/index.html";
 const desktop = { width: 1440, height: 900 };
 const landscape = { width: 568, height: 320 };
+const shortLandscape = { width: 568, height: 240 };
 const portrait = { width: 390, height: 844 };
 const popupSelector = ".leaflet-popup.shorely-flood-popup";
 const historySelector = popupSelector + " .house-alert-cta";
@@ -72,6 +73,10 @@ try {
     await history.press("Enter");
     await expectFocus(page, "#floodHistoryCloseBtn");
     await page.setViewportSize(landscape);
+    await expectFocus(page, "#floodHistoryCloseBtn");
+    await page.locator(".nw-short-leaflet-popup").waitFor();
+    // This address can fit at 320px. A shorter viewport exercises scroll restoration.
+    await page.setViewportSize(shortLandscape);
     await expectFocus(page, "#floodHistoryCloseBtn");
     await page.waitForFunction(() => {
       const content = document.querySelector(".nw-short-leaflet-popup .leaflet-popup-content");

@@ -42,6 +42,7 @@ try {
       const show = selector => [...document.querySelectorAll(selector)].filter(el => el.getClientRects().length);
       const css = selector => getComputedStyle(document.querySelector(selector));
       const dock = document.getElementById("timelineDock");
+      const slider = document.getElementById("hourSlider");
       const keys = show("#timelineFloodKey .timeline-key-label");
       const keyRects = keys.flatMap(el => {
         const text = document.createRange();
@@ -51,6 +52,8 @@ try {
       const dockRect = dock.getBoundingClientRect();
       return {
         dockHeight: dockRect.height,
+        singleReading: slider.min === slider.max,
+        compactSingleReading: dock.dataset.singleTimelineTime === "true",
         box: { x: dockRect.x, y: dockRect.y, right: dockRect.right, bottom: dockRect.bottom },
         viewport: [innerWidth, innerHeight],
         wideEnough: keyRects.every(rect => rect.left >= dockRect.left && rect.right <= dockRect.right &&
@@ -67,7 +70,9 @@ try {
       };
     });
     assert.deepEqual(state.dockTheme, ["rgb(17, 24, 38)", "rgba(191, 219, 254, 0.22)"]);
-    assert.equal(state.dockHeight, profile.touch ? 154 : 112);
+    assert.equal(state.compactSingleReading, state.singleReading);
+    const touchDockHeight = state.singleReading ? 130 : 154;
+    assert.equal(state.dockHeight, profile.touch ? touchDockHeight : 112);
     assert.equal(state.swatch, profile.touch ? "10px" : "12px");
     assert.ok(state.inter && state.wideEnough && !state.overlap && !state.hasRootScroll, JSON.stringify(state));
     assert.ok(state.box.x >= 0 && state.box.y >= 0 && state.box.right <= state.viewport[0] && state.box.bottom <= state.viewport[1]);
