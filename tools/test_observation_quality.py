@@ -143,7 +143,7 @@ class ObservationQualityTests(unittest.TestCase):
             root=Path(d);p=root/'observed.json';p.write_text(json.dumps(archive(date(2019,1,1),date(2021,1,1),slope=-0.02)))
             slr=root/'slr.json';slr.write_text('{}');output=root/'out'
             with self.assertRaisesRegex(ValueError,'Nonpositive'):
-                projection.build(Namespace(output=output,observed=p,trend_observed=None,slr=slr))
+                projection.build(Namespace(output=output, observed=p, trend_observed=None, slr=slr, cdf_only=True))
             self.assertEqual(list(output.iterdir()),[])
 
     def test_rising_benchmark_samples_crest(self):
