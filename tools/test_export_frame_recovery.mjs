@@ -7,10 +7,14 @@ const extract=name=>html.match(new RegExp('^    (?:async )?function '+name+'\\([
 const native=html.includes('displayedFloodFrame = { entry, series, stage: rawStage');
 const physics=Boolean(extract('setPhysicsFloodLayer'));
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
-function fixture({initial=true,usePhysics=false}={}){
+function fixture({initial=true,usePhysics=false,expectHang=false}={}){
  const plans=new Map(),images=new Map(),decodes=new Map(),layers=new Set(),nodes=new Map(),labels=[0],classes=new Set();
  let stopped=0,failed=0,leases=0;
- const timer=(fn,ms)=>setTimeout(fn,ms>=20000?40:ms===250?5:ms);
+ // Only an explicitly stalled load or decode should exercise an accelerated deadline.
+ const timer = (fn, ms) => {
+  if (expectHang && ms >= 20000) return setTimeout(fn, 40);
+  return setTimeout(fn, ms === 250 ? 5 : ms);
+ };
  class FakeImage{
   constructor(){this.complete=false;this.naturalWidth=0;this.style={opacity:'0'};}
   set src(url){this._src=url;if(!url){this.complete=false;this.naturalWidth=0;return;}const p=plans.get(url)||{};const call=(images.get(url)||0)+1;images.set(url,call);if(p.hangLoad)return;timer(()=>{if(this._src!==url)return;if(p.fail||p.failLoads?.includes(call)){this.onerror?.();return;}this.complete=true;this.naturalWidth=128;this.onload?.();},p.ms??1);}
@@ -47,8 +51,15 @@ function retained(f){assert.equal(f.ctx.currentFloodLayer,f.old,'last good frame
 for(const usePhysics of physics?[false,true]:[false]){
  const label=usePhysics?'physics':'raster';
  let f=fixture({usePhysics});f.plans.set('frame-1',{ms:8,decodeMs:8});const normal=f.ctx.renderHour(1);await sleep(3);assert.equal(f.ctx.currentFloodLayer,f.old);assert.equal(f.labels.at(-1),0);assert.equal(f.ctx.currentHourIndex,0);await normal;assert.equal(f.ctx.currentFloodLayer._url,'frame-1');assert.equal(f.labels.at(-1),1);assert.equal(f.ctx.currentHourIndex,1);assert.equal(f.leases(),0);
- for(const plan of [{failLoads:[1]},{failDecodes:[native?1:2]},{failDecodes:[1]}]){f=fixture({usePhysics});f.plans.set('frame-1',plan);await f.ctx.renderHour(1);assert.equal(f.ctx.currentFloodLayer._url,'frame-1','transient failure did not recover');assert.equal(f.labels.at(-1),1);assert.equal(f.ctx.currentHourIndex,1);assert.equal(f.leases(),0);}
- for(const plan of [{fail:true},{decodeFail:true},{hangLoad:true},{hangDecode:true}]){f=fixture({usePhysics});f.plans.set('frame-1',plan);await f.ctx.renderHour(1);retained(f);}
+ for (const plan of [{failLoads:[1]}, {failLoads:[1], decodeMs:75}, {failDecodes:[native?1:2]}, {failDecodes:[1]}]) {
+  f=fixture({usePhysics});f.plans.set('frame-1',plan);await f.ctx.renderHour(1);
+  assert.equal(f.ctx.currentFloodLayer._url,'frame-1','transient failure did not recover');
+  assert.equal(f.labels.at(-1),1);assert.equal(f.ctx.currentHourIndex,1);assert.equal(f.leases(),0);
+ }
+ for (const plan of [{fail:true}, {decodeFail:true}, {hangLoad:true}, {hangDecode:true}]) {
+  f=fixture({usePhysics,expectHang:plan.hangLoad || plan.hangDecode});
+  f.plans.set('frame-1',plan);await f.ctx.renderHour(1);retained(f);
+ }
  f=fixture({usePhysics});f.plans.set('frame-1',{failLoads:[1]});const stale=f.ctx.renderHour(1);await sleep(2);const latest=f.ctx.renderHour(2);await Promise.all([stale,latest]);assert.equal(f.ctx.currentFloodLayer._url,'frame-2','stale retry replaced latest frame');assert.equal(f.labels.at(-1),2);assert.equal(f.ctx.currentHourIndex,2);assert.equal(f.stopped(),0,'stale failure stopped current selection');
  f=fixture({initial:false,usePhysics});f.plans.set('frame-1',{fail:true});await f.ctx.renderHour(1);assert.equal(f.ctx.currentFloodLayer,null);assert.equal(f.ctx.pendingFloodLayer,null);assert.equal(f.ctx.document.body.dataset.floodFrame,'failed');assert(f.failed()>0,'initial load failure not reported');
  checks.push(label+': normal load, transient decode/network recovery, repeated failures, stalled load/decode, latest request wins, initial failure, lease cleanup');
