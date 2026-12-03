@@ -14,7 +14,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 
 import numpy as np
 from PIL import Image
@@ -147,6 +147,26 @@ class WebPTests(unittest.TestCase):
 
 
 class MaintenanceTests(unittest.TestCase):
+
+    def test_structure_builder_distinguishes_invalid_heights_from_missing_terrain(self):
+        from build_nsi_2026_structures import DemSampler, clip_and_model_structures
+
+        boundary = {"features": [{"geometry": {"type": "Polygon", "coordinates": [
+            [[0, 0], [3, 0], [3, 3], [0, 3], [0, 0]]
+        ]}}]}
+        structures = {"features": [
+            {"geometry": {"type": "Point", "coordinates": [lon, 1]},
+             "properties": {"ftprntid": footprint, "found_ht": height}}
+            for lon, footprint, height in [(1, "negative", -1), (1, "missing", None),
+                                            (2, "unsampled", 1), (1, "slab", 0)]
+        ]}
+        terrain = Mock(spec=DemSampler)
+        terrain.sample.side_effect = lambda lon, lat: (None if lon == 2 else 2.0, "fixture")
+        features, summary = clip_and_model_structures(structures, boundary, terrain)
+        self.assertEqual(summary["skippedNoFoundationHeightCount"], 2)
+        self.assertEqual(summary["skippedNoLocalDemCount"], 1)
+        self.assertEqual([f["properties"]["modeledFirstFloorNavd88Ft"] for f in features], [2.0])
+
     def test_dem_resampler_checks_horizontal_units_before_writing(self):
         from osgeo import gdal, osr
         import resample_north_wildwood_dem_1ft as resample

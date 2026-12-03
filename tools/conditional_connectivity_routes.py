@@ -258,7 +258,8 @@ def connect_penalty_basins_by_lowest_road_route(
             "maximumFeederRouteCrestFt": 0.0,
             "routeCriterion": "minimum crest, then minimum length",
         }
-    route_domain = baseline & roads & np.isfinite(ground)
+    # A path through a dry, excluded road would break when the feeder is painted.
+    route_domain = baseline & (adjusted | paintable) & roads & np.isfinite(ground)
     adjusted_source_water = adjusted & source
     route_origin = route_domain & (
         adjusted_source_water

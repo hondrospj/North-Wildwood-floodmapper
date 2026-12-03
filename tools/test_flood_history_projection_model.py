@@ -3,6 +3,7 @@
 
 from __future__ import annotations
 
+import argparse
 import math
 import json
 import tempfile
@@ -31,6 +32,30 @@ def synthetic_slr_payload() -> dict:
                 }
             )
     return {"SlrProjections": rows}
+
+
+# A wrong full-build invocation must fail on its DEM before doing any lookup
+# or creating an output directory. The analytics-only command does not need it.
+with tempfile.TemporaryDirectory() as directory:
+    missing = Path(directory) / "observed.json"
+    missing_dem = Path(directory) / "missing-dem.tif"
+    output = Path(directory) / "artifacts"
+    for dem in (None, missing_dem):
+        args = argparse.Namespace(dem=dem, cdf_only=False, output=output, observed=missing)
+        try:
+            model.build(args)
+        except RuntimeError as exc:
+            assert "--dem" in str(exc) if dem is None else missing_dem.name in str(exc)
+        else:
+            raise AssertionError("Full build accepted a missing DEM")
+        assert not output.exists()
+    args = argparse.Namespace(dem=None, cdf_only=True, output=output, observed=missing)
+    try:
+        model.build(args)
+    except FileNotFoundError as exc:
+        assert Path(exc.filename) == missing.resolve()
+    else:
+        raise AssertionError("Expected the analytics-only build to read the observed archive")
 
 
 assert len(model.ELEVATION_GRID_FT) == 201

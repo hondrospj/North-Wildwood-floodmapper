@@ -799,6 +799,10 @@ def refresh_existing_parcel_counts(path: Path, events: list[dict], cdf: dict) ->
 
 
 def build(args: argparse.Namespace) -> dict:
+    if not args.cdf_only:
+        if not args.dem:
+            raise RuntimeError("--dem is required unless --cdf-only is used")
+        sampler = DemSampler(args.dem.resolve())
     output_dir = args.output.resolve()
     output_dir.mkdir(parents=True, exist_ok=True)
     observed_times, observed_levels, observed_payload = decode_observed_archive(args.observed.resolve())
@@ -864,9 +868,6 @@ def build(args: argparse.Namespace) -> dict:
         }
 
     parcels = fetch_parcels()
-    if not args.dem:
-        raise RuntimeError("--dem is required unless --cdf-only is used")
-    sampler = DemSampler(args.dem.resolve())
     parcel_geojson = build_parcel_geojson(parcels, sampler, events, cdf)
     parcel_path = output_dir / "NorthWildwoodParcels.geojson"
     parcel_path.write_text(json.dumps(parcel_geojson, separators=(",", ":")) + "\n", encoding="utf-8")

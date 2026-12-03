@@ -149,6 +149,7 @@ def clip_and_model_structures(
     skipped_no_dem = 0
     for footprint_id, records in sorted(grouped.items()):
         candidates: list[dict] = []
+        has_usable_foundation_height = False
         for record in records:
             properties = record.get("properties") or {}
             coordinates = record.get("geometry", {}).get("coordinates") or []
@@ -158,13 +159,13 @@ def clip_and_model_structures(
             foundation_height = finite_number(properties.get("found_ht"))
             if lon is None or lat is None or foundation_height is None or foundation_height < 0:
                 continue
+            has_usable_foundation_height = True
             local_ground, sample_method = sampler.sample(lon, lat)
             if local_ground is None:
                 continue
             nsi_ground = finite_number(properties.get("ground_elv"))
             candidates.append(
                 {
-                    "feature": record,
                     "properties": properties,
                     "lon": lon,
                     "lat": lat,
@@ -176,11 +177,7 @@ def clip_and_model_structures(
                 }
             )
         if not candidates:
-            has_foundation_height = any(
-                finite_number((record.get("properties") or {}).get("found_ht")) is not None
-                for record in records
-            )
-            if has_foundation_height:
+            if has_usable_foundation_height:
                 skipped_no_dem += 1
             else:
                 skipped_no_height += 1
@@ -449,7 +446,10 @@ def build(args: argparse.Namespace) -> dict:
 def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser()
     parser.add_argument("--dem", type=Path, required=True, help="Mapper bare-earth DEM in NAVD88 feet")
-    parser.add_argument("--nsi", type=Path, help="Optional cached NSI GeoJSON; otherwise POST the city boundary to the API")
+    parser.add_argument(
+        "--nsi", type=Path,
+        help="Cached NSI GeoJSON. By default, query the city bounding box and clip to its boundary.",
+    )
     parser.add_argument("--boundary", type=Path, help="Optional cached official North Wildwood boundary GeoJSON")
     parser.add_argument("--output", type=Path, default=Path("assets/nsi-2026"))
     parser.add_argument("--parcels", type=Path, default=Path("assets/parcel-history-v2/NorthWildwoodParcels.geojson"))

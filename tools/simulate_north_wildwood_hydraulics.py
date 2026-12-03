@@ -1767,7 +1767,7 @@ def main() -> None:
                 .replace(microsecond=0)
                 .isoformat()
                 .replace("+00:00", "Z"),
-                "packedQueryPng": str(packed_query_path),
+                "packedQueryPng": packed_query_path.relative_to(output_root).as_posix(),
                 "packedQuery": packed_query_manifest,
             }
         )
@@ -1901,12 +1901,12 @@ def main() -> None:
         "phases": list(PHASE_DIRECTORIES),
         "statePhases": ["filling", "slack", "draining"],
         "diagnostics": diagnostics,
-        "queryCog": str(query_path.relative_to(output_root)) if query_path.exists() else None,
-        "packedQueryPng": str(packed_query_path.relative_to(output_root)),
+        "queryCog": query_path.relative_to(output_root).as_posix() if query_path.exists() else None,
+        "packedQueryPng": packed_query_path.relative_to(output_root).as_posix(),
         "packedQuery": packed_query_manifest,
-        "developedQueryPng": str(developed_query_path.relative_to(output_root)),
+        "developedQueryPng": developed_query_path.relative_to(output_root).as_posix(),
         "developedQuery": developed_query_manifest,
-        "hydraulicStates": str(state_path.relative_to(output_root)),
+        "hydraulicStates": state_path.relative_to(output_root).as_posix(),
     }
     asset_manifest_path.write_text(
         json.dumps(manifest, indent=2) + "\n", encoding="utf-8"

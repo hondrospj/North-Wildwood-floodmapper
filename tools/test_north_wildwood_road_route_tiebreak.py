@@ -51,4 +51,22 @@ if __name__ == "__main__":
     assert diagnostics["sourceConnectedRoadGapsBridged"] == 1
     assert diagnostics["roadWaterComponentsRouted"] == 0
     assert np.array_equal(feeder[7], roads[7, ::-1]) and not feeder[3].any()
-    print("Shortest equal-crest road and local bridge routes passed")
+    # A dry road inside baseline can be excluded from the explicit penalty mask.
+    # The direct road crosses such a cell; the longer, eligible street joins both ends.
+    roads = np.zeros((5, 7), dtype=bool)
+    roads[1, :] = roads[4, :] = True
+    roads[1:5, 0] = roads[1:5, 6] = True
+    source = np.zeros_like(roads)
+    source[1, 0] = True
+    adjusted = source.copy()
+    adjusted[1, 6] = True
+    held = roads & ~adjusted
+    held[1, 3] = False
+    flooded, feeder, diagnostics = connect_penalty_basins_by_lowest_road_route(
+        adjusted, roads, source, roads, np.ones(roads.shape, dtype=np.float32),
+        penalized_uncertainty=held, feeder_half_width_cells=0,
+    )
+    assert diagnostics["detachedComponentsJoined"] == 1
+    assert np.all(flooded[adjusted]) and np.all(feeder[4]) and not feeder[1, 3]
+    assert not np.any(feeder & ~held)
+    print("Shortest eligible equal-crest road and local bridge routes passed")

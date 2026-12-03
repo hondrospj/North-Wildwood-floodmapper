@@ -59,6 +59,42 @@ class DrainingCliTests(unittest.TestCase):
                 load.assert_not_called()
                 self.assertEqual(solver.equilibrium.call_count, len(model.STAGES_FT))
 
+    def test_packed_query_manifest_resolves_after_moving_the_package(self):
+        with tempfile.TemporaryDirectory() as directory, ExitStack() as stack:
+            root = Path(directory).resolve()
+            graph = root / 'graph'
+            output = root / 'output'
+            graph.mkdir()
+            output.mkdir()
+            (graph / 'graph_manifest.json').write_text('{}')
+            manifest_name = 'NorthWildwoodHydraulicAssetManifest.json'
+            (output / manifest_name).write_text('{"modelKind":"existing model"}')
+            for name, dtype in (
+                ('elevation10', '<i2'), ('connection10', '<i2'),
+                ('developed_flag', 'u1'), ('source_flag', 'u1'),
+            ):
+                np.ones((5, 5), dtype=dtype).tofile(graph / f'{name}.raw')
+            stack.enter_context(patch.object(model, 'WIDTH', 5))
+            stack.enter_context(patch.object(model, 'HEIGHT', 5))
+            # Packed-only generation uses Pillow and never opens a GDAL raster.
+            for unused in ('gdal', 'binary_dilation', 'gaussian_filter', 'ndimage_label'):
+                stack.enter_context(patch.object(model, unused, object()))
+            stack.enter_context(patch('sys.argv', [
+                'simulate', '--graph', str(graph), '--dem', str(root / 'unused.tif'),
+                '--output', str(output), '--packed-query-only',
+            ]))
+            with redirect_stdout(io.StringIO()):
+                model.main()
+
+            moved = output.rename(root / 'published')
+            manifest = json.loads((moved / manifest_name).read_text())
+            self.assertEqual(manifest['modelKind'], 'existing model')
+            self.assertEqual(manifest['packedQueryPng'], 'COGs/North Wildwood/NorthWildwoodHydraulicQuery5ft.png')
+            image = moved / manifest['packedQueryPng']
+            self.assertTrue(image.is_file(), manifest['packedQueryPng'])
+            with model.Image.open(image) as decoded:
+                self.assertEqual(decoded.getpixel((0, 0)), (128, 1, 51, 255))
+
     def test_draining_only_solves_coherent_state_without_existing_package(self):
         self.run_cli()
 
