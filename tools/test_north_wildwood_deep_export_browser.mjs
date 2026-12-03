@@ -52,12 +52,10 @@ try{
   await page.locator('.nw-simple-view').click();
   if(result.capability.webgl2){
     await page.waitForFunction(()=>NORTH_WILDWOOD_3D.state().buildingsVisible,{},{timeout:90000});
-    // Frame the target roof without returning the MapLibre object to Playwright.
-    await page.evaluate(() => {
-      NORTH_WILDWOOD_3D.getMap().jumpTo({ center: [-74.7970066, 39.011446], zoom: 18 });
-    });
-    await page.waitForFunction(()=>NORTH_WILDWOOD_3D.getMap().areTilesLoaded(),{},{timeout:90000});
-    const roof=await findNativeBuildingRoof(page,'34009_118023');assert.ok(roof,'327 W Chestnut roof is rendered');assert.equal(roof.properties.address,'327 W CHESTNUT AVE');
+    const camera={center:[-74.7970066,39.011446],zoom:18};
+    await page.evaluate(camera=>{ NORTH_WILDWOOD_3D.getMap().jumpTo(camera); },camera);
+    const roof=await findNativeBuildingRoof(page,'34009_118023',camera);
+    assert.equal(roof.properties.address,'327 W CHESTNUT AVE');
     await page.mouse.click(...roof.point);await page.waitForFunction(()=>document.querySelector('.maplibregl-popup')?.textContent.includes('327 W CHESTNUT AVE'),{},{timeout:30000});
     result.building={roof,popup:await page.locator('.maplibregl-popup').innerText()};assert.doesNotMatch(result.building.popup,/329 W CHESTNUT/);
     if(output)await page.screenshot({path:path.join(output,'correct-3d-building.png')});

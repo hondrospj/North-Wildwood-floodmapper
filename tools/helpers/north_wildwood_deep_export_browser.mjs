@@ -24,16 +24,66 @@ export async function exportSelectionSnapshot(page) {
     validation:validateDownloadRangeForExport().ok,items:getDownloadFrameItems().map(item=>({time:item.entry.timeUtc,stage:getStageValue(item.entry)})),
     summary:downloadSummary.textContent,preview:exportPreview.dataset.state,previewMessage:exportPreviewStatus.textContent}));
 }
-export async function findNativeBuildingRoof(page, footprintId) {
-  return page.evaluate(id=>{
-    const map=NORTH_WILDWOOD_3D.getMap(),rect=map.getContainer().getBoundingClientRect();
-    for(let y=120;y<Math.min(rect.height-130,800);y+=10)for(let x=520;x<Math.min(rect.width-320,1120);x+=10){
-      const feature=map.queryRenderedFeatures([x,y],{layers:['nw-3d-buildings']})[0];
-      if(feature?.properties.footprintId===id)return {point:[x+rect.left,y+rect.top],properties:feature.properties};
+function probeNativeBuildingRoof({ footprintId, camera, diagnostics = false }) {
+  const api = window.NORTH_WILDWOOD_3D;
+  const map = api?.getMap();
+  if (!map) return diagnostics ? { mapPresent: false } : false;
+
+  const layerId = 'nw-3d-buildings';
+  const sourceId = 'nw-buildings-source';
+  const center = map.getCenter();
+  const onTargetCamera = Math.abs(center.lng - camera.center[0]) < 0.00001 &&
+    Math.abs(center.lat - camera.center[1]) < 0.00001 &&
+    Math.abs(map.getZoom() - camera.zoom) < 0.01 && map.getPitch() > 10;
+  const source = map.getSource(sourceId);
+  const layer = map.getLayer(layerId);
+  const visible = Boolean(layer && map.getLayoutProperty(layerId, 'visibility') !== 'none');
+  const sourceReady = Boolean(source && map.isSourceLoaded(sourceId));
+  const filter = ['==', ['get', 'footprintId'], footprintId];
+  const inViewport = visible && (onTargetCamera || diagnostics)
+    ? map.queryRenderedFeatures({ layers: [layerId], filter }).length : 0;
+
+  if (diagnostics) {
+    return {
+      center: center.toArray(), zoom: map.getZoom(), pitch: map.getPitch(),
+      expectedCamera: camera, onTargetCamera, moving: map.isMoving(),
+      buildingSource: source?.type || null, sourceReady, layerVisible: visible,
+      allTilesLoaded: map.areTilesLoaded(), mapLoaded: map.loaded(),
+      footprintId, inMunicipalDataset: Boolean(api.getBuildingData()?.features?.some(
+        feature => feature.properties.footprintId === footprintId)),
+      matchingSourceTiles: source ? map.querySourceFeatures(sourceId, { filter }).length : 0,
+      matchingRenderedFeatures: inViewport
+    };
+  }
+  if (!onTargetCamera || !sourceReady || !inViewport) return false;
+  const rect = map.getContainer().getBoundingClientRect();
+  for (let y = 120; y < Math.min(rect.height - 130, 800); y += 10) {
+    for (let x = 520; x < Math.min(rect.width - 320, 1120); x += 10) {
+      const top = map.queryRenderedFeatures([x, y], { layers: [layerId] })[0];
+      if (top?.properties.footprintId === footprintId) {
+        return { point: [x + rect.left, y + rect.top], properties: top.properties };
+      }
     }
-    return null;
-  },footprintId);
+  }
+  return false;
 }
+
+export async function findNativeBuildingRoof(page, footprintId, camera, timeout = 90000) {
+  try {
+    const hit = await page.waitForFunction(probeNativeBuildingRoof, { footprintId, camera },
+      { polling: 200, timeout });
+    try {
+      return await hit.jsonValue();
+    } finally {
+      await hit.dispose();
+    }
+  } catch (error) {
+    const state = await page.evaluate(probeNativeBuildingRoof,
+      { footprintId, camera, diagnostics: true }).catch(cause => ({ diagnosticError: cause.message }));
+    throw new Error(`Could not find the topmost rendered building roof: ${JSON.stringify(state)}`, { cause: error });
+  }
+}
+
 export async function checkNativeParcelVectors3d(page, url) {
   await page.goto(url, { waitUntil: 'domcontentloaded', timeout: 90000 });
   await page.waitForFunction(() => document.body.classList.contains('nw-app-ready') &&
