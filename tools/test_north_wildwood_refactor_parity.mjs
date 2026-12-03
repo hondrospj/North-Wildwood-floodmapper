@@ -9,6 +9,7 @@ import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import vm from "node:vm";
+import { gunzipSync } from "node:zlib";
 
 const ROOT = process.env.NWW_PARITY_ROOT || path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const hashReleaseBytes = bytes => createHash("sha256").update(bytes).digest("hex");
@@ -162,18 +163,37 @@ function restoreReleaseBytes(bytes, entry, scope) {
 const EXPORT_GAUGE_AUDIT_PATH = "tools/fixtures/north-wildwood-20261201-export-and-gauge-audit.json";
 const priorExportGaugeSnapshot = Boolean(process.env.NWW_PARITY_ROOT) && process.argv.includes("--prior-export-gauge-snapshot");
 const exportGaugeText = fs.readFileSync(localPath(EXPORT_GAUGE_AUDIT_PATH));
-assert.equal(hashReleaseBytes(exportGaugeText), "cebd91840c30f6ffcf5ea6d9aa274400dae733b3aef004acf90b24a8dd06f8cd", "Retain the exact export and gauge audit inverse");
+assert.equal(hashReleaseBytes(exportGaugeText), "b00b5ac0066ebfd123a02c367a441b903587d1be6bba54495065eb64e5fbe84f", "Retain the exact export and gauge audit inverse");
 const exportGaugeAudit = JSON.parse(exportGaugeText);
 assert.equal(exportGaugeAudit.schemaVersion, 1);
 assert.equal(exportGaugeAudit.baselineCommit, "7d4c7d9b28ef8355fc08d01f261f17d72ba02964");
 const exportGaugeFiles = new Map(exportGaugeAudit.files.map(entry => [entry.source, entry]));
+const priorStageArchive = exportGaugeAudit.priorOvernightStageArchive;
+const repairedOvernightStages = new Map(exportGaugeAudit.repairedOvernightStageFiles.map(file => [file.source, file]));
+let archivedStageBytes;
+function restoreOvernightStage(bytes, file) {
+  assert.equal(hashReleaseBytes(bytes), file.afterSha256, file.source + ": exact repaired stage bytes");
+  if (!archivedStageBytes) {
+    const compressed = fs.readFileSync(localPath(priorStageArchive.source));
+    assert.equal(hashReleaseBytes(compressed), priorStageArchive.sha256, "Exact historical stage archive");
+    archivedStageBytes = gunzipSync(compressed, { maxOutputLength: priorStageArchive.uncompressedBytes });
+    assert.equal(archivedStageBytes.length, priorStageArchive.uncompressedBytes);
+  }
+  const restored = archivedStageBytes.subarray(file.offset, file.offset + file.size);
+  assert.equal(restored.length, file.size, file.source + ": original historical stage byte count");
+  assert.equal(hashReleaseBytes(restored), file.beforeSha256, file.source + ": exact historical stage bytes");
+  return restored;
+}
 function readBeforeExportGauge(relative) {
   const bytes = fs.readFileSync(localPath(relative));
+  if (priorExportGaugeSnapshot) return bytes;
+  const stageFile = repairedOvernightStages.get(relative);
+  if (stageFile) return restoreOvernightStage(bytes, stageFile);
   const entry = exportGaugeFiles.get(relative);
-  return priorExportGaugeSnapshot || !entry ? bytes : restoreReleaseBytes(bytes, entry, "export and gauge audit");
+  return entry ? restoreReleaseBytes(bytes, entry, "export and gauge audit") : bytes;
 }
 if (!priorExportGaugeSnapshot) {
-  for (const file of exportGaugeAudit.files) readBeforeExportGauge(file.source);
+  for (const file of [...exportGaugeAudit.files, ...repairedOvernightStages.values()]) readBeforeExportGauge(file.source);
   for (const file of exportGaugeAudit.added) {
     assert.equal(hashReleaseBytes(fs.readFileSync(localPath(file.source))), file.sha256, file.source + ": preserve the reviewed local Leaflet distribution");
   }
@@ -3009,7 +3029,7 @@ if (process.argv.includes("--self-test")) {
       SHARED_APP_PATH, ...sharedApp.files.map(file => file.source), ...sharedApp.added.map(file => file.source),
       FIRST_MAP_PAINT_PATH, ...firstMapPaint.files.map(file => file.source), ...firstMapPaint.added.map(file => file.source),
       DATA_DELIVERY_PATH, ...dataDelivery.files.map(file => file.source), ...dataDelivery.added.map(file => file.source),
-      EXPORT_GAUGE_AUDIT_PATH, ...exportGaugeAudit.files.map(file => file.source), ...exportGaugeAudit.added.map(file => file.source),
+      EXPORT_GAUGE_AUDIT_PATH, priorStageArchive.source, ...exportGaugeAudit.files.map(file => file.source), ...exportGaugeAudit.added.map(file => file.source),
       SOURCE_AUDIT_PATH, ...sourceAudit.files.map(file => file.source), ...sourceAudit.added.map(file => file.source),
       RASTER_ROUNDING_PATH, ...rasterRounding.files.map(file => file.source),
       PLAYBACK_AND_MOBILE_PATH, ...playbackAndMobile.files.map(file => file.source),
@@ -3077,14 +3097,23 @@ if (process.argv.includes("--self-test")) {
         rejectedMutations++;
       }
     };
+    const atlasManifestTarget = path.join(scratch, "assets/hydraulic-v29/NorthWildwoodHydraulicAssetManifest.json");
+    const alteredAtlasProvenance = fs.readFileSync(atlasManifestTarget, "utf8").replace(
+      /("depthMaskPostpassBaselineCommit": ")[0-9a-f]{40}(")/,
+      (_, prefix, suffix) => prefix + "0".repeat(40) + suffix
+    );
     assertMutationsRejected([
+      ["changed stage-mask repair provenance", atlasManifestTarget, alteredAtlasProvenance],
       ["altered export and gauge audit inverse", path.join(scratch, EXPORT_GAUGE_AUDIT_PATH), Buffer.concat([exportGaugeText, Buffer.from(" ")])],
-      ...[...exportGaugeAudit.files, ...exportGaugeAudit.added].map(file => {
+      ...[...exportGaugeAudit.files, ...exportGaugeAudit.added, ...repairedOvernightStages.values(), priorStageArchive].map(file => {
         const target = path.join(scratch, file.source);
         return ["unreviewed export or gauge byte in " + file.source, target, Buffer.concat([fs.readFileSync(target), Buffer.from("\n")])];
       })
     ], runRelease);
-    for (const file of exportGaugeAudit.files) fs.writeFileSync(path.join(scratch, file.source), readBeforeExportGauge(file.source));
+    // Child runs at older revisions need the original PNG/WebP bytes, including their encoding.
+    for (const file of [...exportGaugeAudit.files, ...repairedOvernightStages.values()]) {
+      fs.writeFileSync(path.join(scratch, file.source), readBeforeExportGauge(file.source));
+    }
     assert.equal(runBeforeExportGauge().status, 0, "The exact application before the export and gauge audit must pass");
     assertMutationsRejected([
       ["altered source audit inverse", path.join(scratch, SOURCE_AUDIT_PATH), Buffer.concat([sourceAuditText, Buffer.from(" ")])],

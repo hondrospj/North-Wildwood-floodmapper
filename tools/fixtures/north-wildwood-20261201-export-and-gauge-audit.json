@@ -516,6 +516,18 @@
           "34px"
         ]
       ]
+    },
+    {
+      "source": "assets/hydraulic-v29/NorthWildwoodHydraulicAssetManifest.json",
+      "beforeSha256": "ca82c357803d88e33a315b46a41195f4fb511dda56d6851c1c5579431d7e9999",
+      "afterSha256": "32473de34a3d3c9d6bf4b032b5ff9861df90eedc71d69f51946f088c9d97a4bd",
+      "edits": [
+        [
+          54818,
+          55336,
+          ""
+        ]
+      ]
     }
   ],
   "added": [
@@ -554,6 +566,349 @@
     {
       "source": "assets/vendor/leaflet@1.9.4/dist/leaflet.js.map",
       "sha256": "ef98786893e3e385526d75cdc65637ab8cab4ba5c5ce1961cecd39c9a5f07b7b"
+    }
+  ],
+  "priorOvernightStageArchive": {
+    "source": "tools/fixtures/north-wildwood-20261202-prior-overnight-stage-files.gz",
+    "sha256": "7e1656676da265fc82b9f26a296259cda93dd8df7c7486e52dcf23474b5686a3",
+    "uncompressedBytes": 1875313
+  },
+  "repairedOvernightStageFiles": [
+    {
+      "source": "assets/hydraulic-v29/StagePNGs/North Wildwood/NorthWildwoodStagep0400.png",
+      "beforeSha256": "4b868f24f8e9694b4836082bd95a650f5f4d4d35cae9648602cd1f3745f9ab69",
+      "afterSha256": "ec73cb62d82d53d14aa650332fcd08d898d84a290cb85e78f9b86b6e384620b8",
+      "offset": 0,
+      "size": 67060
+    },
+    {
+      "source": "assets/hydraulic-v29/StagePNGs/North Wildwood/NorthWildwoodStagep0400.webp",
+      "beforeSha256": "f2c6fd3ffe13fd26238192893265bf3d128df2339588ce11472fddaa96761d29",
+      "afterSha256": "f74cb43691ae0d88a9d6c5c4a27eb3ecf77fad74a857ca774038b323a4c7719e",
+      "offset": 67060,
+      "size": 36906
+    },
+    {
+      "source": "assets/hydraulic-v29/StagePNGs/North Wildwood/NorthWildwoodStagep0410.png",
+      "beforeSha256": "d40b682354b2e06bf5b66a75afb93891b214611cb6935cac5cf3dd0e4cbe381f",
+      "afterSha256": "a9fe103f36f471c1a0f78eb7b65e93c01deddee3c02064df550f49afb7c395ec",
+      "offset": 103966,
+      "size": 69754
+    },
+    {
+      "source": "assets/hydraulic-v29/StagePNGs/North Wildwood/NorthWildwoodStagep0410.webp",
+      "beforeSha256": "ee2437745f6ae665d5ad1f7a10fe314c2fcd1a263f033bf6d1f0d86b0a5a0aa4",
+      "afterSha256": "c4bdf0cc54313e032f0a54f6e04e6dd76c6601f072db7f0b63bdd520873a9c9f",
+      "offset": 173720,
+      "size": 38800
+    },
+    {
+      "source": "assets/hydraulic-v29/StagePNGs/North Wildwood/NorthWildwoodStagep0420.png",
+      "beforeSha256": "f3a4f2b6958dcdf407c0ad95b7fb669f05dc3e0e4bcc8b8de7344acca2aad905",
+      "afterSha256": "d17ad0ebe909b030dcf8e921622201fa1eb155e28a7b2808eeba91e1b639df69",
+      "offset": 212520,
+      "size": 73184
+    },
+    {
+      "source": "assets/hydraulic-v29/StagePNGs/North Wildwood/NorthWildwoodStagep0420.webp",
+      "beforeSha256": "f19a9dc9e7437cb26fa2dc45b74fb925a7675426db2509132ba4315624a44bd7",
+      "afterSha256": "7180fad94bb00bfdac59925c39cd5a3ac50f6d586c1bc32a5020b81bf328317a",
+      "offset": 285704,
+      "size": 40852
+    },
+    {
+      "source": "assets/hydraulic-v29/StagePNGs/North Wildwood/NorthWildwoodStagep0430.png",
+      "beforeSha256": "a3ba3c76e56f6d67bee81a45ec0f7e68ff841336aaccecb178e5d47ae823b135",
+      "afterSha256": "55cfa75ae22b6e6c5a3b0b9b36005dc90f2718969be9de7f50b191f73bb44363",
+      "offset": 326556,
+      "size": 78030
+    },
+    {
+      "source": "assets/hydraulic-v29/StagePNGs/North Wildwood/NorthWildwoodStagep0430.webp",
+      "beforeSha256": "58a572c704ef7f25f48983cec6f72915821bb1ace38cc544009dc50d033a717c",
+      "afterSha256": "e26fc23b925727737814e3cd43620ee07140eda737fdbd837a9dfa3ad447f930",
+      "offset": 404586,
+      "size": 41572
+    },
+    {
+      "source": "assets/hydraulic-v29/StagePNGs/North Wildwood/NorthWildwoodStagep0440.png",
+      "beforeSha256": "43e10b9bdfcb839604c4e3d34aa4ecee659e6bda433a7f5c951a51cfc87e6adc",
+      "afterSha256": "a9c9aaf57d82586683baae67814ea3ffe54d97834d6edc3baec940472d85ff26",
+      "offset": 446158,
+      "size": 82532
+    },
+    {
+      "source": "assets/hydraulic-v29/StagePNGs/North Wildwood/NorthWildwoodStagep0440.webp",
+      "beforeSha256": "285a014a4f806488c6fb9fed27550e811404b1cfc301cc92dfd5db30e4c204c6",
+      "afterSha256": "0cc898eb95efe436194e4f81d24f43fa4d22e8f4343d47092feae8f1b345ce32",
+      "offset": 528690,
+      "size": 44248
+    },
+    {
+      "source": "assets/hydraulic-v29/StagePNGs/North Wildwood/NorthWildwoodStagep0450.png",
+      "beforeSha256": "b3198a6a971ada525d35e9fdce9c175721da17fd6ec0d82c50d9721e2bae71d0",
+      "afterSha256": "66a615dd77ea9bc1c11fbcd5d099b9015d82093e973601383ecc01a68e1dabd2",
+      "offset": 572938,
+      "size": 93342
+    },
+    {
+      "source": "assets/hydraulic-v29/StagePNGs/North Wildwood/NorthWildwoodStagep0450.webp",
+      "beforeSha256": "2a9f48789fe3edfffd6c6cd2a04dfe89fdd59336c6e167b1fe54bdd7a8d264aa",
+      "afterSha256": "cf5356539743e74672dc1b64956495bd51be3dd16a54d89671b9d0bd14374afa",
+      "offset": 666280,
+      "size": 52248
+    },
+    {
+      "source": "assets/hydraulic-v29/StagePNGs/North Wildwood/NorthWildwoodStagep0460.png",
+      "beforeSha256": "89c068a94a1b75ffa4ed12bf75fb4a8803dd4db0202691d5659d7af90c7a9263",
+      "afterSha256": "6ad1ae8f56dcf05096ca68271e750c81e7cc59e7acde84331da60cd5cf93938a",
+      "offset": 718528,
+      "size": 97065
+    },
+    {
+      "source": "assets/hydraulic-v29/StagePNGs/North Wildwood/NorthWildwoodStagep0460.webp",
+      "beforeSha256": "12a9833a308cb422d041b51a9f8c51a3f4fa6f9d1596201266195fe5b731bada",
+      "afterSha256": "2e74bf8e91d93f2e78e427085cf27952de4fd8bd7f9523cc50581c8696e066ae",
+      "offset": 815593,
+      "size": 54784
+    },
+    {
+      "source": "assets/hydraulic-v29/StagePNGs/North Wildwood/NorthWildwoodStagep0470.png",
+      "beforeSha256": "6d63bcad03256cf4f859477a0950a1d0cf36f5fff65db500943022ad78afc37d",
+      "afterSha256": "5aa5321d5cd1e0c6ac6769444f76da25683f9c520b4e10796588891248f2ee91",
+      "offset": 870377,
+      "size": 99429
+    },
+    {
+      "source": "assets/hydraulic-v29/StagePNGs/North Wildwood/NorthWildwoodStagep0470.webp",
+      "beforeSha256": "f243aa594600a83cdc05d5d7298a5307e9eac8c301c52b657c9beef35a419831",
+      "afterSha256": "9553ef02ae5cb225a056fbe94a1ce60c6f2702575a9f234dc204e70d92774080",
+      "offset": 969806,
+      "size": 56554
+    },
+    {
+      "source": "assets/hydraulic-v29/StagePNGs/North Wildwood/draining-release-15/NorthWildwoodStagep0390.png",
+      "beforeSha256": "8608b4f28cb40151d984ae619ee560f65bedcbc5dd714d648530b71f83862d7e",
+      "afterSha256": "fe719fede86e8fde228c65434ee0b362b5b25068c17cf8763ecb72fe44a85c43",
+      "offset": 1026360,
+      "size": 64382
+    },
+    {
+      "source": "assets/hydraulic-v29/StagePNGs/North Wildwood/draining-release-15/NorthWildwoodStagep0390.webp",
+      "beforeSha256": "e451869e4f7f8564d8a1c7116b00676f0dbcec31d8ad372a5491270ad1a66af2",
+      "afterSha256": "760f3ebdfb6399b5993b55bed0f3b527f2cc9f760967db2628a28168feb1637f",
+      "offset": 1090742,
+      "size": 35098
+    },
+    {
+      "source": "assets/hydraulic-v29/StagePNGs/North Wildwood/draining-release-15/NorthWildwoodStagep0400.png",
+      "beforeSha256": "ff73f42a2cce43e9e128804500f97ad7c9d9edd0f6f7cf400ed6fef38e23cf80",
+      "afterSha256": "1b10b5e131c9c720705fc1252a7fdf71252c8167c68a56df4ec2c53a6aa59adf",
+      "offset": 1125840,
+      "size": 66709
+    },
+    {
+      "source": "assets/hydraulic-v29/StagePNGs/North Wildwood/draining-release-15/NorthWildwoodStagep0400.webp",
+      "beforeSha256": "b0b71f449eb872826152f7a0ac487de0fcbd4ecc7387aee24865c4385a311707",
+      "afterSha256": "7ae3f8132412f2e4ab4c59a40d6b1faf59469c802317913c5912041bf29a152a",
+      "offset": 1192549,
+      "size": 36620
+    },
+    {
+      "source": "assets/hydraulic-v29/StagePNGs/North Wildwood/draining-release-15/NorthWildwoodStagep0410.png",
+      "beforeSha256": "c5a4fac1629dc8d93d5e02e9f7dbfcd34c2fe11ca2f97f93ba490957e273011d",
+      "afterSha256": "91e2bf8f54d851a02f312eb9aaec98b561dbbe4fb23d084db5c2fb2275d5607f",
+      "offset": 1229169,
+      "size": 69812
+    },
+    {
+      "source": "assets/hydraulic-v29/StagePNGs/North Wildwood/draining-release-15/NorthWildwoodStagep0410.webp",
+      "beforeSha256": "30b5a6393672e32223fe0cfef9648d55230604f5ead547163c97618fdbee0abb",
+      "afterSha256": "bbc3d4b43f0fbf1892365e2871fc014aecb3d07c04d7284070b85a25301a525d",
+      "offset": 1298981,
+      "size": 38582
+    },
+    {
+      "source": "assets/hydraulic-v29/StagePNGs/North Wildwood/draining-release-15/NorthWildwoodStagep0420.png",
+      "beforeSha256": "2b7748b0f23f88702176df11676308ce56d4e573e7cb7a9d642f34b3181b70ef",
+      "afterSha256": "0c02e95f183bb18a6cf606b2a5ea21e814991db9d39e03de4256e1d1cc741a4f",
+      "offset": 1337563,
+      "size": 72491
+    },
+    {
+      "source": "assets/hydraulic-v29/StagePNGs/North Wildwood/draining-release-15/NorthWildwoodStagep0420.webp",
+      "beforeSha256": "453915c2455cc1f1bc608977b030604bb3f3eac154660190339b2fd139c20949",
+      "afterSha256": "f0dd5aca83d3754ded895ec28d908f6bea2a780a06c0755c8cbee4e8de243822",
+      "offset": 1410054,
+      "size": 39776
+    },
+    {
+      "source": "assets/hydraulic-v29/StagePNGs/North Wildwood/draining-release-15/NorthWildwoodStagep0430.png",
+      "beforeSha256": "eed6f6d1ad7017571e5600d27364eee108776f9f40232b557ae9aa32228ae9a7",
+      "afterSha256": "010672a1b18576535d306de8254586473419e13209d09fb351e50bc121f67642",
+      "offset": 1449830,
+      "size": 77979
+    },
+    {
+      "source": "assets/hydraulic-v29/StagePNGs/North Wildwood/draining-release-15/NorthWildwoodStagep0430.webp",
+      "beforeSha256": "e71fc569399c01d91c26e261f521c4a5e75d854bfb1a4204c393b393758ba102",
+      "afterSha256": "5c493d566403e98bb35bd555f92df41a5d406d15e15c18de8ad0a31bcf1c2b9d",
+      "offset": 1527809,
+      "size": 41416
+    },
+    {
+      "source": "assets/hydraulic-v29/StagePNGs/North Wildwood/draining-release-30/NorthWildwoodStagep0390.png",
+      "beforeSha256": "b2560de6d679c223104d2f3e1ba51a76eca798e4427b1d4a8a470a903c62979c",
+      "afterSha256": "1e1173d0dfa141d50c2fe61c2312ccd20784ad836cf0bad5ac14b1e4f9c260b8",
+      "offset": 1569225,
+      "size": 63384
+    },
+    {
+      "source": "assets/hydraulic-v29/StagePNGs/North Wildwood/draining-release-30/NorthWildwoodStagep0390.webp",
+      "beforeSha256": "c4d916988f6f0266dec7fb6b8038b17f9c62b7037adef82dc438aad20fec2d82",
+      "afterSha256": "dcc0fc5a832a20bf5e997ccc30217aefd74d27f7508549751987f3c8ea1192ee",
+      "offset": 1632609,
+      "size": 34148
+    },
+    {
+      "source": "assets/hydraulic-v29/StagePNGs/North Wildwood/draining-release-30/NorthWildwoodStagep0400.png",
+      "beforeSha256": "5155988605ffca4c41ee0b637830596f46d4602c6a40d3f696c48caa526d1065",
+      "afterSha256": "ef222d33286f572e33377d03caba3cd7dc88920b106fbf8839a2baf32ca97089",
+      "offset": 1666757,
+      "size": 66058
+    },
+    {
+      "source": "assets/hydraulic-v29/StagePNGs/North Wildwood/draining-release-30/NorthWildwoodStagep0400.webp",
+      "beforeSha256": "5d511ba9e8ae71ee00669158cfa86fabc8ce2d8ef916429010ec345bd2f6b666",
+      "afterSha256": "1aae28026d4aa51dcd6c548967c59aa4cfff574e73711fe9dc8b009b90771b21",
+      "offset": 1732815,
+      "size": 35784
+    },
+    {
+      "source": "assets/hydraulic-v29/StagePNGs/North Wildwood/draining-release-30/NorthWildwoodStagep0410.png",
+      "beforeSha256": "3dc2b1a07a4886ca647ea849fb6bcdb0629f4b0cbd43b15cf100999dcc0d848d",
+      "afterSha256": "697692cdb02caf51f6d81b1d0102a0ea32f2df43599736ac22c82cf278ed6b5a",
+      "offset": 1768599,
+      "size": 68996
+    },
+    {
+      "source": "assets/hydraulic-v29/StagePNGs/North Wildwood/draining-release-30/NorthWildwoodStagep0410.webp",
+      "beforeSha256": "c89ad88390c74a1f6c029f418d19c0c60248abd70c01416c23d51a935b153808",
+      "afterSha256": "b50826044f30601c46dc89052a1a37e1f8487aec3a39f34dc13c32ec30a47b58",
+      "offset": 1837595,
+      "size": 37718
+    },
+    {
+      "source": "assets/hydraulic-v29/StagePNGs/North Wildwood/filling/NorthWildwoodStagep0400.png",
+      "beforeSha256": "4b868f24f8e9694b4836082bd95a650f5f4d4d35cae9648602cd1f3745f9ab69",
+      "afterSha256": "ec73cb62d82d53d14aa650332fcd08d898d84a290cb85e78f9b86b6e384620b8",
+      "offset": 0,
+      "size": 67060
+    },
+    {
+      "source": "assets/hydraulic-v29/StagePNGs/North Wildwood/filling/NorthWildwoodStagep0400.webp",
+      "beforeSha256": "f2c6fd3ffe13fd26238192893265bf3d128df2339588ce11472fddaa96761d29",
+      "afterSha256": "f74cb43691ae0d88a9d6c5c4a27eb3ecf77fad74a857ca774038b323a4c7719e",
+      "offset": 67060,
+      "size": 36906
+    },
+    {
+      "source": "assets/hydraulic-v29/StagePNGs/North Wildwood/filling/NorthWildwoodStagep0410.png",
+      "beforeSha256": "d40b682354b2e06bf5b66a75afb93891b214611cb6935cac5cf3dd0e4cbe381f",
+      "afterSha256": "a9fe103f36f471c1a0f78eb7b65e93c01deddee3c02064df550f49afb7c395ec",
+      "offset": 103966,
+      "size": 69754
+    },
+    {
+      "source": "assets/hydraulic-v29/StagePNGs/North Wildwood/filling/NorthWildwoodStagep0410.webp",
+      "beforeSha256": "ee2437745f6ae665d5ad1f7a10fe314c2fcd1a263f033bf6d1f0d86b0a5a0aa4",
+      "afterSha256": "c4bdf0cc54313e032f0a54f6e04e6dd76c6601f072db7f0b63bdd520873a9c9f",
+      "offset": 173720,
+      "size": 38800
+    },
+    {
+      "source": "assets/hydraulic-v29/StagePNGs/North Wildwood/filling/NorthWildwoodStagep0420.png",
+      "beforeSha256": "f3a4f2b6958dcdf407c0ad95b7fb669f05dc3e0e4bcc8b8de7344acca2aad905",
+      "afterSha256": "d17ad0ebe909b030dcf8e921622201fa1eb155e28a7b2808eeba91e1b639df69",
+      "offset": 212520,
+      "size": 73184
+    },
+    {
+      "source": "assets/hydraulic-v29/StagePNGs/North Wildwood/filling/NorthWildwoodStagep0420.webp",
+      "beforeSha256": "f19a9dc9e7437cb26fa2dc45b74fb925a7675426db2509132ba4315624a44bd7",
+      "afterSha256": "7180fad94bb00bfdac59925c39cd5a3ac50f6d586c1bc32a5020b81bf328317a",
+      "offset": 285704,
+      "size": 40852
+    },
+    {
+      "source": "assets/hydraulic-v29/StagePNGs/North Wildwood/filling/NorthWildwoodStagep0430.png",
+      "beforeSha256": "a3ba3c76e56f6d67bee81a45ec0f7e68ff841336aaccecb178e5d47ae823b135",
+      "afterSha256": "55cfa75ae22b6e6c5a3b0b9b36005dc90f2718969be9de7f50b191f73bb44363",
+      "offset": 326556,
+      "size": 78030
+    },
+    {
+      "source": "assets/hydraulic-v29/StagePNGs/North Wildwood/filling/NorthWildwoodStagep0430.webp",
+      "beforeSha256": "58a572c704ef7f25f48983cec6f72915821bb1ace38cc544009dc50d033a717c",
+      "afterSha256": "e26fc23b925727737814e3cd43620ee07140eda737fdbd837a9dfa3ad447f930",
+      "offset": 404586,
+      "size": 41572
+    },
+    {
+      "source": "assets/hydraulic-v29/StagePNGs/North Wildwood/filling/NorthWildwoodStagep0440.png",
+      "beforeSha256": "43e10b9bdfcb839604c4e3d34aa4ecee659e6bda433a7f5c951a51cfc87e6adc",
+      "afterSha256": "a9c9aaf57d82586683baae67814ea3ffe54d97834d6edc3baec940472d85ff26",
+      "offset": 446158,
+      "size": 82532
+    },
+    {
+      "source": "assets/hydraulic-v29/StagePNGs/North Wildwood/filling/NorthWildwoodStagep0440.webp",
+      "beforeSha256": "285a014a4f806488c6fb9fed27550e811404b1cfc301cc92dfd5db30e4c204c6",
+      "afterSha256": "0cc898eb95efe436194e4f81d24f43fa4d22e8f4343d47092feae8f1b345ce32",
+      "offset": 528690,
+      "size": 44248
+    },
+    {
+      "source": "assets/hydraulic-v29/StagePNGs/North Wildwood/filling/NorthWildwoodStagep0450.png",
+      "beforeSha256": "b3198a6a971ada525d35e9fdce9c175721da17fd6ec0d82c50d9721e2bae71d0",
+      "afterSha256": "66a615dd77ea9bc1c11fbcd5d099b9015d82093e973601383ecc01a68e1dabd2",
+      "offset": 572938,
+      "size": 93342
+    },
+    {
+      "source": "assets/hydraulic-v29/StagePNGs/North Wildwood/filling/NorthWildwoodStagep0450.webp",
+      "beforeSha256": "2a9f48789fe3edfffd6c6cd2a04dfe89fdd59336c6e167b1fe54bdd7a8d264aa",
+      "afterSha256": "cf5356539743e74672dc1b64956495bd51be3dd16a54d89671b9d0bd14374afa",
+      "offset": 666280,
+      "size": 52248
+    },
+    {
+      "source": "assets/hydraulic-v29/StagePNGs/North Wildwood/filling/NorthWildwoodStagep0460.png",
+      "beforeSha256": "89c068a94a1b75ffa4ed12bf75fb4a8803dd4db0202691d5659d7af90c7a9263",
+      "afterSha256": "6ad1ae8f56dcf05096ca68271e750c81e7cc59e7acde84331da60cd5cf93938a",
+      "offset": 718528,
+      "size": 97065
+    },
+    {
+      "source": "assets/hydraulic-v29/StagePNGs/North Wildwood/filling/NorthWildwoodStagep0460.webp",
+      "beforeSha256": "12a9833a308cb422d041b51a9f8c51a3f4fa6f9d1596201266195fe5b731bada",
+      "afterSha256": "2e74bf8e91d93f2e78e427085cf27952de4fd8bd7f9523cc50581c8696e066ae",
+      "offset": 815593,
+      "size": 54784
+    },
+    {
+      "source": "assets/hydraulic-v29/StagePNGs/North Wildwood/filling/NorthWildwoodStagep0470.png",
+      "beforeSha256": "6d63bcad03256cf4f859477a0950a1d0cf36f5fff65db500943022ad78afc37d",
+      "afterSha256": "5aa5321d5cd1e0c6ac6769444f76da25683f9c520b4e10796588891248f2ee91",
+      "offset": 870377,
+      "size": 99429
+    },
+    {
+      "source": "assets/hydraulic-v29/StagePNGs/North Wildwood/filling/NorthWildwoodStagep0470.webp",
+      "beforeSha256": "f243aa594600a83cdc05d5d7298a5307e9eac8c301c52b657c9beef35a419831",
+      "afterSha256": "9553ef02ae5cb225a056fbe94a1ce60c6f2702575a9f234dc204e70d92774080",
+      "offset": 969806,
+      "size": 56554
     }
   ]
 }
