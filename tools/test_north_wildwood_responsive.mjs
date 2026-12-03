@@ -4,9 +4,8 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import {revealExportControl} from './browser_export_review.mjs';
 import {changeMapView} from './browser_map_view.mjs';
-const {chromium, webkit}=await import(process.env.PLAYWRIGHT_MODULE || 'playwright');
-const engine=process.env.NWW_BROWSER==='webkit' ? webkit : chromium;
-const browser=await engine.launch({headless:true,...(process.env.CHROME_PATH ? {executablePath:process.env.CHROME_PATH}:{}),...(engine===chromium?{args:['--use-angle=swiftshader','--enable-unsafe-swiftshader']}: {})});
+import { browserName, launchAuditBrowser } from './browser_engine.mjs';
+const browser = await launchAuditBrowser();
 const failures=[],checks=[];
 const touchPages=new WeakSet();
 const url=process.env.NWW_TEST_URL || 'http://127.0.0.1:8765/index.html';
@@ -96,7 +95,7 @@ async function hitTestable(page,selector,label){
 }
 try {
   for(const touch of process.env.NWW_TOUCH_ONLY ? [true] : [false,true]){
-    const context=await browser.newContext({viewport:touch?{width:390,height:844}:{width:1512,height:945},hasTouch:touch,isMobile:touch,deviceScaleFactor:touch?2:1});
+    const context=await browser.newContext({viewport:touch?{width:390,height:844}:{width:1512,height:945},hasTouch:touch,...(browserName === 'firefox' ? {} : { isMobile: touch }),deviceScaleFactor:touch?2:1});
     const page=await context.newPage();
     if(touch)touchPages.add(page);
     const errors=[];page.on('pageerror',e=>errors.push(e.message));

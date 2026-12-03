@@ -13,6 +13,7 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import math
 import tempfile
 from datetime import datetime, timezone
 from pathlib import Path
@@ -59,6 +60,11 @@ def main() -> None:
     source_ds = gdal.Open(str(source_path))
     if source_ds is None:
         raise FileNotFoundError(source_path)
+    reference = source_ds.GetSpatialRef()
+    # The supplied DEM uses US survey feet. International feet differ by 2 ppm.
+    if (reference is None or not reference.IsProjected()
+            or not math.isclose(reference.GetLinearUnits(), 0.3048, rel_tol=3e-6)):
+        raise ValueError("Expected a projected DEM with horizontal units in feet")
     transform = source_ds.GetGeoTransform()
     if not (
         abs(transform[1] - SOURCE_CELL_FT) < 1e-8

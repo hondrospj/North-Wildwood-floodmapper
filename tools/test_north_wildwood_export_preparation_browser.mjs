@@ -35,8 +35,10 @@ async function review(){
 }
 async function cancelWhileHeld(label){
   await page.locator('#exportProgressCloseBtn').click();
-  await page.waitForFunction(()=>!exportInProgress,{},{timeout:3000,polling:25});
-  await page.waitForFunction(()=>document.getElementById('exportProgressOverlay').hidden,{},{timeout:3000});
+  // The acknowledgement closes on a timer. Observe both cleanup conditions
+  // within one deadline even when the software renderer delays paint callbacks.
+  await page.waitForFunction(()=>!exportInProgress &&
+    document.getElementById('exportProgressOverlay').hidden,null,{timeout:3000,polling:25});
   const snapshot=await state(label);result.states.push(snapshot);
   assert.equal(snapshot.message,'Export cancelled.');assert.equal(snapshot.appInert,false);assert.equal(snapshot.focus,'openDownloadModalBtn');
   assert.equal(downloads,0,'A cancelled export must not download');

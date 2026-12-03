@@ -3,6 +3,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import os from 'node:os';
 import assert from 'node:assert/strict';
+import { supportsNativeRenderer } from './browser_map_view.mjs';
 const p = await import(process.env.PLAYWRIGHT_MODULE || 'playwright');
 const name = process.env.AUDIT_BROWSER || 'chromium';
 const type = name === 'edge' ? p.chromium : p[name];
@@ -118,20 +119,31 @@ for (const profile of profiles) {
   });
   await record('orientation-with-open-export', async () => {
     await activate('#openDownloadModalBtn');
-    const next = profile.width < profile.height ? { width: profile.height, height: profile.width } : { width: profile.height, height: profile.width };
+    const next = { width: profile.height, height: profile.width };
     await page.setViewportSize(next);
-    const close = page.locator('#downloadModalCloseBtn'); await close.click({ trial: true });
     assert.equal(await page.locator('#downloadStartDateText').isVisible(), true);
-    await close.click(); await page.setViewportSize({ width: profile.width, height: profile.height }); return { closeStillActionable: true };
+    await page.locator('#downloadModalCloseBtn').click();
+    await page.locator('#downloadModal').waitFor({ state: 'hidden' });
+    return { closeStillActionable: true };
   });
+  await page.setViewportSize({ width: profile.width, height: profile.height });
   if (!profile.touch) await record('3d-startup-and-building-toggle', async () => {
     const state = await page.evaluate(async () => {
-      const map = await window.NORTH_WILDWOOD_3D.ensure();
-      if (!map) return { renderer: '2d-fallback', state: document.body.dataset.map3d };
+      const nativeMap = await window.NORTH_WILDWOOD_3D.ensure();
+      if (!nativeMap) return {
+        renderer: '2d-fallback', state: document.body.dataset.map3d,
+        retained: Boolean(currentFloodLayer && map.hasLayer(currentFloodLayer)) && floodFrameState === 'ready'
+      };
       const a = setBuildingsEnabled(true); const b = setBuildingsEnabled(false); await Promise.all([a, b]);
       return { renderer: '3d', state: document.body.dataset.map3d, buildingsOn: document.getElementById('buildingsToggle').classList.contains('on') };
     });
-    if (state.renderer === '3d') assert.equal(state.buildingsOn, false); return state;
+    if (state.renderer === '3d') {
+      assert.equal(state.buildingsOn, false);
+    } else {
+      assert.equal(state.retained, true, 'An unavailable renderer must retain the working flood map');
+      assert.equal(await supportsNativeRenderer(page, name), false, 'A WebGL2-capable desktop must exercise 3D buildings');
+    }
+    return state;
   });
   await record('uncaught-browser-errors', async () => { assert.deepEqual(errors, []); return { errors, warnings }; });
   result.observations.push({ profile: profile.id, warnings });

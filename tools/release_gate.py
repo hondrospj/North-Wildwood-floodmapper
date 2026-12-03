@@ -142,6 +142,8 @@ class GitHub:
             result.extend(data["jobs"])
             if len(result) >= data["total_count"]:
                 return result
+            if not data["jobs"]:
+                raise ReleaseError(f"GitHub returned an incomplete job list for run {run_id}")
             page += 1
 
 

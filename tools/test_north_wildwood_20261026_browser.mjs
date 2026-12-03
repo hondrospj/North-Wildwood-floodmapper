@@ -2,12 +2,8 @@
 // observations and flood rendering stay real; only the archive completion is
 // held after its actual load to exercise preparation cancellation deterministically.
 import assert from 'node:assert/strict';
-const { chromium, webkit } = await import(process.env.PLAYWRIGHT_MODULE || 'playwright');
-const engine = process.env.NWW_BROWSER === 'webkit' ? webkit : chromium;
-const browser = await engine.launch({ headless: true,
-  ...(engine === chromium && process.env.CHROME_PATH ? { executablePath: process.env.CHROME_PATH } : {}),
-  ...(engine === chromium ? { args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] } : {}),
-});
+import { launchAuditBrowser } from './browser_engine.mjs';
+const browser = await launchAuditBrowser();
 const context = await browser.newContext({ viewport: { width: 1440, height: 900 },
   timezoneId: 'America/Los_Angeles' });
 const page = await context.newPage();
@@ -33,8 +29,10 @@ async function fillDate(value) {
 
 try {
   await page.goto(url, { waitUntil: 'domcontentloaded', timeout: 90000 });
+  // The official crest summary can already contain ten entries while the
+  // modern archive is still downloading. Compare the fully populated list.
   await page.waitForFunction(() => document.body.classList.contains('nw-app-ready') &&
-    floodFrameState === 'ready' && topTideEvents.length === 10, {}, { timeout: 90000 });
+    floodFrameState === 'ready' && observed15MinuteData && topTideEvents.length === 10, {}, { timeout: 90000 });
 
   const before = await ranking();
   await page.locator('#observedDataBtn').click();
@@ -167,7 +165,7 @@ try {
   checks.push('archive-preparation Cancel remains actionable and prevents the later download');
 
   assert.deepEqual(errors, []);
-  console.log(JSON.stringify({ engine: engine === webkit ? 'webkit' : 'chromium', passed: true, checks, ranking: before }, null, 2));
+  console.log(JSON.stringify({ engine: browser.browserType().name(), passed: true, checks, ranking: before }, null, 2));
 } catch (error) {
   console.error('October 26 browser regression state', JSON.stringify(await page.evaluate(() => ({
     body: document.body.className, mode: typeof currentDataMode === 'undefined' ? null : currentDataMode,

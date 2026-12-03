@@ -8,15 +8,14 @@ import csv
 import io
 import json
 import math
-import os
 import re
 import tarfile
-import tempfile
 import urllib.request
 from datetime import datetime, timedelta, timezone
 from operator import gt, lt
 from pathlib import Path
 from typing import Any
+from atomic_json import atomic_write_json
 
 import numpy as np
 from scipy.interpolate import PchipInterpolator
@@ -254,22 +253,6 @@ def interpolate_15_minutes(
             }
         )
     return result
-
-
-def atomic_write_json(path: Path, value: dict[str, Any]) -> None:
-    path.parent.mkdir(parents=True, exist_ok=True)
-    with tempfile.NamedTemporaryFile(
-        mode="w",
-        encoding="utf-8",
-        prefix=f".{path.name}.",
-        suffix=".tmp",
-        dir=path.parent,
-        delete=False,
-    ) as stream:
-        temporary = Path(stream.name)
-        json.dump(value, stream, indent=2)
-        stream.write("\n")
-    os.replace(temporary, path)
 
 
 def enforce_scenario_order(curves: dict[str, list[dict[str, Any]]]) -> bool:

@@ -1,6 +1,6 @@
-const { readAppSource } = require('./app_source.cjs');
 'use strict';
-const fs=require('fs'),vm=require('vm'),assert=require('assert');
+const { readAppSource } = require('./app_source.cjs');
+const vm=require('vm'),assert=require('assert');
 function extract(source,name){const start=[...source.matchAll(new RegExp('(?:async )?function '+name+'\\(','g'))].at(-1)?.index;assert(start!==undefined,name);for(let end=source.indexOf('}',start);end>=0;end=source.indexOf('}',end+1)){const f=source.slice(start,end+1);try{new vm.Script('('+f+')');return f;}catch{}}throw Error(name);}
 function context(functions,options={}){
  const calls={clear:0,selection:0,timeline:0,loadedDay:0,toasts:[]},nodes={hourSlider:{value:'2'},stageSubText:{textContent:'old'}};

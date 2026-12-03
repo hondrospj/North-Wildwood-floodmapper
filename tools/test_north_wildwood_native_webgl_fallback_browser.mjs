@@ -6,6 +6,10 @@ import path from 'node:path';
 
 const engine = process.env.NWW_BROWSER || 'chromium';
 const profile = process.env.NWW_PROFILE || 'desktop';
+const cases = (process.env.NWW_CASES || 'transient-loss,permanent-loss').split(',');
+assert.ok(['desktop', 'touch'].includes(profile), 'NWW_PROFILE must be desktop or touch');
+assert.ok(cases.every(kind => ['transient-loss', 'permanent-loss'].includes(kind)),
+  'NWW_CASES must select transient-loss or permanent-loss');
 const playwright = await import(process.env.PLAYWRIGHT_MODULE || 'playwright');
 const browser = await playwright[engine === 'edge' ? 'chromium' : engine].launch({
   headless: true,
@@ -116,7 +120,7 @@ async function setLayerPreferences(page) {
 }
 
 try {
-  for (const kind of (process.env.NWW_CASES || 'transient-loss,permanent-loss').split(',')) {
+  for (const kind of cases) {
     const context = await browser.newContext(profile === 'touch'
       ? { viewport: { width: 390, height: 844 }, hasTouch: true, timezoneId: 'America/New_York' }
       : { viewport: { width: 1440, height: 1000 }, timezoneId: 'America/New_York' });

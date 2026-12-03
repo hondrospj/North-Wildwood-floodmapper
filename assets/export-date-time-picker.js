@@ -41,7 +41,20 @@
     return `${date.getUTCFullYear()}-${pad2(date.getUTCMonth() + 1)}-${pad2(date.getUTCDate())}`;
   }
   function severity(stage) { return Number.isFinite(stage) ? classifyFloodStage(stage) : "unknown"; }
+  function forecastSeverities(entries) {
+    const byDay = new Map();
+    for (const entry of entries) {
+      const day = dayKey(getEntryESTDate(entry));
+      if (!day) continue;
+      const next = severity(getStageValue(entry));
+      if (!byDay.has(day) || ranks[next] > ranks[byDay.get(day)]) byDay.set(day, next);
+    }
+    return byDay;
+  }
   function daySeverity(value, forecast = getForecastExportEntriesLimited()) {
+    return combinedDaySeverity(value, forecastSeverities(forecast));
+  }
+  function combinedDaySeverity(value, forecastByDay) {
     let category = "unknown";
     const observed = getObservedExportDayIndex().get(value);
     if (observed) {
@@ -54,11 +67,8 @@
         if (ranks[next] > ranks[category]) category = next;
       }
     }
-    for (const entry of forecast) if (dayKey(getEntryESTDate(entry)) === value) {
-      const next = severity(getStageValue(entry));
-      if (ranks[next] > ranks[category]) category = next;
-    }
-    return category;
+    const predicted = forecastByDay.get(value) || "unknown";
+    return ranks[predicted] > ranks[category] ? predicted : category;
   }
   function timeStages(value) {
     if (currentDataMode === "return-interval") {
@@ -136,7 +146,7 @@
     if (!isDownloadModalOpen() || anchor.closest("[hidden],[inert]") || exportInProgress) { close(); return; }
     const rect = anchor.getBoundingClientRect();
     const card = panel.parentElement.getBoundingClientRect();
-    const width = Math.max(240, Math.min(360, innerWidth - 24, card.width - 24));
+    const width = Math.min(360, innerWidth - 24, Math.max(240, card.width - 24));
     panel.style.width = `${width}px`;
     panel.style.maxHeight = `${innerHeight - 24}px`;
     const height = panel.getBoundingClientRect().height;
@@ -213,11 +223,11 @@
     const grid = node("div", "calendar-grid nww-picker-days"); grid.setAttribute("aria-label", `${monthInput.selectedOptions[0]?.textContent} ${year} dates`);
     const firstWeekday = new Date(Date.UTC(year,month-1,1)).getUTCDay();
     for (let i=0;i<firstWeekday;i++) grid.append(node("span","calendar-day empty"));
-    const forecast = currentDataMode === "return-interval" ? getReturnIntervalExportEntries() : getForecastExportEntriesLimited();
+    const forecast = forecastSeverities(currentDataMode === "return-interval" ? getReturnIntervalExportEntries() : getForecastExportEntriesLimited());
     const selectedKey = selected ? dayKey(selected) : "";
     for (let day=1;day<=new Date(Date.UTC(year,month,0)).getUTCDate();day++) {
       const value = `${year}-${pad2(month)}-${pad2(day)}`, meta = days.get(value);
-      const category = meta ? daySeverity(value,forecast) : "unknown";
+      const category = meta ? combinedDaySeverity(value,forecast) : "unknown";
       if (!meta && (value < dayKey(bounds.firstDate) || value > dayKey(bounds.lastDate))) {
         grid.append(node("span", "calendar-day empty"));
         continue;
@@ -306,10 +316,10 @@
     return choices;
   }
 
-  function renderTimes(state, stages, loading = false) {
+  function renderTimes(state, stages, loading = false, opening = false) {
     if (active !== state) return;
     const editor = getExportDateEditorElements(state.prefix);
-    const previousFocus = state.panel.contains(document.activeElement) ? document.activeElement?.dataset.value : null;
+    const previousOption = state.panel.contains(document.activeElement) ? document.activeElement.dataset.value : null;
     state.panel.querySelectorAll(":scope > :not(.nww-picker-head)").forEach(element => element.remove());
     const list = node("div", "nww-picker-times"); list.setAttribute("role","listbox"); list.setAttribute("aria-label",`${state.prefix} time`);
     const peak = !loading && !stages.size ? dateOnlyPeak(state.day) : null;
@@ -328,7 +338,7 @@
       choice.dataset.value = option.value; choice.dataset.severity = category;
       choice.setAttribute("role","option"); choice.setAttribute("aria-selected",String(option.selected));
       choice.disabled = option.disabled || !record;
-      choice.tabIndex = option.selected && !choice.disabled ? 0 : -1;
+      choice.tabIndex = -1;
       const level = record ? `${formatStageForDisplay(record.stage)} ${getDatumLabel()}${dateOnly ? "" : ` · ${labels[category]}`}` : labels.unknown;
       choice.append(node("span", "", dateOnly ? "Daily peak · time unknown" : option.textContent), node("small", "", level));
       list.append(choice);
@@ -340,12 +350,14 @@
       state.panel.append(status);
     }
     position();
-    const target = [...list.children].find(choice => !choice.disabled && choice.dataset.value === (previousFocus || editor.timeSelect.value)) || list.querySelector("button:not(:disabled)");
+    const target = [...list.children].find(choice => !choice.disabled && choice.dataset.value === (previousOption || editor.timeSelect.value)) || list.querySelector("button:not(:disabled)");
     if (target) {
       target.tabIndex = 0;
-      target.focus({ preventScroll: true });
-      target.scrollIntoView({ block: "nearest" });
-    } else if (!state.panel.contains(document.activeElement)) state.panel.querySelector(".nww-picker-head button")?.focus({ preventScroll: true });
+      if (opening || previousOption) {
+        target.focus({ preventScroll: true });
+        target.scrollIntoView({ block: "nearest" });
+      }
+    } else if (opening || previousOption) state.panel.querySelector(".nww-picker-head button")?.focus({ preventScroll: true });
   }
   function openTime(prefix) {
     const editor = getExportDateEditorElements(prefix), cap = prefix === "end" ? "End" : "Start";
@@ -354,7 +366,7 @@
     const startDate = parseStoredLocalNyToDate(`${state.day}T00:00`), endDate = parseStoredLocalNyToDate(`${state.day}T23:59`);
     const loadsArchive = startDate && endDate && currentDataMode !== "return-interval"
       && exportRangeNeedsObservedArchive({ startDate, endDate });
-    renderTimes(state, cachedTimeStages(state.day), loadsArchive);
+    renderTimes(state, cachedTimeStages(state.day), loadsArchive, true);
     if (loadsArchive) {
       ensureObservedArchiveRange(startDate,endDate).then(() => { stageMaps.delete(state.day); syncTimeButton(prefix); if(active===state) renderTimes(state,cachedTimeStages(state.day)); })
         .catch(() => {
@@ -397,7 +409,12 @@
       if(!active.panel.contains(event.target))return;
       if(event.key === "Tab") {
         const controls=[...active.panel.querySelectorAll('button:not(:disabled),select:not(:disabled),[tabindex="0"]')].filter(element=>element.tabIndex>=0);
-        if((event.shiftKey&&event.target===controls[0])||(!event.shiftKey&&event.target===controls.at(-1))) {
+        const current = controls.indexOf(event.target);
+        if (current >= 0 && controls[current + (event.shiftKey ? -1 : 1)]) {
+          event.preventDefault();
+          event.stopImmediatePropagation();
+          controls[current + (event.shiftKey ? -1 : 1)].focus();
+        } else if((event.shiftKey&&event.target===controls[0])||(!event.shiftKey&&event.target===controls.at(-1))) {
           const anchor=active.anchor,card=active.panel.parentElement;
           event.preventDefault();event.stopImmediatePropagation();close();
           const items=[...card.querySelectorAll('button:not(:disabled),a[href],input:not(:disabled):not([type="hidden"]),select:not(:disabled),[tabindex="0"]')]

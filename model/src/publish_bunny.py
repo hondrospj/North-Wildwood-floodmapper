@@ -19,7 +19,7 @@ import urllib.request
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
-from cache_contract import identity_matches, product_identities, render_identity, simulation_identity
+from cache_contract import identity_matches, product_identities, render_identity, sha256_file, simulation_identity
 
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -43,14 +43,6 @@ def join_remote(*parts: str) -> str:
 
 def sha256_bytes(payload: bytes) -> str:
     return hashlib.sha256(payload).hexdigest()
-
-
-def sha256_file(path: Path) -> str:
-    digest = hashlib.sha256()
-    with path.open("rb") as stream:
-        for block in iter(lambda: stream.read(1024 * 1024), b""):
-            digest.update(block)
-    return digest.hexdigest()
 
 
 class BunnyStorage:

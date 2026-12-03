@@ -1,7 +1,6 @@
 import { readAppSource } from './app_source.mjs';
 // Exercise the deployed replay functions, including real gaps and day boundaries.
 import assert from 'node:assert/strict';
-import fs from 'node:fs';
 import vm from 'node:vm';
 const html=readAppSource(new URL(process.env.REPLAY_SOURCE || '../index.html',import.meta.url));
 function extract(name){

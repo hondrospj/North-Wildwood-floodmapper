@@ -1,11 +1,10 @@
 // Rapid interactions intentionally have no settling sleeps: layout controllers
 // must not move a control between pointer-down and pointer-up.
 // Uses NWW_TEST_URL, PLAYWRIGHT_MODULE, CHROME_PATH, NWW_BROWSER and NWW_TOUCH.
-const {chromium,webkit}=await import(process.env.PLAYWRIGHT_MODULE || 'playwright');
-const engine=process.env.NWW_BROWSER==='webkit' ? webkit : chromium;
-const browser=await engine.launch({headless:true,...(process.env.CHROME_PATH?{executablePath:process.env.CHROME_PATH}:{}),...(engine===chromium?{args:['--use-angle=swiftshader','--enable-unsafe-swiftshader']}: {})});
+import { browserName, launchAuditBrowser } from './browser_engine.mjs';
+const browser = await launchAuditBrowser();
 const touch=process.env.NWW_TOUCH==='1';
-const page=await browser.newPage({viewport:{width:320,height:568},hasTouch:touch,isMobile:touch});
+const page=await browser.newPage({viewport:{width:320,height:568},hasTouch:touch,...(browserName === 'firefox' ? {} : { isMobile: touch })});
 const errors=[];
 page.on('pageerror',error=>errors.push(error.message));
 page.setDefaultTimeout(15000);

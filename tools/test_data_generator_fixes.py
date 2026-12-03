@@ -68,13 +68,24 @@ class ArchiveTests(unittest.TestCase):
         missing = list(hours)[-4:]
         for stamp in missing:
             del hours[stamp]
-        self.assertEqual(lewes.months_needing_six_minute_fill(hours, day, day), [(date(2007, 10, 1), date(2007, 10, 1))])
+        self.assertEqual(lewes.months_needing_six_minute_fill(hours, day, day), [(day, day), (date(2007, 10, 1), date(2007, 10, 1))])
         rows = [{'t': datetime.fromtimestamp(stamp, timezone.utc).strftime('%Y-%m-%d %H:%M'), 'v': '2.5'} for stamp in missing]
         rows.append({'t': '2007-10-01 04:00', 'v': '9.0'})  # Outside the local archive cutoff.
         with patch.object(lewes, 'fetch_product', return_value={'data': rows}), contextlib.redirect_stdout(io.StringIO()):
             filled = lewes.fill_from_six_minute(hours, day, day, Path('/unused'), 0)
         self.assertEqual(filled, set(missing))
         self.assertEqual(lewes.build_days(hours, filled, day, day)[0]['x'], [20, 21, 22, 23])
+
+    def test_fallback_uses_nearest_measurement_across_month_boundary(self):
+        day = date(2007, 9, 30)
+        anchor = int(datetime(2007, 10, 1, tzinfo=timezone.utc).timestamp())
+        for current_rows, expected in (([{"t": "2007-10-01 00:00", "v": "1.8"}], 1.8), ([], 1.1)):
+            hours = {stamp: 0.0 for stamp in lewes.expected_hour_range(day, day) if stamp != anchor}
+            def fetch(_, begin, *args):
+                return {"data": current_rows if begin.month == 10 else [{"t": "2007-09-30 23:54", "v": "1.1"}]}
+            with patch.object(lewes, "fetch_product", fetch), contextlib.redirect_stdout(io.StringIO()):
+                self.assertEqual(lewes.fill_from_six_minute(hours, day, day, Path("/unused"), 0), {anchor})
+            self.assertEqual(hours[anchor], expected)
 
     def test_corrected_final_day_and_quality(self):
         archive = json.loads((ROOT / 'lewes_hourly.json').read_text())
@@ -136,6 +147,62 @@ class WebPTests(unittest.TestCase):
 
 
 class MaintenanceTests(unittest.TestCase):
+    def test_dem_resampler_checks_horizontal_units_before_writing(self):
+        from osgeo import gdal, osr
+        import resample_north_wildwood_dem_1ft as resample
+
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            values = np.arange(56, dtype=np.float32).reshape(7, 8)
+            for epsg in (26918, 6527):
+                with self.subTest(epsg=epsg):
+                    source, target = (root / f'{label}-{epsg}.tif' for label in ('source', 'target'))
+                    crs = osr.SpatialReference()
+                    crs.ImportFromEPSG(epsg)
+                    dem = gdal.GetDriverByName('GTiff').Create(str(source), 8, 7, 1, gdal.GDT_Float32)
+                    dem.SetGeoTransform((400000, 5, 0, 80000, 0, -5))
+                    dem.SetSpatialRef(crs)
+                    dem.GetRasterBand(1).WriteArray(values)
+                    dem = None
+                    args = Namespace(input=source, output=target, manifest=None)
+                    with patch.object(resample, 'parse_args', return_value=args), contextlib.redirect_stdout(io.StringIO()):
+                        if epsg == 26918:
+                            with self.assertRaisesRegex(ValueError, 'horizontal units in feet'):
+                                resample.main()
+                            self.assertFalse(target.exists())
+                        else:
+                            resample.main()
+                            restored = gdal.Open(str(target)).ReadAsArray()[2::5, 2::5]
+                            np.testing.assert_allclose(restored, values, rtol=0, atol=1e-6)
+
+    def test_road_mask_preserves_rotated_dem_extent(self):
+        from osgeo import gdal, osr
+        import prepare_north_wildwood_road_mask as roads
+
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            dem_path, osm_path, road_path = (root / name for name in ('dem.tif', 'osm.json', 'road.tif'))
+            transform = (495000., 1., 0.2, 4280000., 0.25, -1.)
+            projection = roads.spatial_reference(6527)
+            with gdal.GetDriverByName('GTiff').Create(str(dem_path), 100, 100, 1, gdal.GDT_Byte) as dem:
+                dem.SetGeoTransform(transform)
+                dem.SetProjection(projection.ExportToWkt())
+            to_lonlat = osr.CoordinateTransformation(projection, roads.spatial_reference(4326))
+            geometry = []
+            for x in (10, 90):
+                projected = gdal.ApplyGeoTransform(transform, x, 55)
+                lon, lat, _ = to_lonlat.TransformPoint(*projected)
+                geometry.append({'lon': lon, 'lat': lat})
+            osm_path.write_text(json.dumps({'elements': [
+                {'type': 'way', 'tags': {'highway': 'residential'}, 'geometry': geometry}
+            ]}))
+            self.invoke('prepare_north_wildwood_road_mask.py', '--overpass', osm_path,
+                        '--dem', dem_path, '--output', road_path, '--render-stride', 5)
+            with gdal.Open(str(road_path)) as mask:
+                for x, y in ((0, 0), (20, 0), (0, 20), (20, 20)):
+                    self.assertEqual(gdal.ApplyGeoTransform(mask.GetGeoTransform(), x, y),
+                                     gdal.ApplyGeoTransform(transform, x * 5, y * 5))
+
     def make_graph(self, root):
         graph = root / 'graph'
         graph.mkdir()

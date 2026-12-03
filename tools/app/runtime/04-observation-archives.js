@@ -104,6 +104,8 @@
           if (!day?.date) return;
           const current = existing.get(day.date);
           if (current) {
+            // An explicit outage date confirms archive coverage, not an hourly replay.
+            if (current.isHistoricalCrestOnly && !Number.isFinite(day.peakNAVD88)) return;
             current.isHistoricalCrestOnly = false;
             if (primaryIndex && Number.isFinite(normalizeStageValue(day.peakNAVD88))) {
               current.canonicalPeakNAVD88 ??= current.peakNAVD88;
@@ -360,12 +362,21 @@
     function addArchiveShardDays(payload, source, options) {
       const days = validateArchiveDays(payload, source, options);
       const cache = source === "lewes" ? lewesHourlyDaysByDate : observed15MinuteDaysByDate;
-      days.forEach(day => {
-        if (!day?.d || !Array.isArray(day.v)) return;
-        cache.set(day.d, day);
-        if (!observedData) return;
-        const existing = getObservedDayRecord(day.d);
-        if (!existing) {
+      // Summary rows have no samples. A later index retry must not replace
+      // a loaded year or advertise clock-time readings from an index alone.
+      for (const day of days) {
+        if (Array.isArray(day.v)) cache.set(day.d, day);
+      }
+      if (observedData) {
+        // Update the underlying records. getObservedDayRecord returns a merged
+        // copy that is discarded as soon as the calendar cache is rebuilt.
+        const missing = new Map(days.map(day => [day.d, day]));
+        for (const record of observedData.days) {
+          missing.delete(record.date);
+          if (record.isHistoricalCrestOnly && (source !== "lewes" || record.isLewesSurrogate) &&
+              cache.get(record.date)?.v.some(Number.isFinite)) record.isHistoricalCrestOnly = false;
+        }
+        for (const day of missing.values()) {
           observedData.days.push({
             date: day.d,
             classification: day.c || "none",
@@ -375,14 +386,10 @@
             surrogateStationId: source === "lewes" ? surrogateStationId() : null,
             surrogateStationName: source === "lewes" ? surrogateStationName() : null
           });
-        } else if (source !== "lewes" || existing.isLewesSurrogate) {
-          existing.isHistoricalCrestOnly = false;
         }
-      });
-      if (observedData) {
-        observedData.days.sort((a, b) => String(a?.date || "").localeCompare(String(b?.date || "")));
+        if (missing.size) observedData.days.sort((a, b) => String(a.date).localeCompare(String(b.date)));
+        observedDaysCache = null;
       }
-      observedDaysCache = null;
       clearExportAvailabilityCache();
     }
 

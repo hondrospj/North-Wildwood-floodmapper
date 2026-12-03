@@ -7,7 +7,6 @@ from cache_contract import identity_matches, render_identity, simulation_identit
 from output_replacement import promote_directory, recover_directory
 
 import argparse
-import hashlib
 import json
 import math
 import os
@@ -16,6 +15,7 @@ from datetime import datetime, timezone
 from frame_alignment import load_guidance_frames
 from pathlib import Path
 from typing import Any
+from cache_contract import sha256_file as sha256
 from zoneinfo import ZoneInfo
 
 import numpy as np
@@ -67,14 +67,6 @@ def compact_timestamp(value: str) -> str:
     if parsed.second or parsed.microsecond:
         prefix += parsed.strftime("%S.%f").rstrip("0").rstrip(".")
     return prefix + "Z"
-
-
-def sha256(path: Path) -> str:
-    digest = hashlib.sha256()
-    with path.open("rb") as stream:
-        for block in iter(lambda: stream.read(1024 * 1024), b""):
-            digest.update(block)
-    return digest.hexdigest()
 
 
 def file_record(path: Path, public_root: Path) -> dict[str, Any]:

@@ -36,3 +36,12 @@
 #downloadModal .nww-time-option span{font-weight:650;flex-shrink:0}
 #downloadModal .nww-time-option small{font-size:10px;text-align:right;font-weight:500}
 @media(max-width:420px){#downloadModal .nww-export-picker{padding:12px}#downloadModal .nww-picker-navigation{grid-template-columns:30px minmax(0,1fr) 68px 30px}#downloadModal .nww-picker-days .calendar-day{height:36px;min-height:36px}}
+
+@media(max-width:264px){
+  #downloadModal .nww-picker-navigation{grid-template-columns:30px minmax(0,1fr) 30px}
+  #downloadModal .nww-picker-navigation select:first-of-type{grid-column:2 / 4}
+  #downloadModal .nww-picker-navigation select:last-of-type{grid-column:1 / 3}
+  #downloadModal .nww-picker-days,#downloadModal .nww-picker-weekdays{gap:2px}
+  #downloadModal .nww-time-option{align-items:flex-start;flex-direction:column;gap:2px}
+  #downloadModal .nww-time-option small{text-align:left}
+}

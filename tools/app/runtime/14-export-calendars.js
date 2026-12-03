@@ -428,8 +428,8 @@ function updateExportSegmentedUI() {
       });
       if (isBusy) {
         setExportProgressVisible(true);
-        setExportProgress(message || "Preparing export...", 0, false);
+        setDownloadStatus(message || "Preparing export...");
+        setExportProgress(message || "Preparing export...", 0);
       }
-      setDownloadStatus(message, false);
     }
 

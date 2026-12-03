@@ -1,6 +1,6 @@
 // Real local municipal geometry, actual controls and isolated browser contexts.
 import assert from 'node:assert/strict';
-import { changeMapView } from './browser_map_view.mjs';
+import { changeMapView, supportsNativeRenderer } from './browser_map_view.mjs';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -72,6 +72,7 @@ try{
     await page.waitForFunction(()=>document.querySelector('.nw-simple-view').getAttribute('aria-busy')==='false'&&
       (NORTH_WILDWOOD_3D.state().ready||document.body.dataset.map3d==='fallback'),null,{timeout:30000});
     if(!await page.evaluate(()=>NORTH_WILDWOOD_3D.state().ready)){
+      assert.equal(await supportsNativeRenderer(page,name),false,'A WebGL2-capable profile must render native 3D buildings');
       assert.equal(await page.evaluate(()=>NORTH_WILDWOOD_3D.getMap()),null);
       assert.equal(await page.locator('#buildingsToggle').getAttribute('aria-checked'),'true');
       assert.equal(await page.evaluate(()=>map.hasLayer(buildingsLayer)),true);
@@ -80,7 +81,7 @@ try{
       await context.close();continue;
     }
     await page.waitForFunction(()=>NORTH_WILDWOOD_3D.getMap().areTilesLoaded(),null,{timeout:30000});await frame(page);
-    await page.waitForFunction(()=>NORTH_WILDWOOD_3D.getMap().queryRenderedFeatures({layers:['nw-3d-buildings']}).length>0,null,{timeout:10000});
+    await page.waitForFunction(()=>NORTH_WILDWOOD_3D.getMap().queryRenderedFeatures({layers:['nw-3d-buildings']}).length>0,null,{polling:250,timeout:10000});
     const first=await snapshot(page,profile.name+' first 3D');
     assert.equal(first.enabled,true);assert.equal(first.checked,'true');assert.equal(first.visibility,'visible');
     assert.equal(first.flatVisibility,'none');
@@ -106,7 +107,7 @@ try{
       result.checks.push('Laptop resize retains enabled 3D geometry');
     }
     await mode(page,false);
-    await page.waitForFunction(()=>NORTH_WILDWOOD_3D.getMap().queryRenderedFeatures({layers:['nw-2d-buildings']}).length>0,null,{timeout:10000});
+    await page.waitForFunction(()=>NORTH_WILDWOOD_3D.getMap().queryRenderedFeatures({layers:['nw-2d-buildings']}).length>0,null,{polling:250,timeout:10000});
     const flat=await snapshot(page,profile.name+' native 2D');
     assert.equal(flat.enabled,true);assert.equal(flat.visibility,'none');assert.equal(flat.flatVisibility,'visible');
     assert.ok(flat.flatRendered>0);
@@ -151,7 +152,7 @@ try{
     assert.equal(await page.evaluate(()=>map.hasLayer(buildingsLayer)),true);
     await page.unroute(pattern,fail);await changeMapView(page);
     await page.waitForFunction(()=>NORTH_WILDWOOD_3D.state().ready&&NORTH_WILDWOOD_3D.state().pitch>10&&document.querySelector('.nw-simple-view').getAttribute('aria-busy')==='false',null,{timeout:30000});
-    await page.waitForFunction(()=>NORTH_WILDWOOD_3D.getMap().queryRenderedFeatures({layers:['nw-3d-buildings']}).length>0,null,{timeout:20000});
+    await page.waitForFunction(()=>NORTH_WILDWOOD_3D.getMap().queryRenderedFeatures({layers:['nw-3d-buildings']}).length>0,null,{polling:250,timeout:20000});
     const retried=await snapshot(page,'failed manual 3D start then retry');
     assert.equal(retried.enabled,true);assert.equal(retried.checked,'true');assert.equal(retried.visibility,'visible');assert.ok(retried.rendered>0);
     result.checks.push('A failed manual 3D start leaves Leaflet Buildings on and permits a successful manual retry');

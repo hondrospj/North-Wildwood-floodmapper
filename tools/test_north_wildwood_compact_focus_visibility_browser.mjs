@@ -16,7 +16,7 @@ try {
   for (const { width, height, touch, group, key, target } of profiles) {
     const result = { engine, width, height, target, pageErrors: [] };
     results.push(result);
-    const page = await browser.newPage({ viewport: { width, height }, hasTouch: touch, isMobile: touch, reducedMotion: "reduce" });
+    const page = await browser.newPage({ viewport: { width, height }, hasTouch: touch, ...(engine === 'firefox' ? {} : { isMobile: touch }), reducedMotion: "reduce" });
     page.on("pageerror", error => result.pageErrors.push(error.message));
     try {
       await page.goto(url, { waitUntil: "domcontentloaded", timeout: 90000 });

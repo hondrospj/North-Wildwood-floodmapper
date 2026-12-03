@@ -3,7 +3,6 @@ import { readAppSource } from './app_source.mjs';
 // Focused checks for smooth fractional-stage filling without the full asset catalog.
 
 import assert from "node:assert/strict";
-import fs from "node:fs";
 import vm from "node:vm";
 import { fileURLToPath } from "node:url";
 import path from "node:path";

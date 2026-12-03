@@ -1,6 +1,5 @@
 import { readAppSource } from './app_source.mjs';
 // Exercise the shipped renderer with failed loads, decoding stalls and request races.
-import fs from 'node:fs';
 import vm from 'node:vm';
 import assert from 'node:assert/strict';
 const html=readAppSource(new URL('../index.html',import.meta.url));

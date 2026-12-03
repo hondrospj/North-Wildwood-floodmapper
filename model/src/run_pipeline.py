@@ -12,13 +12,13 @@ import re
 import shutil
 import subprocess
 import sys
-import tempfile
 import time
 import urllib.parse
 import urllib.request
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
+from atomic_json import atomic_write_json as atomic_json
 from cache_contract import (identity_matches, published_pointer_matches, render_identity,
                             simulation_identity, terrain_manifest_matches)
 from validate_products import verify_file_record
@@ -35,22 +35,6 @@ def utc_now() -> str:
 
 def read_json(path: Path) -> dict[str, Any]:
     return json.loads(path.read_text(encoding="utf-8"))
-
-
-def atomic_json(path: Path, value: dict[str, Any]) -> None:
-    path.parent.mkdir(parents=True, exist_ok=True)
-    with tempfile.NamedTemporaryFile(
-        mode="w",
-        encoding="utf-8",
-        prefix=f".{path.name}.",
-        suffix=".tmp",
-        dir=path.parent,
-        delete=False,
-    ) as stream:
-        temporary = Path(stream.name)
-        json.dump(value, stream, indent=2)
-        stream.write("\n")
-    os.replace(temporary, path)
 
 
 def run_step(label: str, command: list[str]) -> float:

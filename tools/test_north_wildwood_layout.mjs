@@ -1,5 +1,4 @@
 import { readAppSource } from './app_source.mjs';
-import fs from 'node:fs';
 import assert from 'node:assert/strict';
 const {chromium} = await import(process.env.PLAYWRIGHT_MODULE || 'playwright');
 const source=readAppSource(new URL('../index.html', import.meta.url));

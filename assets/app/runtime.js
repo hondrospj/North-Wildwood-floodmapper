@@ -2039,6 +2039,8 @@ function parseStoredLocalNyToDate(timeEST) {
           if (!day?.date) return;
           const current = existing.get(day.date);
           if (current) {
+            // An explicit outage date confirms archive coverage, not an hourly replay.
+            if (current.isHistoricalCrestOnly && !Number.isFinite(day.peakNAVD88)) return;
             current.isHistoricalCrestOnly = false;
             if (primaryIndex && Number.isFinite(normalizeStageValue(day.peakNAVD88))) {
               current.canonicalPeakNAVD88 ??= current.peakNAVD88;
@@ -2295,12 +2297,21 @@ function parseStoredLocalNyToDate(timeEST) {
     function addArchiveShardDays(payload, source, options) {
       const days = validateArchiveDays(payload, source, options);
       const cache = source === "lewes" ? lewesHourlyDaysByDate : observed15MinuteDaysByDate;
-      days.forEach(day => {
-        if (!day?.d || !Array.isArray(day.v)) return;
-        cache.set(day.d, day);
-        if (!observedData) return;
-        const existing = getObservedDayRecord(day.d);
-        if (!existing) {
+      // Summary rows have no samples. A later index retry must not replace
+      // a loaded year or advertise clock-time readings from an index alone.
+      for (const day of days) {
+        if (Array.isArray(day.v)) cache.set(day.d, day);
+      }
+      if (observedData) {
+        // Update the underlying records. getObservedDayRecord returns a merged
+        // copy that is discarded as soon as the calendar cache is rebuilt.
+        const missing = new Map(days.map(day => [day.d, day]));
+        for (const record of observedData.days) {
+          missing.delete(record.date);
+          if (record.isHistoricalCrestOnly && (source !== "lewes" || record.isLewesSurrogate) &&
+              cache.get(record.date)?.v.some(Number.isFinite)) record.isHistoricalCrestOnly = false;
+        }
+        for (const day of missing.values()) {
           observedData.days.push({
             date: day.d,
             classification: day.c || "none",
@@ -2310,14 +2321,10 @@ function parseStoredLocalNyToDate(timeEST) {
             surrogateStationId: source === "lewes" ? surrogateStationId() : null,
             surrogateStationName: source === "lewes" ? surrogateStationName() : null
           });
-        } else if (source !== "lewes" || existing.isLewesSurrogate) {
-          existing.isHistoricalCrestOnly = false;
         }
-      });
-      if (observedData) {
-        observedData.days.sort((a, b) => String(a?.date || "").localeCompare(String(b?.date || "")));
+        if (missing.size) observedData.days.sort((a, b) => String(a.date).localeCompare(String(b.date)));
+        observedDaysCache = null;
       }
-      observedDaysCache = null;
       clearExportAvailabilityCache();
     }
 
@@ -5169,20 +5176,37 @@ function normalizeBoundaryRingsFromArcGIS(rings, sourceWkid = 3857) {
       return document.getElementById("downloadModal")?.classList.contains("open") || false;
     }
 
+    const observedArchiveDateBoundsCache = new WeakMap();
+
     function getObservedArchiveDateBounds() {
       const days = getObservedDays();
       if (!days.length) return null;
+      const cached = observedArchiveDateBoundsCache.get(days);
+      if (cached) return cached;
 
-      const firstDay = days[0];
-      const lastDay = days[days.length - 1];
-      const firstHours = Array.isArray(firstDay?.hours) ? firstDay.hours : [];
-      const lastHours = Array.isArray(lastDay?.hours) ? lastDay.hours : [];
+      // Calendar rows collapse readings into one per clock hour. Export can
+      // select individual quarter-hour and six-minute readings, including
+      // either occurrence of an hour on a fall-back day.
+      function boundary(day, first) {
+        let time = null;
+        for (const entry of getObservedSourceHoursForDay(day, { includeNativeLive: true })) {
+          if (!Number.isFinite(getStageValue(entry)) ||
+              (entry.isDailyPeakOnly && entry.peakTimeKnown !== true) ||
+              (entry.topTideDateOnly && entry.crestTimeKnown === false)) continue;
+          const stamp = entryTimeMs(entry);
+          if (Number.isFinite(stamp) && (time == null || (first ? stamp < time : stamp > time))) time = stamp;
+        }
+        if (time != null) return new Date(time);
+        // A date index carries no clock-time limits until its shard arrives.
+        return parseStoredLocalNyToDate(day.date + (first ? "T00:00" : "T23:59"));
+      }
 
-      const firstDate = firstHours.length ? getEntryESTDate(firstHours[0]) : parseStoredLocalNyToDate(`${firstDay.date}T00:00`);
-      const lastDate = lastHours.length ? getEntryESTDate(lastHours[lastHours.length - 1]) : parseStoredLocalNyToDate(`${lastDay.date}T23:00`);
-
+      const firstDate = boundary(days[0], true);
+      const lastDate = boundary(days[days.length - 1], false);
       if (!firstDate || !lastDate) return null;
-      return { firstDate, lastDate };
+      const bounds = { firstDate, lastDate };
+      observedArchiveDateBoundsCache.set(days, bounds);
+      return bounds;
     }
 
     async function ensureExportArchiveAvailability() {
@@ -6697,9 +6721,9 @@ function updateExportSegmentedUI() {
       });
       if (isBusy) {
         setExportProgressVisible(true);
-        setExportProgress(message || "Preparing export...", 0, false);
+        setDownloadStatus(message || "Preparing export...");
+        setExportProgress(message || "Preparing export...", 0);
       }
-      setDownloadStatus(message, false);
     }
 
     function wait(ms) {
@@ -6839,7 +6863,7 @@ function updateExportSegmentedUI() {
         return "The export date picker had an internal date-format issue. Reload the page; if it continues, use MM/DD/YY for both export dates.";
       }
       if (/Failed to fetch|NetworkError|Load failed/i.test(raw)) {
-        return "GIF export failed while loading browser export components. Reload the page and try again.";
+        return `${formatLabel} export failed while loading map or export data. Please try again.`;
       }
       if (/html2canvas|canvasToBlob|CanvasToBlob|Canvas export failed|taint|cross-origin resource/i.test(raw)) {
         return `${formatLabel} export could not capture the map cleanly. Reload the page and try again.`;
@@ -8372,7 +8396,7 @@ function findClosestExportEntryForSlot(entries, slotMs, usedKeys = new Set(), to
       // Close the settings dialog before showing progress so its focus/inert
       // isolation cannot disable the progress Cancel button during preparation.
       setDownloadModalOpen(false);
-      setDownloadBusy(true, needsArchive ? "Preparing export..." : "Preparing export...");
+      setDownloadBusy(true, "Preparing export...");
       try {
         if (needsArchive) {
           await awaitRasterRequest(ensureExportArchiveAvailability());
@@ -8394,9 +8418,9 @@ function findClosestExportEntryForSlot(entries, slotMs, usedKeys = new Set(), to
         }
         if (!frameItems.length) throw new Error("No frames are available for export.");
         const label = format === "png" ? "PNG" : `${getDownloadAspectValue()} GIF`;
-        setExportProgress(`Preparing ${label} export with ${frameItems.length} frame${frameItems.length === 1 ? "" : "s"}...`, 1, false);
-        setDownloadStatus("Preparing export...");
-        setExportProgress("Preparing export...", 1, false);
+        const message = `Preparing ${label} export with ${frameItems.length} frame${frameItems.length === 1 ? "" : "s"}...`;
+        setDownloadStatus(message);
+        setExportProgress(message, 1);
         await awaitRasterRequest(ensureExportLibraries(format, frameItems.length));
         throwIfExportCancelled();
         if (format === "png") {
@@ -8420,7 +8444,7 @@ function findClosestExportEntryForSlot(entries, slotMs, usedKeys = new Set(), to
           finishExportProgress(friendlyMessage, true);
         }
       } finally {
-        setDownloadBusy(false, document.getElementById("downloadStatus")?.textContent || "");
+        setDownloadBusy(false);
         updateDownloadSummary();
       }
     }
@@ -13638,21 +13662,18 @@ function formatSelectedObservedDate(dateStr) {
         document.getElementById("structuralImpactsKey").hidden = true;
         document.getElementById("timelineDock")?.querySelector("#playBtn")?.focus({ preventScroll: true });
       });
-      ["roadsToggle"].forEach(id => {
-        const el = document.getElementById(id);
-        if (!el) return;
-        const toggleLayer = () => {
-          el.classList.toggle("on");
-          el.setAttribute("aria-checked", String(el.classList.contains("on")));
-          if (id === "roadsToggle") updateRoadLayerAppearance({ retry3dRoads: el.classList.contains("on") });
-        };
-        el.addEventListener("click", toggleLayer);
-        el.addEventListener("keydown", event => {
-          if (event.key === "Enter" || event.key === " ") {
-            event.preventDefault();
-            toggleLayer();
-          }
-        });
+      const roadsToggle = document.getElementById("roadsToggle");
+      const toggleRoads = () => {
+        const enabled = roadsToggle.classList.toggle("on");
+        roadsToggle.setAttribute("aria-checked", String(enabled));
+        updateRoadLayerAppearance({ retry3dRoads: enabled });
+      };
+      roadsToggle?.addEventListener("click", toggleRoads);
+      roadsToggle?.addEventListener("keydown", event => {
+        if (event.key === "Enter" || event.key === " ") {
+          event.preventDefault();
+          toggleRoads();
+        }
       });
       const satelliteToggle = document.getElementById("satelliteToggle");
       const toggleSatellite = () => {
@@ -13851,12 +13872,6 @@ function formatSelectedObservedDate(dateStr) {
           setMobileControlsOpen(false);
         }
       });
-      document.addEventListener("click", e => {
-        if (!document.body.classList.contains("mobile-controls-open")) return;
-        const target = e.target;
-        const toggleBtn = document.getElementById("mobileControlsToggle");
-        if (toggleBtn?.contains(target)) return;
-      }, false);
       syncMobileControlsLayout();
     }
 

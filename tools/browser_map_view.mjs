@@ -1,3 +1,18 @@
+// Windows headless Firefox can advertise WebGL2 without a usable MapLibre backend.
+export async function supportsNativeRenderer(page, browserName) {
+  if (browserName === 'firefox' && process.platform === 'win32') return false;
+  return page.evaluate(() => {
+    try {
+      const gl = document.createElement('canvas').getContext('webgl2');
+      if (!gl) return false;
+      gl.getExtension('WEBGL_lose_context')?.loseContext();
+      return true;
+    } catch {
+      return false;
+    }
+  });
+}
+
 export async function revealMapViewControl(page) {
   const phoneView = page.locator('#nwwDrawerViewMode .nw-simple-view');
   if (!await phoneView.count() || await phoneView.isVisible()) return false;

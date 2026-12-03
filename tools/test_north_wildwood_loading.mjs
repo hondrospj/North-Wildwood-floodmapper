@@ -11,7 +11,7 @@ const loaderTag = html.match(/<script\b[^>]*\bsrc="assets\/north-wildwood-loadin
 assert.ok(loaderTag, 'The loading-screen controller must be connected');
 assert.doesNotMatch(loaderTag, /\b(?:defer|async)\b/, 'The watchdog must start before blocking core scripts');
 assert.ok(html.indexOf(loaderTag) > html.indexOf('id="exportStage"'));
-assert.ok(html.indexOf(loaderTag) < html.indexOf('<script src="https://unpkg.com/leaflet@'));
+assert.ok(html.indexOf(loaderTag) < html.indexOf('<script src="assets/vendor/leaflet@'));
 const criticalStyle = html.match(/<style id="floodmapper-loading-screen">\n([\s\S]*?)\n<\/style>/);
 assert.ok(criticalStyle, 'Inline the established loader CSS to paint before blocking resources');
 assert.equal(criticalStyle[1], fs.readFileSync(new URL('../assets/north-wildwood-loading.css', import.meta.url), 'utf8').trimEnd());

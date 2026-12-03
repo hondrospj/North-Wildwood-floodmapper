@@ -257,7 +257,8 @@
     if (document.hidden) invalidate();
     else if (available()) schedulePreview();
   });
-  window.addEventListener?.("resize", schedulePreview);
+  // Leaflet updates the current map bounds on the next animation frame.
+  window.addEventListener?.("resize", () => requestAnimationFrame(schedulePreview));
 
   function renderReviewStep() {
     const modal = node("downloadModal");
@@ -284,8 +285,6 @@
     if (areaStatus) areaStatus.hidden = true;
     const custom = node("exportExtentCustomBtn");
     if (custom) custom.textContent = getDownloadExtentValue() === "custom" ? "Edit area" : "Choose Area";
-    const config = getExportAspectConfig();
-    node("exportPreview")?.style.setProperty("--export-preview-aspect", `${config.width} / ${config.height}`);
   }
 
   function reviewSettings() {
@@ -327,6 +326,8 @@
   function schedulePreview() {
     if (!available()) return;
     const request = previewRequest();
+    const { width, height } = request?.config || getExportAspectConfig();
+    node("exportPreview")?.style.setProperty("--export-preview-aspect", `${width} / ${height}`);
     if (restorePreview(request)) return;
     if (request && activeJob && activePreviewKey === request.key && activePreviewGeneration === generation) return;
     generation++;

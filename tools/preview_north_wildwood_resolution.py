@@ -34,13 +34,16 @@ def main() -> None:
     zones = model.load_zones(args.graph / "zones.csv")
     solver = model.HydraulicSolver(zones, model.load_edges(args.graph / "edges.csv"))
     stages = model.STAGES_FT[model.STAGES_FT <= args.maximum_stage + 1e-9]
-    states = np.full((len(stages), solver.zone_count + 1), model.DRY_SENTINEL, dtype="<i2")
+    states = None
+    if not args.skip_render:
+        states = np.full((len(stages), solver.zone_count + 1), model.DRY_SENTINEL, dtype="<i2")
     terrain = ~solver.source
     selected = []
     for index, stage_raw in enumerate(stages):
         stage = float(stage_raw)
         storage, surface = solver.equilibrium(stage)
-        states[index] = solver.encode_surface(storage, surface)
+        if states is not None:
+            states[index] = solver.encode_surface(storage, surface)
         wet = (storage > 0.01) & terrain
         selected.append({
             "stageNavd88Ft": stage,

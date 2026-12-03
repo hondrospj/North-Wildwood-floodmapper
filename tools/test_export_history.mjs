@@ -1,6 +1,5 @@
 import { readAppSource } from './app_source.mjs';
 import assert from 'node:assert/strict';
-import fs from 'node:fs';
 import vm from 'node:vm';
 
 const html = readAppSource(process.env.EXPORT_TEST_SOURCE || new URL('../index.html', import.meta.url));

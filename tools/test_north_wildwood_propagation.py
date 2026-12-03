@@ -44,6 +44,8 @@ def main() -> None:
     wet = np.flatnonzero(storage > 0.01)
     farthest_hop = int(wet.max()) if wet.size else -1
     substeps = model.TIDE_STEP_SECONDS // model.MODEL_STEP_SECONDS
+    if farthest_hop < 1:
+        raise AssertionError("The supplied source must deliver water to a downstream zone")
     if farthest_hop > substeps:
         raise AssertionError(
             f"Water crossed {farthest_hop} graph edges in {substeps} substeps"

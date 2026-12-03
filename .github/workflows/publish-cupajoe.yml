@@ -10,42 +10,15 @@ concurrency:
   cancel-in-progress: false
 jobs:
   publish:
-    if: >-
-      (github.event_name != 'workflow_run' && github.ref == 'refs/heads/main') ||
-      (github.event_name == 'workflow_run' && github.event.workflow_run.conclusion == 'success' &&
-       github.event.workflow_run.head_repository.full_name == github.repository)
+    if: github.ref == 'refs/heads/main'
+    env:
+      RELEASE_SHA: ${{ github.sha }}
     runs-on: ubuntu-latest
     timeout-minutes: 90
     steps:
-      - name: Select immutable release candidate
-        id: candidate
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          python3 - <<'PY'
-          import json, os, re, urllib.request
-          candidate = os.environ["GITHUB_SHA"]
-          if os.environ["GITHUB_EVENT_NAME"] == "workflow_run":
-              # Coalesce completions onto current main once. Generator outputs
-              # made with GITHUB_TOKEN do not trigger push checks; an older check
-              # completion can also replace a pending generator event in the queue.
-              # The gate still requires this candidate's exact application checks.
-              url = "https://api.github.com/repos/" + os.environ["GITHUB_REPOSITORY"] + "/git/ref/heads/main"
-              request = urllib.request.Request(url, headers={
-                  "Authorization": "Bearer " + os.environ["GH_TOKEN"],
-                  "Accept": "application/vnd.github+json",
-              })
-              with urllib.request.urlopen(request, timeout=30) as response:
-                  candidate = json.load(response)["object"]["sha"]
-          if not re.fullmatch(r"[0-9a-f]{40}", candidate):
-              raise SystemExit("Release candidate must be a full commit SHA")
-          with open(os.environ["GITHUB_OUTPUT"], "a") as output:
-              output.write("sha=" + candidate + "\n")
-          print("Selected immutable release " + candidate)
-          PY
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
-          ref: ${{ steps.candidate.outputs.sha }}
+          ref: ${{ github.sha }}
           path: sources/North-Wildwood-floodmapper
           fetch-depth: 0
           lfs: true
@@ -55,7 +28,6 @@ jobs:
         working-directory: sources/North-Wildwood-floodmapper
         env:
           GH_TOKEN: ${{ github.token }}
-          RELEASE_SHA: ${{ steps.candidate.outputs.sha }}
         run: >-
           python3 tools/release_gate.py --candidate "$RELEASE_SHA"
           --receipt "$RUNNER_TEMP/north-wildwood-release.json"
@@ -64,7 +36,6 @@ jobs:
         working-directory: sources/North-Wildwood-floodmapper
         env:
           GH_TOKEN: ${{ github.token }}
-          RELEASE_SHA: ${{ steps.candidate.outputs.sha }}
           SHORELYSAFE_TOKEN: ${{ secrets.SHORELYSAFE_PUBLISH_TOKEN }}
           SHORELYSAFE_SITE: https://cupajoe.live
           SHORELYSAFE_APP: floodmapper--north-wildwood

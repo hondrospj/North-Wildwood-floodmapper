@@ -13,21 +13,18 @@
         document.getElementById("structuralImpactsKey").hidden = true;
         document.getElementById("timelineDock")?.querySelector("#playBtn")?.focus({ preventScroll: true });
       });
-      ["roadsToggle"].forEach(id => {
-        const el = document.getElementById(id);
-        if (!el) return;
-        const toggleLayer = () => {
-          el.classList.toggle("on");
-          el.setAttribute("aria-checked", String(el.classList.contains("on")));
-          if (id === "roadsToggle") updateRoadLayerAppearance({ retry3dRoads: el.classList.contains("on") });
-        };
-        el.addEventListener("click", toggleLayer);
-        el.addEventListener("keydown", event => {
-          if (event.key === "Enter" || event.key === " ") {
-            event.preventDefault();
-            toggleLayer();
-          }
-        });
+      const roadsToggle = document.getElementById("roadsToggle");
+      const toggleRoads = () => {
+        const enabled = roadsToggle.classList.toggle("on");
+        roadsToggle.setAttribute("aria-checked", String(enabled));
+        updateRoadLayerAppearance({ retry3dRoads: enabled });
+      };
+      roadsToggle?.addEventListener("click", toggleRoads);
+      roadsToggle?.addEventListener("keydown", event => {
+        if (event.key === "Enter" || event.key === " ") {
+          event.preventDefault();
+          toggleRoads();
+        }
       });
       const satelliteToggle = document.getElementById("satelliteToggle");
       const toggleSatellite = () => {
@@ -226,12 +223,6 @@
           setMobileControlsOpen(false);
         }
       });
-      document.addEventListener("click", e => {
-        if (!document.body.classList.contains("mobile-controls-open")) return;
-        const target = e.target;
-        const toggleBtn = document.getElementById("mobileControlsToggle");
-        if (toggleBtn?.contains(target)) return;
-      }, false);
       syncMobileControlsLayout();
     }
 

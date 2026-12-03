@@ -1,3 +1,4 @@
+import hashlib
 import json
 import os
 from pathlib import Path
@@ -6,7 +7,7 @@ import tempfile
 import unittest
 
 from pages_forecast_overlay import FORECAST_PATHS, OBSERVED_INDEXES, generated_paths, stage_pages_data
-from release_data import V41_FORECAST_FILES, utc_time
+from release_data import V41_FORECAST_FILES, utc_time, validate_v41
 
 
 REPO = Path(__file__).resolve().parents[1]
@@ -102,6 +103,35 @@ class PagesForecastOverlayTest(unittest.TestCase):
         for path in paths:
             self.assertEqual(path.read_bytes(), (self.site / path.relative_to(self.source)).read_bytes())
         self.assertEqual(site_viewer.read_text(encoding="utf-8"), "approved experimental UI")
+
+    def test_rejects_mixed_v41_artifacts_and_incomplete_hashed_map_csv(self):
+        # Use the generator's actual file format, independently of PETSS freshness.
+        snapshot = REPO / "data/v41"
+        directory = self.source / "data/v41"
+        shutil.copytree(snapshot, directory)
+        manifest_path = directory / "latest.json"
+        payload = json.loads(manifest_path.read_text())
+        now = utc_time(payload["issue_utc"], "fixture issue")
+        self.assertEqual(validate_v41(self.source, now=now)["weatherPaths"], 103)
+        for name in ("latest.csv", "latest.png"):
+            path = directory / name
+            original = path.read_bytes()
+            path.write_bytes(original[:-1] + bytes([32 if original[-1] != 32 else 33]))
+            with self.subTest(name=name), self.assertRaisesRegex(ValueError, "differs from its manifest"):
+                validate_v41(self.source, now=now)
+            path.write_bytes(original)
+        csv_path = directory / "latest.csv"
+        shortened = b"\n".join(csv_path.read_bytes().splitlines()[:-1]) + b"\n"
+        csv_path.write_bytes(shortened)
+        digest = hashlib.sha256(shortened).hexdigest()
+        payload["files"]["latest.csv"] = {"sha256": digest, "bytes": len(shortened)}
+        manifest_path.write_text(json.dumps(payload))
+        with self.assertRaisesRegex(ValueError, "differs from the declared"):
+            validate_v41(self.source, now=now)
+        payload["mapForecast"]["sourceCsvSha256"] = digest
+        manifest_path.write_text(json.dumps(payload))
+        with self.assertRaisesRegex(ValueError, "incomplete"):
+            validate_v41(self.source, now=now)
 
     def test_rejects_v41_horizon_unavailable_for_issue_cycle(self):
         self.write_v41_run(issue_utc="2026-11-10T06:00:00Z")

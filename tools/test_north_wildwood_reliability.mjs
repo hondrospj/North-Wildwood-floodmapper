@@ -1,5 +1,4 @@
 import { readAppSource } from './app_source.mjs';
-import fs from "node:fs";
 import vm from "node:vm";
 import assert from "node:assert/strict";
 import "../assets/municipal-time.js";

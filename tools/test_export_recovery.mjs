@@ -21,6 +21,55 @@ function context(name, mocks) {
 }
 const noop = () => {};
 
+// A dependency failure must retain the selected format and error treatment
+// after the shared cleanup re-enables the dialog controls.
+for (const format of ['png', 'gif']) {
+  const nodes = new Map();
+  function getElementById(id) {
+    if (!nodes.has(id)) {
+      const classes = new Set();
+      nodes.set(id, {
+        textContent: '', style: {}, setAttribute: noop,
+        classList: {
+          toggle(name, enabled) { if (enabled) classes.add(name); else classes.delete(name); },
+          contains: name => classes.has(name),
+        },
+      });
+    }
+    return nodes.get(id);
+  }
+  let preparation;
+  const ctx = context('downloadCurrentSelection', {
+    document: { getElementById, querySelectorAll: () => [] },
+    window: { setTimeout: noop }, console: { error: noop },
+    exportProgressVisibilityVersion: 0, exportInProgress: false, exportCancelRequested: false,
+    exportViewportBounds: null, activeGifExport: null, currentDataMode: 'forecast', floodFrameState: 'ready',
+    getActiveMapBounds: () => ({}), getDownloadScopeValue: () => 'current',
+    getDownloadFormatValue: () => format, getDownloadAspectValue: () => 'square',
+    validateDownloadRangeForExport: () => ({ ok: true }), getDownloadFrameItems: () => [{}],
+    setExportProgressVisible(visible) { getElementById('exportProgressOverlay').classList.toggle('open', visible); },
+    setDownloadModalOpen: noop, stopPlayback: noop, syncDownloadRangeInputs: noop,
+    EXPORT_PNG_SELECTION_LIMIT: 337, toast: noop, updateDownloadSummary: noop,
+    awaitRasterRequest: promise => promise,
+    ensureExportLibraries() {
+      preparation = getElementById('exportProgressMessage').textContent;
+      return Promise.reject(new TypeError('Failed to fetch'));
+    },
+  });
+  for (const name of ['setDownloadBusy', 'setDownloadStatus', 'isExportProgressOpen', 'setExportProgress',
+    'throwIfExportCancelled', 'isExportCancelledError', 'getFriendlyExportError', 'finishExportProgress']) {
+    vm.runInContext(extract(name), ctx);
+  }
+  await ctx.downloadCurrentSelection();
+  for (const id of ['downloadStatus', 'exportProgressMessage']) {
+    assert.match(getElementById(id).textContent, new RegExp(format.toUpperCase() + ' export failed'));
+    assert.equal(getElementById(id).classList.contains('error'), true, id + ' retains failure styling');
+  }
+  assert.match(preparation, new RegExp(format.toUpperCase() + ' export with 1 frame'));
+  assert.equal(getElementById('downloadBtn').disabled, false);
+}
+
+
 // A failed or cancelled base capture must not affect the next export.
 for (const failurePoint of ['waitForExportMapReady', 'captureExportCanvas']) {
   const nodes = Object.fromEntries(['exportTimestampLabel', 'exportLegendDock', 'exportLogoStrip'].map((id, i) => [id, {style:{visibility:i === 1 ? 'visible' : ''}}]));

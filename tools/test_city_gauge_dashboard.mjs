@@ -24,6 +24,54 @@ async function requestGate(promise,label,timeout=30000){
   try{return await Promise.race([promise,new Promise((_,reject)=>{timer=setTimeout(()=>reject(new Error(`Timed out waiting for ${label}`)),timeout);})]);}
   finally{clearTimeout(timer);}
 }
+// Keep a real partially-sent HTTP response on the same origin as the dashboard.
+// Everything except the first matching JSON response comes from the selected test site.
+async function holdFirstBody(relativePath, payload) {
+  const original = new URL(url);
+  const partialPath = new URL(relativePath, original).pathname;
+  let release, markSeen, first = true;
+  const held = new Promise(resolve => { release = resolve; });
+  const seen = new Promise(resolve => { markSeen = resolve; });
+  const server = http.createServer(async (request, response) => {
+    const target = new URL(request.url, original);
+    if (target.origin !== original.origin || request.method !== 'GET') {
+      response.writeHead(404).end();
+      return;
+    }
+    if (target.pathname === partialPath) {
+      response.writeHead(200, {'Content-Type': 'application/json', 'Cache-Control': 'no-store'});
+      if (first) {
+        first = false;
+        response.write(payload.subarray(0, 20));
+        markSeen();
+        await held;
+        if (!response.destroyed) response.end(payload.subarray(20));
+      } else response.end(payload);
+      return;
+    }
+    try {
+      const result = await fetch(target);
+      response.writeHead(result.status, {'Content-Type': result.headers.get('content-type') || 'application/octet-stream'});
+      response.end(Buffer.from(await result.arrayBuffer()));
+    } catch (error) {
+      if (!response.headersSent) response.writeHead(502);
+      response.end(error.message);
+    }
+  });
+  await requestGate(new Promise((resolve, reject) => {
+    server.once('error', reject);
+    server.listen(0, '127.0.0.1', resolve);
+  }), 'partial-response fixture server');
+  return {
+    url: new URL(original.pathname + original.search, `http://127.0.0.1:${server.address().port}`).href,
+    seen, release,
+    async close() {
+      release();
+      server.closeAllConnections();
+      await new Promise(resolve => server.close(resolve));
+    },
+  };
+}
 const output = process.env.NWW_AUDIT_OUTPUT;
 if(output)fs.mkdirSync(output,{recursive:true});
 async function pageFor(){const page=await browser.newPage({viewport:{width:390,height:844}});page.setDefaultTimeout(30000);page.on('pageerror',error=>errors.push(error.message));return page;}
@@ -111,23 +159,17 @@ try {
 
   // A real chunked HTTP response delivers headers and a partial JSON body,
   // exercising the deadline through response.json(), rather than only fetch().
-  const indexBody=fs.readFileSync(new URL('../city-gauge/comparison/index.json',import.meta.url));let releaseBody;const heldBody=new Promise(resolve=>releaseBody=resolve);let bodyRequested;const seenBody=new Promise(resolve=>bodyRequested=resolve);let firstBody=true;
-  const server=http.createServer(async(request,response)=>{
-    response.writeHead(200,{'Content-Type':'application/json','Access-Control-Allow-Origin':'*'});
-    if(firstBody){firstBody=false;response.flushHeaders();response.write(indexBody.subarray(0,20));bodyRequested();await heldBody;if(!response.destroyed)response.end(indexBody.subarray(20));}
-    else response.end(indexBody);
-  });
-  await requestGate(new Promise((resolve,reject)=>{server.once('error',reject);server.listen(0,'127.0.0.1',resolve);}), 'chunked response server startup');
+  const indexBody=fs.readFileSync(new URL('../city-gauge/comparison/index.json',import.meta.url));
+  const heldIndexBody=await holdFirstBody('./comparison/index.json',indexBody);
   const bodyPending=await pageFor();
   try{
-    await bodyPending.route('**/comparison/index.json',route=>route.continue({url:`http://127.0.0.1:${server.address().port}/comparison/index.json`}));
-    await bodyPending.clock.install();await bodyPending.goto(url);await ready(bodyPending);await requestGate(seenBody,'partial comparison index body');
+    await bodyPending.clock.install();await bodyPending.goto(heldIndexBody.url);await ready(bodyPending);await requestGate(heldIndexBody.seen,'partial comparison index body');
     assert.ok(await bodyPending.evaluate(()=>!state.comparisonIndex&&!!state.plotArea),'primary plot renders while optional index body remains pending');
     await bodyPending.clock.fastForward(10001);await bodyPending.locator('#comparison-retry').waitFor({state:'visible'});
     assert.ok(await bodyPending.evaluate(()=>!state.comparisonIndexPromise&&state.chartPoints.length>0&&document.getElementById('error').hidden),'body deadline leaves primary usable and clears the in-flight request for retry');
-    releaseBody();await bodyPending.locator('#comparison-retry').click();await bodyPending.waitForFunction(()=>state.comparisonIndex&&state.comparisonPoints.length>0);
+    heldIndexBody.release();await bodyPending.locator('#comparison-retry').click();await bodyPending.waitForFunction(()=>state.comparisonIndex&&state.comparisonPoints.length>0);
     checks.push('comparison index body deadline preserves primary and supports successful retry');await snapshot(bodyPending,'index-body-retry');
-  }finally{releaseBody();await bodyPending.close();server.closeAllConnections();await new Promise(resolve=>server.close(resolve));}
+  }finally{await bodyPending.close();await heldIndexBody.close();}
   const firstDate=primaryIndex.coverage.firstTimestamp.slice(0,10),firstYear=Number(firstDate.slice(0,4));
   const boundsPage=await pageFor();await boundsPage.goto(url);await ready(boundsPage);
   await boundsPage.locator('#year-jump').selectOption(String(firstYear));
@@ -180,25 +222,23 @@ try {
   }finally{releaseShard();await shardHeaders.close();}
 
   for(const kind of ['index','shard']){
-    const payload=fs.readFileSync(new URL(kind==='index'?'../city-gauge/data/index.json':'../city-gauge/data/2024.json',import.meta.url));let releaseBody,bodySeen,first=true;
-    const bodyGate=new Promise(resolve=>releaseBody=resolve),partialSeen=new Promise(resolve=>bodySeen=resolve);
-    const primaryServer=http.createServer(async(request,response)=>{response.writeHead(200,{'Content-Type':'application/json','Access-Control-Allow-Origin':'*'});if(first){first=false;response.flushHeaders();response.write(payload.subarray(0,20));bodySeen();await bodyGate;if(!response.destroyed)response.end(payload.subarray(20));}else response.end(payload);});
-    await requestGate(new Promise((resolve,reject)=>{primaryServer.once('error',reject);primaryServer.listen(0,'127.0.0.1',resolve);}),`primary ${kind} chunked server`);
+    const dataPath=kind==='index'?'data/index.json':'data/2024.json';
+    const payload=fs.readFileSync(new URL(`../city-gauge/${dataPath}`,import.meta.url));
+    const heldPrimaryBody=await holdFirstBody(dataPath,payload);
     const bodyPage=await pageFor();
     try{
       await bodyPage.clock.install();
-      if(kind==='shard'){await bodyPage.goto(url);await ready(bodyPage);}
-      await bodyPage.route(kind==='index'?'**/data/index.json':'**/data/2024.json',route=>route.continue({url:`http://127.0.0.1:${primaryServer.address().port}/city-${kind}.json`}));
-      if(kind==='index')await bodyPage.goto(url,{waitUntil:'domcontentloaded'});else await bodyPage.locator('#year-jump').selectOption('2024');
-      await requestGate(partialSeen,`partial primary ${kind} JSON body`);
+      if(kind==='shard'){await bodyPage.goto(heldPrimaryBody.url);await ready(bodyPage);}
+      if(kind==='index')await bodyPage.goto(heldPrimaryBody.url,{waitUntil:'domcontentloaded'});else await bodyPage.locator('#year-jump').selectOption('2024');
+      await requestGate(heldPrimaryBody.seen,`partial primary ${kind} JSON body`);
       await bodyPage.clock.fastForward(10001);await bodyPage.waitForFunction(()=>!document.getElementById('load').disabled&&document.getElementById('error').textContent.includes('too long'),{},{timeout:5000});
       assert.equal(await bodyPage.locator('#loading').isVisible(),false,'Body deadline clears the loading overlay');
       if(kind==='index')assert.ok(await bodyPage.evaluate(()=>!state.index&&!state.indexPromise&&!!state.indexError));
       else assert.ok(await bodyPage.evaluate(year=>state.loadedRange.start.startsWith(String(year))&&!state.cache.has(2024),latestArchiveYear),'Partial shard body cannot replace the existing committed chart');
-      await bodyPage.locator('#load').click();await ready(bodyPage);releaseBody();
+      await bodyPage.locator('#load').click();await ready(bodyPage);heldPrimaryBody.release();
       assert.ok(await bodyPage.evaluate(expected=>state.points.length>0&&!!state.plotArea&&document.getElementById('error').hidden&&(expected==='index'||state.points.every(point=>point.timestamp.startsWith('2024'))),kind));
       checks.push(`primary ${kind} response-body deadline remains retryable through native Show`);await snapshot(bodyPage,`primary-${kind}-body-retry`);
-    }finally{releaseBody();await bodyPage.close();primaryServer.closeAllConnections();await new Promise(resolve=>primaryServer.close(resolve));}
+    }finally{await bodyPage.close();await heldPrimaryBody.close();}
   }
   assert.deepEqual(errors,[],'dashboard emits no uncaught page errors');checks.push('no uncaught browser errors');
 } finally {await browser.close();}

@@ -95,7 +95,8 @@ def validate_compact(payload, expected_schema, source=None, year=None):
     datum(payload)
     require(payload.get("timeZone") == "America/New_York", "Archive time zone is missing")
     interval = integer(payload.get("intervalMinutes"), "archive interval", 1)
-    require(interval in (15, 60), "Unexpected archive sampling interval")
+    lewes = source == "lewes" or expected_schema == "north-wildwood-lewes-hourly-surrogate-v1"
+    require(interval == (60 if lewes else 15), "Archive interval differs from its gauge product")
     if expected_schema == "north-wildwood-composite-observed-15min-v2":
         require(str(payload.get("site")) == "1005" and str(payload.get("fallbackSite")) == "01411360",
                 "Composite archive gauge identities are incorrect")
@@ -118,8 +119,8 @@ def validate_compact(payload, expected_schema, source=None, year=None):
     for day in ordered_days(payload):
         if year is not None:
             require(civil_date(day["d"]).year == year, "Day is outside the archive shard year")
-        if source == "lewes" or expected_schema == "north-wildwood-lewes-hourly-surrogate-v1":
-            require(day["d"] < "2007-10-01" and interval == 60, "Lewes surrogate crosses the primary-gauge cutoff")
+        if lewes:
+            require(day["d"] < "2007-10-01", "Lewes surrogate crosses the primary-gauge cutoff")
         start = integer(day.get("u"), "day UTC origin")
         local = datetime.fromtimestamp(start, timezone.utc).astimezone(LOCAL_ZONE)
         require(local.date() == civil_date(day["d"]), "Day UTC origin differs from its civil date")
@@ -235,9 +236,9 @@ def validate_count_summary(summary):
 
 
 def wall_time(value):
-    require(isinstance(value, str), "Municipal timestamp is missing")
-    parsed = datetime.strptime(value, "%Y-%m-%d %H:%M:%S")
-    return parsed
+    require(isinstance(value, str) and re.fullmatch(r"[0-9]{4}-[0-9]{2}-[0-9]{2} [0-9]{2}:[0-9]{2}:[0-9]{2}", value),
+            "Municipal timestamp must use YYYY-MM-DD HH:MM:SS")
+    return datetime.fromisoformat(value)
 
 
 def validate_city_data(payload, year=None):
@@ -248,13 +249,19 @@ def validate_city_data(payload, year=None):
         validate_count_summary(payload)
         readings = records(payload, "readings", allow_empty=True)
         require(payload["recordCount"] == len(readings), "Municipal record count differs from readings")
-        usable = 0
+        usable = duplicates = 0
+        previous = None
         for row in readings:
             require(isinstance(row, list) and len(row) == 2, "Malformed municipal reading")
-            require(wall_time(row[0]).year == year, "Municipal reading is outside its year")
+            stamp = row[0]
+            require(wall_time(stamp).year == year, "Municipal reading is outside its year")
+            require(previous is None or stamp >= previous, "Municipal readings are out of chronological order")
+            duplicates += stamp == previous
+            previous = stamp
             value = number(row[1], "municipal MLLW")
             usable += -20 < value < 20
         require(payload["usableRecordCount"] == usable, "Municipal usable-record count is inconsistent")
+        require(payload["duplicateTimestampRows"] == duplicates, "Municipal duplicate count differs from readings")
         require(payload.get("firstTimestamp") == (readings[0][0] if readings else None)
                 and payload.get("lastTimestamp") == (readings[-1][0] if readings else None), "Municipal coverage differs from readings")
     else:
@@ -283,10 +290,12 @@ def comparison_summary(payload):
     stats = payload.get("stats", {})
     count = integer(stats.get("pairCount"), "comparison pair count", 0)
     for key in ("meanDifferenceFt", "medianDifferenceFt", "meanAbsoluteDifferenceFt", "rmseFt",
-                "p05DifferenceFt", "p95DifferenceFt", "correlation"):
+                "p05DifferenceFt", "p95DifferenceFt"):
         number(stats.get(key), "comparison " + key, nullable=count == 0)
+    correlation = number(stats.get("correlation"), "comparison correlation", nullable=True)
     if count:
-        require(stats["rmseFt"] >= 0 and stats["meanAbsoluteDifferenceFt"] >= 0 and abs(stats["correlation"]) <= 1,
+        require(stats["rmseFt"] >= 0 and stats["meanAbsoluteDifferenceFt"] >= 0
+                and (correlation is None or abs(correlation) <= 1),
                 "Invalid comparison error/correlation statistics")
     peaks = payload.get("peaks", {})
     integer(peaks.get("matchedPeakCount"), "matched peak count", 0)
@@ -311,8 +320,13 @@ def validate_comparison(payload, year=None):
         for row in years:
             integer(row.get("year"), "comparison year", 1900)
             require(row.get("path") == f"comparison/{row['year']}.json", "Unsafe comparison year path")
-            require(row.get("status") in ("aligned", "review"), "Unknown comparison review status")
             comparison_summary(row)
+            stats = row["stats"]
+            if stats.get("correlation") is None or stats.get("medianDifferenceFt") is None:
+                expected_status = "insufficient"
+            else:
+                expected_status = "review" if (abs(stats["medianDifferenceFt"]) > 0.75 or stats["correlation"] < 0.9) else "aligned"
+            require(row.get("status") == expected_status, "Comparison status does not match available statistics")
         require(count == sum(row["stats"]["pairCount"] for row in years), "Comparison index count differs from year summaries")
     else:
         require(payload.get("year") == year and payload.get("intervalMinutes") == 15, "Incorrect comparison year/interval")

@@ -263,6 +263,7 @@
       --phone-shadow: 0 12px 26px rgba(2, 6, 23, .15);
       --phone-header-height: 50px;
       --phone-reading-width: 180px;
+      --phone-reading-height: 34px;
       --phone-dock-max: 580px;
       --phone-dock-edge: calc(var(--cm-bottom, 8px) + var(--nww-phone-dock-height));
       --phone-popup-top: calc(var(--cm-top, 8px) + var(--phone-utilities-height, var(--phone-header-height)) + 8px);
@@ -566,6 +567,9 @@
 
     html[data-nww-phone] body #mapCredits a { color: var(--phone-accent); }
     html[data-nww-phone] body #mapCredits > div > a { display: inline-block; padding-block-start: 8px; }
+    html[data-nww-phone] body #map .leaflet-control-attribution {
+      margin-bottom: calc(var(--phone-reading-height) + 2px) !important;
+    }
     html[data-nww-phone] body[data-nww-credits-ready] #map .leaflet-control-attribution {
       display: none !important;
     }
@@ -631,7 +635,7 @@
       width: min(var(--phone-reading-width), calc(100% - 16px)) !important;
       max-width: calc(100% - 16px) !important;
       height: auto !important;
-      min-height: 34px !important;
+      min-height: var(--phone-reading-height) !important;
       padding: 4px 9px !important;
       border: 1px solid #414b59 !important;
       border-radius: 999px !important;

@@ -18,20 +18,25 @@ await fs.mkdir(evidence, { recursive: true });
 const browser = await engine.launch({ headless: true,
   ...(name === 'edge' ? {channel:'msedge'} : {}),
   ...(name === 'chromium' && process.env.NWW_CHROMIUM_CHANNEL ? {channel:process.env.NWW_CHROMIUM_CHANNEL} : {}),
-  ...(name === 'chromium' && (process.env.CHROME_PATH || process.env.CHROME_EXECUTABLE) ? {executablePath:process.env.CHROME_PATH || process.env.CHROME_EXECUTABLE} : {}),
-  ...(['chromium','edge'].includes(name) ? {args:['--use-angle=swiftshader','--enable-unsafe-swiftshader']} : {})});
+  ...(name === 'chromium' && (process.env.CHROME_PATH || process.env.CHROME_EXECUTABLE) ? {executablePath:process.env.CHROME_PATH || process.env.CHROME_EXECUTABLE} : {})});
 const results = [], errors = [];
-async function open() {
-  const page = await browser.newPage({ viewport: { width: 1440, height: 1000 } });
+async function open(page) {
   page.setDefaultTimeout(5000);
   page.on('pageerror', error => errors.push(error.message));
   await page.goto(target, { waitUntil: 'domcontentloaded', timeout: 30000 });
   await page.waitForFunction(() => document.body.classList.contains('nw-app-ready') && document.querySelector('#nwSiteLoader')?.hidden, null, { timeout: 30000 });
-  return page;
 }
 async function test(name, run) {
-  try { await run(); results.push({ name, passed: true }); }
-  catch (error) { results.push({ name, passed: false, error: error.stack }); }
+  const page = await browser.newPage({ viewport: { width: 1440, height: 1000 } });
+  try {
+    await open(page);
+    await run(page);
+    results.push({ name, passed: true });
+  } catch (error) {
+    results.push({ name, passed: false, error: error.stack });
+  } finally {
+    await page.close();
+  }
 }
 async function state(page) {
   return page.evaluate(() => ({
@@ -42,8 +47,8 @@ async function state(page) {
   }));
 }
 try {
-  await test('One transient parcel PNG failure reports the error and the next toggle retries successfully', async () => {
-    const page = await open(); let requests = 0;
+  await test('One transient parcel PNG failure reports the error and the next toggle retries successfully', async page => {
+    let requests = 0;
     await page.route('**/*NorthWildwoodParcelBoundaries*', async route => {
       requests++;
       if (requests === 1) await route.abort('failed'); else await route.continue();
@@ -59,11 +64,10 @@ try {
     assert.equal(requests, 2); assert.equal((await state(page)).enabled, 'true');
     await page.screenshot({ path: path.join(evidence, 'parcel-retry.png') });
     results.push({ name: 'Parcel failure/retry states', passed: true, failedState, recoveredState: await state(page), requests });
-    await page.close();
   });
   for (const layer of ['Parcels', 'NSI']) {
-    await test(`${layer} asset completion preserves a later repeated Flood Depth selection`, async () => {
-      const page = await open(); let release, reached;
+    await test(`${layer} asset completion preserves a later repeated Flood Depth selection`, async page => {
+      let release;
       // Keep the interaction control available on the baseline as well, so
       // its failure proves the later mode reset rather than a hidden button.
       if (layer === 'Parcels') {
@@ -74,33 +78,40 @@ try {
         await page.waitForFunction(() => parcelsLayer?.getElement?.()?.naturalWidth > 0, null, { timeout: 15000 });
       }
       const gate = new Promise(resolve => { release = resolve; });
-      const requested = new Promise(resolve => { reached = resolve; });
       const pattern = layer === 'Parcels' ? '**/*NorthWildwoodParcels.geojson*' : '**/*NorthWildwoodNSI2026Structures.geojson*';
-      await page.route(pattern, async route => { reached(); await gate; await route.continue(); });
-      await page.locator(layer === 'Parcels' ? '#parcelsToggle' : '#nsiStructuresToggle').click();
-      await Promise.race([requested, new Promise((_, reject) => setTimeout(() => reject(Error('The layer request did not start')), 10000))]);
-      await page.locator('#mapClickDepthBtn').click(); await page.locator('#mapClickDepthBtn').click();
-      assert.equal((await state(page)).mode, 'depth'); release();
+      await page.route(pattern, async route => { await gate; await route.continue(); });
+      try {
+        await Promise.all([
+          page.waitForRequest(pattern, { timeout: 10000 }),
+          page.locator(layer === 'Parcels' ? '#parcelsToggle' : '#nsiStructuresToggle').click()
+        ]);
+        await page.locator('#mapClickDepthBtn').click(); await page.locator('#mapClickDepthBtn').click();
+        assert.equal((await state(page)).mode, 'depth');
+      } finally { release(); }
       if (layer === 'Parcels') await page.waitForFunction(() => parcelsLayer?.getElement?.()?.naturalWidth > 0, null, { timeout: 15000 });
       else await page.waitForFunction(() => nsiStructuresLayer && map.hasLayer(nsiStructuresLayer), null, { timeout: 15000 });
       await page.waitForTimeout(100);
       assert.equal((await state(page)).mode, 'depth'); assert.equal((await state(page)).depthPressed, 'true');
       await page.screenshot({ path: path.join(evidence, `${layer.toLowerCase()}-depth-choice.png`) });
-      await page.close();
     });
   }
-  await test('Rapid on/off/on while the boundary PNG is pending keeps only the final enabled state', async () => {
-    const page = await open(); let release, reached, requests = 0;
-    const gate = new Promise(resolve => { release = resolve; }); const requested = new Promise(resolve => { reached = resolve; });
-    await page.route('**/*NorthWildwoodParcelBoundaries*', async route => { requests++; reached(); await gate; await route.continue(); });
-    await page.locator('#parcelsToggle').click(); await requested;
-    await page.locator('#parcelsToggle').click(); await page.locator('#parcelsToggle').click();
-    await page.locator('#mapClickDepthBtn').click(); release();
+  await test('Rapid on/off/on while the boundary PNG is pending keeps only the final enabled state', async page => {
+    let release, requests = 0;
+    const gate = new Promise(resolve => { release = resolve; });
+    const pattern = '**/*NorthWildwoodParcelBoundaries*';
+    await page.route(pattern, async route => { requests++; await gate; await route.continue(); });
+    try {
+      await Promise.all([
+        page.waitForRequest(pattern, { timeout: 10000 }),
+        page.locator('#parcelsToggle').click()
+      ]);
+      await page.locator('#parcelsToggle').click(); await page.locator('#parcelsToggle').click();
+      await page.locator('#mapClickDepthBtn').click();
+    } finally { release(); }
     await page.waitForFunction(() => parcelsLayer?.getElement?.()?.naturalWidth > 0 && map.hasLayer(parcelsLayer), null, { timeout: 15000 });
     assert.equal(requests, 1); assert.equal((await state(page)).enabled, 'true'); assert.equal((await state(page)).mode, 'depth');
     await page.locator('#parcelsToggle').click();
     assert.equal(await page.evaluate(() => map.hasLayer(parcelsLayer)), false);
-    await page.close();
   });
   assert.deepEqual(errors, [], 'No unexpected browser JavaScript errors');
 } finally {

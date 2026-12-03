@@ -1,21 +1,17 @@
 #!/usr/bin/env python3
 """Regression tests for immutable application releases and validated data updates."""
 from copy import deepcopy
-from contextlib import redirect_stdout
 from datetime import datetime, timezone
 import importlib.util
-import io
 import json
-import os
 from pathlib import Path
 import subprocess
 import tempfile
-import textwrap
 import unittest
 from unittest.mock import Mock, patch
 
 from release_data import GENERATED_DIRECTORIES, GENERATED_FILES, V41_FORECAST_FILES, is_generated_data, read_json, validate_data, validate_forecast
-from release_gate import REQUIRED_WORKFLOWS, GitHubError, ReleaseError, application_ancestor, assess_checks, assert_current, wait_for_checks
+from release_gate import REQUIRED_WORKFLOWS, GitHub, GitHubError, ReleaseError, application_ancestor, assess_checks, assert_current, wait_for_checks
 from release_dispatch import dispatch_checks
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -47,6 +43,18 @@ def forecast():
 
 
 class CheckPolicyTests(unittest.TestCase):
+    def test_empty_job_page_cannot_stall_the_release_gate(self):
+        api = GitHub(REPOSITORY, "fixture")
+        with patch.object(api, "get", side_effect=[
+            {"jobs": [{"name": "first"}], "total_count": 2},
+            {"jobs": [], "total_count": 2},
+        ]) as fetch:
+            with self.assertRaisesRegex(ReleaseError, "incomplete job list"):
+                api.jobs(17)
+            self.assertEqual(fetch.call_count, 2)
+        with patch.object(api, "get", return_value={"jobs": [], "total_count": 0}):
+            self.assertEqual(api.jobs(18), [])
+
     def test_all_required_jobs_must_pass_for_exact_commit(self):
         runs, jobs = evidence()
         decision = assess_checks(SHA, REPOSITORY, runs, jobs)
@@ -143,34 +151,6 @@ class CheckPolicyTests(unittest.TestCase):
         api.workflow_runs.assert_not_called()
 
 
-class WorkflowSelectionTests(unittest.TestCase):
-    def select(self, event, selected=OTHER_SHA):
-        workflow = (ROOT / ".github/workflows/publish-cupajoe.yml").read_text()
-        block = workflow.split("          python3 - <<'PY'\n", 1)[1].split("\n          PY", 1)[0]
-        code = compile(textwrap.dedent(block), "publish-cupajoe/select-candidate", "exec")
-        with tempfile.TemporaryDirectory() as directory:
-            output = Path(directory) / "output"
-            environment = {"GITHUB_EVENT_NAME": event, "GITHUB_SHA": SHA, "GITHUB_OUTPUT": str(output),
-                           "GITHUB_REPOSITORY": REPOSITORY, "GH_TOKEN": "test-token"}
-            response = io.BytesIO(json.dumps({"object": {"sha": selected}}).encode())
-            with patch.dict(os.environ, environment, clear=True), patch("urllib.request.urlopen", return_value=response) as request:
-                with redirect_stdout(io.StringIO()):
-                    exec(code, {})
-                return output.read_text().strip(), request.call_count
-
-    def test_workflow_completion_coalesces_to_one_immutable_current_main_sha(self):
-        self.assertEqual(self.select("workflow_run"), ("sha=" + OTHER_SHA, 1))
-
-    def test_push_and_manual_releases_pin_their_event_sha(self):
-        for event in ("push", "workflow_dispatch"):
-            with self.subTest(event=event):
-                self.assertEqual(self.select(event), ("sha=" + SHA, 0))
-
-    def test_invalid_main_response_cannot_inject_a_ref_or_workflow_output(self):
-        with self.assertRaisesRegex(SystemExit, "full commit SHA"):
-            self.select("workflow_run", "main\npublish=true")
-
-
 class GeneratedAssetDispatchTests(unittest.TestCase):
     def api(self):
         api = Mock()
@@ -215,6 +195,12 @@ class GeneratedAssetDispatchTests(unittest.TestCase):
         self.assertIn('tools/release_dispatch.py --candidate "$GENERATED_SHA"', converter)
         triggers = publisher.split("\non:\n", 1)[1].split("\npermissions:", 1)[0]
         self.assertEqual(triggers.strip(), "workflow_dispatch:")
+        self.assertIn("if: github.ref == 'refs/heads/main'", publisher)
+        self.assertIn("ref: ${{ github.sha }}", publisher)
+        self.assertEqual(publisher.count("RELEASE_SHA:"), 1)
+        self.assertIn("RELEASE_SHA: ${{ github.sha }}", publisher)
+        self.assertIn('candidate = os.environ["RELEASE_SHA"]', publisher)
+        self.assertIn("expected_commit=candidate", publisher)
         self.assertIn('python3 tools/release_gate.py --candidate "$RELEASE_SHA"', publisher)
         self.assertIn("if: steps.gate.outputs.publish == 'true'", publisher)
 

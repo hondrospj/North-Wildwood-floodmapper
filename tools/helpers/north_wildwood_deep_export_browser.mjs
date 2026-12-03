@@ -60,7 +60,7 @@ export async function checkNativeParcelVectors3d(page, url) {
     const map = NORTH_WILDWOOD_3D.getMap();
     return map.getLayer('nw-parcel-vector') &&
       map.queryRenderedFeatures({ layers: ['nw-parcel-vector'] }).length > 0;
-  }, {}, { timeout: 30000 });
+  }, null, { polling: 250, timeout: 30000 });
   const enabled = await snapshot();
   await toggle.click();
   await page.waitForFunction(() => NORTH_WILDWOOD_3D.getMap()

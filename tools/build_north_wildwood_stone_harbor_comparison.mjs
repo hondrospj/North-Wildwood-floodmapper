@@ -38,6 +38,14 @@ function deduplicate(rows) {
   return [...values].map(([time, value]) => ({ time, value })).sort((a, b) => a.time - b.time);
 }
 
+export function municipalComparisonRows(readings) {
+  const valid = readings.filter(([, value]) => Number.isFinite(value) && value > -20 && value < 20);
+  return removeIsolatedSpikes(deduplicate(valid.map(([timestamp, value]) => ({
+    time: epoch(timestamp),
+    value: value + northOffsetFt,
+  }))));
+}
+
 function removeIsolatedSpikes(rows) {
   const kept = [];
   let excluded = 0;
@@ -164,6 +172,11 @@ function round(value, digits = 3) {
   return value === null || !Number.isFinite(value) ? null : Number(value.toFixed(digits));
 }
 
+export function comparisonStatus(stats) {
+  if (!Number.isFinite(stats.correlation) || !Number.isFinite(stats.medianDifferenceFt)) return "insufficient";
+  return Math.abs(stats.medianDifferenceFt) > 0.75 || stats.correlation < 0.9 ? "review" : "aligned";
+}
+
 function comparisonStats(pairs) {
   if (!pairs.length) return { pairCount: 0 };
   const differences = pairs.map((pair) => pair.north - pair.stone).sort((a, b) => a - b);
@@ -282,7 +295,7 @@ async function buildYear(year) {
     console.log(JSON.stringify({ year, status: "reused", pairs: cached.stats.pairCount }));
     return cached;
   }
-  const northFiltered = removeIsolatedSpikes(deduplicate(northPayload.readings.map(([timestamp, value]) => ({ time: epoch(timestamp), value: value + northOffsetFt }))));
+  const northFiltered = municipalComparisonRows(northPayload.readings);
   const north = northFiltered.rows;
   const stone = await fetchStoneYear(year);
   if (!north.length || !stone.length) throw new Error(`${year}: one or both gauges returned no usable values`);
@@ -305,7 +318,7 @@ async function buildYear(year) {
     }
   }
   const stats = comparisonStats(pairs);
-  if (!Number.isFinite(stats.correlation)) throw new Error(`${year}: no usable paired-gauge comparison`);
+  if (!pairs.length) throw new Error(`${year}: no usable paired-gauge comparison`);
   const peakMatches = matchPeaks(northValues, stoneValues, startTime);
   const payload = {
     schema,
@@ -355,7 +368,7 @@ const index = {
   years: payloads.map((payload) => ({
     year: payload.year,
     path: `comparison/${payload.year}.json`,
-    status: Math.abs(payload.stats.medianDifferenceFt ?? 0) > 0.75 || (payload.stats.correlation ?? 1) < 0.9 ? "review" : "aligned",
+    status: comparisonStatus(payload.stats),
     stats: payload.stats,
     lag: payload.lag,
     peaks: payload.peaks,

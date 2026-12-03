@@ -159,6 +159,26 @@ function restoreReleaseBytes(bytes, entry, scope) {
   return restored;
 }
 
+const EXPORT_GAUGE_AUDIT_PATH = "tools/fixtures/north-wildwood-20261201-export-and-gauge-audit.json";
+const priorExportGaugeSnapshot = Boolean(process.env.NWW_PARITY_ROOT) && process.argv.includes("--prior-export-gauge-snapshot");
+const exportGaugeText = fs.readFileSync(localPath(EXPORT_GAUGE_AUDIT_PATH));
+assert.equal(hashReleaseBytes(exportGaugeText), "cebd91840c30f6ffcf5ea6d9aa274400dae733b3aef004acf90b24a8dd06f8cd", "Retain the exact export and gauge audit inverse");
+const exportGaugeAudit = JSON.parse(exportGaugeText);
+assert.equal(exportGaugeAudit.schemaVersion, 1);
+assert.equal(exportGaugeAudit.baselineCommit, "7d4c7d9b28ef8355fc08d01f261f17d72ba02964");
+const exportGaugeFiles = new Map(exportGaugeAudit.files.map(entry => [entry.source, entry]));
+function readBeforeExportGauge(relative) {
+  const bytes = fs.readFileSync(localPath(relative));
+  const entry = exportGaugeFiles.get(relative);
+  return priorExportGaugeSnapshot || !entry ? bytes : restoreReleaseBytes(bytes, entry, "export and gauge audit");
+}
+if (!priorExportGaugeSnapshot) {
+  for (const file of exportGaugeAudit.files) readBeforeExportGauge(file.source);
+  for (const file of exportGaugeAudit.added) {
+    assert.equal(hashReleaseBytes(fs.readFileSync(localPath(file.source))), file.sha256, file.source + ": preserve the reviewed local Leaflet distribution");
+  }
+}
+
 const SOURCE_AUDIT_PATH = "tools/fixtures/north-wildwood-20261201-source-audit.json";
 const priorSourceAuditSnapshot = Boolean(process.env.NWW_PARITY_ROOT) && process.argv.includes("--prior-source-audit-snapshot");
 const sourceAuditText = fs.readFileSync(localPath(SOURCE_AUDIT_PATH));
@@ -169,7 +189,7 @@ assert.equal(sourceAudit.baselineCommit, "bb158189e1757658fa64acb53e500b7e5a36da
 const sourceAuditFiles = new Map(sourceAudit.files.map(entry => [entry.source, entry]));
 
 function readBeforeSourceAudit(relative) {
-  const bytes = fs.readFileSync(localPath(relative));
+  const bytes = readBeforeExportGauge(relative);
   const entry = sourceAuditFiles.get(relative);
   return priorSourceAuditSnapshot || !entry ? bytes : restoreReleaseBytes(bytes, entry, "source audit");
 }
@@ -1831,7 +1851,7 @@ assert.deepEqual(previewPolishAudit.assets.map(asset => asset.source), [
 ]);
 for (const asset of previewPolishAudit.assets) {
   const bytes = asset.source === ARIA_SEMANTICS_PICKER
-    ? Buffer.from(readAriaSemanticsReviewed(asset.source), "utf8") : fs.readFileSync(localPath(asset.source));
+    ? Buffer.from(readAriaSemanticsReviewed(asset.source), "utf8") : readBeforeExportGauge(asset.source);
   assert.equal(bytes.length, asset.bytes, `${asset.source} must retain its reviewed asset byte count`);
   assert.equal(sha256(bytes), asset.sha256, `${asset.source} changed outside the reviewed preview polish`);
   if (asset.source.endsWith(".js")) new vm.Script(bytes.toString("utf8"), { filename: asset.source });
@@ -2989,6 +3009,7 @@ if (process.argv.includes("--self-test")) {
       SHARED_APP_PATH, ...sharedApp.files.map(file => file.source), ...sharedApp.added.map(file => file.source),
       FIRST_MAP_PAINT_PATH, ...firstMapPaint.files.map(file => file.source), ...firstMapPaint.added.map(file => file.source),
       DATA_DELIVERY_PATH, ...dataDelivery.files.map(file => file.source), ...dataDelivery.added.map(file => file.source),
+      EXPORT_GAUGE_AUDIT_PATH, ...exportGaugeAudit.files.map(file => file.source), ...exportGaugeAudit.added.map(file => file.source),
       SOURCE_AUDIT_PATH, ...sourceAudit.files.map(file => file.source), ...sourceAudit.added.map(file => file.source),
       RASTER_ROUNDING_PATH, ...rasterRounding.files.map(file => file.source),
       PLAYBACK_AND_MOBILE_PATH, ...playbackAndMobile.files.map(file => file.source),
@@ -3020,7 +3041,8 @@ if (process.argv.includes("--self-test")) {
     const runRelease = (args = []) => spawnSync(process.execPath, [fileURLToPath(import.meta.url), ...args], {
       env: { ...process.env, NWW_PARITY_ROOT: scratch }, encoding: "utf8"
     });
-    const runBeforeSourceAudit = (args = []) => runRelease(["--prior-source-audit-snapshot", ...args]);
+    const runBeforeExportGauge = (args = []) => runRelease(["--prior-export-gauge-snapshot", ...args]);
+    const runBeforeSourceAudit = (args = []) => runBeforeExportGauge(["--prior-source-audit-snapshot", ...args]);
     const runBeforeRasterRounding = (args = []) => runBeforeSourceAudit(["--prior-raster-rounding-snapshot", ...args]);
     const runBeforePlaybackAndMobile = (args = []) => runBeforeRasterRounding(["--prior-playback-and-mobile-snapshot", ...args]);
     const runBeforeVerifiedElevationCard = (args = []) => runBeforePlaybackAndMobile(["--prior-verified-elevation-card-snapshot", ...args]);
@@ -3041,6 +3063,7 @@ if (process.argv.includes("--self-test")) {
     const runCurrent = (args = []) => runBeforeFirstMapPaint(["--prior-shared-app-snapshot", ...args]);
     const run = (args = []) => runCurrent(["--prior-quiet-loading-snapshot", ...args]);
     assert.equal(runRelease().status, 0, "The unmodified release scratch copy must pass before mutation checks");
+    let rejectedMutations = 0;
     const assertMutationsRejected = (cases, check) => {
       for (const [name, target, altered] of cases) {
         const before = fs.readFileSync(target);
@@ -3051,15 +3074,25 @@ if (process.argv.includes("--self-test")) {
         assert.equal(result.error, undefined, `${name}: checker must execute successfully`);
         assert.notEqual(result.status, 0, `${name}: parity checker failed to reject the mutation`);
         assert.match(result.stderr, /AssertionError/, `${name}: rejection must come from a parity assertion`);
+        rejectedMutations++;
       }
     };
+    assertMutationsRejected([
+      ["altered export and gauge audit inverse", path.join(scratch, EXPORT_GAUGE_AUDIT_PATH), Buffer.concat([exportGaugeText, Buffer.from(" ")])],
+      ...[...exportGaugeAudit.files, ...exportGaugeAudit.added].map(file => {
+        const target = path.join(scratch, file.source);
+        return ["unreviewed export or gauge byte in " + file.source, target, Buffer.concat([fs.readFileSync(target), Buffer.from("\n")])];
+      })
+    ], runRelease);
+    for (const file of exportGaugeAudit.files) fs.writeFileSync(path.join(scratch, file.source), readBeforeExportGauge(file.source));
+    assert.equal(runBeforeExportGauge().status, 0, "The exact application before the export and gauge audit must pass");
     assertMutationsRejected([
       ["altered source audit inverse", path.join(scratch, SOURCE_AUDIT_PATH), Buffer.concat([sourceAuditText, Buffer.from(" ")])],
       ...[...sourceAudit.files, ...sourceAudit.added].map(file => {
         const target = path.join(scratch, file.source);
         return ["unreviewed source audit byte in " + file.source, target, Buffer.concat([fs.readFileSync(target), Buffer.from("\n")])];
       }),
-    ], runRelease);
+    ], runBeforeExportGauge);
     for (const file of sourceAudit.files) fs.writeFileSync(path.join(scratch, file.source), readBeforeSourceAudit(file.source));
     for (const file of sourceAudit.added) fs.unlinkSync(path.join(scratch, file.source));
     assert.equal(runBeforeSourceAudit().status, 0, "The exact pre-audit application must pass");
@@ -3881,15 +3914,7 @@ if (process.argv.includes("--self-test")) {
     assert.deepEqual(allCases.filter(([, target, altered]) => fs.readFileSync(target, "utf8") === altered).map(([name]) => name), [], "Every retained mutation must alter the actual current artifact");
     assertMutationsRejected(allCases, runPrior);
     assert.equal(runPrior().status, 0, "Restoring historical artifacts must restore a passing check");
-    const firstMapPaintCases = firstMapPaint.files.length + firstMapPaint.added.length + 1;
-    const dataDeliveryCases = dataDelivery.files.length + dataDelivery.added.length + 1;
-    const runtimeAuditCases = runtimeAudit.files.length + 1;
-    const timelineKeyCases = timelineKey.files.length + 1;
-    const timelineControlsCases = timelineControls.files.length + 1;
-    const timelinePanelCases = timelinePanel.files.length + 1;
-    const mapperBloatCases = mapperBloat.files.length + 1;
-    const keyPolishCases = keyPolish.files.length + 1;
-    console.log(`Parity mutation checks passed: ${allCases.length + lineAuditCases.length + mapperFixCases.length + firstMapPaintCases + dataDeliveryCases + runtimeAuditCases + timelineKeyCases + timelineControlsCases + timelinePanelCases + mapperBloatCases + keyPolishCases} dropped, moved, altered or stale artifacts were rejected.`);
+    console.log(`Parity mutation checks passed: ${rejectedMutations} dropped, moved, altered or stale artifacts were rejected.`);
   } finally {
     fs.rmSync(scratch, { recursive: true, force: true });
   }

@@ -4,14 +4,13 @@
 from __future__ import annotations
 
 import argparse
-import hashlib
 import json
 import math
-import os
-import tempfile
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
+from atomic_json import atomic_write_json as atomic_json
+from cache_contract import sha256_file as sha256
 from zoneinfo import ZoneInfo
 from cache_contract import identity_matches, render_identity, simulation_identity
 from frame_alignment import load_guidance_frames
@@ -30,22 +29,6 @@ def utc_now() -> str:
 
 def read_json(path: Path) -> dict[str, Any]:
     return json.loads(path.read_text(encoding="utf-8"))
-
-
-def atomic_json(path: Path, value: dict[str, Any]) -> None:
-    path.parent.mkdir(parents=True, exist_ok=True)
-    with tempfile.NamedTemporaryFile(
-        mode="w",
-        encoding="utf-8",
-        prefix=f".{path.name}.",
-        suffix=".tmp",
-        dir=path.parent,
-        delete=False,
-    ) as stream:
-        temporary = Path(stream.name)
-        json.dump(value, stream, indent=2)
-        stream.write("\n")
-    os.replace(temporary, path)
 
 
 def decode_query(path: Path) -> tuple[np.ndarray, np.ndarray]:
@@ -67,12 +50,23 @@ def decode_visible(path: Path) -> tuple[np.ndarray, np.ndarray]:
     return codes, opaque
 
 
-def sha256(path: Path) -> str:
-    digest = hashlib.sha256()
-    with path.open("rb") as stream:
-        for block in iter(lambda: stream.read(1024 * 1024), b""):
-            digest.update(block)
-    return digest.hexdigest()
+def depth_code_bounds(manifest):
+    """Allow either color at a boundary rounded to the same query millimetre."""
+    breaks = np.asarray(manifest["visibleEncoding"]["breaksFt"], dtype=np.float64)
+    if (breaks.ndim != 1 or not 0 < len(breaks) < 255 or not np.isfinite(breaks).all()
+            or breaks[0] <= 0 or np.any(np.diff(breaks) <= 0)):
+        raise RuntimeError("Invalid depth color breaks")
+    millimetres = np.arange(65536, dtype=np.float64)
+    # The renderer classifies the unrounded float depth before PNG encoding.
+    return tuple((1 + np.searchsorted(breaks, (millimetres + offset) / 304.8, side="right")).astype(np.uint8)
+                 for offset in (-0.5001, 0.5001))
+
+
+def verify_depth_codes(codes, depth_mm, wet, bounds):
+    lower, upper = bounds
+    depths, colors = depth_mm[wet], codes[wet]
+    if np.any(colors < lower[depths]) or np.any(colors > upper[depths]):
+        raise RuntimeError("Visible depth band differs from packed query depth")
 
 
 def verify_file_record(
@@ -149,6 +143,7 @@ def validate_scenario(
     if run_manifest.get("scenario") != scenario or manifest.get("scenario") != scenario:
         raise RuntimeError(f"{scenario} scenario mismatch")
     render_shape = validate_web_grid(manifest)
+    depth_bounds = depth_code_bounds(manifest)
     if run_manifest["output"]["frameCount"] != manifest["frameCount"]:
         raise RuntimeError(f"{scenario} frame count mismatch")
     maximum_speed = float(run_manifest["qualitySummary"]["maximumSpeedMps"])
@@ -229,6 +224,7 @@ def validate_scenario(
             raise RuntimeError(f"Visible/query shape mismatch at {scenario} frame {index}")
         if not np.array_equal(visible_codes > 0, wet) or not np.array_equal(visible_mask, wet):
             raise RuntimeError(f"Visible/query wet mask mismatch at {scenario} frame {index}")
+        verify_depth_codes(visible_codes, depth_mm, wet, depth_bounds)
         if impact_codes.shape != depth_mm.shape:
             raise RuntimeError(f"Impact/query shape mismatch at {scenario} frame {index}")
         if impact_arrival_codes is None:
@@ -275,6 +271,7 @@ def validate_scenario(
             )
         if not np.array_equal(visible_codes > 0, actual_wet) or not np.array_equal(visible_mask, actual_wet):
             raise RuntimeError(f"{scenario} {date_local} daily visible/query mismatch")
+        verify_depth_codes(visible_codes, actual_depth_mm, actual_wet, depth_bounds)
         if not np.array_equal(impact_codes, daily_impacts[date_local]) or not np.array_equal(impact_mask, actual_wet):
             raise RuntimeError(f"{scenario} {date_local} daily impact is not exact")
         total_bytes += (

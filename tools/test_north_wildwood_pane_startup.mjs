@@ -1,15 +1,10 @@
 #!/usr/bin/env node
 // Run against a preview with NWW_TEST_URL, PLAYWRIGHT_MODULE, CHROME_PATH and
-// NWW_BROWSER=webkit (otherwise Chromium), as in the responsive browser suite.
+// NWW_BROWSER (chromium, firefox or webkit), as in the responsive browser suite.
 import assert from 'node:assert/strict';
 
-const {chromium,webkit} = await import(process.env.PLAYWRIGHT_MODULE || 'playwright');
-const engine = process.env.NWW_BROWSER === 'webkit' ? webkit : chromium;
-const browser = await engine.launch({
-  headless:true,
-  ...(process.env.CHROME_PATH ? {executablePath:process.env.CHROME_PATH} : {}),
-  ...(engine === chromium ? {args:['--use-angle=swiftshader','--enable-unsafe-swiftshader']} : {}),
-});
+import { browserName, launchAuditBrowser } from './browser_engine.mjs';
+const browser = await launchAuditBrowser();
 const url = process.env.NWW_TEST_URL || 'http://127.0.0.1:8765/index.html';
 const tolerance = 1;
 const twoPaints = page => page.evaluate(() => new Promise(resolve =>
@@ -49,7 +44,7 @@ function assertPaintedStartupFrames(samples,final,width,staticCards) {
 
 async function checkStartup(width,height=1000,mobile=false) {
   const context = await browser.newContext({
-    viewport:{width,height}, hasTouch:mobile, isMobile:mobile,
+    viewport:{width,height}, hasTouch:mobile, ...(browserName === 'firefox' ? {} : { isMobile: mobile }),
   });
   const page = await context.newPage();
   page.setDefaultTimeout(30000);

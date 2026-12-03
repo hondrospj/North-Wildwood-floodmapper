@@ -781,7 +781,7 @@ if(/id="boundaryToggle"/.test(SOURCE)) {
   assert.match(SOURCE,/id="boundaryToggle"[^>]+role="switch"[^>]+aria-checked="true"/);
 } else assert.match(extractFunction("isTownBoundaryEnabled"),/return true/,'The municipality boundary remains visible');
 assert.match(SOURCE, /id="roadsToggle"[^>]+role="switch"[^>]+aria-checked="true"/);
-assert.match(SOURCE, /el\.setAttribute\("aria-checked", String\(el\.classList\.contains\("on"\)\)\)/);
+assert.match(extractFunction("wireLayerToggles"), /const enabled = roadsToggle\.classList\.toggle\("on"\);\s*roadsToggle\.setAttribute\("aria-checked", String\(enabled\)\)/);
 assert.doesNotMatch(
   SOURCE,
   /html body:not\(\.mobile-optimized\) #rightRail \.layers-card \.layer-list\{[^}]*grid-template-columns:repeat\(2/

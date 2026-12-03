@@ -14,7 +14,7 @@ const roadPath = "**/assets/roads/north-wildwood-road-centerlines.geojson";
 
 try {
   for (const { width, height, touch } of viewports) {
-    const page = await browser.newPage({ viewport: { width, height }, isMobile: touch, hasTouch: touch, reducedMotion: "reduce" });
+    const page = await browser.newPage({ viewport: { width, height }, ...(engine === 'firefox' ? {} : { isMobile: touch }), hasTouch: touch, reducedMotion: "reduce" });
     let releaseOutage;
     try {
       const errors = [];

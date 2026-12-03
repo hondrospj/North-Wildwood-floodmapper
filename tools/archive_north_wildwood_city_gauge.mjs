@@ -1,3 +1,4 @@
+import "../assets/municipal-time.js";
 import fs from "node:fs/promises";
 import path from "node:path";
 
@@ -43,16 +44,13 @@ function parseReadings(xml, year) {
     const rawLevel = match[1].slice(separator + 1).trim();
     const level = Number(rawLevel);
     if (!rawLevel || !Number.isFinite(level) || timestamp.slice(0, 4) !== String(year)) continue;
-    const instant = readingTime(timestamp);
+    // Validate the civil fields without resolving an ambiguous source timestamp.
+    const instant = Date.parse(timestamp.replace(" ", "T") + "Z");
     if (!Number.isFinite(instant) ||
         new Date(instant).toISOString().slice(0, 19).replace("T", " ") !== timestamp) continue;
     readings.push([timestamp, level]);
   }
   return readings.sort(([first], [second]) => first < second ? -1 : first > second ? 1 : 0);
-}
-
-function readingTime(timestamp) {
-  return Date.parse(`${timestamp.replace(" ", "T")}Z`);
 }
 
 function findFloodEvents(payloads) {
@@ -62,11 +60,11 @@ function findFloodEvents(payloads) {
 
   let previous = readings[0];
   let current = readings[1];
-  let previousTime = readingTime(previous[0]);
-  let currentTime = readingTime(current[0]);
+  let previousTime = previous[2];
+  let currentTime = current[2];
   for (let index = 2; index < readings.length; index += 1) {
     const next = readings[index];
-    const nextTime = readingTime(next[0]);
+    const nextTime = next[2];
     if (
       isUsableValue(previous[1]) &&
       isUsableValue(current[1]) &&
@@ -108,7 +106,17 @@ function findFloodEvents(payloads) {
   return events;
 }
 
-function buildAnnualFlooding(payloads) {
+function buildAnnualFlooding(archives) {
+  // Retain every raw wall-clock timestamp in the archive. Elapsed-time and
+  // peak calculations use only readings that identify a unique Eastern instant.
+  const payloads = archives.map(archive => {
+    const readings = [];
+    for (const [stamp, level] of archive.readings) {
+      const time = globalThis.NorthWildwoodTime.municipalEpoch(stamp);
+      if (Number.isFinite(time)) readings.push([stamp, level, time]);
+    }
+    return { ...archive, readings };
+  });
   const eventsByYear = new Map(years.map((year) => [year, []]));
   for (const event of findFloodEvents(payloads)) {
     eventsByYear.get(Number(event.timestamp.slice(0, 4)))?.push(event);
@@ -143,9 +151,9 @@ function buildAnnualFlooding(payloads) {
           previous,
           payload.readings[index],
           next,
-          readingTime(previous[0]),
-          readingTime(payload.readings[index][0]),
-          readingTime(next[0]),
+          previous[2],
+          payload.readings[index][2],
+          next[2],
         );
         if (spike) {
           isolatedSpikeCount += 1;
@@ -187,10 +195,14 @@ async function fetchYear(year) {
     if (error.code !== "ENOENT") throw error;
     return null;
   });
-  if (previous?.usableRecordCount > 0 &&
-      (usable[0][0].slice(0, 10) > previous.firstTimestamp?.slice(0, 10) ||
-       usable.at(-1)[0].slice(0, 10) < previous.lastTimestamp?.slice(0, 10))) {
-    throw new Error(`${year}: municipal gauge response would erase previously archived days`);
+  if (previous?.usableRecordCount > 0) {
+    const incomingDays = new Set(usable.map(([stamp]) => stamp.slice(0, 10)));
+    const missingDay = Array.isArray(previous.readings)
+      ? previous.readings.some(([stamp, level]) => isUsableValue(level) && !incomingDays.has(stamp.slice(0, 10)))
+      : [previous.firstTimestamp, previous.lastTimestamp].some(stamp => stamp && !incomingDays.has(stamp.slice(0, 10)));
+    if (missingDay) {
+      throw new Error(`${year}: municipal gauge response would erase previously archived days`);
+    }
   }
   let duplicateTimestampRows = 0;
   const seen = new Set();

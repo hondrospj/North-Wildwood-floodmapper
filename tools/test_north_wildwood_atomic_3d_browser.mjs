@@ -111,6 +111,10 @@ try {
       }
     }, held);
     const before = await snapshot();
+    const selectedTexture = await page.evaluateHandle(() => {
+      const api = NORTH_WILDWOOD_3D;
+      return api.getMap().getSource(api.state().floodDrapeSourceId).texture.texture;
+    });
     const beforeCanvas = await canvasProof(`${held}-before`);
     await page.evaluate(index => { window.__atomicJob = renderHour(index).then(() => { window.__atomicDone = true; }); }, target.index);
     await page.waitForFunction(held => held === 'native'
@@ -129,6 +133,12 @@ try {
     assert.equal(pending.candidateVisible, false);
     assert.equal(pending.candidateDrapeOpacity, 0);
     assert.equal(pending.done, false);
+    assert.equal(await selectedTexture.evaluate(original => {
+      const api = NORTH_WILDWOOD_3D;
+      const texture = api.getMap().getSource(api.state().floodDrapeSourceId).texture?.texture;
+      return !!original && texture === original;
+    }), true, 'The pending replacement preserves the committed native GPU texture');
+    await selectedTexture.dispose();
     // Keep both committed images while the camera changes and the candidate is waiting.
     await page.evaluate(() => {
       const gl = NORTH_WILDWOOD_3D.getMap();
@@ -150,7 +160,7 @@ try {
     assert.equal(after.nativeUrl, after.url);
     assert.equal(after.activeNativeTexture, true, 'The first post-commit native draw has a GPU texture');
     result.checks.push({ held, before, pending, repitched, after, canvas: { before: beforeCanvas, pending: pendingCanvas, after: afterCanvas } });
-    console.log(`Passed delayed-${held}: previous pixels retained; native GPU texture ready on first draw`);
+    console.log(`Passed delayed-${held}: previous frame sources and native texture retained; new native texture ready on first draw`);
   }
   result.frameWork = await page.evaluate(() => window.__flood3dWork);
   assert.deepEqual(result.frameWork, { programLinks: 0, customImageRequests: 0 });

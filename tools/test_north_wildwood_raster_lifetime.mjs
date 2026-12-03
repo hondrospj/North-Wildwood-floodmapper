@@ -1,6 +1,5 @@
 import { readAppSource } from './app_source.mjs';
 import assert from 'node:assert/strict';
-import fs from 'node:fs';
 import vm from 'node:vm';
 const html=readAppSource(new URL('../index.html',import.meta.url));
 const source=html.slice(html.indexOf('    const rasterObjectUrlUsers ='),html.indexOf('    function cacheBathtubStageOverlay('));

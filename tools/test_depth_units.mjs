@@ -29,7 +29,7 @@ function extract(name, source = html) {
 const context = vm.createContext({
   currentDataMode: 'forecast', currentFloodLayer: null,
   getSelectedStageNavd88: () => 0.5,
-  getNsiFirstOccupiedFloorNavd88: p => p.modeledFirstFloorNavd88Ft,
+  TOWN_CONFIG: {site: {name: 'North Wildwood'}},
   escapeTownAddressHtml: value => value,
 });
 const load = (name, source = html) => vm.runInContext(extract(name, source), context);
@@ -48,77 +48,64 @@ assert.ok(legend);
 assert.deepEqual(JSON.parse(JSON.stringify(vm.runInContext(legend[1], context))).slice(0, 5).map(row => row.label),
   ['< 1.2 in', '1.2–3 in', '3–6 in', '6–12 in', '1.00–1.50 ft']);
 
-if (html.includes('function v11PopupHtml(')) {
-  load('v11Heading');
-  load('v11PopupHtml');
-  for (const [depth, text] of [[0, '0 in'], [0.05, '0.6 in'], [0.5, '6 in'], [1, '1.00 ft'], [null, 'N/A']]) {
-    assert.ok(context.v11PopupHtml(depth, 'ready').includes(`>${text}</div>`));
-  }
-  assert.ok(context.v11PopupHtml(0.5, 'loading').includes('>…</div>'));
-  assert.ok(context.v11PopupHtml(0.5, 'approximate').includes('Depth estimated from the displayed map class.'));
-} else {
-  const isV2 = html.includes('function formatDepthQueryValue(');
-  if (isV2) load('formatDepthQueryValue');
-  load('getDepthQueryPopupHeading');
-  if(html.includes('function buildDepthQueryValueHtml(')) load('buildDepthQueryValueHtml');
-  load('buildDepthQueryPopupHtml');
-  for (const [depth, text] of [[0, '0 in'], [0.5, '6 in'], [1, '1.00 ft'], [null, 'N/A']]) {
-    assert.ok(context.buildDepthQueryPopupHtml(depth).replace(/<[^>]+>/g,'').includes(text));
-  }
-  if (isV2) {
-    assert.equal(context.formatDepthQueryValue(0.1), '0–1.2 in');
-    assert.equal(context.formatDepthQueryValue(0.10001), '1.2 in');
-    load('formatNsiImpactStatus');
-    for (const [stage, text] of [[0.5, '6 in above'], [-0.5, '6 in below'], [1, '1.0 ft above']]) {
-      assert.ok(context.formatNsiImpactStatus({modeledFirstFloorNavd88Ft: 0}, stage).includes(text));
-    }
-    load('buildHouseAlertPopup');
-    const building = context.buildHouseAlertPopup({properties: {modeledFirstFloorNavd88Ft: 0, foundationHeightFt: 0.5}});
-    assert.ok(building.includes('6 in above'));
-    assert.ok(building.includes('<strong>6 in</strong>'));
-    const missingFloor = context.buildHouseAlertPopup({properties: {
-      address: 'Example parcel', modeledFirstFloorNavd88Ft: null, foundationHeightFt: 0.5,
-    }});
-    assert.doesNotMatch(missingFloor, /<p>/);
-    assert.match(missingFloor, /<h3>Example parcel<\/h3>/);
-    assert.ok(missingFloor.includes('<strong>6 in</strong>'));
-    assert.ok(missingFloor.includes('See Flood History &amp; Projections'));
+for (const name of ['formatDepthQueryValue', 'getDepthQueryPopupHeading', 'buildDepthQueryValueHtml', 'buildDepthQueryPopupHtml']) load(name);
 
-    // Execute the physics map-click path, including conversion from meters.
-    let popup;
-    Object.assign(context, {
-      mapClickMode: 'depth', currentSeriesHours: [{}], currentHourIndex: 0,
-      lastRenderToken: 0, floodFrameState: 'ready', mapQueryGeneration: 0,
-      cancelPendingTownAddressLookup: () => false,
-      getPhysicsAssetForEntry: () => ({}),
-      samplePhysicsDepth: async () => ({depthM: 0.1524, wet: true}),
-      getActivePhysicsManifest: () => ({cycleId: 'test'}),
-      openPersistentFloodPopup: (_latlng, html) => { popup = html; },
-      toast: message => { throw new Error(message); }, console,
-    });
-    vm.runInContext(extract('beginMapQuery') + '\nasync ' + extract('handleDepthQueryClick'), context);
-    await context.handleDepthQueryClick({latlng: {lat: 1, lng: 1}});
-    assert.ok(popup.replace(/<[^>]+>/g,'').includes('6 in'));
-    context.samplePhysicsDepth = async () => ({depthM: 0.3048, wet: true});
-    await context.handleDepthQueryClick({latlng: {lat: 1, lng: 1}});
-    assert.ok(popup.replace(/<[^>]+>/g,'').includes('1.00 ft'));
-    context.samplePhysicsDepth = async () => ({depthM: 0.6096, wet: true});
-    await context.handleDepthQueryClick({latlng: {lat: 1, lng: 1}});
-    assert.ok(popup.replace(/<[^>]+>/g,'').includes('2.00 ft'));
-  }
+function displayedDepth(markup) {
+  const match = markup.match(/<div class="depth-query-value">([\s\S]*?)<\/div>/);
+  assert.ok(match, 'The popup must contain a depth reading');
+  return match[1].replace(/<[^>]+>/g, '');
 }
 
-const assets = path.join(root, 'assets/3d');
-if (fs.existsSync(assets)) {
-  for (const name of fs.readdirSync(assets).filter(name => name.endsWith('.js'))) {
-    const source = fs.readFileSync(path.join(assets, name), 'utf8');
-    new vm.Script(source, {filename: name});
-    if (!source.includes('function buildBuildingPopupHtml(')) continue;
-    if (source.includes('function finiteBuildingNumber(')) load('finiteBuildingNumber', source);
-    load('buildBuildingPopupHtml', source);
-    const popup = context.buildBuildingPopupHtml({modeledFirstFloorNavd88Ft: 0, foundationHeightFt: 0.5});
-    assert.ok(popup.includes('6 in above'), name);
-    assert.ok(popup.includes('<strong>6 in</strong>'), name);
-  }
+for (const [depth, text] of [[0, '0 in'], [0.5, '6 in'], [1, '1.00 ft'], [null, 'N/A']]) {
+  assert.equal(displayedDepth(context.buildDepthQueryPopupHtml(depth)), text);
 }
+assert.equal(context.formatDepthQueryValue(0.1), '0–1.2 in');
+assert.equal(context.formatDepthQueryValue(0.10001), '1.2 in');
+load('finiteStructureNumber');
+load('getNsiFirstOccupiedFloorNavd88');
+load('formatNsiImpactStatus');
+for (const [stage, text] of [[0.5, '6 in above'], [-0.5, '6 in below'], [1, '1.0 ft above']]) {
+  assert.ok(context.formatNsiImpactStatus({modeledFirstFloorNavd88Ft: 0}, stage).includes(text));
+}
+load('buildNsiStructurePopup');
+const structure = context.buildNsiStructurePopup({properties: {localGroundNavd88Ft: -0.5, foundationHeightFt: 0.5}});
+assert.match(structure, /6 in above the occupied first floor/);
+assert.match(structure, /<strong>0.0 ft NAVD88<\/strong>/);
+const missingFloor = context.buildNsiStructurePopup({properties: {address: 'Example structure', foundationHeightFt: 0.5}});
+assert.match(missingFloor, /Choose a water level to compare/);
+assert.match(missingFloor, /<strong>—<\/strong>/);
+
+load('buildHouseAlertPopup');
+const parcel = context.buildHouseAlertPopup({properties: {address: 'Example parcel', parcelId: 123}});
+assert.match(parcel, /<h3>Example parcel<\/h3>/);
+assert.match(parcel, /data-focus-restore-key="parcel-profile:123"/);
+assert.match(parcel, /See Flood History &amp; Projections/);
+
+// Execute the physics map-click path, including conversion from meters.
+let popup;
+Object.assign(context, {
+  mapClickMode: 'depth', currentSeriesHours: [{}], currentHourIndex: 0,
+  lastRenderToken: 0, floodFrameState: 'ready', mapQueryGeneration: 0, persistentDepthQueryContext: null,
+  cancelPendingTownAddressLookup: () => false,
+  getPhysicsAssetForEntry: () => ({}),
+  samplePhysicsDepth: async () => ({depthM: 0.1524, wet: true}),
+  getActivePhysicsManifest: () => ({cycleId: 'test'}),
+  openPersistentFloodPopup: (_latlng, html) => { popup = html; },
+  toast: message => { throw new Error(message); }, console,
+});
+vm.runInContext(extract('beginMapQuery') + '\nasync ' + extract('handleDepthQueryClick'), context);
+await context.handleDepthQueryClick({latlng: {lat: 1, lng: 1}});
+assert.equal(displayedDepth(popup), '6 in');
+context.samplePhysicsDepth = async () => ({depthM: 0.3048, wet: true});
+await context.handleDepthQueryClick({latlng: {lat: 1, lng: 1}});
+assert.equal(displayedDepth(popup), '1.00 ft');
+context.samplePhysicsDepth = async () => ({depthM: 0.6096, wet: true});
+await context.handleDepthQueryClick({latlng: {lat: 1, lng: 1}});
+assert.equal(displayedDepth(popup), '2.00 ft');
+
+const renderer = fs.readFileSync(path.join(root, 'assets/3d/north-wildwood-3d.js'), 'utf8');
+new vm.Script(renderer, {filename: 'north-wildwood-3d.js'});
+load('buildBuildingPopupHtml', renderer);
+assert.match(context.buildBuildingPopupHtml({address: 'Example building'}), /<h3>Example building<\/h3>/);
+assert.match(context.buildBuildingPopupHtml({}), /North Wildwood building/);
 console.log(`Depth units passed; ${compiled} inline scripts compiled.`);

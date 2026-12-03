@@ -4,7 +4,6 @@
 from __future__ import annotations
 
 import argparse
-import hashlib
 import json
 import os
 import shutil
@@ -15,6 +14,7 @@ import urllib.request
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from pathlib import Path
 from typing import Any
+from cache_contract import sha256_file as sha256
 
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -72,14 +72,6 @@ def selected_assets(
                 }
             )
     return sorted(selected, key=lambda item: item["id"])
-
-
-def sha256(path: Path) -> str:
-    digest = hashlib.sha256()
-    with path.open("rb") as stream:
-        for block in iter(lambda: stream.read(1024 * 1024), b""):
-            digest.update(block)
-    return digest.hexdigest()
 
 
 def has_tiff_header(path: Path) -> bool:

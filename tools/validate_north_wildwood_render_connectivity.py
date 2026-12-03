@@ -42,6 +42,8 @@ FOUR_NEIGHBOUR_STRUCTURE = np.asarray(
     ),
     dtype=np.uint8,
 )
+
+
 def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser()
     parser.add_argument("--graph", type=Path, required=True)
@@ -102,6 +104,9 @@ def build_render_summaries(graph: Path) -> dict[str, np.ndarray]:
         "ground10_developed": np.full(
             (RENDER_HEIGHT, RENDER_WIDTH), maximum, dtype=np.int16
         ),
+        "ground10_undeveloped": np.full(
+            (RENDER_HEIGHT, RENDER_WIDTH), maximum, dtype=np.int16
+        ),
         "activation100": np.full(
             (RENDER_HEIGHT, RENDER_WIDTH),
             activation_maximum,
@@ -151,6 +156,11 @@ def build_render_summaries(graph: Path) -> dict[str, np.ndarray]:
                 summary["ground10_developed"],
                 np.where(is_developed, ground, maximum),
                 out=summary["ground10_developed"],
+            )
+            np.minimum(
+                summary["ground10_undeveloped"],
+                np.where(valid & ~is_developed, ground, maximum),
+                out=summary["ground10_undeveloped"],
             )
             np.minimum(
                 summary["activation100"],
@@ -218,18 +228,6 @@ def penalty_remaining_fraction(stage: float, phase: str) -> float:
     raise ValueError(phase)
 
 
-def retain_source_connected(mask: np.ndarray, source: np.ndarray) -> np.ndarray:
-    labels, component_count = ndimage_label(mask, structure=FOUR_NEIGHBOUR_STRUCTURE)
-    if not component_count:
-        return mask
-    component_sizes = np.bincount(labels.ravel(), minlength=component_count + 1)
-    seeded = np.unique(labels[mask & source])
-    seeded = seeded[(seeded > 0) & (component_sizes[seeded] >= 2)]
-    keep = np.zeros(component_count + 1, dtype=bool)
-    keep[seeded] = True
-    return mask & keep[labels]
-
-
 def add_visible_source_feeders(
     adjusted: np.ndarray,
     baseline: np.ndarray,
@@ -285,6 +283,9 @@ def main() -> None:
     ground_developed = (
         summary["ground10_developed"].astype(np.float32) / 10.0
     )
+    ground_undeveloped = (
+        summary["ground10_undeveloped"].astype(np.float32) / 10.0
+    )
     activation = summary["activation100"].astype(np.float64) / 100.0
     activation_developed = (
         summary["activation100_developed"].astype(np.float64) / 100.0
@@ -292,7 +293,7 @@ def main() -> None:
     activation_undeveloped = (
         summary["activation100_undeveloped"].astype(np.float64) / 100.0
     )
-    source_distance_ft, source_distance_diagnostics = (
+    _, source_distance_diagnostics = (
         source_block_geodesic_distance(
             source,
             valid,
@@ -326,10 +327,15 @@ def main() -> None:
                 raise FileNotFoundError(stage_path)
             depth_codes = np.asarray(Image.open(depth_path))
             stage_codes = np.asarray(Image.open(stage_path))
-            if depth_codes.shape != (RENDER_HEIGHT, RENDER_WIDTH):
+            if (
+                depth_codes.shape != (RENDER_HEIGHT, RENDER_WIDTH)
+                or stage_codes.shape != depth_codes.shape
+            ):
                 raise AssertionError(
                     f"Unexpected render dimensions for {depth_path}"
                 )
+            if np.any(depth_codes > 12) or np.any(stage_codes > 4):
+                raise AssertionError(f"Unknown overlay palette index in {phase} {code}")
             depth_blue = (depth_codes >= 1) & (depth_codes <= 11)
             stage_blue = (stage_codes >= 1) & (stage_codes <= 3)
             if not np.array_equal(depth_blue, stage_blue):
@@ -379,10 +385,8 @@ def main() -> None:
                 developed_blue = developed_cells_admitted(
                     terrain, developed_blue, stage, developed_stage,
                 )
-            adjusted_blue = valid & (
-                developed_blue
-                | (activation_undeveloped <= stage + 1e-9)
-            )
+            undeveloped_blue = activation_undeveloped <= stage + 1e-9
+            adjusted_blue = valid & (developed_blue | undeveloped_blue)
             penalized_uncertainty = (
                 valid
                 & developed_eligible
@@ -436,8 +440,9 @@ def main() -> None:
                     np.isfinite(ground_developed)
                     & (ground_developed <= developed_stage + 1e-9)
                 )
-                | (activation_undeveloped <= stage + 1e-9)
+                | (ground_undeveloped <= stage + 1e-9)
             )
+            before_stabilizing = expected_blue.copy()
             expected_blue = catalog_sequence.update(
                 expected_blue,
                 "filling",
@@ -463,11 +468,30 @@ def main() -> None:
                     f"Rendered blue mask differs from the developed-land "
                     f"conditional-connectivity mask in {phase} {code}"
                 )
-            if not np.array_equal(depth_codes == 12, expected_green):
+            if not np.array_equal(depth_codes == 12, expected_green) or not np.array_equal(
+                stage_codes == 4, expected_green
+            ):
                 raise AssertionError(
                     f"Rendered green diagnostic mask differs from the "
                     f"disconnected/penalized mask in {phase} {code}"
                 )
+            # The stage colors come from local hydraulic activation, including
+            # cells first reached by a feeder or sequence repair.
+            local_activation = np.minimum(
+                np.where(
+                    developed_blue[expected_blue], activation_developed[expected_blue], np.inf
+                ),
+                np.where(
+                    undeveloped_blue[expected_blue], activation_undeveloped[expected_blue], np.inf
+                ),
+            )
+            use_baseline = (feeder | ~before_stabilizing)[expected_blue]
+            local_activation[use_baseline] = activation[expected_blue][use_baseline]
+            categories = np.where(
+                local_activation < 3.25, 1, np.where(local_activation < 4.25, 2, 3)
+            )
+            if not np.array_equal(stage_codes[expected_blue], categories):
+                raise AssertionError(f"Incorrect local activation stage category in {phase} {code}")
             if np.any(depth_codes[feeder] != 1):
                 raise AssertionError(
                     f"Visible feeder is not in the 0.00-0.10-ft bin in {phase} {code}"

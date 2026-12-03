@@ -36,16 +36,18 @@ FAMILIES = (
 
 def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser()
+    parser.add_argument("--asset-root", type=Path, default=ROOT, help="Directory containing the pinned v37 assets")
+    parser.add_argument("--check-inventory", action="store_true", help="Verify the local v37 files and exit")
     parser.add_argument("--verify-only", action="store_true")
     parser.add_argument("--metadata-only", action="store_true")
     parser.add_argument("--workers", type=int, default=12)
     return parser.parse_args()
 
 
-def upload_records() -> list[tuple[Path, str]]:
+def upload_records(root: Path = ROOT) -> list[tuple[Path, str]]:
     records: list[tuple[Path, str]] = []
     for overlay in ("DepthPNGs", "StagePNGs"):
-        directory = ROOT / overlay / "North Wildwood"
+        directory = root / overlay / "North Wildwood"
         prefix = "NorthWildwoodDepth" if overlay == "DepthPNGs" else "NorthWildwoodStage"
         for family in FAMILIES:
             family_directory = directory / family
@@ -61,7 +63,7 @@ def upload_records() -> list[tuple[Path, str]]:
                     )
                 )
 
-    cog_directory = ROOT / "COGs" / "North Wildwood"
+    cog_directory = root / "COGs" / "North Wildwood"
     for name in (
         "NorthWildwoodHydraulicQuery5ft.png",
         "NorthWildwoodDevelopedMask5ft.png",
@@ -71,7 +73,7 @@ def upload_records() -> list[tuple[Path, str]]:
         records.append((path, f"COGs/North Wildwood/{ATLAS_VERSION}/{name}"))
     records.append(
         (
-            ROOT / "NorthWildwoodHydraulicAssetManifest.json",
+            root / "NorthWildwoodHydraulicAssetManifest.json",
             f"COGs/North Wildwood/{ATLAS_VERSION}/NorthWildwoodHydraulicAssetManifest.json.png",
         )
     )
@@ -87,13 +89,15 @@ def upload_records() -> list[tuple[Path, str]]:
     return records
 
 
-def verify_legacy_inventory(records: list[tuple[Path, str]]) -> None:
+def verify_legacy_inventory(records: list[tuple[Path, str]], root: Path = ROOT) -> None:
     """Never replace the immutable v37 CDN tree with a newer atlas from main."""
     inventory = hashlib.sha256()
-    for path, _ in sorted(records):
-        with path.open("rb") as source:
+    # The release digest sorts complete POSIX names, including slashes and hyphens.
+    paths = sorted(path.relative_to(root).as_posix() for path, _ in records)
+    for name in paths:
+        with (root / name).open("rb") as source:
             digest = hashlib.file_digest(source, "sha256").hexdigest()
-        inventory.update(f"{digest}  {path.relative_to(ROOT).as_posix()}\n".encode("utf-8"))
+        inventory.update(f"{digest}  {name}\n".encode("utf-8"))
     if inventory.hexdigest() != LEGACY_V37_INVENTORY_SHA256:
         raise RuntimeError(
             f"The local hydraulic assets differ from the published {ATLAS_VERSION} inventory. "
@@ -226,8 +230,11 @@ def verify_public(records: list[tuple[Path, str]]) -> list[dict[str, object]]:
 
 def main() -> None:
     args = parse_args()
-    records = upload_records()
-    verify_legacy_inventory(records)
+    records = upload_records(args.asset_root)
+    verify_legacy_inventory(records, args.asset_root)
+    if args.check_inventory:
+        print(f"Verified {len(records):,} local {ATLAS_VERSION} assets.")
+        return
     if args.metadata_only:
         records = [
             record

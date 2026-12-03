@@ -2,6 +2,7 @@
 // Uses NWW_BROWSER, PLAYWRIGHT_MODULE, CHROME_PATH, NWW_CHROMIUM_CHANNEL,
 // NWW_TEST_URL and NWW_AUDIT_OUTPUT like the other maintained browser suites.
 import assert from 'node:assert/strict';
+import { supportsNativeRenderer } from './browser_map_view.mjs';
 import fs from 'node:fs';
 import path from 'node:path';
 const playwright = await import(process.env.PLAYWRIGHT_MODULE || 'playwright');
@@ -170,20 +171,13 @@ try {
         await page.waitForFunction(()=>document.body.dataset.mapViewMode==='3d' && document.body.dataset.map3dFloodTexture==='ready',{}, {timeout:45000});
         graphicsReady = true;
       } catch (error) {
-        const graphicsCapable = await page.evaluate(()=>{
-          try {return !!document.createElement('canvas').getContext('webgl2');}
-          catch (_) {return false;}
-        });
         const fallback = await page.evaluate(()=>({mode:document.body.dataset.mapViewMode,
           graphics:document.body.dataset.map3d,texture:document.body.dataset.map3dFloodTexture,
           status:document.getElementById('map3dStatus')?.textContent,
           flood:floodFrameState,retained:!!currentFloodLayer && map.hasLayer(currentFloodLayer)}));
         assert.ok(fallback.retained && fallback.flood==='ready','Graphics fallback must retain the working map');
         observations.push({scenario:'GPU cases skipped: 3D unavailable in this browser environment',reason:error.message,fallback});
-        // Windows Firefox can expose WebGL2 while its headless backend cannot
-        // run MapLibre. Usable graphics on the other tested engines must not
-        // silently turn a new 3D startup regression into a passing skip.
-        if (graphicsCapable && !(name==='firefox' && process.platform==='win32')) throw error;
+        if (await supportsNativeRenderer(page, name)) throw error;
       }
       if (graphicsReady) {
         let before = await snapshot(page);

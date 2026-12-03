@@ -1,14 +1,10 @@
 #!/usr/bin/env node
 // Uses the same preview/browser environment as the responsive test suite:
-// NWW_TEST_URL, PLAYWRIGHT_MODULE, CHROME_PATH, and NWW_BROWSER=webkit.
+// NWW_TEST_URL, PLAYWRIGHT_MODULE, CHROME_PATH, and NWW_BROWSER.
 import assert from 'node:assert/strict';
 
-const {chromium,webkit}=await import(process.env.PLAYWRIGHT_MODULE || 'playwright');
-const engine=process.env.NWW_BROWSER==='webkit' ? webkit : chromium;
-const browser=await engine.launch({headless:true,
-  ...(process.env.CHROME_PATH ? {executablePath:process.env.CHROME_PATH} : {}),
-  ...(engine===chromium ? {args:['--use-angle=swiftshader','--enable-unsafe-swiftshader']} : {}),
-});
+import { browserName, launchAuditBrowser } from './browser_engine.mjs';
+const browser = await launchAuditBrowser();
 const url=process.env.NWW_TEST_URL || 'http://127.0.0.1:8765/index.html';
 const twoPaints=page=>page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
 const tolerance=1;
@@ -32,7 +28,7 @@ async function requested(gate,label) {
 async function checkStartup({width,height,dpr=1,mobile=false}) {
   const name=`${width}x${height}@${dpr}${mobile?' touch':''}`;
   const trace=stage=>{if(process.env.NWW_UI_TRACE)console.log(`UI startup ${name}: ${stage}`);};
-  const context=await browser.newContext({viewport:{width,height},deviceScaleFactor:dpr,hasTouch:mobile,isMobile:mobile});
+  const context=await browser.newContext({viewport:{width,height},deviceScaleFactor:dpr,hasTouch:mobile,...(browserName === 'firefox' ? {} : { isMobile: mobile })});
   const page=await context.newPage();
   page.setDefaultTimeout(30000);
   const controller=gate(),tides=gate(),errors=[],stages={};

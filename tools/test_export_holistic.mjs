@@ -10,6 +10,49 @@ const extract = name => {
   return match[0];
 };
 
+// Range validation must use every exportable instant, even if the forecast is
+// unavailable and the hourly calendar has coalesced the two fallback hours.
+{
+  const first = { date: '2026-10-31', samples: [] };
+  const last = { date: '2026-11-01', hours: [{ timeUtc: '2026-11-01T05:00:00Z' }], samples: [
+    { timeUtc: '2026-11-01T05:54:00Z', stage: 1.3 },
+    { timeUtc: '2026-11-01T06:06:00Z', stage: 0 },
+    { timeUtc: '2026-11-01T06:12:00Z', stage: null }
+  ] };
+  let days = [first, last], reads = 0;
+  const ctx = vm.createContext({
+    observedArchiveDateBoundsCache: new WeakMap(), getObservedDays: () => days,
+    getObservedSourceHoursForDay(day, options) {
+      assert.equal(options.includeNativeLive, true);
+      reads++;
+      return day.samples;
+    },
+    getStageValue: entry => entry.stage,
+    entryTimeMs: entry => Date.parse(entry.timeUtc),
+    parseStoredLocalNyToDate: value => new Date(value + (value.startsWith('2026-11-01T23') ? '-05:00' : '-04:00')),
+    currentDataMode: 'observed', getForecastExportEntries: () => [],
+    getEntryESTDate: () => null, getDownloadCurrentEntry: () => null,
+    EXPORT_RANGE_MAX_MS: 84 * 3600000, formatFixedESTFromUtc: value => value
+  });
+  for (const name of ['getObservedArchiveDateBounds', 'getDownloadArchiveBounds', 'validateDownloadRangeForExport']) {
+    vm.runInContext(extract(name), ctx);
+  }
+  const validate = iso => {
+    const stamp = Date.parse(iso);
+    ctx.getDownloadRangeRequest = () => ({ startMs: stamp, endMs: stamp, durationMs: 0 });
+    return ctx.validateDownloadRangeForExport();
+  };
+  assert.equal(ctx.getDownloadArchiveBounds().firstDate.toISOString(), '2026-10-31T04:00:00.000Z');
+  assert.equal(validate('2026-11-01T05:54:00Z').ok, true);
+  assert.equal(validate('2026-11-01T06:06:00Z').ok, true);
+  assert.equal(validate('2026-11-01T06:12:00Z').reason, 'outside-data');
+  assert.equal(reads, 2, 'Repeated validations reuse the two decoded edge days');
+  days = [first, { ...last, samples: [{ isDailyPeakOnly: true, peakTimeKnown: false, stage: 1.5 }] }];
+  assert.equal(ctx.getDownloadArchiveBounds().lastDate.toISOString(), '2026-11-02T04:59:00.000Z');
+  days = [first, { ...last, samples: [{ timeUtc: '2026-11-01T11:45:00Z', stage: 2, isDailyPeakOnly: true, peakTimeKnown: true }] }];
+  assert.equal(ctx.getDownloadArchiveBounds().lastDate.toISOString(), '2026-11-01T11:45:00.000Z');
+}
+
 // A fresh Forecast page must not advertise its forecast window as complete
 // archive availability; the real range path initializes history before deciding.
 {

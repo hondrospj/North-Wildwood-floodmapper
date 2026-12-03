@@ -125,9 +125,9 @@ def main() -> None:
     output_transform = (
         dem_transform[0],
         dem_transform[1] * args.render_stride,
-        dem_transform[2],
+        dem_transform[2] * args.render_stride,
         dem_transform[3],
-        dem_transform[4],
+        dem_transform[4] * args.render_stride,
         dem_transform[5] * args.render_stride,
     )
     output_width = dem.RasterXSize // args.render_stride

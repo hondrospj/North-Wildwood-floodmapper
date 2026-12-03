@@ -13,6 +13,7 @@ import merge_north_wildwood_city_gauge as city
 import build_parcel_alerts as projection
 import build_return_intervals as frequency
 import benchmark_north_wildwood_atlas as benchmark
+from validate_observed_contract import validate
 
 
 def archive(start, end, slope=0.02):
@@ -28,6 +29,39 @@ def archive(start, end, slope=0.02):
 
 
 class ObservationQualityTests(unittest.TestCase):
+    def test_composite_release_gate_rejects_empty_and_misaligned_provenance(self):
+        # November 2 has 100 local quarter hours including both 01:00 hours.
+        day = date(2025, 11, 2)
+        start, end = observed.day_utc_bounds(day)
+        count = int((end - start).total_seconds() // 900)
+        self.assertEqual(count, 100)
+        row = {"d": day.isoformat(), "u": int(start.timestamp()), "v": [101] + [None] * 99,
+               "s": "N" + "-" * 99, "q": "M" + "-" * 99, "g": [0] + [None] * 99,
+               "p": 101, "c": "none", "n": 1}
+        counts = {"cityQuarterHours": 1, "calibratedReplayQuarterHours": 0, "unavailableQuarterHours": 99,
+                  "validQuarterHours": 1, "totalQuarterHours": 100}
+        payload = {"schema": "north-wildwood-composite-observed-15min-v2", "qualityPolicyVersion": quality.POLICY_VERSION,
+                   "site": "1005", "fallbackSite": "01411360", "datum": "NAVD88", "timeZone": "America/New_York",
+                   "intervalMinutes": 15, "archiveStartDate": day.isoformat(), "archiveEndDate": day.isoformat(),
+                   "quality": counts, "days": [row]}
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "observed15min.json"
+            path.write_text(json.dumps(payload))
+            self.assertEqual(validate(path)["cityQuarterHours"], 1)
+            invalid = [
+                {"days": []},
+                {"days": [{**row, "s": ["NS"] + ["-"] * 99}]},
+                {"days": [{**row, "g": [0, 900] + [None] * 98}]},
+                {"days": [{**row, "v": row["v"][:96]}]},
+                {"days": [{**row, "n": 0}]},
+                {"quality": {**counts, "validQuarterHours": 2}},
+            ]
+            for changes in invalid:
+                with self.subTest(changes=changes):
+                    path.write_text(json.dumps({**payload, **changes}))
+                    with self.assertRaises(ValueError):
+                        validate(path)
+
     def test_long_gap_is_missing_and_short_interpolation_is_marked(self):
         self.assertTrue(all(observed.interpolate_at(t,[0,11*3600],[1,1]) is None for t in range(900,11*3600,900)))
         day=date(2025,1,1);a,_=observed.day_utc_bounds(day);stamp=int(a.timestamp())

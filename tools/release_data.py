@@ -1,6 +1,8 @@
 #!/usr/bin/env python3
 """Validate generated JSON without treating a data update as an application release."""
 from datetime import datetime, timedelta, timezone
+import csv
+import hashlib
 import json
 import math
 from pathlib import Path
@@ -96,7 +98,7 @@ def validate_v41(source, now=None):
         path = source / relative
         if not path.is_file() or path.is_symlink() or not path.resolve().is_relative_to(source.resolve()):
             raise ValueError(f"Missing or invalid V41 artifact: {relative}")
-    manifest, chart, csv = (source / filename for filename in V41_FORECAST_FILES)
+    manifest, chart, hourly = (source / filename for filename in V41_FORECAST_FILES)
     payload = read_json(manifest)
     if not isinstance(payload, dict) or payload.get("status") not in ("passed", "ready", "ok"):
         raise ValueError("V41 forecast has not passed validation")
@@ -112,7 +114,7 @@ def validate_v41(source, now=None):
         raise ValueError("V41 forecast horizon is invalid for the issue cycle")
     if type(paths) is not int or not 1 <= paths <= 103:
         raise ValueError("V41 weather path count is invalid")
-    if payload.get("chart_url") != chart.name or payload.get("csv_url") != csv.name:
+    if payload.get("chart_url") != chart.name or payload.get("csv_url") != hourly.name:
         raise ValueError("V41 output URLs must identify the published same-directory files")
     label = payload.get("proxy_label")
     if not isinstance(label, str) or not 1 <= len(label.strip()) <= 180:
@@ -124,8 +126,45 @@ def validate_v41(source, now=None):
     with chart.open("rb") as content:
         if content.read(8) != b"\x89PNG\r\n\x1a\n":
             raise ValueError("V41 chart must be a PNG")
-    if not 1 <= csv.stat().st_size <= 5_000_000 or "\x00" in csv.read_text(encoding="utf-8"):
+    if not 1 <= hourly.stat().st_size <= 5_000_000 or "\x00" in hourly.read_text(encoding="utf-8"):
         raise ValueError("V41 hourly data must be a nonempty UTF-8 CSV")
+    # Older chart-only snapshots predate the map feed and its file inventory.
+    if "files" in payload or "mapForecast" in payload:
+        files = payload.get("files")
+        for artifact in (hourly, chart):
+            declared = files.get(artifact.name) if isinstance(files, dict) else None
+            if (not isinstance(declared, dict) or type(declared.get("bytes")) is not int
+                    or declared["bytes"] != artifact.stat().st_size
+                    or declared.get("sha256") != hashlib.sha256(artifact.read_bytes()).hexdigest()):
+                raise ValueError(f"V41 {artifact.name} differs from its manifest")
+    if "mapForecast" in payload:
+        feed = payload["mapForecast"]
+        expected_hours = 144 if issue.hour in (6, 18) else 360
+        if (not isinstance(feed, dict) or payload["status"] != "passed" or payload.get("experimental") is not True
+                or paths != 103 or hours != expected_hours or feed.get("sourceCsvSha256") != files[hourly.name]["sha256"]
+                or feed.get("sourceType") != "SHORELYSAFE_V41_WEIGHTED_ECMWF_103_PATHS"
+                or (feed.get("stationId"), feed.get("usgsGaugeId")) != ("8535581", "01411360")
+                or (feed.get("sourceDatum"), feed.get("mapDatum")) != ("MLLW", "NAVD88")
+                or utc_time(feed.get("sourceCycleUtc"), "V41 map cycle") != issue):
+            raise ValueError("V41 map feed differs from the declared station, cycle or CSV")
+        levels = ("weighted_mean_ft_NAVD88", "weighted_p10_ft_NAVD88", "weighted_p90_ft_NAVD88")
+        with hourly.open(encoding="utf-8", newline="") as stream:
+            rows = csv.DictReader(stream)
+            columns = rows.fieldnames or []
+            if (len(set(columns)) != len(columns)
+                    or not {"issue_utc", "valid_time_utc", "lead_hours", *levels} <= set(columns)):
+                raise ValueError("V41 hourly map CSV columns are invalid")
+            count = 0
+            for count, row in enumerate(rows, start=1):
+                if (None in row or None in row.values() or utc_time(row["issue_utc"], "V41 row issue") != issue
+                        or utc_time(row["valid_time_utc"], "V41 valid time") != issue + timedelta(hours=count)
+                        or int(row["lead_hours"]) != count):
+                    raise ValueError(f"V41 timeline mismatch at lead {count}")
+                mean, low, high = (float(row[key]) for key in levels)
+                if not all(-50 < value < 50 for value in (mean, low, high)) or low > high:
+                    raise ValueError(f"V41 forecast levels are invalid at lead {count}")
+            if count != hours:
+                raise ValueError("V41 hourly map CSV is incomplete")
     return {"cycle": issue.isoformat(), "forecastHours": hours, "weatherPaths": paths}
 
 

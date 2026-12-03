@@ -62,7 +62,7 @@ try {
     await page.close();
   }
 
-  const touch = await browser.newPage({ viewport: { width: 568, height: 320 }, isMobile: true, hasTouch: true, reducedMotion: "reduce" });
+  const touch = await browser.newPage({ viewport: { width: 568, height: 320 }, ...(engine === 'firefox' ? {} : { isMobile: true }), hasTouch: true, reducedMotion: "reduce" });
   try {
     await ready(touch);
     await touch.locator("#mobileControlsToggle").tap();

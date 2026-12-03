@@ -135,7 +135,7 @@
         return "The export date picker had an internal date-format issue. Reload the page; if it continues, use MM/DD/YY for both export dates.";
       }
       if (/Failed to fetch|NetworkError|Load failed/i.test(raw)) {
-        return "GIF export failed while loading browser export components. Reload the page and try again.";
+        return `${formatLabel} export failed while loading map or export data. Please try again.`;
       }
       if (/html2canvas|canvasToBlob|CanvasToBlob|Canvas export failed|taint|cross-origin resource/i.test(raw)) {
         return `${formatLabel} export could not capture the map cleanly. Reload the page and try again.`;

@@ -140,14 +140,33 @@
     function lowerBound(points,time){let low=0,high=points.length;while(low<high){const mid=(low+high)>>1;if(points[mid].time<time)low=mid+1;else high=mid}return low}
     function clamp(value,min,max){return Math.max(min,Math.min(max,value))}
     function signed(value,digits=2){if(value===null||!Number.isFinite(value))return "—";return `${value>0?"+":""}${value.toFixed(digits)}`}
-    async function getShard(year){if(state.cache.has(year))return state.cache.get(year);const data=await fetchCityArchive("./data/"+year+".json",year);state.cache.set(year,data);return data}
+    function cachedYear(cache,year,load) {
+      if(!cache.has(year)) {
+        const request=load().catch(error=>{cache.delete(year);throw error});
+        cache.set(year,request);
+      }
+      return cache.get(year);
+    }
+    function getShard(year) {
+      return cachedYear(state.cache,year,async()=>{
+        const data=await fetchCityArchive("./data/"+year+".json",year);
+        if(!Array.isArray(data?.readings))throw new Error("Invalid city archive for "+year);
+        return data;
+      });
+    }
     async function fetchCityArchive(url,year=null){
       const controller=new AbortController(),deadline=setTimeout(()=>controller.abort(),10000);
       try{const response=await fetch(url,{signal:controller.signal});if(!response.ok)throw new Error(year===null?"The city archive could not load. Please try again.":"Archive returned "+response.status+" for "+year);return await response.json()}
       catch(error){if(error.name==="AbortError")throw new Error("The city archive took too long to load. Please try again.");throw error}
       finally{clearTimeout(deadline)}
     }
-    async function getComparisonShard(year){if(state.comparisonCache.has(year))return state.comparisonCache.get(year);const data=await fetchComparison("./comparison/"+year+".json");if(!Array.isArray(data.points))throw new Error("Invalid comparison data for "+year);state.comparisonCache.set(year,data);return data}
+    function getComparisonShard(year) {
+      return cachedYear(state.comparisonCache,year,async()=>{
+        const data=await fetchComparison("./comparison/"+year+".json");
+        if(!Array.isArray(data?.points))throw new Error("Invalid comparison data for "+year);
+        return data;
+      });
+    }
     async function fetchComparison(url){
       const controller=new AbortController(),deadline=setTimeout(()=>controller.abort(),10000);
       try{const response=await fetch(url,{signal:controller.signal});if(!response.ok)throw new Error("Comparison returned "+response.status);return await response.json()}
@@ -169,17 +188,56 @@
       })();
       return state.comparisonIndexPromise;
     }
-    function markSpikes(points){for(let i=1;i+1<points.length;i++){const a=points[i-1],b=points[i],c=points[i+1],close=b.time-a.time<=GAP_MS&&c.time-b.time<=GAP_MS,da=b.sourceValue-a.sourceValue,dc=b.sourceValue-c.sourceValue;if(close&&((da>=SPIKE_FT&&dc>=SPIKE_FT)||(da<=-SPIKE_FT&&dc<=-SPIKE_FT))){b.valid=false;b.spike=true}}}
+    function firstReadingAt(readings,date) {
+      let low=0,high=readings.length;
+      while(low<high){
+        const middle=low+Math.floor((high-low)/2);
+        if(readings[middle][0]<date)low=middle+1;
+        else high=middle;
+      }
+      return low;
+    }
+    const spikeSized=(row,value)=>row&&usable(row[1])&&Math.abs(row[1]-value)>=SPIKE_FT;
+    function isIsolatedReading(before,value,time,after) {
+      if(!spikeSized(before,value)||!spikeSized(after,value))return false;
+      const earlier=time-epoch(before[0]),later=epoch(after[0])-time;
+      return earlier>=0&&earlier<=GAP_MS&&later>=0&&later<=GAP_MS&&
+        Math.sign(value-before[1])===Math.sign(value-after[1]);
+    }
+    async function collectCityPoints(shards,start,end,offset) {
+      const points=[],endExclusive=shiftDate(end,1),available=new Set((state.index.years??[]).map(row=>row.year));
+      for(const [slot,shard] of shards.entries()){
+        const readings=shard.readings,limit=firstReadingAt(readings,endExclusive);
+        for(let i=firstReadingAt(readings,start);i<limit;i++){
+          const [timestamp,sourceValue]=readings[i],time=epoch(timestamp);
+          const usableTime=Number.isFinite(time),usableReading=usableTime&&usable(sourceValue);
+          let before=readings[i-1]??shards[slot-1]?.readings.at(-1);
+          let after=readings[i+1]??shards[slot+1]?.readings[0];
+          // A year boundary needs another download only if the known neighbor
+          // could be one side of an isolated spike.
+          if(usableReading&&!before&&spikeSized(after,sourceValue)&&available.has(shard.year-1))
+            before=(await getShard(shard.year-1)).readings.at(-1);
+          if(usableReading&&!after&&spikeSized(before,sourceValue)&&available.has(shard.year+1))
+            after=(await getShard(shard.year+1)).readings[0];
+          const spike=usableReading&&isIsolatedReading(before,sourceValue,time,after);
+          points.push({timestamp,sourceValue,value:Number.isFinite(sourceValue)?sourceValue+offset:null,time,
+            valid:usableReading&&!spike,ambiguous:!usableTime,spike,duplicate:false,seq:points.length});
+        }
+      }
+      points.sort((a,b)=>(Number.isFinite(a.time)?a.time:Infinity)-(Number.isFinite(b.time)?b.time:Infinity)||a.seq-b.seq);
+      for(let i=1;i<points.length;i++)if(points[i].timestamp===points[i-1].timestamp)points[i].duplicate=points[i-1].duplicate=true;
+      return points;
+    }
     function currentLoad(request){return request===state.loadSequence}
     async function loadRange(){
       if(!state.index?.coverage){if(state.indexError&&!state.indexPromise)return init();return}
-      const request=++state.loadSequence,start=$("start").value,end=$("end").value;if(!start||!end||start>end){$("loading").hidden=true;$("load").disabled=false;showError("Choose a valid date range.");return}
+      const request=++state.loadSequence,start=$("start").value,end=$("end").value;if(!start||!end||start>end||start<$("start").min||end>$("end").max){$("loading").hidden=true;$("load").disabled=false;showError("Choose a valid date range.");return}
       $("loading").hidden=false;$("load").disabled=true;showError("");
       try{
         const selectedYears=years(start,end),shards=await Promise.all(selectedYears.map(getShard));
         if(!currentLoad(request))return;
-        const offset=state.index.sensor.navd88OffsetFromMllwFt??-2.75;let seq=0;const points=[];for(const shard of shards)for(const [timestamp,sourceValue] of shard.readings){const d=timestamp.slice(0,10);if(d<start||d>end)continue;const time=epoch(timestamp);points.push({timestamp,sourceValue,value:sourceValue+offset,time,valid:usable(sourceValue)&&Number.isFinite(time),ambiguous:!Number.isFinite(time),spike:false,duplicate:false,seq:seq++})}
-        points.sort((a,b)=>(Number.isFinite(a.time)?a.time:Infinity)-(Number.isFinite(b.time)?b.time:Infinity)||a.seq-b.seq);for(let i=1;i<points.length;i++)if(points[i].timestamp===points[i-1].timestamp)points[i].duplicate=points[i-1].duplicate=true;markSpikes(points);
+        const points=await collectCityPoints(shards,start,end,state.index.sensor.navd88OffsetFromMllwFt??-2.75);
+        if(!currentLoad(request))return;
         state.points=points;state.chartPoints=points.filter(p=>Number.isFinite(p.time));state.comparisonPoints=[];state.loadedRange={start,end,request};state.recordPage=state.highPage=0;state.viewStart=state.chartPoints[0]?.time??null;state.viewEnd=state.chartPoints.at(-1)?.time??null;state.drag=null;$("chart-tip").hidden=true;$("range").textContent=rangeLabel(start,end);summarize();queryHighs();renderRecords();draw();$("empty").hidden=state.chartPoints.length>0;
         void loadComparisons(selectedYears,start,end,request);
       }catch(error){if(currentLoad(request))showError(error.message||"The city archive could not be loaded.")}finally{if(currentLoad(request)){$("loading").hidden=true;$("load").disabled=false}}
@@ -192,18 +250,18 @@
       if(!currentLoad(request)||state.loadedRange?.request!==request||sequence!==state.comparisonSequence)return;
       const rangeStart=epoch(start+" 00:00:00"),rangeEnd=epoch(end+" 23:59:59"),points=[];
       for(const result of results){if(result.status!=="fulfilled")continue;for(const [seconds,north,stone] of result.value.points){const time=seconds*1000;if(time<rangeStart||time>rangeEnd)continue;points.push({time,north:north/100,stone:stone/100,difference:(north-stone)/100})}}
-      points.sort((a,b)=>a.time-b.time);state.comparisonPoints=points;const failed=results.some(result=>result.status==="rejected");$("comparison-retry").hidden=!failed;status.hidden=!failed&&!!state.comparisonIndex&&wanted.length>0;status.textContent=failed?"Some Stone Harbor comparison data are unavailable. City gauge readings remain available.":"Stone Harbor comparison data are unavailable for this window. City gauge readings remain available.";draw();
+      points.sort((a,b)=>a.time-b.time);state.comparisonPoints=points;const failed=results.some(result=>result.status==="rejected");$("comparison-retry").hidden=!failed;status.hidden=!failed&&points.length>0;status.textContent=failed?"Some Stone Harbor comparison data are unavailable. City gauge readings remain available.":"Stone Harbor comparison data are unavailable for this window. City gauge readings remain available.";draw();
     }
     function showError(message){$("error").textContent=message;$("error").hidden=!message}
     function summarize(){let min=Infinity,max=-Infinity,gaps=0,previous=null;for(const p of state.points){if(!p.valid)continue;min=Math.min(min,p.value);max=Math.max(max,p.value);if(previous&&p.time-previous.time>GAP_MS)gaps++;previous=p}$("shown").textContent=state.points.length.toLocaleString();$("minimum").textContent=min===Infinity?"—":fmt.format(min)+" ft";$("maximum").textContent=max===-Infinity?"—":fmt.format(max)+" ft";$("gaps").textContent=gaps.toLocaleString()}
     function queryHighs(){
-      const points=state.points.filter(p=>p.valid),candidates=[];for(let i=1;i<points.length-1;i++){const a=points[i-1],b=points[i],c=points[i+1];if(b.time-a.time>GAP_MS||c.time-b.time>GAP_MS)continue;if(b.value>a.value&&b.value>=c.value)candidates.push(b)}
+      const points=state.points,candidates=[];for(let i=1;i<points.length-1;i++){const a=points[i-1],b=points[i],c=points[i+1];if(!a.valid||!b.valid||!c.valid||b.time-a.time>GAP_MS||c.time-b.time>GAP_MS)continue;if(b.value>a.value&&b.value>=c.value)candidates.push(b)}
       const threshold=Number($("threshold").value)||0,separation=Number($("separation").value)*3600000,highs=[];let cluster=null;for(const c of candidates){if(!cluster){cluster=c;continue}if(c.time-cluster.time<separation){if(c.value>cluster.value)cluster=c}else{if(cluster.value>=threshold)highs.push(cluster);cluster=c}}if(cluster&&cluster.value>=threshold)highs.push(cluster);
       highs.sort((a,b)=>$("sort").value==="height"?b.value-a.value:a.time-b.time);state.highs=highs;$("high-count").textContent=highs.length.toLocaleString();renderHighs()
     }
     function rowEmpty(cols,text){return `<tr><td class="empty-row" colspan="${cols}">${text}</td></tr>`}
     function renderHighs(){const size=25,start=state.highPage*size,rows=state.highs.slice(start,start+size);$("high-body").innerHTML=rows.length?rows.map(p=>{const level=floodClass(p.value);return `<tr><td>${dateLabel(p.timestamp)}</td><td>${timeLabel(p.timestamp)}</td><td class="num">${fmt.format(p.value)} ft</td><td><span class="severity ${level.className}">${level.name}</span></td><td><span class="pill">Sensor 1005</span></td></tr>`}).join(""):rowEmpty(5,"No high tides meet this threshold in the selected range.");renderPager("high-pager",state.highs.length,state.highPage,size,page=>{state.highPage=page;renderHighs()})}
-    function renderRecords(){const size=100,start=state.recordPage*size,rows=state.points.slice(start,start+size);$("record-body").innerHTML=rows.length?rows.map((p,i)=>`<tr><td class="rownum">${(start+i+1).toLocaleString()}</td><td>${dateLabel(p.timestamp)}</td><td>${timeLabel(p.timestamp)}</td><td class="num">${Number.isFinite(p.value)?fmt.format(p.value)+" ft NAVD88":p.sourceValue}</td><td>1005</td><td><span class="dot ${p.valid?"":"flagged"}"></span>${p.ambiguous?"Ambiguous local time":p.spike?"Isolated spike":p.valid?"Returned":"Flagged"}${p.duplicate?" · duplicate time":""}</td></tr>`).join(""):rowEmpty(6,"No records in this window.");renderPager("record-pager",state.points.length,state.recordPage,size,page=>{state.recordPage=page;renderRecords()})}
+    function renderRecords(){const size=100,start=state.recordPage*size,rows=state.points.slice(start,start+size);$("record-body").innerHTML=rows.length?rows.map((p,i)=>`<tr><td class="rownum">${(start+i+1).toLocaleString()}</td><td>${dateLabel(p.timestamp)}</td><td>${timeLabel(p.timestamp)}</td><td class="num">${Number.isFinite(p.value)?fmt.format(p.value)+" ft NAVD88":"—"}</td><td>1005</td><td><span class="dot ${p.valid?"":"flagged"}"></span>${p.ambiguous?"Ambiguous local time":p.spike?"Isolated spike":p.valid?"Returned":"Flagged"}${p.duplicate?" · duplicate time":""}</td></tr>`).join(""):rowEmpty(6,"No records in this window.");renderPager("record-pager",state.points.length,state.recordPage,size,page=>{state.recordPage=page;renderRecords()})}
     function renderPager(id,total,page,size,setPage){const pages=Math.max(1,Math.ceil(total/size)),from=total?page*size+1:0,to=Math.min(total,(page+1)*size),el=$(id);el.innerHTML=`<span>${total?from.toLocaleString()+"–"+to.toLocaleString()+" of "+total.toLocaleString():"0 results"}</span><div><button aria-label="Previous page" ${page===0?"disabled":""}>←</button><span>Page ${Math.min(page+1,pages)} / ${pages.toLocaleString()}</span><button aria-label="Next page" ${page>=pages-1?"disabled":""}>→</button></div>`;const buttons=el.querySelectorAll("button");buttons[0].onclick=()=>setPage(Math.max(0,page-1));buttons[1].onclick=()=>setPage(Math.min(pages-1,page+1))}
     function chartSeries(from,to,t0,t1,pixelWidth){
       const points=state.chartPoints,decimate=to-from>pixelWidth*6,output=[];
@@ -245,14 +303,41 @@
     function zoomView(factor,anchor){if(!state.chartPoints.length)return;const start=state.viewStart,end=state.viewEnd,span=end-start,nextSpan=span*factor,ratio=(anchor-start)/Math.max(1,span);setView(anchor-nextSpan*ratio,anchor+nextSpan*(1-ratio));draw()}
     function resetZoom(){if(!state.chartPoints.length)return;state.viewStart=state.chartPoints[0].time;state.viewEnd=state.chartPoints.at(-1).time;draw()}
     function chartPointerTime(event){const area=state.plotArea,rect=$("chart").getBoundingClientRect(),px=event.clientX-rect.left;if(!area||px<area.m.l||px>area.w-area.m.r)return null;return area.t0+(px-area.m.l)/area.pw*(area.t1-area.t0)}
-    function showChartTip(event){const time=chartPointerTime(event),tip=$("chart-tip");if(time===null||!state.chartPoints.length){tip.hidden=true;return}const index=lowerBound(state.chartPoints,time),left=state.chartPoints[Math.max(0,index-1)],right=state.chartPoints[Math.min(state.chartPoints.length-1,index)],point=!right||Math.abs(left.time-time)<=Math.abs(right.time-time)?left:right,level=floodClass(point.value),comparisonIndex=lowerBound(state.comparisonPoints,time),comparisonLeft=state.comparisonPoints[Math.max(0,comparisonIndex-1)],comparisonRight=state.comparisonPoints[Math.min(state.comparisonPoints.length-1,comparisonIndex)],comparison=!comparisonRight||Math.abs(comparisonLeft?.time-time)<=Math.abs(comparisonRight.time-time)?comparisonLeft:comparisonRight,nearby=comparison&&Math.abs(comparison.time-time)<=GAP_MS?comparison:null,rect=$("chart").getBoundingClientRect();tip.innerHTML=`<b>${fmt.format(point.value)} ft NAVD88</b>North Wildwood · ${dateLabel(point.timestamp)} ${timeLabel(point.timestamp)}<br>${level.name}${nearby?`<br>Stone Harbor: ${fmt.format(nearby.stone)} ft<br>NW − Stone: ${signed(nearby.difference)} ft`:"<br>Stone Harbor: no aligned point"}`;tip.hidden=false;tip.style.left=clamp(event.clientX-rect.left+14,8,rect.width-tip.offsetWidth-8)+"px";tip.style.top=clamp(event.clientY-rect.top-74,8,rect.height-tip.offsetHeight-8)+"px"}
+    function closestReading(points,time) {
+      const index=lowerBound(points,time),left=points[index-1],right=points[index];
+      if(!left)return right;
+      if(!right)return left;
+      return time-left.time<=right.time-time?left:right;
+    }
+    function showChartTip(event) {
+      const time=chartPointerTime(event),tip=$("chart-tip");
+      const point=time===null?null:closestReading(state.chartPoints,time);
+      if(!point?.valid||Math.abs(point.time-time)>GAP_MS){tip.hidden=true;return}
+      const comparison=closestReading(state.comparisonPoints,point.time);
+      const nearby=comparison&&Math.abs(comparison.time-point.time)<=GAP_MS?comparison:null;
+      const rect=$("chart").getBoundingClientRect();
+      tip.innerHTML=`<b>${fmt.format(point.value)} ft NAVD88</b>North Wildwood · ${dateLabel(point.timestamp)} ${timeLabel(point.timestamp)}<br>${floodClass(point.value).name}${nearby?`<br>Stone Harbor: ${fmt.format(nearby.stone)} ft<br>Aligned NW − Stone: ${signed(nearby.difference)} ft`:"<br>Stone Harbor: no aligned point"}`;
+      tip.hidden=false;
+      tip.style.left=clamp(event.clientX-rect.left+14,8,rect.width-tip.offsetWidth-8)+"px";
+      tip.style.top=clamp(event.clientY-rect.top-74,8,rect.height-tip.offsetHeight-8)+"px";
+    }
     function handleChartMove(event){if(state.drag){const area=state.plotArea,dx=event.clientX-state.drag.x,shift=-dx/Math.max(1,area.pw)*(state.drag.end-state.drag.start);setView(state.drag.start+shift,state.drag.end+shift);draw()}else showChartTip(event)}
     function endChartDrag(event){if(!state.drag)return;state.drag=null;$("chart").classList.remove("dragging");try{$("chart").releasePointerCapture(event.pointerId)}catch{}}
     function renderAnnual(){const summary=state.index?.annualFlooding,rows=summary?.years??[];if(!rows.length){$("annual-body").innerHTML=rowEmpty(6,"The annual flood summary is being generated.");return}const total=rows.reduce((sum,row)=>sum+row.total,0),major=rows.reduce((sum,row)=>sum+row.major,0),busiest=rows.reduce((best,row)=>row.total>best.total?row:best,rows[0]);$("flood-total").textContent=total.toLocaleString();$("major-total").textContent=major.toLocaleString();$("most-year").textContent=busiest.year;$("annual-body").innerHTML=rows.map(row=>`<tr data-year="${row.year}"><td><button class="year-button" data-year="${row.year}" aria-label="Open ${row.year} tide signature">${row.year}${row.coverage==="partial"?"*":""}</button></td><td class="severity minor">${row.minor}</td><td class="severity moderate">${row.moderate}</td><td class="severity major">${row.major}</td><td><b>${row.total}</b></td><td>${row.annualMaximum===null?"—":fmt.format(row.annualMaximum)+" ft"}</td></tr>`).join("");drawAnnual()}
     function drawAnnual(){const rows=state.index?.annualFlooding?.years??[],canvas=$("annual-chart"),box=canvas.parentElement.getBoundingClientRect(),w=Math.max(1,box.width),h=Math.max(340,box.height),dpr=devicePixelRatio||1;canvas.width=w*dpr;canvas.height=h*dpr;canvas.style.width=w+"px";canvas.style.height=h+"px";const c=canvas.getContext("2d");c.setTransform(dpr,0,0,dpr,0,0);c.clearRect(0,0,w,h);state.annualBars=[];if(!rows.length)return;const m={t:24,r:18,b:48,l:48},pw=w-m.l-m.r,ph=h-m.t-m.b,maxTotal=Math.max(5,...rows.map(row=>row.total)),yMax=Math.ceil(maxTotal/5)*5,y=value=>m.t+(yMax-value)/yMax*ph,step=pw/rows.length,barWidth=Math.min(52,step*.62),colors={minor:"#d7a527",moderate:"#e8752d",major:"#b93642"};c.font="11px Arial";c.textBaseline="middle";for(let index=0;index<=5;index++){const value=yMax*index/5,yy=y(value);c.strokeStyle="#dfe7e9";c.beginPath();c.moveTo(m.l,yy);c.lineTo(w-m.r,yy);c.stroke();c.fillStyle="#6b7b82";c.textAlign="right";c.fillText(String(Math.round(value)),m.l-8,yy)}for(let index=0;index<rows.length;index++){const row=rows[index],x=m.l+step*index+(step-barWidth)/2;let bottom=0;for(const category of ["minor","moderate","major"]){const value=row[category],top=bottom+value;c.fillStyle=colors[category];c.fillRect(x,y(top),barWidth,y(bottom)-y(top));bottom=top}state.annualBars.push({x0:x,x1:x+barWidth,row});c.fillStyle="#53656d";c.textAlign="center";c.fillText(String(row.year)+(row.coverage==="partial"?"*":""),x+barWidth/2,h-20)}c.fillStyle="#6b7b82";c.save();c.translate(14,m.t+ph/2);c.rotate(-Math.PI/2);c.textAlign="center";c.fillText("Distinct flood events",0,0);c.restore()}
     function annualBarAt(event){const rect=$("annual-chart").getBoundingClientRect(),x=event.clientX-rect.left;return state.annualBars.find(bar=>x>=bar.x0&&x<=bar.x1)}
     function showAnnualTip(event){const bar=annualBarAt(event),tip=$("annual-tip"),rect=$("annual-chart").getBoundingClientRect();if(!bar){tip.hidden=true;return}const row=bar.row;tip.innerHTML=`<b>${row.year}${row.coverage==="partial"?" · partial":""}</b>${row.total} flood events<br>Minor ${row.minor} · Moderate ${row.moderate} · Major ${row.major}`;tip.hidden=false;tip.style.left=clamp(event.clientX-rect.left+12,8,rect.width-tip.offsetWidth-8)+"px";tip.style.top=clamp(event.clientY-rect.top-58,8,rect.height-tip.offsetHeight-8)+"px"}
-    function renderComparison(){const index=state.comparisonIndex;if(!index){$("comparison-body").innerHTML=rowEmpty(7,state.comparisonIndexError?"The Stone Harbor comparison is temporarily unavailable.":"The Stone Harbor comparison is loading.");$("comparison-alert").textContent="The North Wildwood archive remains available while the comparison data is refreshed.";return}const stats=index.stats,peaks=index.peaks;$("median-diff").textContent=signed(stats.medianDifferenceFt)+" ft";$("mean-abs-diff").textContent=fmt.format(stats.meanAbsoluteDifferenceFt)+" ft";$("peak-diff").textContent=signed(peaks.medianPeakHeightDifferenceFt)+" ft";$("tide-lag").textContent=`${signed(peaks.medianStoneHarborLagMinutes,0)} min`;$("comparison-body").innerHTML=index.years.map(row=>{const spikes=row.quality?.northWildwoodIsolatedSpikesExcluded??0,status=row.status==="review"?'<span class="status-review">Calibration review</span>':`Aligned${spikes?` · ${spikes} spike${spikes===1?"":"s"} excluded`:""}`;return `<tr><td><button class="year-button" data-year="${row.year}">${row.year}</button></td><td>${row.stats.pairCount.toLocaleString()}</td><td class="num">${signed(row.stats.medianDifferenceFt)} ft</td><td class="num">${signed(row.peaks.medianPeakHeightDifferenceFt)} ft</td><td>${row.stats.correlation?.toFixed(3)??"—"}</td><td>${signed(row.lag.stoneHarborLagMinutes,0)} min</td><td>${status}</td></tr>`}).join("");const review=index.years.filter(row=>row.status==="review");$("comparison-alert").innerHTML=review.length?`<b>${review.map(row=>row.year).join(", ")} requires calibration review.</b> North Wildwood’s ${review[0].year} median is ${Math.abs(review[0].stats.medianDifferenceFt).toFixed(2)} ft lower than Stone Harbor and tidal-shape correlation falls to ${review[0].stats.correlation.toFixed(3)}. Those readings remain visible and are not silently corrected.`:`The gauges remain closely aligned throughout the comparison period.`}
+    function renderComparison(){const index=state.comparisonIndex;if(!index){$("comparison-body").innerHTML=rowEmpty(7,state.comparisonIndexError?"The Stone Harbor comparison is temporarily unavailable.":"The Stone Harbor comparison is loading.");$("comparison-alert").textContent="The North Wildwood archive remains available while the comparison data is refreshed.";return}const stats=index.stats,peaks=index.peaks;$("median-diff").textContent=signed(stats.medianDifferenceFt)+" ft";$("mean-abs-diff").textContent=Number.isFinite(stats.meanAbsoluteDifferenceFt)?fmt.format(stats.meanAbsoluteDifferenceFt)+" ft":"—";$("peak-diff").textContent=signed(peaks.medianPeakHeightDifferenceFt)+" ft";$("tide-lag").textContent=`${signed(peaks.medianStoneHarborLagMinutes,0)} min`;$("comparison-body").innerHTML=index.years.map(row=>{const spikes=row.quality?.northWildwoodIsolatedSpikesExcluded??0,status=row.status==="insufficient"?"Insufficient paired data":row.status==="review"?'<span class="status-review">Calibration review</span>':`Aligned${spikes?` · ${spikes} spike${spikes===1?"":"s"} excluded`:""}`;return `<tr><td><button class="year-button" data-year="${row.year}">${row.year}</button></td><td>${row.stats.pairCount.toLocaleString()}</td><td class="num">${signed(row.stats.medianDifferenceFt)} ft</td><td class="num">${signed(row.peaks.medianPeakHeightDifferenceFt)} ft</td><td>${row.stats.correlation?.toFixed(3)??"—"}</td><td>${signed(row.lag.stoneHarborLagMinutes,0)} min</td><td>${status}</td></tr>`}).join("");const review=index.years.filter(row=>row.status==="review");
+      const notes=review.map(row=>{
+        const difference=row.stats.medianDifferenceFt,correlation=row.stats.correlation;
+        const median=Number.isFinite(difference)?` Median NW − Stone: ${signed(difference)} ft.`:"";
+        const tidal=Number.isFinite(correlation)?` Tidal-shape correlation: ${correlation.toFixed(3)}.`:"";
+        return `${row.year} requires calibration review.${median}${tidal}`;
+      });
+      const insufficient=index.years.filter(row=>row.status==="insufficient").map(row=>row.year);
+      if(insufficient.length)notes.push(`Insufficient data to assess agreement for ${insufficient.join(", ")}.`);
+      $("comparison-alert").textContent=notes.join(" ")||(index.years.length?"The gauges remain closely aligned throughout the comparison period.":"No paired gauge observations are available.");
+    }
     async function openYear(year){if(!state.index?.coverage)return;const first=state.index.coverage.firstTimestamp.slice(0,10),last=state.index.coverage.lastTimestamp.slice(0,10);$("start").value=String(Math.max(Number(first.replaceAll("-","")),Number(`${year}0101`))).replace(/^(\d{4})(\d{2})(\d{2})$/,"$1-$2-$3");$("end").value=String(Math.min(Number(last.replaceAll("-","")),Number(`${year}1231`))).replace(/^(\d{4})(\d{2})(\d{2})$/,"$1-$2-$3");$("year-jump").value=String(year);await loadRange();$("explore").scrollIntoView({behavior:"smooth",block:"start"})}
     function downloadCsv(){if(!state.loadedRange)return;const lines=["record,timestamp_local,water_level_ft_navd88,source_water_level_ft_mllw,sensor_id,status,duplicate_timestamp",...state.points.map((p,i)=>[i+1,p.timestamp,p.value,p.sourceValue,1005,p.ambiguous?"ambiguous_time":p.spike?"isolated_spike":p.valid?"returned":"flagged",p.duplicate?"yes":"no"].join(","))],blob=new Blob([lines.join("\n")],{type:"text/csv"}),url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download=`north-wildwood-city-gauge_navd88_${state.loadedRange.start}_${state.loadedRange.end}.csv`;a.click();URL.revokeObjectURL(url)}
     function init(){
@@ -260,7 +345,7 @@
       if(state.index)return Promise.resolve(state.index);
       state.indexError=null;$("loading").hidden=false;showError("");
       state.indexPromise=(async()=>{
-        try{state.index=await fetchCityArchive("./data/index.json");const first=state.index.coverage.firstTimestamp.slice(0,10),last=state.index.coverage.lastTimestamp.slice(0,10),firstYear=Number(first.slice(0,4)),lastYear=Number(last.slice(0,4));$("start").min=$("end").min=first;$("start").max=$("end").max=last;$("end").value=last;$("start").value=shiftDate(last,-6);$("month-jump").min=first.slice(0,7);$("month-jump").max=last.slice(0,7);$("month-jump").value=last.slice(0,7);$("year-jump").innerHTML='<option value="">Choose…</option>'+Array.from({length:lastYear-firstYear+1},(_,index)=>{const year=firstYear+index;return `<option value="${year}">${year}</option>`}).join("");$("total").textContent=state.index.coverage.recordCount.toLocaleString();$("span").textContent=firstYear+"–"+lastYear;$("coverage").textContent=dateLabel(state.index.coverage.firstTimestamp)+" through "+dateLabel(state.index.coverage.lastTimestamp);$("refreshed").textContent=dateLabel(state.index.generatedAt.slice(0,10)+" 12:00:00");renderAnnual();renderComparison();void loadComparisonIndex();await loadRange();return state.index}
+        try{state.index=await fetchCityArchive("./data/index.json");const first=state.index.coverage.firstTimestamp.slice(0,10),last=state.index.coverage.lastTimestamp.slice(0,10),firstYear=Number(first.slice(0,4)),lastYear=Number(last.slice(0,4));$("start").min=$("end").min=first;$("start").max=$("end").max=last;$("end").value=last;const initialStart=shiftDate(last,-6);$("start").value=initialStart<first?first:initialStart;$("month-jump").min=first.slice(0,7);$("month-jump").max=last.slice(0,7);$("month-jump").value=last.slice(0,7);$("year-jump").innerHTML='<option value="">Choose…</option>'+Array.from({length:lastYear-firstYear+1},(_,index)=>{const year=firstYear+index;return `<option value="${year}">${year}</option>`}).join("");$("total").textContent=state.index.coverage.recordCount.toLocaleString();$("span").textContent=firstYear+"–"+lastYear;$("coverage").textContent=dateLabel(state.index.coverage.firstTimestamp)+" through "+dateLabel(state.index.coverage.lastTimestamp);$("refreshed").textContent=dateLabel(state.index.generatedAt.slice(0,10)+" 12:00:00");renderAnnual();renderComparison();void loadComparisonIndex();await loadRange();return state.index}
         catch(error){state.index=null;state.indexError=error.message||"The city archive could not load.";$("loading").hidden=true;$("load").disabled=false;showError(state.indexError);return null}
         finally{state.indexPromise=null}
       })();

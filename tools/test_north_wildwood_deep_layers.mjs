@@ -1,10 +1,11 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import vm from 'node:vm';
 
 // Optional repository root supports proving these cases against the baseline.
-const root = path.resolve(process.argv[2] || new URL('..', import.meta.url).pathname);
+const root = process.argv[2] ? path.resolve(process.argv[2]) : fileURLToPath(new URL('..', import.meta.url));
 const source25 = fs.readFileSync(path.join(root, 'tools/app/runtime/25-structures-and-parcels.js'), 'utf8');
 const source10 = fs.readFileSync(path.join(root, 'tools/app/runtime/10-map-geometry-and-layers.js'), 'utf8');
 const source27 = fs.readFileSync(path.join(root, 'tools/app/runtime/27-mobile-and-address.js'), 'utf8');

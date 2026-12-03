@@ -36,6 +36,19 @@ def main() -> None:
             if report["changedPixels"] != 1 or frame.getpixel((0, 0)) != 5:
                 raise AssertionError("The preserved pixel must use the configured wet palette")
 
+    with TemporaryDirectory() as tmp:
+        catalog = Path(tmp)
+        for stage, code in ((100, 5), (200, 0), (300, 0)):
+            frame = Image.new("P", (1, 1), code)
+            frame.putpalette([value for color in range(256) for value in (color,) * 3])
+            frame.save(catalog / f"depth_p{stage:04d}.png")
+        stabilize_catalog(catalog, None, None, 1, 11, 12, 4, "depth", (3.25, 4.25),
+                          None, 11, 12, False)
+        for path in sorted(catalog.glob("*.png")):
+            with Image.open(path) as frame:
+                if frame.getpixel((0, 0)) != 5:
+                    raise AssertionError("A restored pixel lost its prior class without a terrain grid")
+
     first = np.zeros((7, 9), dtype=bool)
     first[2:5, 2:7] = True
     first[3, 4] = False

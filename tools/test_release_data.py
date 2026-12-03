@@ -101,6 +101,37 @@ class ArtifactSchemaTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             validate_generated("observed_archive/lewes/1962.json", payload)
 
+    def test_quarter_hour_archives_reject_hourly_substitution(self):
+        for path in ("observed15min.json", "stone_harbor_observed15min.json", "observed_archive/stone-harbor/2026.json"):
+            with self.subTest(path=path):
+                payload = small_sample(path)
+                payload["intervalMinutes"] = 60
+                day = payload["days"][0]
+                day.update(v=[100] * (len(day["v"]) // 4), p=100, c="none")
+                for key in ("s", "q", "g"):
+                    day.pop(key, None)
+                with self.assertRaisesRegex(ValueError, "interval"):
+                    validate_generated(path, payload)
+
+    def test_city_search_requires_sorted_canonical_timestamps_and_preserves_duplicates(self):
+        path = "city-gauge/data/2026.json"
+        payload = committed_payload(path)
+        first, second = "2026-01-01 00:00:00", "2026-01-02 00:00:00"
+        payload.update(readings=[[first, 0], [first, 1], [second, 2], [second, 3]], recordCount=4,
+                       usableRecordCount=4, flaggedRecordCount=0, duplicateTimestampRows=2,
+                       firstTimestamp=first, lastTimestamp=second)
+        validate_generated(path, payload)
+        payload["readings"][1], payload["readings"][2] = payload["readings"][2], payload["readings"][1]
+        with self.assertRaisesRegex(ValueError, "chronological"):
+            validate_generated(path, payload)
+        payload["readings"].sort()
+        payload["duplicateTimestampRows"] = 0
+        with self.assertRaisesRegex(ValueError, "duplicate count"):
+            validate_generated(path, payload)
+        payload["readings"][0][0] = "2026-1-01 00:00:00"
+        with self.assertRaisesRegex(ValueError, "YYYY-MM-DD"):
+            validate_generated(path, payload)
+
     def test_hourly_replay_timestamps_levels_and_peaks_are_checked(self):
         for mutation in (
             lambda data: data["days"][0]["hours"][0].update(timeUtc="2026-10-23T00:00:00Z"),

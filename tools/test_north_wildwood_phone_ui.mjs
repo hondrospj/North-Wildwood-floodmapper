@@ -21,6 +21,40 @@ const viewports = [
 const overlap = (a,b) => a && b && Math.min(a.right,b.right) - Math.max(a.x,b.x) > 1 &&
   Math.min(a.bottom,b.bottom) - Math.max(a.y,b.y) > 1;
 
+async function checkAttributionClearance(page) {
+  const geometry = await page.locator('#map .leaflet-control-attribution').evaluate(attribution => {
+    const time = document.getElementById('timelineBubble');
+    const pill = time.getBoundingClientRect().toJSON();
+    const walker = document.createTreeWalker(attribution, NodeFilter.SHOW_TEXT);
+    const fragments = [];
+    for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+      const content = node.textContent;
+      if (!content.trim() || getComputedStyle(node.parentElement).visibility !== 'visible') continue;
+      let hidden = false;
+      for (let parent = node.parentElement; parent; parent = parent.parentElement) {
+        if (Number(getComputedStyle(parent).opacity) === 0) { hidden = true; break; }
+      }
+      if (hidden) continue;
+      const range = document.createRange();
+      range.setStart(node, content.search(/\S/));
+      range.setEnd(node, content.trimEnd().length);
+      for (const rect of range.getClientRects()) {
+        if (rect.width && rect.height) fragments.push({text: content.trim(), rect: rect.toJSON()});
+      }
+    }
+    return { pill, pillVisibility: getComputedStyle(time).visibility, fragments, width: innerWidth, height: innerHeight };
+  });
+  assert.ok(geometry.pill.width && geometry.pill.height && geometry.pillVisibility === 'visible',
+    'The timeline pill must be displayed');
+  assert.match(geometry.fragments.map(fragment => fragment.text).join(' '), /Esri/i,
+    'A visible provider credit must be present in the live map attribution');
+  for (const {text, rect} of geometry.fragments) {
+    assert.ok(rect.left >= -1 && rect.right <= geometry.width + 1 && rect.top >= -1 &&
+      rect.bottom <= geometry.height + 1 && !overlap(rect, geometry.pill),
+    `Attribution “${text}” must stay onscreen and clear the timeline at ${geometry.width}×${geometry.height}: ${JSON.stringify({rect,pill:geometry.pill})}`);
+  }
+}
+
 async function checkExtremeViewports(page) {
   await page.locator('#mobileControlsClose').tap();
   await page.setViewportSize({ width: 200, height: 550 });
@@ -112,7 +146,7 @@ async function checkExtremeViewports(page) {
 
 try {
   for (const viewport of viewports) {
-    const context = await browser.newContext({ viewport, isMobile: true, hasTouch: true });
+    const context = await browser.newContext({ viewport, ...(name === 'firefox' ? {} : { isMobile: true }), hasTouch: true });
     const page = await context.newPage();
     const errors = [];
     page.on('pageerror', error => errors.push(error.message));
@@ -127,6 +161,7 @@ try {
     await page.goto(url, {waitUntil:'domcontentloaded', timeout:45_000});
     await page.waitForFunction(() => floodFrameState === 'ready' && document.body.dataset.siteLoader === 'complete' &&
       Boolean(map?.attributionControl?.getContainer()), {}, {timeout:45_000});
+    await checkAttributionClearance(page);
     const state = await page.evaluate(() => {
       const box = id => {
         const element = document.querySelector(id);
@@ -224,6 +259,7 @@ try {
       },ends.value);
       const moved=await page.locator('#timelineBubble').boundingBox();
       assert.ok(Math.abs(moved.x - state.time.x) > 16,'Touch changes the position of the same time and level pill');
+      await checkAttributionClearance(page);
     }
     const timeline = await page.locator('#timelineDock').evaluate(dock => {
       const key = dock.querySelector('#timelineFloodKey');
@@ -259,7 +295,6 @@ try {
     await page.evaluate(()=>{ document.body.dataset.tourAttention='true'; });
     assert.equal(await page.locator('#mobileMapperTutorialBtn').evaluate(el=>getComputedStyle(el).animationName),'none');
     const attribution = await page.locator('#map .leaflet-control-attribution').textContent();
-    assert.match(attribution, /Esri/i);
     assert.doesNotMatch(attribution, /\bLeaflet\b/);
     const key = page.getByRole('button',{name:'Legend',exact:true});
     await key.tap();
@@ -274,7 +309,8 @@ try {
     const panel = await page.locator('#legendDock').boundingBox();
     assert.ok(Math.abs(panel.x + panel.width / 2 - (state.toolbar.x + state.toolbar.width / 2)) <= 1,
       'The open legend is centered inside the toolbar’s safe area');
-    assert.deepEqual(await key.boundingBox(),{x:state.key.x,y:state.key.y,width:state.key.width,height:state.key.height});
+    assert.deepEqual(await key.evaluate(element => element.getBoundingClientRect().toJSON()), state.key,
+      'Opening the legend must preserve the button’s full DOM rectangle');
     const controlsWhileOpen = await page.locator('#mobileControlsToggle').boundingBox();
     assert.ok(Math.abs(controlsWhileOpen.x-state.controls.x) <= 1,layout);
     const depthSpacing = await legend.locator('.depth-legend-labels').evaluate(labels => {

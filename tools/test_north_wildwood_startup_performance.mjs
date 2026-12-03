@@ -36,7 +36,7 @@ function extractFunction(name, sourceText = source) {
 const parserBlockingScripts = [...source.matchAll(/<script\s+src="([^"]+)"(?![^>]*\bdefer\b)/g)].map(match => match[1].replace(/&(?:county|stability)=[^&]+/g, ''));
 assert.deepEqual(parserBlockingScripts, [
   `assets/north-wildwood-loading.js?v=${loaderVersion}`,
-  "https://unpkg.com/leaflet@1.9.4/dist/leaflet.js",
+  "assets/vendor/leaflet@1.9.4/dist/leaflet.js",
   "https://unpkg.com/esri-leaflet@3.0.19/dist/esri-leaflet.js",
   "https://unpkg.com/esri-leaflet-vector@4.3.2/dist/esri-leaflet-vector.js",
   `assets/road-labels.js?v=${roadVersion}`,
@@ -46,6 +46,25 @@ assert.deepEqual(parserBlockingScripts, [
   `assets/avalon-mobile.js?v=${contentVersion(readAsset("assets/avalon-mobile.js"))}`,
   `assets/export-area.js?v=${areaVersion}`,
 ]);
+
+// The runtime files and images are exact npm leaflet@1.9.4 release bytes. The
+// optional debugger map includes the matching 78 original module sources.
+const leafletRoot = path.join(here, "../assets/vendor/leaflet@1.9.4");
+const leafletReleaseFiles = {
+  "LICENSE": "53e8dc25862014e4324741ca18fbe3611e11d42ef69f59f86ea8c5389647d4cb",
+  "dist/leaflet.css": "a7837102824184820dfa198d1ebcd109ff6d0ff9a2672a074b9a1b4d147d04c6",
+  "dist/leaflet.js": "db49d009c841f5ca34a888c96511ae936fd9f5533e90d8b2c4d57596f4e5641a",
+  "dist/images/layers-2x.png": "066daca850d8ffbef007af00b06eac0015728dee279c51f3cb6c716df7c42edf",
+  "dist/images/layers.png": "1dbbe9d028e292f36fcba8f8b3a28d5e8932754fc2215b9ac69e4cdecf5107c6",
+  "dist/images/marker-icon-2x.png": "00179c4c1ee830d3a108412ae0d294f55776cfeb085c60129a39aa6fc4ae2528",
+  "dist/images/marker-icon.png": "574c3a5cca85f4114085b6841596d62f00d7c892c7b03f28cbfa301deb1dc437",
+  "dist/images/marker-shadow.png": "264f5c640339f042dd729062cfc04c17f8ea0f29882b538e3848ed8f10edb4da",
+  "dist/leaflet.js.map": "ef98786893e3e385526d75cdc65637ab8cab4ba5c5ce1961cecd39c9a5f07b7b"
+};
+for (const [relative, digest] of Object.entries(leafletReleaseFiles)) {
+  const bytes = fs.readFileSync(path.join(leafletRoot, relative));
+  assert.equal(createHash("sha256").update(bytes).digest("hex"), digest, relative);
+}
 
 const html = readAsset("index.html");
 assert.doesNotMatch(html, /\b(?:src|href)="[^"]*\/(?:hydraulic-catalog|proj4|elevation-contours|alert-interaction|county-buildings)\.js\b/);

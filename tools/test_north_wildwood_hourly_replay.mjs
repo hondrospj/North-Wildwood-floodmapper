@@ -2,7 +2,6 @@ import { readAppSource } from './app_source.mjs';
 // Hourly historical observations must produce a continuous, explicitly
 // interpolated quarter-hour replay without filling missing observations.
 import assert from 'node:assert/strict';
-import fs from 'node:fs';
 import vm from 'node:vm';
 const html=readAppSource(new URL(process.env.NWW_SOURCE || '../index.html',import.meta.url));
 function extract(name){

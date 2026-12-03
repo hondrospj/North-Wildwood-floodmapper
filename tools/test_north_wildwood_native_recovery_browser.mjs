@@ -1,5 +1,6 @@
 // Actual WebGL loss/restoration, real storm images, and native view-button retry.
 import assert from 'node:assert/strict';
+import { supportsNativeRenderer } from './browser_map_view.mjs';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -42,7 +43,11 @@ try{
    await page.keyboard.press('ArrowUp');
    await page.waitForFunction(()=>window.NORTH_WILDWOOD_3D.state().ready||document.body.dataset.map3d==='fallback',{},{timeout:25000});
    if(!await page.evaluate(()=>window.NORTH_WILDWOOD_3D.state().ready)){
-    row.skipped='The profile cannot initialize WebGL; the actual 2D fallback remains active.';break;
+    const retained=await page.evaluate(()=>!!currentFloodLayer && map.hasLayer(currentFloodLayer) && floodFrameState==='ready');
+    assert.ok(retained,'Fallback must retain a usable 2D flood frame');
+    assert.equal(await supportsNativeRenderer(page,name),false,
+      'MapLibre failed to initialize in a WebGL2-capable recovery profile');
+    row.skipped='This browser profile cannot initialize the native renderer; its retained 2D flood frame was verified.';break;
    }
    if(pitch===60){await page.locator('.nw-simple-view').click();await page.waitForFunction(()=>window.NORTH_WILDWOOD_3D.state().pitch===60&&document.querySelector('.nw-simple-view').getAttribute('aria-busy')==='false');}
    await page.locator('#observedDataBtn').click();await page.waitForFunction(()=>currentDataMode==='observed'&&floodFrameState==='ready',{},{timeout:90000});
@@ -81,6 +86,7 @@ try{
   }catch(error){row.failure=error.stack;row.failedState=await snapshot(page).catch(()=>null);throw error;}
   finally{await page.close();}
  }
+ assert.ok(result.cases.length,'NWW_RECOVERY_CASE must select a configured pitch and recovery case');
  assert.deepEqual(result.errors,[]);console.log(JSON.stringify({browser:name,version:result.version,cases:result.cases.map(row=>({pitch:row.pitch,failNative:row.failNative,skipped:row.skipped,restored:row.restored?.state,retried:row.retried?.state})),errors:result.errors},null,2));
 }catch(error){result.failure=error.stack;throw error;}
 finally{await browser.close();fs.writeFileSync(path.join(out,`${name}-native-recovery.json`),JSON.stringify(result,null,2)+'\n');}

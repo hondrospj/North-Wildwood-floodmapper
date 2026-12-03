@@ -64,6 +64,8 @@ jobs:
           node tools/check_inline_scripts.mjs
           node tools/test_interaction_races.mjs
           node tools/test_north_wildwood_3d_interactions.mjs
+          node tools/test_north_wildwood_3d_initial_water.mjs
+          node tools/test_north_wildwood_atomic_3d_commit.mjs
           node tools/test_north_wildwood_consumed_navigation.mjs
           node tools/test_north_wildwood_address_recovery.mjs
           node tools/test_north_wildwood_export_dates.mjs
@@ -93,6 +95,8 @@ jobs:
           node tools/test_north_wildwood_loading.mjs
           node tools/test_north_wildwood_forecast_source.mjs
           node tools/test_north_wildwood_forecast_provider.mjs
+          node tools/test_mapper_data_guard.js
+          node tools/test_mapper_mode_failure.js
           python3 tools/test_north_wildwood_forecast_generation.py
           python3 tools/test_petss_schedule.py
           python3 tools/test_north_wildwood_tide_anchors.py
@@ -105,6 +109,8 @@ jobs:
           node tools/test_north_wildwood_observed_reload_race.mjs
           node tools/test_north_wildwood_physics_reload_race.mjs
           node tools/test_north_wildwood_physics_contract.mjs
+          node tools/test_depth_units.mjs
+          node tools/test_north_wildwood_bathtub_stage.mjs
           node tools/test_north_wildwood_audit_observation_refresh.mjs
           node tools/test_north_wildwood_audit_selection_race.mjs
           node tools/test_north_wildwood_frame_swap.mjs
@@ -115,6 +121,8 @@ jobs:
           node tools/test_city_archive_refresh.mjs
           node tools/test_city_gauge_comparison_gaps.mjs
           node tools/test_north_wildwood_road_impacts.mjs
+          node tools/test_north_wildwood_road_lifecycle.mjs
+          node tools/test_north_wildwood_stage_cache_lifecycle.mjs
           node tools/test_north_wildwood_filling_transition.mjs
           node tools/test_north_wildwood_export_layout.mjs
           node tools/test_north_wildwood_export_road_labels.mjs
@@ -130,12 +138,15 @@ jobs:
           /usr/bin/python3 tools/test_flood_history_projection_model.py
           /usr/bin/python3 tools/test_return_intervals.py
           /usr/bin/python3 tools/test_north_wildwood_bathtub.py
+          /usr/bin/python3 tools/test_north_wildwood_propagation.py
+          /usr/bin/python3 tools/test_nsi_2026_integration.py
           /usr/bin/python3 tools/test_hydraulic_mask_sequence.py
           /usr/bin/python3 tools/test_hydraulic_graph_contract.py
           /usr/bin/python3 -m unittest discover -s model/tests
           /usr/bin/python3 tools/test_hydraulic_draining_cli.py
           /usr/bin/python3 tools/test_data_generator_fixes.py
           /usr/bin/python3 tools/test_north_wildwood_developed_render.py
+          /usr/bin/python3 tools/test_north_wildwood_render_validator.py --assets assets/hydraulic-v29
           /usr/bin/python3 tools/test_north_wildwood_road_route_tiebreak.py
       - name: Browser layout regression
         run: |
@@ -176,6 +187,8 @@ jobs:
           node tools/test_north_wildwood_leaflet_popup_responsive_focus_browser.mjs
           node tools/test_north_wildwood_3d_popup_responsive_focus_browser.mjs
           node tools/test_north_wildwood_popup_renderer_handoff_browser.mjs
+          node tools/test_north_wildwood_popup_geometry_browser.mjs
+          node tools/test_north_wildwood_atomic_3d_browser.mjs
           node tools/test_north_wildwood_export_area_touch_cancel_browser.mjs
           node tools/test_north_wildwood_export_parcels_browser.mjs
           node tools/test_north_wildwood_building_visibility_browser.mjs
@@ -244,6 +257,7 @@ jobs:
           node tools/test_north_wildwood_line_map_browser.mjs
           node tools/test_north_wildwood_export_road_failure_browser.mjs
           node tools/test_north_wildwood_export_area_range_browser.mjs
+          node tools/test_north_wildwood_fullaudit_ui_browser.mjs
           node tools/test_north_wildwood_aria_semantics_browser.mjs
           node tools/test_north_wildwood_modeled_loading_browser.mjs
           node tools/test_north_wildwood_play_activation.mjs

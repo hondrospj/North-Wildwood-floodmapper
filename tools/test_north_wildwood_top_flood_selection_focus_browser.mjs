@@ -11,7 +11,7 @@ try {
   for (const activation of ["keyboard", "pointer"]) {
     const result = { engine, activation, pageErrors: [] };
     results.push(result);
-    const page = await browser.newPage({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, reducedMotion: "reduce" });
+    const page = await browser.newPage({ viewport: { width: 390, height: 844 }, hasTouch: true, ...(engine === 'firefox' ? {} : { isMobile: true }), reducedMotion: "reduce" });
     page.on("pageerror", error => result.pageErrors.push(error.message));
     try {
       await page.goto(url, { waitUntil: "domcontentloaded", timeout: 90000 });

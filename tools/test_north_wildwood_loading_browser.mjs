@@ -1,12 +1,8 @@
 #!/usr/bin/env node
 // Branded startup, map underlay, and readiness coverage in the full app.
 import assert from 'node:assert/strict';
-const {chromium,webkit}=await import(process.env.PLAYWRIGHT_MODULE || 'playwright');
-const engine=process.env.NWW_BROWSER==='webkit' ? webkit : chromium;
-const browser=await engine.launch({headless:true,
-  ...(process.env.CHROME_PATH ? {executablePath:process.env.CHROME_PATH} : {}),
-  ...(engine===chromium ? {args:['--use-angle=swiftshader','--enable-unsafe-swiftshader']} : {}),
-});
+import { browserName, launchAuditBrowser } from './browser_engine.mjs';
+const browser = await launchAuditBrowser();
 const url=process.env.NWW_TEST_URL || 'http://127.0.0.1:8765/index.html';
 const twoPaints=page=>page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
 const forecastRelease=/\/data\/v41\/latest\.(json|csv)(?:\?|$)/;
@@ -80,10 +76,10 @@ async function earlyPreviewScenario(viewport) {
   }
 }
 
-async function scenario({mobile=false,reduced=false,timeout=false,fail=false,cached=false}) {
+async function scenario({mobile=false,reduced=false,timeout=false,fail=false,reload=false}) {
   const name=timeout?'stalled mobile timeout':fail?'forecast network error':mobile?'mobile reduced motion':'desktop normal motion';
   const context=await browser.newContext({viewport:mobile?{width:390,height:844}:{width:1512,height:945},
-    hasTouch:mobile,isMobile:mobile,reducedMotion:reduced?'reduce':'no-preference'});
+    hasTouch:mobile,...(browserName === 'firefox' ? {} : { isMobile: mobile }),reducedMotion:reduced?'reduce':'no-preference'});
   const page=await context.newPage();page.setDefaultTimeout(30000);
   const errors=[];page.on('pageerror',error=>errors.push(error.message));
   let release,received,requestedCount=0;
@@ -319,17 +315,17 @@ async function scenario({mobile=false,reduced=false,timeout=false,fail=false,cac
       if(sample.mapPainted)assert.deepEqual(sample.visibleControls,[],'Only the map underlay may paint before readiness');
     }
     for(let index=1;index<audit.samples.length;index++)assert.ok(audit.samples[index].progress>=audit.samples[index-1].progress,'Loading progress must not move backward');
-    if(cached) {
+    if(reload) {
       await page.unroute(forecastFallback);
       await page.reload({waitUntil:'domcontentloaded',timeout:90000});
       await page.waitForFunction(()=>document.body.dataset.siteLoader==='complete',{},{timeout:90000});
       await page.locator('#nwSiteLoader').waitFor({state:'hidden'});
       const fast=await page.evaluate(()=>window.__captureLoaderBrowser());
       assert.equal(fast.progress,100);assert.equal(fast.appBusy,'false');assert.equal(fast.appInert,false);
-      assert.equal(fast.visible,false,'Fast cached startup cannot leave a stuck branded overlay');
+      assert.equal(fast.visible,false,'A same-context reload must dismiss the branded overlay');
     }
     assert.deepEqual(errors,[],'No uncaught errors during loader lifecycle/recovery');
-    console.log(`PASS loading screen ${name}${cached?' + cached reload':''}: first paint, real pending data, inert controls, reveal and focus${timeout?', original timeout recovery':''}`);
+    console.log(`PASS loading screen ${name}${reload?' + same-context reload':''}: first paint, real pending data, inert controls, reveal and focus${timeout?', original timeout recovery':''}`);
   } catch(error) {
     console.error(JSON.stringify({name,error:error.stack||String(error),pending,final,requestedCount,errors,audit:audit||await page.evaluate(()=>window.__loaderBrowserAudit).catch(()=>null)},null,2));
     throw error;
@@ -388,7 +384,7 @@ async function delayedLayoutScenario({timeout=false}={}) {
 try {
   await earlyPreviewScenario({width:1440,height:900});
   await earlyPreviewScenario({width:390,height:844});
-  await scenario({cached:true});
+  await scenario({reload:true});
   await scenario({mobile:true,reduced:true});
   await scenario({reduced:true,fail:true});
   await scenario({mobile:true,reduced:true,timeout:true});

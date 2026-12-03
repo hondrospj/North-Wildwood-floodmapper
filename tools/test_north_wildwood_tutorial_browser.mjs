@@ -35,7 +35,7 @@ try {
   for (const touch of [false, true]) {
     const page = await browser.newPage({
       viewport: touch ? landscape : desktop,
-      hasTouch: touch, isMobile: touch, reducedMotion: "reduce"
+      hasTouch: touch, ...(engine === 'firefox' ? {} : { isMobile: touch }), reducedMotion: "reduce"
     });
     try {
       const errors = [];

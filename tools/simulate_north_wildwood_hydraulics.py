@@ -545,35 +545,6 @@ class HydraulicSolver:
         return encoded
 
 
-def load_reusable_static_phases(
-    state_path: Path,
-    expected_stride: int,
-) -> dict[str, np.ndarray]:
-    raw = gzip.decompress(state_path.read_bytes())
-    if raw[:8] != b"NWHYD2\x00\x00":
-        raise RuntimeError(f"Unsupported reusable state package: {state_path}")
-    header_length = int.from_bytes(raw[8:12], "little")
-    header = json.loads(raw[12 : 12 + header_length])
-    if (
-        header.get("stageCount") != len(STAGES_FT)
-        or header.get("zoneStride") != expected_stride
-    ):
-        raise RuntimeError("Reusable state package dimensions do not match the graph")
-
-    payload_start = 12 + header_length
-    reusable: dict[str, np.ndarray] = {}
-    for phase in ("filling", "slack"):
-        record = header["phaseArrays"][phase]
-        reusable[phase] = decode_state_phase(
-            raw,
-            header,
-            record,
-            payload_start,
-            expected_stride,
-        )
-    return reusable
-
-
 def load_complete_state(
     state_path: Path,
     expected_stride: int,
@@ -981,28 +952,6 @@ def build_source_distance_grid(
     )
 
 
-def retain_source_connected_water(
-    flooded: np.ndarray,
-    source: np.ndarray,
-) -> tuple[np.ndarray, int, int, int]:
-    """Keep only side-connected blue components that touch a qualified source."""
-    labels, component_count = ndimage_label(
-        flooded,
-        structure=FOUR_NEIGHBOUR_STRUCTURE,
-    )
-    if component_count == 0:
-        return flooded, 0, 0, 0
-    seeded_labels = np.unique(labels[flooded & source])
-    seeded_labels = seeded_labels[seeded_labels > 0]
-    component_sizes = np.bincount(labels.ravel(), minlength=component_count + 1)
-    seeded_labels = seeded_labels[component_sizes[seeded_labels] >= 2]
-    keep = np.zeros(component_count + 1, dtype=bool)
-    keep[seeded_labels] = True
-    connected = flooded & keep[labels]
-    removed = int(np.count_nonzero(flooded & ~connected))
-    return connected, int(component_count), int(seeded_labels.size), removed
-
-
 def add_visible_source_feeders(
     adjusted_flooded: np.ndarray,
     baseline_flooded: np.ndarray,
@@ -1035,11 +984,7 @@ def render_assets(
     phases: dict[str, np.ndarray],
     phase_names: tuple[str, ...] | None = None,
     render_summary: dict[str, np.ndarray] | None = None,
-    source_distance_ft: np.ndarray | None = None,
 ) -> dict:
-    zone = np.memmap(
-        graph_dir / "zone_id.raw", dtype="<i4", mode="r", shape=(HEIGHT, WIDTH)
-    )[RENDER_STRIDE // 2 :: RENDER_STRIDE, RENDER_STRIDE // 2 :: RENDER_STRIDE]
     if render_summary is None:
         render_summary = build_render_cell_summaries(graph_dir)
     source = render_summary["source"]
@@ -1055,14 +1000,15 @@ def render_assets(
 
     dem_ds = gdal.Open(str(dem_path))
     projection = dem_ds.GetProjection()
+    dem_srs = dem_ds.GetSpatialRef()
     origin = dem_ds.GetGeoTransform()
     dem_ds = None
     render_transform = (
         origin[0],
         origin[1] * RENDER_STRIDE,
-        origin[2],
+        origin[2] * RENDER_STRIDE,
         origin[3],
-        origin[4],
+        origin[4] * RENDER_STRIDE,
         origin[5] * RENDER_STRIDE,
     )
     road_ds = gdal.Open(str(road_mask_path))
@@ -1076,6 +1022,9 @@ def render_assets(
             f"Unexpected road-mask dimensions {road_ds.RasterXSize}x"
             f"{road_ds.RasterYSize}"
         )
+    road_srs = road_ds.GetSpatialRef()
+    if dem_srs is None or road_srs is None or not road_srs.IsSame(dem_srs):
+        raise RuntimeError("Road mask and DEM must use the same coordinate reference system")
     if not np.allclose(
         np.asarray(road_ds.GetGeoTransform()),
         np.asarray(render_transform),
@@ -1112,24 +1061,6 @@ def render_assets(
         render_summary["minimum_activation100_undeveloped"].astype(np.float64)
         / 100.0
     )
-    if source_distance_ft is None:
-        source_distance_ft, source_distance_diagnostics = (
-            build_source_distance_grid(render_summary)
-        )
-    else:
-        reachable = np.isfinite(source_distance_ft)
-        source_distance_diagnostics = {
-            "method": (
-                "four-neighbour geodesic distance from immutable qualified "
-                "source blocks"
-            ),
-            "sourcePixels": int(np.count_nonzero(source)),
-            "traversablePixels": int(np.count_nonzero(reachable)),
-            "reachablePixels": int(np.count_nonzero(reachable)),
-            "unreachableTraversablePixels": 0,
-            "cellSizeFt": float(RENDER_STRIDE),
-            "maximumDistanceFt": float(source_distance_ft[reachable].max()),
-        }
     counts = {}
 
     selected_phase_dirs = (
@@ -1354,14 +1285,14 @@ def render_assets(
             # A visible feeder represents the leading trickle through the
             # selected road corridor, not the full five-foot cell depth.
             depth[feeder] = 0.05
-            depth_codes = np.zeros(zone.shape, dtype=np.uint8)
+            depth_codes = np.zeros(source.shape, dtype=np.uint8)
             depth_codes[green] = 12
             if np.any(flooded):
                 depth_codes[flooded] = (
                     np.digitize(depth[flooded], DEPTH_BREAKS_FT, right=False) + 1
                 ).astype(np.uint8)
 
-            stage_codes = np.zeros(zone.shape, dtype=np.uint8)
+            stage_codes = np.zeros(source.shape, dtype=np.uint8)
             stage_codes[green] = 4
             if np.any(flooded):
                 local_activation = np.minimum(
@@ -1444,8 +1375,7 @@ def render_assets(
         }
 
     world_path = output_root / "NorthWildwoodOverlay5ft.pgw"
-    center_x = render_transform[0] + render_transform[1] / 2
-    center_y = render_transform[3] + render_transform[5] / 2
+    center_x, center_y = gdal.ApplyGeoTransform(render_transform, 0.5, 0.5)
     world_path.write_text(
         "\n".join(
             f"{value:.12f}"
@@ -1462,8 +1392,8 @@ def render_assets(
         encoding="utf-8",
     )
     return {
-        "renderWidth": int(zone.shape[1]),
-        "renderHeight": int(zone.shape[0]),
+        "renderWidth": int(source.shape[1]),
+        "renderHeight": int(source.shape[0]),
         "renderCellSizeFt": RENDER_STRIDE,
         "projection": projection,
         "geotransform": list(render_transform),
@@ -1624,14 +1554,19 @@ def build_query_cog(graph_dir: Path, dem_path: Path, destination: Path) -> None:
     print(f"Query COG: {destination.stat().st_size:,} bytes")
 
 
-def build_packed_query_png(graph_dir: Path, destination: Path) -> dict:
+def build_packed_query_png(
+    graph_dir: Path,
+    destination: Path,
+    render_summary: dict[str, np.ndarray] | None = None,
+) -> dict:
     """Pack the exact five-foot render-cell lookup into a browser-native PNG.
 
     A display pixel represents 25 one-foot graph cells.  Use the same pooled
     minimum ground and activation values as the raster renderer so browser-side
     drainage retention cannot disagree with the published PNG underlay.
     """
-    render_summary = build_render_cell_summaries(graph_dir)
+    if render_summary is None:
+        render_summary = build_render_cell_summaries(graph_dir)
     elevation10 = render_summary["minimum_ground10"]
     activation100 = render_summary["minimum_activation100"]
     maximum_ground = np.iinfo(np.int16).max
@@ -1878,11 +1813,9 @@ def main() -> None:
         phases, diagnostics = simulate(solver)
         write_state_asset(state_path, phases, graph_manifest, diagnostics)
     render_manifest = None
-    render_summary = None
-    source_distance_ft = None
+    render_summary = build_render_cell_summaries(graph_dir)
+    source_distance_ft, _ = build_source_distance_grid(render_summary)
     if not args.skip_render:
-        render_summary = build_render_cell_summaries(graph_dir)
-        source_distance_ft, _ = build_source_distance_grid(render_summary)
         render_manifest = render_assets(
             graph_dir,
             args.dem.resolve(),
@@ -1899,7 +1832,6 @@ def main() -> None:
                 else None
             ),
             render_summary=render_summary,
-            source_distance_ft=source_distance_ft,
         )
         if previous_render_manifest is not None:
             phase_counts = dict(previous_render_manifest.get("phases", {}))
@@ -1943,6 +1875,7 @@ def main() -> None:
     packed_query_manifest = build_packed_query_png(
         graph_dir,
         packed_query_path,
+        render_summary=render_summary,
     )
     developed_query_manifest = build_developed_query_png(
         graph_dir,

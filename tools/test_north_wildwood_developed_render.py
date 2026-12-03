@@ -1,6 +1,7 @@
 """Verify that a five-foot pixel cannot borrow disconnected developed ground."""
 from pathlib import Path
 from tempfile import TemporaryDirectory
+import unittest
 from unittest.mock import patch
 
 import numpy as np
@@ -52,14 +53,22 @@ def render_case(directory, low_cells):
     roads = directory / "roads.tif"
     road_mask = np.zeros((7, 7), dtype=np.uint8)
     road_mask[0, 0] = 1
+    transform = (401465, 1, 0.2, 70425, 0.25, -1)
+    coarse = (401465, 5, 1, 70425, 1.25, -5)
+    write_raster(dem, ground, transform, projection, gdal.GDT_Int16)
     write_raster(
-        dem, ground, (401465, 1, 0, 70425, 0, -1), projection, gdal.GDT_Int16,
-    )
-    write_raster(
-        roads, road_mask, (401465, 5, 0, 70425, 0, -5), projection, gdal.GDT_Byte,
+        roads, road_mask, coarse, projection, gdal.GDT_Byte,
     )
     output = directory / "atlas"
-    model.render_assets(graph, dem, roads, output, {})
+    manifest = model.render_assets(graph, dem, roads, output, {})
+    assert manifest["geotransform"] == list(coarse)
+    center = gdal.ApplyGeoTransform(transform, 2.5, 2.5)
+    world = (output / "NorthWildwoodOverlay5ft.pgw").read_text().splitlines()
+    assert list(map(float, world)) == [5, 1.25, 1, -5, *center]
+    srs.ImportFromEPSG(4326)
+    write_raster(roads, road_mask, coarse, srs.ExportToWkt(), gdal.GDT_Byte)
+    with unittest.TestCase().assertRaisesRegex(RuntimeError, "coordinate reference"):
+        model.render_assets(graph, dem, roads, output, {})
 
     by_phase = {}
     for phase, phase_dir in model.PHASE_DIRECTORIES.items():

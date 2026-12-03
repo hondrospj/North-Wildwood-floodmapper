@@ -37,6 +37,8 @@ try {
 
   await page.locator("#mobileControlsToggle").press("Enter");
   await page.locator("#observedDataBtn").press("Enter");
+  await page.waitForFunction(() => currentDataMode === "observed" && currentSeriesHours.length > 0 &&
+    floodFrameState === "ready", null, { timeout: 90000 });
   await status.waitFor({ state: "hidden" });
   assert.deepEqual(errors, []);
   console.log(`${engine} omits the expired notice during compact resize, retains forecast timestamps, and switches to Past.`);

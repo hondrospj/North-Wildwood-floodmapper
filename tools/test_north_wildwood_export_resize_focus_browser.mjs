@@ -90,8 +90,17 @@ try {
     await page.locator(picker).waitFor();
     await page.setViewportSize({ width: 568, height: 320 });
     await nextFrames(page);
+    // Engines preserve different amounts of backdrop scroll across rotation.
+    // Set the same offscreen precondition before checking focus restoration.
+    await page.locator(card).evaluate(el => { el.scrollTop = 0; });
+    await nextFrames(page);
     const calendarBefore = await scrollState(page);
-    assert.equal(await page.locator("#downloadStartCalendarBtn").evaluate(el => el.getBoundingClientRect().top >= innerHeight), true);
+    const clipped = await page.locator("#downloadStartCalendarBtn").evaluate(el => {
+      const rect = el.getBoundingClientRect();
+      const footer = el.closest(".download-modal-card").querySelector(".download-actions");
+      return rect.bottom > Math.min(innerHeight, footer.getBoundingClientRect().top);
+    });
+    assert.equal(clipped, true, "the test begins with the opener below the usable scroll area");
     await page.keyboard.press("Escape");
     await page.locator(picker).waitFor({ state: "hidden" });
     await expectFocus(page, "#downloadStartCalendarBtn");
@@ -105,7 +114,25 @@ try {
     await page.close();
   }
 
-  const touch = await browser.newPage({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, reducedMotion: "reduce" });
+  const wide = await browser.newPage({ viewport: { width: 1920, height: 1080 }, deviceScaleFactor: 1.25 });
+  try {
+    await ready(wide);
+    await wide.locator("#openDownloadModalBtn").click();
+    await wide.locator("#downloadModal").waitFor({ state: "visible" });
+    await wide.setViewportSize({ width: 1080, height: 1920 });
+    await nextFrames(wide);
+    const previewAspect = await wide.locator("#exportPreview").evaluate(el => {
+      const { width, height } = getExportAspectConfig();
+      return { displayed: el.style.getPropertyValue("--export-preview-aspect"), selected: `${width} / ${height}` };
+    });
+    assert.equal(previewAspect.displayed, previewAspect.selected, "Preview adopts the rotated map bounds before editing or closing");
+    await wide.locator("#downloadModalCloseBtn").click();
+    await wide.locator("#downloadModal").waitFor({ state: "hidden" });
+  } finally {
+    await wide.close();
+  }
+
+  const touch = await browser.newPage({ viewport: { width: 390, height: 844 }, hasTouch: true, ...(engine === "firefox" ? {} : { isMobile: true }), reducedMotion: "reduce" });
   try {
     await ready(touch);
     await touch.locator("#mobileControlsToggle").tap();

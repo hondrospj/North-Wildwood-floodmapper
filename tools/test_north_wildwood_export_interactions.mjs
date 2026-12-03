@@ -1,10 +1,14 @@
 // Complete a real preview capture during a held mobile-format gesture. The
 // renderer and flood data are real; only capture completion is synchronized.
 import assert from 'node:assert/strict';
-const {chromium,webkit}=await import(process.env.PLAYWRIGHT_MODULE || 'playwright');
-const engine=process.env.NWW_BROWSER==='webkit'?webkit:chromium;
-const browser=await engine.launch({headless:true,...(process.env.CHROME_PATH?{executablePath:process.env.CHROME_PATH}:{}),...(engine===chromium?{args:['--use-angle=swiftshader','--enable-unsafe-swiftshader']}: {})});
-const page=await browser.newPage({viewport:{width:390,height:844},hasTouch:true,isMobile:true});
+import { browserName, launchAuditBrowser } from './browser_engine.mjs';
+const browser = await launchAuditBrowser();
+// Firefox's touch-emulated page suppresses pointerdown/up for Playwright's
+// mouse. Use its native mouse context for the held mouse gesture below.
+const page = await browser.newPage({
+  viewport: { width: 390, height: 844 },
+  ...(browserName === 'firefox' ? {} : { hasTouch: true, isMobile: true }),
+});
 const errors=[],warnings=[];
 page.on('pageerror',error=>errors.push(error.message));
 page.on('console',message=>{if(['warning','error'].includes(message.type())){warnings.push(message.text());if(warnings.length>10)warnings.shift();}});
@@ -63,6 +67,7 @@ try{
   console.log('Preview gesture geometry',JSON.stringify({before,during,events}));
   assert.equal(before.hit,'exportFormatPngBtn');
   assert.equal(during.pressed,true,'The real capture must complete during the held gesture');
+  assert.deepEqual(events.map(event => event.type), ['pointerdown', 'pointerup', 'click']);
   assert.ok(events.every(event=>event.trusted),'The held gesture must use trusted browser input');
   assert.ok(Math.abs(before.x-during.x)<1&&Math.abs(before.y-during.y)<1,'Preview completion moved the format control during a held gesture');
   await page.waitForFunction(()=>document.getElementById('downloadFormatSelect').value==='png',{},{timeout:30000,polling:50});

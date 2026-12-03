@@ -200,6 +200,7 @@ def months_needing_six_minute_fill(
     end_date: date,
 ) -> list[tuple[date, date]]:
     missing_months: set[str] = set()
+    previous_month_days = set()
     expected_start = max(start_date, SIX_MINUTE_START_DATE)
     if expected_start > end_date:
         return []
@@ -207,8 +208,11 @@ def months_needing_six_minute_fill(
     for stamp in expected_hour_range(expected_start, end_date):
         if stamp in hourly:
             continue
-        utc_day = datetime.fromtimestamp(stamp, timezone.utc).date()
+        moment = datetime.fromtimestamp(stamp, timezone.utc)
+        utc_day = moment.date()
         missing_months.add(utc_day.strftime("%Y-%m"))
+        if moment.day == 1 and moment.hour == 0:
+            previous_month_days.add(utc_day - timedelta(days=1))
     out = []
     for key in sorted(missing_months):
         year, month = map(int, key.split("-"))
@@ -216,7 +220,9 @@ def months_needing_six_minute_fill(
         last = min(utc_end, next_month(date(year, month, 1)) - timedelta(days=1))
         if first <= last:
             out.append((first, last))
-    return out
+    out.extend((day, day) for day in previous_month_days
+               if day >= SIX_MINUTE_START_DATE and day.strftime("%Y-%m") not in missing_months)
+    return sorted(out)
 
 
 def fill_from_six_minute(
@@ -226,31 +232,31 @@ def fill_from_six_minute(
     cache_dir: Path,
     pause_seconds: float,
 ) -> set[int]:
-    filled: set[int] = set()
-    expected_hours = expected_hour_range(start_date, end_date)
+    candidates: dict[int, tuple[int, int, float]] = {}
+    expected_hours = expected_hour_range(max(start_date, SIX_MINUTE_START_DATE), end_date)
     month_chunks = months_needing_six_minute_fill(hourly, start_date, end_date)
     print(f"Lewes months requiring verified six-minute fallback: {len(month_chunks)}")
     for chunk_start, chunk_end in month_chunks:
         print(f"Fetching Lewes verified six-minute fallback: {chunk_start} through {chunk_end}")
         payload = fetch_product("water_level", chunk_start, chunk_end, cache_dir, pause_seconds)
-        candidates: dict[int, tuple[int, float]] = {}
         for row in payload.get("data", []):
             stamp = parse_utc_stamp(row.get("t"))
             level = parse_level(row.get("v"))
             if stamp is None or level is None:
                 continue
-            anchor = int(round(stamp / HOUR_SECONDS) * HOUR_SECONDS)
-            distance = abs(stamp - anchor)
-            if distance > MAX_SIX_MINUTE_DISTANCE_SECONDS or anchor in hourly or anchor not in expected_hours:
-                continue
-            existing = candidates.get(anchor)
-            if existing is None or distance < existing[0]:
-                candidates[anchor] = (distance, level)
-        for anchor, (_distance, level) in candidates.items():
-            hourly[anchor] = level
-            filled.add(anchor)
-        print(f"  {len(candidates):,} missing hourly anchors filled")
-    return filled
+            preceding = stamp // HOUR_SECONDS * HOUR_SECONDS
+            for anchor in (preceding, preceding + HOUR_SECONDS):
+                distance = abs(stamp - anchor)
+                if distance > MAX_SIX_MINUTE_DISTANCE_SECONDS or anchor in hourly or anchor not in expected_hours:
+                    continue
+                # On an exact tie, choose the earlier measurement consistently.
+                candidate = (distance, stamp, level)
+                if anchor not in candidates or candidate[:2] < candidates[anchor][:2]:
+                    candidates[anchor] = candidate
+    # The closest measurement may arrive in the following monthly response.
+    hourly.update({anchor: level for anchor, (_, _, level) in candidates.items()})
+    print(f"  {len(candidates):,} missing hourly anchors filled")
+    return set(candidates)
 
 
 def build_days(

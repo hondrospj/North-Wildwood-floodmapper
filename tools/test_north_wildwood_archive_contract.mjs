@@ -154,3 +154,37 @@ const daily=context(['ensureCanonicalDailyArchive'],{canonicalDailyData:null,CAN
 const stale=daily.ensureCanonicalDailyArchive().catch(error=>error);daily.archiveGeneration++;finishCanonical({days:[]});
 assert.match((await stale).message,/superseded/);assert.equal(daily.canonicalDailyData,null);
 console.log('Archive gauge/cadence isolation, atomic validation, missing coverage, retries and Reload races passed');
+
+// A merged lookup is a temporary copy. Year details must update the records
+// from which the next lookup (and the ranked replay) will be reconstructed.
+const measuredDay='2026-01-01', emptyDay='2026-01-02';
+cache.observedData={days:[
+  {date:measuredDay,isHistoricalCrestOnly:true,hours:[]},
+  {date:measuredDay,isHistoricalCrestOnly:true,hours:[]},
+  {date:emptyDay,isHistoricalCrestOnly:true,hours:[]},
+]};
+cache.detectSeriesResolutionMinutes=()=>null;
+for(const name of ['scoreObservedDayRecord','mergeObservedDayRecords','getObservedDays','getObservedDayRecord'])
+  vm.runInContext(extract(name),cache);
+assert.equal(cache.getObservedDayRecord(measuredDay).isHistoricalCrestOnly,true);
+cache.addArchiveShardDays({...primary,days:[
+  {...primary.days[0],v:Array(96).fill(0)},
+  {...primary.days[0],d:emptyDay,u:primary.days[0].u+86400,v:Array(96).fill(null),p:null},
+]},'stone-harbor');
+assert.equal(cache.getObservedDayRecord(measuredDay).isHistoricalCrestOnly,false);
+assert.ok(cache.observedData.days.filter(row=>row.date===measuredDay).every(row=>!row.isHistoricalCrestOnly));
+assert.equal(cache.getObservedDayRecord(emptyDay).isHistoricalCrestOnly,true);
+console.log('Historic peak-only state survives outages and clears on measured replay data');
+
+// An index retry can arrive after official crests or a detailed year. Index
+// rows have dates and peaks but no sample arrays and must never evict samples.
+const pendingDay = '2026-01-03';
+cache.observedData.days.push({date:pendingDay,isHistoricalCrestOnly:true,hours:[]});
+cache.observedDaysCache = null;
+const measuredSamples = cache.observed15MinuteDaysByDate.get(measuredDay);
+cache.addArchiveShardDays({...primary,days:[{d:measuredDay,p:0},{d:pendingDay,p:300}]},'stone-harbor',{summary:true});
+assert.equal(cache.observed15MinuteDaysByDate.get(measuredDay), measuredSamples);
+assert.equal(cache.observed15MinuteDaysByDate.has(pendingDay), false);
+assert.equal(cache.getObservedDayRecord(pendingDay).isHistoricalCrestOnly, true);
+assert.equal(cache.observedData.days.filter(row=>row.date===pendingDay).length, 1);
+console.log('Summary-only retries preserve detailed samples and pending crest-only dates');

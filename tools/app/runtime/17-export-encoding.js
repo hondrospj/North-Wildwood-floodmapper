@@ -467,7 +467,7 @@
       // Close the settings dialog before showing progress so its focus/inert
       // isolation cannot disable the progress Cancel button during preparation.
       setDownloadModalOpen(false);
-      setDownloadBusy(true, needsArchive ? "Preparing export..." : "Preparing export...");
+      setDownloadBusy(true, "Preparing export...");
       try {
         if (needsArchive) {
           await awaitRasterRequest(ensureExportArchiveAvailability());
@@ -489,9 +489,9 @@
         }
         if (!frameItems.length) throw new Error("No frames are available for export.");
         const label = format === "png" ? "PNG" : `${getDownloadAspectValue()} GIF`;
-        setExportProgress(`Preparing ${label} export with ${frameItems.length} frame${frameItems.length === 1 ? "" : "s"}...`, 1, false);
-        setDownloadStatus("Preparing export...");
-        setExportProgress("Preparing export...", 1, false);
+        const message = `Preparing ${label} export with ${frameItems.length} frame${frameItems.length === 1 ? "" : "s"}...`;
+        setDownloadStatus(message);
+        setExportProgress(message, 1);
         await awaitRasterRequest(ensureExportLibraries(format, frameItems.length));
         throwIfExportCancelled();
         if (format === "png") {
@@ -515,7 +515,7 @@
           finishExportProgress(friendlyMessage, true);
         }
       } finally {
-        setDownloadBusy(false, document.getElementById("downloadStatus")?.textContent || "");
+        setDownloadBusy(false);
         updateDownloadSummary();
       }
     }

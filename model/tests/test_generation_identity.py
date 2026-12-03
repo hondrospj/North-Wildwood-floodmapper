@@ -89,6 +89,8 @@ def make_fixture(root):
             for kind in ("visible", "impact", "query"):
                 path = public / f"{i}-{kind}.png"
                 values = np.array([[[0, 100 * (i + 1), 1]]], dtype=np.uint8) if kind == "query" else np.ones((1, 1), dtype=np.uint8)
+                if kind == "visible":
+                    values[:] = 3 + i  # 100 mm lies between 0.25 and 0.5 ft, 200 mm between 0.5 and 1 ft.
                 Image.fromarray(values).save(path)
                 files[kind] = record(public, path)
             products.append({"timeUtc": frame["timeUtc"], "modelTimeSeconds": frame["secondsFromModelStart"],
@@ -99,6 +101,7 @@ def make_fixture(root):
             "status": "complete", "cycleId": CYCLE, "scenario": scenario,
             "simulationIdentitySha256": simulation["sha256"], "renderIdentity": rendered,
             "frameCount": 2, "frameIntervalSeconds": 900, "frames": products,
+            "visibleEncoding": {"breaksFt": [0.1, 0.25, 0.5, 1.0, 1.5, 2.0, 2.5, 3.0, 4.0, 5.0]},
             "dailyMaximums": [{"dateLocal": "2026-10-26", **{k: products[-1][k] for k in ("visible", "impact", "query")}}],
             "image": {"width": 1, "height": 1, "crs": "EPSG:3857", "coordinateSystem": "web-mercator",
                       "transform": [6378137 * math.radians(.04), 0, 6378137 * math.radians(-74.82), 0,
@@ -138,6 +141,15 @@ class GenerationIdentityTests(unittest.TestCase):
             patch = mock.patch.object(module, "ROOT", self.root)
             patch.start()
             self.addCleanup(patch.stop)
+
+    def test_failed_atomic_write_preserves_state_and_removes_partial_file(self):
+        destination = self.root / "state" / "latest.json"
+        pipeline.atomic_json(destination, {"version": 1})
+        previous = destination.read_bytes()
+        with self.assertRaises(TypeError):
+            validator.atomic_json(destination, {"invalid": object()})
+        self.assertEqual(destination.read_bytes(), previous)
+        self.assertEqual(list(destination.parent.iterdir()), [destination])
 
     def call_pipeline(self, config=None, publish=False, force=False, pointer=None):
         write_json(self.config_path, config or self.config)

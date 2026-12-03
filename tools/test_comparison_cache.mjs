@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
-import { cacheIdentity, existingPayload, parseStone } from './build_north_wildwood_stone_harbor_comparison.mjs';
+import { cacheIdentity, comparisonStatus, existingPayload, municipalComparisonRows, parseStone } from './build_north_wildwood_stone_harbor_comparison.mjs';
 const providerReadings = [
   {dateTime:'2026-11-08T05:00:00Z', value:null},
   {dateTime:'2026-11-08T05:06:00Z', value:''},
@@ -14,6 +14,17 @@ assert.deepEqual(parseStone({value:{timeSeries:[{values:[{value:providerReadings
   {time:Date.parse('2026-11-08T05:18:00Z'),value:0},
   {time:Date.parse('2026-11-08T05:24:00Z'),value:2.40},
 ]);
+const north = municipalComparisonRows([
+  ["2026-11-08 05:00:00", 2.75],
+  ["2026-11-08 05:00:00", 99], // A flagged duplicate cannot shadow the valid reading.
+  ["2026-11-08 05:15:00", 20],
+  ["2026-11-08 05:30:00", -20],
+  ["2026-11-08 05:45:00", 3.75],
+]);
+assert.deepEqual(north.rows.map(row => row.value), [0, 1]);
+assert.equal(comparisonStatus({ pairCount: 1, correlation: null, medianDifferenceFt: 0 }), "insufficient");
+assert.equal(comparisonStatus({ pairCount: 4, correlation: 0.92, medianDifferenceFt: 0.76 }), "review");
+assert.equal(comparisonStatus({ pairCount: 4, correlation: 0.92, medianDifferenceFt: 0.4 }), "aligned");
 const directory = await fs.mkdtemp(path.join(os.tmpdir(), 'nww-comparison-cache-'));
 try {
   const original = { recordCount: 2, readings: [['2020-01-01 00:00:00', 3], ['2020-01-01 00:15:00', 4]] };
@@ -34,5 +45,5 @@ try {
   assert.equal(await existingPayload(currentYear,identity,directory),null,'current year always refreshes USGS data');
   delete payload.cacheIdentity;await fs.writeFile(target,JSON.stringify(payload));
   assert.equal(await existingPayload(2020,identity,directory),null,'legacy count-only caches rebuild');
-  console.log('6 comparison cache checks passed');
+  console.log('Municipal comparison filtering, status and cache checks passed');
 } finally {await fs.rm(directory,{recursive:true,force:true});}

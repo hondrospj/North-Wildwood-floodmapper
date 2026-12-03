@@ -133,20 +133,37 @@
       return document.getElementById("downloadModal")?.classList.contains("open") || false;
     }
 
+    const observedArchiveDateBoundsCache = new WeakMap();
+
     function getObservedArchiveDateBounds() {
       const days = getObservedDays();
       if (!days.length) return null;
+      const cached = observedArchiveDateBoundsCache.get(days);
+      if (cached) return cached;
 
-      const firstDay = days[0];
-      const lastDay = days[days.length - 1];
-      const firstHours = Array.isArray(firstDay?.hours) ? firstDay.hours : [];
-      const lastHours = Array.isArray(lastDay?.hours) ? lastDay.hours : [];
+      // Calendar rows collapse readings into one per clock hour. Export can
+      // select individual quarter-hour and six-minute readings, including
+      // either occurrence of an hour on a fall-back day.
+      function boundary(day, first) {
+        let time = null;
+        for (const entry of getObservedSourceHoursForDay(day, { includeNativeLive: true })) {
+          if (!Number.isFinite(getStageValue(entry)) ||
+              (entry.isDailyPeakOnly && entry.peakTimeKnown !== true) ||
+              (entry.topTideDateOnly && entry.crestTimeKnown === false)) continue;
+          const stamp = entryTimeMs(entry);
+          if (Number.isFinite(stamp) && (time == null || (first ? stamp < time : stamp > time))) time = stamp;
+        }
+        if (time != null) return new Date(time);
+        // A date index carries no clock-time limits until its shard arrives.
+        return parseStoredLocalNyToDate(day.date + (first ? "T00:00" : "T23:59"));
+      }
 
-      const firstDate = firstHours.length ? getEntryESTDate(firstHours[0]) : parseStoredLocalNyToDate(`${firstDay.date}T00:00`);
-      const lastDate = lastHours.length ? getEntryESTDate(lastHours[lastHours.length - 1]) : parseStoredLocalNyToDate(`${lastDay.date}T23:00`);
-
+      const firstDate = boundary(days[0], true);
+      const lastDate = boundary(days[days.length - 1], false);
       if (!firstDate || !lastDate) return null;
-      return { firstDate, lastDate };
+      const bounds = { firstDate, lastDate };
+      observedArchiveDateBoundsCache.set(days, bounds);
+      return bounds;
     }
 
     async function ensureExportArchiveAvailability() {

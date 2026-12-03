@@ -79,6 +79,36 @@ const cases = {
     await page.goto(url, {waitUntil: 'domcontentloaded', ...deadline});
     assert.equal((await ready(page, row)).roadLayer, true);
   },
+  'local-leaflet': async (page, row) => {
+    const externalCoreRequests = [];
+    await page.route('https://unpkg.com/leaflet@1.9.4/**', route => {
+      externalCoreRequests.push(route.request().url());
+      return unavailable(route);
+    });
+    await page.goto(url, {waitUntil: 'domcontentloaded', ...deadline});
+    await page.waitForFunction(() => document.body.dataset.initialFloodFrame === 'ready' &&
+      document.getElementById('nwSiteLoader').hidden, null, deadline);
+    const state = await snapshot(page);
+    row.states.push(state);
+    assert.ok(state.ready && !state.inert && state.center && state.entries > 0 && state.roadLayer);
+    const core = await page.evaluate(async () => {
+      const css = [...document.styleSheets].find(sheet => sheet.href?.endsWith('/leaflet.css'))?.href;
+      const script = [...document.scripts].find(element => element.src.endsWith('/leaflet.js'))?.src;
+      const icon = new L.Icon.Default();
+      const images = [icon.createIcon(), icon.createShadow()];
+      await Promise.all(images.map(image => image.decode()));
+      return {css, script, version: L.version, images: images.map(image => ({url: image.src, width: image.naturalWidth}))};
+    });
+    const base = new URL('assets/vendor/leaflet@1.9.4/dist/', url);
+    assert.equal(core.version, '1.9.4');
+    assert.equal(core.css, new URL('leaflet.css', base).href);
+    assert.equal(core.script, new URL('leaflet.js', base).href);
+    for (const image of core.images) {
+      assert.ok(image.url.startsWith(new URL('images/', base).href) && image.width > 0);
+    }
+    assert.deepEqual(externalCoreRequests, []);
+    assert.deepEqual(row.pageErrors, []);
+  },
   'vector-503': async (page, row) => optionalFailure(page, row, vector, true),
   'roads-503': async (page, row) => optionalFailure(page, row, roads, false),
   'required-503': async (page, row) => {

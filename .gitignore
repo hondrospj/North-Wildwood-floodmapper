@@ -7,6 +7,9 @@ __pycache__/
 .conda-pkgs/
 .cache/
 vendor/
+!/assets/vendor/
+/assets/vendor/*
+!/assets/vendor/leaflet@1.9.4/
 
 # Reproducible local hydrodynamic inputs and generated forecast cycles.
 model/data/local/

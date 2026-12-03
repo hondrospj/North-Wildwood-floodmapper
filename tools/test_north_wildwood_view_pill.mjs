@@ -1,21 +1,17 @@
 #!/usr/bin/env node
 // Real browser/renderer regression. Environment follows the responsive suite:
-// NWW_TEST_URL, PLAYWRIGHT_MODULE, CHROME_PATH, NWW_BROWSER=webkit.
+// NWW_TEST_URL, PLAYWRIGHT_MODULE, CHROME_PATH, NWW_BROWSER.
 import assert from 'node:assert/strict';
 import { revealMapViewControl } from './browser_map_view.mjs';
 
-const {chromium,webkit}=await import(process.env.PLAYWRIGHT_MODULE || 'playwright');
-const engine=process.env.NWW_BROWSER==='webkit' ? webkit : chromium;
-const browser=await engine.launch({headless:true,
-  ...(process.env.CHROME_PATH ? {executablePath:process.env.CHROME_PATH} : {}),
-  ...(engine===chromium ? {args:['--use-angle=swiftshader','--enable-unsafe-swiftshader']} : {}),
-});
+import { browserName, launchAuditBrowser } from './browser_engine.mjs';
+const browser = await launchAuditBrowser();
 const url=process.env.NWW_TEST_URL || 'http://127.0.0.1:8765/index.html';
 const twoPaints=page=>page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
 
 async function checkViewport({width,height,mobile=false}) {
   const name=`${width}x${height}${mobile?' touch':''}`;
-  const context=await browser.newContext({viewport:{width,height},deviceScaleFactor:2,hasTouch:mobile,isMobile:mobile});
+  const context=await browser.newContext({viewport:{width,height},deviceScaleFactor:2,hasTouch:mobile,...(browserName === 'firefox' ? {} : { isMobile: mobile })});
   const page=await context.newPage();
   page.setDefaultTimeout(30000);
   const errors=[],stages={};
@@ -143,7 +139,7 @@ async function checkViewport({width,height,mobile=false}) {
     assert.equal(selected.pressed,true);assert.equal(selected.hover,false);
     if(!mobile) {
       // Mac WebKit uses Option+Tab to include buttons in sequential focus.
-      const tab = engine === webkit && process.platform === 'darwin' ? 'Alt+Tab' : 'Tab';
+      const tab = browserName === 'webkit' && process.platform === 'darwin' ? 'Alt+Tab' : 'Tab';
       await pill.focus();
       await page.keyboard.press(tab);
       await page.keyboard.press(`Shift+${tab}`);

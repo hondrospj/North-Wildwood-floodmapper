@@ -141,6 +141,7 @@ def stabilize_catalog(
     changed_frames = 0
     changed_pixels = 0
     previous = None
+    prior_codes = None
     authoritative_paths = {}
     if mask_directory is not None:
         authoritative_paths = {
@@ -217,19 +218,21 @@ def stabilize_catalog(
             continue
         added = stable & ~wet
         added_count = int(np.count_nonzero(added))
+        if ground is None:
+            # With no eligibility grid, additions can only come from the
+            # preceding stable frame. Retain that frame's observed class.
+            if prior_codes is not None and added_count:
+                codes[added] = prior_codes[added]
+            prior_codes = codes
         if not added_count:
             continue
-        if ground is None:
-            # Without terrain, preserve the preceding wet class.  The common
-            # production path supplies the packed query and gets exact depth.
-            codes[added] = wet_code_min
-        elif mode == "depth":
+        if ground is not None and mode == "depth":
             depth = np.maximum(stage - ground[added], 0.005)
             codes[added] = np.minimum(
                 np.digitize(depth, DEFAULT_DEPTH_BREAKS_FT, right=False) + wet_code_min,
                 wet_code_max,
             ).astype(np.uint8)
-        else:
+        elif ground is not None:
             if activation is None:
                 codes[added] = wet_code_min
             else:

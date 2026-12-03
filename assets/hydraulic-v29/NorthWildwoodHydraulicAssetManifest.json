@@ -1639,5 +1639,14 @@
     },
     "slackAtlasPngsSha256": "9a0fc2a74109003fee38ba03560ded8607be03b63a96d5d362473cc5bc263b64",
     "parcelAreaThresholdsChanged": 0
+  },
+  "pairedStageMaskStabilization": {
+    "method": "Align the Stage wet and green masks to the historical release depth-mask stabilization result. Preserve the established local stage bands wherever the Stage and Depth wet masks already agree.",
+    "appliesTo": "v29 historical atlas",
+    "depthMaskPostpassBaselineCommit": "984cf9e412550992979b52cd4445e5b5f1264d55",
+    "changedStagePngFiles": 50,
+    "changedLosslessStageWebpFiles": 50,
+    "stagePixelOccurrencesChanged": 69136,
+    "depthImagesChanged": 0
   }
 }
