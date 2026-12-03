@@ -39,6 +39,8 @@ function probeNativeBuildingRoof({ footprintId, camera, diagnostics = false }) {
   const layer = map.getLayer(layerId);
   const visible = Boolean(layer && map.getLayoutProperty(layerId, 'visibility') !== 'none');
   const sourceReady = Boolean(source && map.isSourceLoaded(sourceId));
+  const terrainId = map.getTerrain()?.source;
+  const terrainReady = Boolean(terrainId && map.getSource(terrainId) && map.isSourceLoaded(terrainId));
   const filter = ['==', ['get', 'footprintId'], footprintId];
   const inViewport = visible && (onTargetCamera || diagnostics)
     ? map.queryRenderedFeatures({ layers: [layerId], filter }).length : 0;
@@ -47,7 +49,7 @@ function probeNativeBuildingRoof({ footprintId, camera, diagnostics = false }) {
     return {
       center: center.toArray(), zoom: map.getZoom(), pitch: map.getPitch(),
       expectedCamera: camera, onTargetCamera, moving: map.isMoving(),
-      buildingSource: source?.type || null, sourceReady, layerVisible: visible,
+      buildingSource: source?.type || null, sourceReady, terrainId, terrainReady, layerVisible: visible,
       allTilesLoaded: map.areTilesLoaded(), mapLoaded: map.loaded(),
       footprintId, inMunicipalDataset: Boolean(api.getBuildingData()?.features?.some(
         feature => feature.properties.footprintId === footprintId)),
@@ -55,17 +57,41 @@ function probeNativeBuildingRoof({ footprintId, camera, diagnostics = false }) {
       matchingRenderedFeatures: inViewport
     };
   }
-  if (!onTargetCamera || !sourceReady || !inViewport) return false;
+  if (!onTargetCamera || map.isMoving() || !sourceReady || !terrainReady || !inViewport) return false;
   const rect = map.getContainer().getBoundingClientRect();
+  const topAt = (x, y) => map.queryRenderedFeatures([x, y], { layers: [layerId] })[0];
+  const insideRoof = (x, y) => topAt(x, y)?.properties.footprintId === footprintId;
+  const canvas = map.getCanvas();
   for (let y = 120; y < Math.min(rect.height - 130, 800); y += 10) {
     for (let x = 520; x < Math.min(rect.width - 320, 1120); x += 10) {
-      const top = map.queryRenderedFeatures([x, y], { layers: [layerId] })[0];
-      if (top?.properties.footprintId === footprintId) {
+      const top = topAt(x, y);
+      if (top?.properties.footprintId === footprintId &&
+          document.elementFromPoint(x + rect.left, y + rect.top) === canvas &&
+          insideRoof(x - 8, y) && insideRoof(x + 8, y) &&
+          insideRoof(x, y - 8) && insideRoof(x, y + 8)) {
         return { point: [x + rect.left, y + rect.top], properties: top.properties };
       }
     }
   }
   return false;
+}
+
+export async function frameNativeBuildingRoof(page, camera) {
+  // The previous viewport's tiles can still report ready until MapLibre renders the new camera.
+  await page.evaluate(camera => new Promise((resolve, reject) => {
+    const map = NORTH_WILDWOOD_3D.getMap();
+    const timer = setTimeout(() => {
+      map.off('render', rendered);
+      reject(new Error('MapLibre did not render the requested roof camera.'));
+    }, 30000);
+    function rendered() {
+      clearTimeout(timer);
+      resolve();
+    }
+    map.once('render', rendered);
+    map.jumpTo(camera);
+    map.triggerRepaint();
+  }), camera);
 }
 
 export async function findNativeBuildingRoof(page, footprintId, camera, timeout = 90000) {

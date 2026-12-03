@@ -446,7 +446,7 @@
     {
       "source": "index.html",
       "beforeSha256": "57076c44ac207989c44af1236116ccc890372ffb4d55bb2dc6b550d1061af606",
-      "afterSha256": "e7f8e240195c5390b5bcae190c2c37a55bba6c239547d4924de2e88afa5179de",
+      "afterSha256": "708cd9efa0982e07ff6bcc7badde7c317a52c8448d1ae558bc8c82740cb5b330",
       "edits": [
         [
           39179,
@@ -489,6 +489,11 @@
           "e902d34f80b7c085"
         ],
         [
+          115824,
+          115839,
+          "28e0ac243d0f6fd"
+        ],
+        [
           116466,
           116597,
           "f79e49b9837b59d2\" id=\"floodmapper-export-preview\"></script>\n<script defer src=\"assets/export-date-time-picker.js?v=0d4e03168fa1d1ea"
@@ -526,6 +531,33 @@
           54818,
           55336,
           ""
+        ]
+      ]
+    },
+    {
+      "source": "assets/3d/north-wildwood-3d.js",
+      "beforeSha256": "f28e0ac243d0f6fdd678c47879018fb75e54c1f08bd33618ac0a6a04bd2837e2",
+      "afterSha256": "f14cd332ff7e59d958e928ffb3ec5b3037757281f3c86093b7522e97d55118b6",
+      "edits": [
+        [
+          118312,
+          118677,
+          ""
+        ],
+        [
+          132098,
+          132136,
+          ""
+        ],
+        [
+          132476,
+          132572,
+          "buildingVisibilityPreference = shouldEnable;"
+        ],
+        [
+          133471,
+          134003,
+          "return await originalSetBuildingsEnabled.apply(this, arguments)"
         ]
       ]
     }

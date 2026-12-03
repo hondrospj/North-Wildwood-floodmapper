@@ -175,6 +175,37 @@ function toggleFixture({ pitch = 0, parcels = false, structures = false } = {}) 
   assert.deepEqual(test.actions, ['Leaflet on', 'Leaflet off']);
   assert.equal(test.context.buildingVisibilityPreference, false, 'Explicit off owns the next manual 3D entry');
 }
+// A 2D provider rollback can happen while the native camera is starting.
+for (const choice of ['building', 'depth-before', 'depth-after', 'parcel-after', 'off-after']) {
+  const test = toggleFixture();
+  const c = test.context;
+  test.toggle.classList.add = name => test.toggle.classList.toggle(name, true);
+  c.layerVisible = () => test.toggle.classList.contains('on');
+  // Use the application's real mode generation and Leaflet building-off cleanup.
+  const setMode = geometryRuntime.match(/^    function setMapClickMode\([\s\S]+?^    }/m)[0];
+  vm.runInContext(setMode,c);
+  c.originalSetBuildingsEnabled = async value => {
+    if (value) c.setMapClickMode('building', { closePopup: false });
+    else c.disableBuildingInfo();
+  };
+  vm.runInContext(extract('enableDefaultBuildings3d'),c);
+  await c.setBuildingsEnabled(true);
+  if (choice === 'depth-before') c.setMapClickMode('depth');
+  await c.setBuildingsEnabled(false, { rollback: true });
+  assert.equal(c.mapClickMode, 'depth');
+  const notice = {textContent: 'The exact building layer could not be loaded.'};
+  const lookup = c.document.getElementById;
+  c.document.getElementById = id => id === 'toastMessage' ? notice : lookup(id);
+  c.toast = text => { notice.textContent = text; };
+  if (choice === 'depth-after') c.setMapClickMode('depth');
+  if (choice === 'parcel-after') { c.setMapClickMode('parcel'); notice.textContent = 'Other notice'; }
+  if (choice === 'off-after') await c.setBuildingsEnabled(false);
+  test.ready();
+  c.enableDefaultBuildings3d();
+  assert.equal(test.toggle.attributes['aria-checked'], String(choice !== 'off-after'));
+  assert.equal(c.mapClickMode, choice === 'building' ? 'building' : choice === 'parcel-after' ? 'parcel' : 'depth');
+  if (choice !== 'off-after') assert.equal(notice.textContent, choice === 'parcel-after' ? 'Other notice' : '');
+}
 for (const pitch of [0, 60]) {
   const test = toggleFixture({ pitch });
   test.ready();

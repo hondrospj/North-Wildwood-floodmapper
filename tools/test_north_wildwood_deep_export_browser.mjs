@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';import fs from 'node:fs';import path from 'node:path';
-import {setNativeExportRange,reviewNativeExport,exportSelectionSnapshot,findNativeBuildingRoof,checkNativeParcelVectors3d} from './helpers/north_wildwood_deep_export_browser.mjs';
+import {setNativeExportRange,reviewNativeExport,exportSelectionSnapshot,frameNativeBuildingRoof,findNativeBuildingRoof,checkNativeParcelVectors3d} from './helpers/north_wildwood_deep_export_browser.mjs';
 const playwright=await import(process.env.PLAYWRIGHT_MODULE||'playwright');
 const name=process.env.NWW_BROWSER||'chromium';
 const browser=await playwright[name==='edge'?'chromium':name].launch({headless:true,
@@ -53,7 +53,7 @@ try{
   if(result.capability.webgl2){
     await page.waitForFunction(()=>NORTH_WILDWOOD_3D.state().buildingsVisible,{},{timeout:90000});
     const camera={center:[-74.7970066,39.011446],zoom:18};
-    await page.evaluate(camera=>{ NORTH_WILDWOOD_3D.getMap().jumpTo(camera); },camera);
+    await frameNativeBuildingRoof(page,camera);
     const roof=await findNativeBuildingRoof(page,'34009_118023',camera);
     assert.equal(roof.properties.address,'327 W CHESTNUT AVE');
     await page.mouse.click(...roof.point);await page.waitForFunction(()=>document.querySelector('.maplibregl-popup')?.textContent.includes('327 W CHESTNUT AVE'),{},{timeout:30000});

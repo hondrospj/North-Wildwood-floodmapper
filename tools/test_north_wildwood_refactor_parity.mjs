@@ -163,7 +163,7 @@ function restoreReleaseBytes(bytes, entry, scope) {
 const EXPORT_GAUGE_AUDIT_PATH = "tools/fixtures/north-wildwood-20261201-export-and-gauge-audit.json";
 const priorExportGaugeSnapshot = Boolean(process.env.NWW_PARITY_ROOT) && process.argv.includes("--prior-export-gauge-snapshot");
 const exportGaugeText = fs.readFileSync(localPath(EXPORT_GAUGE_AUDIT_PATH));
-assert.equal(hashReleaseBytes(exportGaugeText), "b00b5ac0066ebfd123a02c367a441b903587d1be6bba54495065eb64e5fbe84f", "Retain the exact export and gauge audit inverse");
+assert.equal(hashReleaseBytes(exportGaugeText), "368652a616d1c6641dfa2a310335a9e0d33214b70684bdbfe8fbd609d732c60d", "Retain the exact export and gauge audit inverse");
 const exportGaugeAudit = JSON.parse(exportGaugeText);
 assert.equal(exportGaugeAudit.schemaVersion, 1);
 assert.equal(exportGaugeAudit.baselineCommit, "7d4c7d9b28ef8355fc08d01f261f17d72ba02964");

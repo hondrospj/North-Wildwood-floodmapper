@@ -76,7 +76,7 @@ for (const pitch of [0,10,10.01,60,85]) for (const on of [false,true]) {
 for (const [generation,preference] of [[0,null],[1,true],[2,false]]) for (const initiallyOn of [false,true]) {
   let on=initiallyOn,updates=0;
   const attributes={},toggle={classList:{add:name=>{assert.equal(name,'on');on=true;}},setAttribute:(name,value)=>attributes[name]=value};
-  const c=vm.createContext({buildingToggleGeneration:generation,buildingVisibilityPreference:preference,layerVisible:()=>on,
+  const c=vm.createContext({buildingToggleGeneration:generation,buildingVisibilityPreference:preference,leafletBuildingRollback:null,layerVisible:()=>on,
     document:{getElementById:()=>toggle},updateExportBuildingsLayer:()=>updates++,updateMapClickModeControl:()=>updates++});
   vm.runInContext(fn('enableDefaultBuildings3d'),c);c.enableDefaultBuildings3d();
   assert.equal(on,initiallyOn||preference!==false,'A prior explicit off choice must survive 3D entry; failed on remains retryable');

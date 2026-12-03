@@ -2541,6 +2541,15 @@
     toggle.classList.add("on");
     toggle.setAttribute("aria-checked", "true");
     updateExportBuildingsLayer();
+    if (leafletBuildingRollback) {
+      if (leafletBuildingRollback.restoreQuery === mapQueryGeneration) {
+        setMapClickMode("building", { closePopup: false });
+      }
+      if (document.getElementById("toastMessage")?.textContent === "The exact building layer could not be loaded.") {
+        toast("");
+      }
+      leafletBuildingRollback = null;
+    }
     updateMapClickModeControl();
   }
 
@@ -2838,12 +2847,16 @@
   install3dLauncher();
 
   var originalSetBuildingsEnabled = setBuildingsEnabled;
+  var leafletBuildingRollback = null;
   setBuildingsEnabled = async function (enabled, options) {
     var generation = ++buildingToggleGeneration;
     var shouldEnable = Boolean(enabled);
     // A failed load resets the switch without inventing an explicit off
     // preference. A later 3D retry still honors the user's last real choice.
-    if (!options || !options.rollback) buildingVisibilityPreference = shouldEnable;
+    if (!options || !options.rollback) {
+      buildingVisibilityPreference = shouldEnable;
+      leafletBuildingRollback = null;
+    }
     var toggle = document.getElementById("buildingsToggle");
     if (toggle) {
       toggle.classList.toggle("on", shouldEnable);
@@ -2865,7 +2878,15 @@
         suspendLeafletVisualLayers();
         return;
       }
-      return await originalSetBuildingsEnabled.apply(this, arguments);
+      var rolledBack = !shouldEnable && options?.rollback;
+      var restoreBuildingInfo = rolledBack && mapClickMode === "building";
+      var leafletUpdate = originalSetBuildingsEnabled.apply(this, arguments);
+      if (rolledBack) {
+        // Leaflet selects the fallback mode synchronously when it loses its layer.
+        // Any subsequent query or mode choice takes precedence on 3D entry.
+        leafletBuildingRollback = { restoreQuery: restoreBuildingInfo ? mapQueryGeneration : null };
+      }
+      return await leafletUpdate;
     } catch (error) {
       if (generation !== buildingToggleGeneration) return;
       throw error;
