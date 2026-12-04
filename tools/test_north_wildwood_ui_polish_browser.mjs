@@ -19,7 +19,11 @@ async function closeShape(locator, size) {
       strokes: strokes.map(style => [style.width, style.height]),
       reachable: button.contains(document.elementFromPoint(x + width / 2, y + height / 2)) };
   });
-  assert.deepEqual(shape, { width: size, height: size, radius: '8px', strokes: [['14px', '2px'], ['14px', '2px']], reachable: true });
+  const { width, height, ...appearance } = shape;
+  // WebKit can report a 44 CSS-pixel hit target as 43.999992 after a transform.
+  assert.ok(Math.abs(width - size) < 0.001 && Math.abs(height - size) < 0.001,
+    `Expected a ${size}px square close button, measured ${width} × ${height}`);
+  assert.deepEqual(appearance, { radius: '8px', strokes: [['14px', '2px'], ['14px', '2px']], reachable: true });
 }
 
 try {

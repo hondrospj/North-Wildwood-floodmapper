@@ -11,7 +11,8 @@ const desktop = { width: 1440, height: 900 };
 const landscape = { width: 568, height: 320 };
 const address = "1601 Ocean Ave, Wildwood, New Jersey, 08260";
 const popup = ".maplibregl-popup";
-const action = `${popup} .house-alert-cta`;
+const history = `${popup} .house-alert-cta`;
+const forecast = `${popup} .point-forecast-action`;
 const close = `${popup} .maplibregl-popup-close-button`;
 const content = `${popup} .maplibregl-popup-content`;
 
@@ -52,8 +53,8 @@ try {
   const input = page.locator("#townAddressInput");
   await input.fill("1601 Ocean Avenue");
   await input.press("Enter");
-  await page.locator(action).waitFor();
-  await page.locator(action).press("Enter");
+  await page.locator(history).waitFor();
+  await page.locator(history).press("Enter");
   await expectFocus(page, "#floodHistoryCloseBtn");
   await page.setViewportSize(landscape);
   await page.waitForFunction(() => document.querySelector("body > .maplibregl-popup"));
@@ -63,7 +64,7 @@ try {
     return [center.lng, center.lat, scrollX, scrollY];
   });
   const beforeReturn = await position();
-  const openerPosition = await page.locator(action).evaluate(button => {
+  const openerPosition = await page.locator(history).evaluate(button => {
     const panel = button.closest(".maplibregl-popup-content");
     const buttonRect = button.getBoundingClientRect();
     const clipTop = panel.getBoundingClientRect().top + panel.clientTop;
@@ -75,7 +76,7 @@ try {
   });
   await page.keyboard.press("Escape");
   await page.locator("#floodHistoryBackdrop").waitFor({ state: "hidden" });
-  await expectFocus(page, action);
+  await expectFocus(page, history);
   const restoredScroll = await page.locator(content).evaluate(el => el.scrollTop);
   if (openerPosition.above) assert.ok(restoredScroll < openerPosition.scrollTop);
   else if (openerPosition.below) assert.ok(restoredScroll > openerPosition.scrollTop);
@@ -90,14 +91,20 @@ try {
   await page.waitForFunction(() => document.querySelector("body > .maplibregl-popup"));
   await expectFocus(page, close);
   await page.keyboard.press("Tab");
-  await expectFocus(page, action);
+  await expectFocus(page, forecast);
+  await page.keyboard.press("Enter");
+  await expectFocus(page, "dialog.point-forecast-dialog[open] button[aria-label='Close forecast']");
+  await page.keyboard.press("Escape");
+  await expectFocus(page, forecast);
+  await page.keyboard.press("Tab");
+  await expectFocus(page, history);
   assert.match(await page.locator("#townAddressStatus").textContent(), /1601 Ocean Ave/);
   assert.equal(searches, 1, "popup reparenting leaves the current address result in place");
   await page.locator(close).press("Enter");
   await page.locator(popup).waitFor({ state: "hidden" });
   assert.equal(await page.locator(".nw-address-marker").count(), 1, "closing only dismisses the popup");
   assert.deepEqual(errors, []);
-  console.log("MapLibre address popup kept focus through reparenting and revealed the History return control without panning.");
+  console.log("MapLibre address popup kept focus through reparenting, chart dismissal, and keyboard navigation to History.");
 } finally {
   await browser.close();
 }

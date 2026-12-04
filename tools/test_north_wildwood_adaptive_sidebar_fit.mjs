@@ -4,6 +4,20 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const repository = new URL('../', import.meta.url);
+const profile = JSON.parse(fs.readFileSync(new URL('tools/app/town-profile.json', repository), 'utf8')).config;
+const releaseBase = new URL(profile.data.v41Forecast.baseUrl);
+const manifestBytes = fs.readFileSync(new URL('data/v41/latest.json', repository));
+const csvBytes = fs.readFileSync(new URL('data/v41/latest.csv', repository));
+const release = JSON.parse(manifestBytes);
+const releaseClock = new Date(release.mapForecast.issuedUtc);
+assert.ok(Number.isFinite(releaseClock.getTime()), 'The checked-out release needs a publication time');
+const releaseFiles = new Map([
+  [new URL('latest.json', releaseBase).pathname, {body:manifestBytes, contentType:'application/json'}],
+  [new URL('latest.csv', releaseBase).pathname, {body:csvBytes, contentType:'text/csv'}],
+]);
 
 const playwright=await import(process.env.PLAYWRIGHT_MODULE||'playwright');
 const name=process.env.NWW_BROWSER||'chromium';
@@ -148,10 +162,47 @@ async function geometryChecks(page,label,mustKeepDesktop){
 }
 async function start(context){
  const page=await context.newPage();page.setDefaultTimeout(30000);page.on('pageerror',e=>result.pageErrors.push(e.message));
- await page.goto(url,{waitUntil:'domcontentloaded',timeout:90000});
- await page.waitForFunction(()=>document.body.classList.contains('nw-app-ready')&&!document.body.classList.contains('nw-app-loading'),null,{timeout:90000});
- await page.evaluate(()=>document.fonts.ready);
- await page.waitForFunction(()=>{const loader=document.getElementById('nwSiteLoader');return!loader||loader.hidden||getComputedStyle(loader).display==='none'||getComputedStyle(loader).pointerEvents==='none';},null,{timeout:15000});
+ const failedAssets = [];
+ const recordFailure = (request, reason) => {
+  if (['script','stylesheet','fetch','xhr'].includes(request.resourceType())) {
+   failedAssets.push({path:new URL(request.url()).pathname, reason});
+   if (failedAssets.length > 12) failedAssets.shift();
+  }
+ };
+ page.on('requestfailed', request => recordFailure(request, request.failure()?.errorText));
+ page.on('response', response => {
+  if (response.status() >= 400) recordFailure(response.request(), response.status());
+ });
+ // Keep the provider's real hash, horizon and validity checks in the startup path.
+ // A rolling GitHub Pages cycle or a stale checkout must not decide geometry.
+ await page.clock.setFixedTime(releaseClock);
+ await page.route(request => request.origin === releaseBase.origin && releaseFiles.has(request.pathname),
+  route => route.fulfill({...releaseFiles.get(new URL(route.request().url()).pathname),
+   headers:{'access-control-allow-origin':'*'}}));
+ await page.route(/^https:\/\/unpkg\.com\/leaflet@1\.9\.4\/dist\/leaflet\.(?:css|js)(?:\?|$)/, route => {
+  const file = new URL(route.request().url()).pathname.split('/').at(-1);
+  return route.fulfill({path:fileURLToPath(new URL('assets/vendor/leaflet@1.9.4/dist/' + file, repository))});
+ });
+ try {
+  await page.goto(url,{waitUntil:'domcontentloaded',timeout:90000});
+  await page.waitForFunction(()=>document.body.classList.contains('nw-app-ready')&&!document.body.classList.contains('nw-app-loading'),null,{timeout:90000});
+  await page.evaluate(()=>document.fonts.ready);
+  await page.waitForFunction(()=>{const loader=document.getElementById('nwSiteLoader');return!loader||loader.hidden||getComputedStyle(loader).display==='none'||getComputedStyle(loader).pointerEvents==='none';},null,{timeout:15000});
+  const cycle = await page.evaluate(() => [forecastData?.sourceCycleUtc, forecastData?.sourceCsvSha256]);
+  assert.deepEqual(cycle, [release.mapForecast.sourceCycleUtc, release.files['latest.csv'].sha256],
+   'The genuine V41 provider must start the mapper from the checked-out cycle');
+ } catch (error) {
+  const state = await page.evaluate(() => ({
+   readyState:document.readyState, body:document.body?.className, siteLoader:document.body?.dataset.siteLoader,
+   frame:typeof floodFrameState === 'undefined' ? null : floodFrameState,
+   cycle:typeof forecastData === 'undefined' ? null : forecastData?.sourceCycleUtc,
+   leaflet:typeof window.L?.map === 'function',
+   message:document.getElementById('floodFrameStatus')?.textContent,
+  })).catch(() => null);
+  result.startupFailure={viewport:page.viewportSize(),expectedCycle:release.mapForecast.sourceCycleUtc,state,failedAssets,pageErrors:result.pageErrors.slice(-6)};
+  console.error('Sidebar startup diagnostic:',JSON.stringify(result.startupFailure));
+  throw error;
+ }
  if(!result.assets)result.assets=await page.locator('script[src],link[rel=stylesheet]').evaluateAll(nodes=>nodes.map(el=>el.getAttribute('src')||el.getAttribute('href')));
  return page;
 }
