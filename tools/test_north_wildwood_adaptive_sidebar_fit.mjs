@@ -5,13 +5,22 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { execFileSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
 
 const repository = new URL('../', import.meta.url);
 const profile = JSON.parse(fs.readFileSync(new URL('tools/app/town-profile.json', repository), 'utf8')).config;
 const releaseBase = new URL(profile.data.v41Forecast.baseUrl);
-const manifestBytes = fs.readFileSync(new URL('data/v41/latest.json', repository));
-const csvBytes = fs.readFileSync(new URL('data/v41/latest.csv', repository));
+// GitHub Pages publishes Git blob bytes; a Windows working tree can convert
+// each CSV newline to CRLF, which rightly fails the production checksum.
+const releaseBlob = name => execFileSync('git', ['show', 'HEAD:data/v41/' + name], {cwd:fileURLToPath(repository)});
+const manifestBytes = releaseBlob('latest.json');
+const csvBytes = releaseBlob('latest.csv');
 const release = JSON.parse(manifestBytes);
+const csvRecord = release.files['latest.csv'];
+assert.equal(csvBytes.length, csvRecord.bytes);
+assert.equal(createHash('sha256').update(csvBytes).digest('hex'), csvRecord.sha256);
+const fallback = JSON.parse(fs.readFileSync(new URL('forecast.json', repository), 'utf8'));
 const releaseClock = new Date(release.mapForecast.issuedUtc);
 assert.ok(Number.isFinite(releaseClock.getTime()), 'The checked-out release needs a publication time');
 const releaseFiles = new Map([
@@ -163,6 +172,10 @@ async function geometryChecks(page,label,mustKeepDesktop){
 async function start(context){
  const page=await context.newPage();page.setDefaultTimeout(30000);page.on('pageerror',e=>result.pageErrors.push(e.message));
  const failedAssets = [];
+ const providerWarnings = [];
+ page.on('console', message => {
+  if (message.type() === 'warning' && message.text().includes('V41 forecast unavailable')) providerWarnings.push(message.text());
+ });
  const recordFailure = (request, reason) => {
   if (['script','stylesheet','fetch','xhr'].includes(request.resourceType())) {
    failedAssets.push({path:new URL(request.url()).pathname, reason});
@@ -188,9 +201,19 @@ async function start(context){
   await page.waitForFunction(()=>document.body.classList.contains('nw-app-ready')&&!document.body.classList.contains('nw-app-loading'),null,{timeout:90000});
   await page.evaluate(()=>document.fonts.ready);
   await page.waitForFunction(()=>{const loader=document.getElementById('nwSiteLoader');return!loader||loader.hidden||getComputedStyle(loader).display==='none'||getComputedStyle(loader).pointerEvents==='none';},null,{timeout:15000});
-  const cycle = await page.evaluate(() => [forecastData?.sourceCycleUtc, forecastData?.sourceCsvSha256]);
-  assert.deepEqual(cycle, [release.mapForecast.sourceCycleUtc, release.files['latest.csv'].sha256],
-   'The genuine V41 provider must start the mapper from the checked-out cycle');
+  const source = await page.evaluate(() => ({
+   type: forecastData?.sourceType, cycle: forecastData?.petssCycleUtc, hash: forecastData?.sourceCsvSha256,
+   station: forecastData?.stationId, usable: currentRawSeriesHours.some(row => Number.isFinite(getStageValue(row)))
+  }));
+  assert.ok(source.usable, 'Geometry checks need a usable real forecast');
+  if (source.type === release.mapForecast.sourceType) {
+   assert.deepEqual([source.cycle,source.hash], [release.mapForecast.sourceCycleUtc,csvRecord.sha256]);
+  } else {
+   // The real app can select PETSS in engines where the primary service is
+   // unavailable. Provider behavior has a dedicated suite; geometry covers both.
+   assert.deepEqual([source.type,source.station,source.cycle], [fallback.sourceType,fallback.stationId,fallback.petssCycleUtc]);
+  }
+  (result.startupSources ??= []).push({viewport:page.viewportSize(),source,providerWarnings});
  } catch (error) {
   const state = await page.evaluate(() => ({
    readyState:document.readyState, body:document.body?.className, siteLoader:document.body?.dataset.siteLoader,
@@ -199,7 +222,7 @@ async function start(context){
    leaflet:typeof window.L?.map === 'function',
    message:document.getElementById('floodFrameStatus')?.textContent,
   })).catch(() => null);
-  result.startupFailure={viewport:page.viewportSize(),expectedCycle:release.mapForecast.sourceCycleUtc,state,failedAssets,pageErrors:result.pageErrors.slice(-6)};
+  result.startupFailure={viewport:page.viewportSize(),expectedCycle:release.mapForecast.sourceCycleUtc,state,failedAssets,providerWarnings,pageErrors:result.pageErrors.slice(-6)};
   console.error('Sidebar startup diagnostic:',JSON.stringify(result.startupFailure));
   throw error;
  }
