@@ -455,7 +455,7 @@
       // Hydraulic history crosses calendar boundaries. Load adjacent shards
       // before constructing a day so January 1 has its preceding crest and
       // December 31 has the next same-gauge endpoint.
-      const previousDate = addDaysToDateKey(dateStr, -1);
+      const previousDate = addDaysToDateKey(dateStr, TOWN_CONFIG?.overlays?.streetDrainage ? -2 : -1);
       const nextDate = addDaysToDateKey(dateStr, 1);
       for (const adjacentDate of [previousDate, nextDate]) {
         if (adjacentDate.slice(0, 4) !== dateStr.slice(0, 4)
@@ -547,20 +547,26 @@
       const start = parseStoredLocalNyToDate(`${dateStr}T00:00`);
       const end = parseStoredLocalNyToDate(`${dateStr}T23:45`);
       let contextStart = start;
-      const previousDate = addDaysToDateKey(dateStr, -1);
-      const previousDay = getObservedDayRecord(previousDate);
-      // Keep the existing eight-hour crest search on the same gauge. Missing
-      // observations stay missing; the normal interpolation gap limit applies.
-      if (start && previousDay && Boolean(previousDay.isLewesSurrogate) === Boolean(dayRecord?.isLewesSurrogate)) {
-        const firstStation = source.find(entry => !entry.isDailyPeakOnly && Number.isFinite(getStageValue(entry)))?.sourceStationId;
-        const preceding = getObservedSourceHoursForDay(previousDay).filter(entry => {
-          const time = entryTimeMs(entry);
-          return !entry.isDailyPeakOnly && Number.isFinite(time) &&
-            time >= start.getTime() - 8 * 60 * 60 * 1000 && time < start.getTime() &&
-            (!firstStation || !entry.sourceStationId || entry.sourceStationId === firstStation);
-        });
+      const historyHours = TOWN_CONFIG?.overlays?.streetDrainage?.memoryHours || 8;
+      const firstStation = source.find(entry => !entry.isDailyPeakOnly && Number.isFinite(getStageValue(entry)))?.sourceStationId;
+      // Read elapsed hours across midnight and DST using the same gauge.
+      if (start) {
+        const cutoff = start.getTime() - historyHours * 3600000;
+        const preceding = [];
+        for (let days = 1; ; days++) {
+          const dateKey = addDaysToDateKey(dateStr, -days);
+          const dayStart = parseStoredLocalNyToDate(dateKey + "T00:00");
+          const previousDay = getObservedDayRecord(dateKey);
+          if (!dayStart || !previousDay || Boolean(previousDay.isLewesSurrogate) !== Boolean(dayRecord?.isLewesSurrogate)) break;
+          preceding.push(...getObservedSourceHoursForDay(previousDay).filter(entry => {
+            const time = entryTimeMs(entry);
+            return !entry.isDailyPeakOnly && Number.isFinite(time) && time >= cutoff && time < start.getTime() &&
+              (!firstStation || !entry.sourceStationId || entry.sourceStationId === firstStation);
+          }));
+          if (dayStart.getTime() <= cutoff) break;
+        }
         if (preceding.length) {
-          contextStart = new Date(start.getTime() - 8 * 60 * 60 * 1000);
+          contextStart = new Date(Math.min(...preceding.map(entryTimeMs)));
           source = preceding.concat(source);
         }
       }

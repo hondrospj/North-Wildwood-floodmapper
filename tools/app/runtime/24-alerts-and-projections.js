@@ -268,7 +268,7 @@
     }
 
     function deferPropertyPopupUpdate(element, refresh) {
-      const active = element?.querySelector(".house-alert-cta:active, .property-help summary:active");
+      const active = element?.querySelector(".house-alert-cta:active, .point-forecast-action:active, .property-help summary:active");
       if (!active) return false;
       if (!pendingPropertyGestureUpdates.has(active)) {
         pendingPropertyGestureUpdates.add(active);
@@ -288,7 +288,7 @@
     function updatePropertyPopup(popup, html) {
       if (popup.getContent() === html) return;
       const element = popup.getElement?.();
-      const selector = ".house-alert-cta, .property-help summary";
+      const selector = ".house-alert-cta, .point-forecast-action, .property-help summary";
       // Leave the control connected until its pointer or keyboard gesture ends.
       if (deferPropertyPopupUpdate(element, () => {
         if (persistentFloodPopup === popup) updatePersistentDepthQueryPopup();
@@ -312,6 +312,7 @@
       return '<div class="house-alert-popup building-info-card">' +
         '<span class="house-alert-kicker">Building</span>' +
         '<h3>' + address + '</h3>' +
+        '<button class="point-forecast-action" type="button" aria-haspopup="dialog" data-focus-restore-key="point-forecast">Depth forecast <span aria-hidden="true">↗</span></button>' +
         '<button class="house-alert-cta" type="button"' + focusRestoreKey + '>See Flood History &amp; Projections</button>' +
         '</div>';
     }

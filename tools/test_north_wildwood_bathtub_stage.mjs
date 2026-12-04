@@ -153,7 +153,9 @@ const routing = vm.createContext({
   getDrainageRetentionMilestones: () => [],
   getBathtubStageOverlayRecord: async (stage, depth) => ({stage, depth})
 });
-vm.runInContext(`async ${extractFunction("getHydraulicOverlayRecord")}`, routing);
+for (const name of ["getConnectedHydraulicOverlayRecord", "getHydraulicOverlayRecord"]) {
+  vm.runInContext(`async ${extractFunction(name)}`, routing);
+}
 const entry = {timeUtc:'2026-10-09T18:00:00Z'};
 const history = [entry];
 const routed = await routing.getHydraulicOverlayRecord('dynamic', 5, 'filling', entry, history);

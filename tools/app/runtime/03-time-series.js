@@ -418,7 +418,7 @@ function parseStoredLocalNyToDate(timeEST) {
     function buildForecastDisplaySeries(entries = currentRawSeriesHours) {
       const source = Array.isArray(entries) ? entries : [];
       if (getTimelineIntervalMinutes() === 1440) {
-        return buildDailyMaximumSeries(source, { kind: "forecast" });
+        return buildDailyMaximumSeries(buildForecastCanonicalSeries(source), { kind: "forecast" });
       }
       return sampleCanonicalHydraulicSeries(
         buildForecastCanonicalSeries(source),
@@ -475,7 +475,7 @@ function parseStoredLocalNyToDate(timeEST) {
           }
           const resolved = { ...daily };
           for (const field of ["hydraulicPhase", "hydraulicPhaseCanonical", "hydraulicCrestIndex",
-            "hydraulicCrestTimeUtc", "hydraulicCrestStageFt", "hydraulicElapsedMinutes", "hydraulicAntecedents"]) {
+            "hydraulicCrestTimeUtc", "hydraulicCrestStageFt", "hydraulicElapsedMinutes", "hydraulicAntecedents", "streetRetention"]) {
             if (peak && field in peak) resolved[field] = peak[field];
           }
           out.push({ ...resolved, observedDate: dateKey, peakNAVD88: getStageValue(daily),

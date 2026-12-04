@@ -473,7 +473,7 @@ await test('Missing observed data replaces old structural-impact colors with the
 function queryFixture() {
   const opened = [], parcels = [], notices = [];
   const context = vm.createContext({ console: { error() {} }, mapClickMode: 'depth', currentSeriesHours: [{ stage: 5 }], currentHourIndex: 0,
-    lastRenderToken: 0, floodFrameState: 'ready', mapQueryGeneration: 0, persistentFloodPopup: null,
+    lastRenderToken: 0, floodFrameState: 'ready', mapQueryGeneration: 0, persistentFloodPopup: null, currentFloodLayer: null,
     cancelPendingTownAddressLookup: () => false,
     map: { hasLayer: () => false }, updateMapClickModeControl() {}, getPhysicsAssetForEntry: () => null,
     sampleDepthModel: async () => ({ elevation: 3, connectionStage: 4 }),
@@ -491,6 +491,21 @@ await test('An unchanged ordinary depth query still opens its result', async () 
   assert.equal(f.opened.length, 1);
   assert.equal(f.opened[0].sample.elevation, 3);
 });
+for (const mode of ['building', 'parcel']) {
+  await test(`An unoccupied ${mode} tap queries the exact ground cell`, async () => {
+    const f = queryFixture(), point = { lat: 39.01, lng: -74.8 };
+    f.context.mapClickMode = mode;
+    f.context.findParcelFeatureForLocation = async () => null;
+    f.context.sampleDepthModel = async (...args) => {
+      assert.deepEqual(args, [point.lat, point.lng, true]);
+      return { elevation: 3, connectionStage: 4 };
+    };
+    await f.context.handleDepthQueryClick({latlng: point});
+    assert.equal(f.opened.length, 1);
+    assert.equal(f.opened[0].latlng, point);
+    assert.deepEqual(f.notices, []);
+  });
+}
 await test('Switching to Building Info cancels a pending ordinary depth query', async () => {
   const f = queryFixture(), gate = deferred(), began = deferred();
   f.context.sampleDepthModel = async () => { began.resolve(); return gate.promise; };

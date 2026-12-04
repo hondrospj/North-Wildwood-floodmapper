@@ -1858,7 +1858,7 @@ function parseStoredLocalNyToDate(timeEST) {
     function buildForecastDisplaySeries(entries = currentRawSeriesHours) {
       const source = Array.isArray(entries) ? entries : [];
       if (getTimelineIntervalMinutes() === 1440) {
-        return buildDailyMaximumSeries(source, { kind: "forecast" });
+        return buildDailyMaximumSeries(buildForecastCanonicalSeries(source), { kind: "forecast" });
       }
       return sampleCanonicalHydraulicSeries(
         buildForecastCanonicalSeries(source),
@@ -1915,7 +1915,7 @@ function parseStoredLocalNyToDate(timeEST) {
           }
           const resolved = { ...daily };
           for (const field of ["hydraulicPhase", "hydraulicPhaseCanonical", "hydraulicCrestIndex",
-            "hydraulicCrestTimeUtc", "hydraulicCrestStageFt", "hydraulicElapsedMinutes", "hydraulicAntecedents"]) {
+            "hydraulicCrestTimeUtc", "hydraulicCrestStageFt", "hydraulicElapsedMinutes", "hydraulicAntecedents", "streetRetention"]) {
             if (peak && field in peak) resolved[field] = peak[field];
           }
           out.push({ ...resolved, observedDate: dateKey, peakNAVD88: getStageValue(daily),
@@ -2390,7 +2390,7 @@ function parseStoredLocalNyToDate(timeEST) {
       // Hydraulic history crosses calendar boundaries. Load adjacent shards
       // before constructing a day so January 1 has its preceding crest and
       // December 31 has the next same-gauge endpoint.
-      const previousDate = addDaysToDateKey(dateStr, -1);
+      const previousDate = addDaysToDateKey(dateStr, TOWN_CONFIG?.overlays?.streetDrainage ? -2 : -1);
       const nextDate = addDaysToDateKey(dateStr, 1);
       for (const adjacentDate of [previousDate, nextDate]) {
         if (adjacentDate.slice(0, 4) !== dateStr.slice(0, 4)
@@ -2482,20 +2482,26 @@ function parseStoredLocalNyToDate(timeEST) {
       const start = parseStoredLocalNyToDate(`${dateStr}T00:00`);
       const end = parseStoredLocalNyToDate(`${dateStr}T23:45`);
       let contextStart = start;
-      const previousDate = addDaysToDateKey(dateStr, -1);
-      const previousDay = getObservedDayRecord(previousDate);
-      // Keep the existing eight-hour crest search on the same gauge. Missing
-      // observations stay missing; the normal interpolation gap limit applies.
-      if (start && previousDay && Boolean(previousDay.isLewesSurrogate) === Boolean(dayRecord?.isLewesSurrogate)) {
-        const firstStation = source.find(entry => !entry.isDailyPeakOnly && Number.isFinite(getStageValue(entry)))?.sourceStationId;
-        const preceding = getObservedSourceHoursForDay(previousDay).filter(entry => {
-          const time = entryTimeMs(entry);
-          return !entry.isDailyPeakOnly && Number.isFinite(time) &&
-            time >= start.getTime() - 8 * 60 * 60 * 1000 && time < start.getTime() &&
-            (!firstStation || !entry.sourceStationId || entry.sourceStationId === firstStation);
-        });
+      const historyHours = TOWN_CONFIG?.overlays?.streetDrainage?.memoryHours || 8;
+      const firstStation = source.find(entry => !entry.isDailyPeakOnly && Number.isFinite(getStageValue(entry)))?.sourceStationId;
+      // Read elapsed hours across midnight and DST using the same gauge.
+      if (start) {
+        const cutoff = start.getTime() - historyHours * 3600000;
+        const preceding = [];
+        for (let days = 1; ; days++) {
+          const dateKey = addDaysToDateKey(dateStr, -days);
+          const dayStart = parseStoredLocalNyToDate(dateKey + "T00:00");
+          const previousDay = getObservedDayRecord(dateKey);
+          if (!dayStart || !previousDay || Boolean(previousDay.isLewesSurrogate) !== Boolean(dayRecord?.isLewesSurrogate)) break;
+          preceding.push(...getObservedSourceHoursForDay(previousDay).filter(entry => {
+            const time = entryTimeMs(entry);
+            return !entry.isDailyPeakOnly && Number.isFinite(time) && time >= cutoff && time < start.getTime() &&
+              (!firstStation || !entry.sourceStationId || entry.sourceStationId === firstStation);
+          }));
+          if (dayStart.getTime() <= cutoff) break;
+        }
         if (preceding.length) {
-          contextStart = new Date(start.getTime() - 8 * 60 * 60 * 1000);
+          contextStart = new Date(Math.min(...preceding.map(entryTimeMs)));
           source = preceding.concat(source);
         }
       }
@@ -3126,6 +3132,53 @@ function setDatumHelpOpen(isOpen) {
       return "slack";
     }
 
+    function buildStreetRetentionHistory(rows) {
+      const settings = typeof TOWN_CONFIG === "undefined" ? null : TOWN_CONFIG?.overlays?.streetDrainage;
+      if (!settings) return null;
+      let peaks = [];
+      let previousStage = null;
+      let previousTime = null;
+      let falling = false;
+      let ebbPeakTime = null;
+      return rows.map((entry, index) => {
+        const stage = getStageValue(entry);
+        const time = entryTimeMs(entry);
+        if (!Number.isFinite(time) || !Number.isFinite(stage) || !Number.isFinite(previousTime) ||
+            !Number.isFinite(previousStage) || time <= previousTime || time - previousTime > 90 * 60000) {
+          peaks = [];
+          falling = false;
+          ebbPeakTime = null;
+        } else {
+          if (stage > previousStage) ebbPeakTime = null;
+          if (stage < previousStage && !falling && previousStage >= MINOR_FLOOD_FT) {
+            ebbPeakTime = previousTime;
+            const phase = inferHydraulicPhaseForIndex(rows, index - 1);
+            const stageFt = getOverlayStage(previousStage);
+            const depthStage = phase === "filling" ? previousStage : stageFt;
+            const surfaceFt = getPenalizedConnectedDepth(depthStage, 0, true, phase).localWaterSurface;
+            const severity = Math.min(1, (previousStage - MINOR_FLOOD_FT) / (MAJOR_FLOOD_FT - MINOR_FLOOD_FT));
+            const halfLifeHours = settings.minorHalfLifeHours +
+              severity * (settings.majorHalfLifeHours - settings.minorHalfLifeHours);
+            // Slack and filling both interpolate footprints between catalog tenths.
+            const key = (phase === "slack" || phase === "filling" ? previousStage : stageFt) + ":" + phase;
+            peaks = peaks.filter(peak => peak.key !== key || peak.surfaceFt > surfaceFt);
+            peaks.push({ key, stageFt, rawStageFt: previousStage, phase, surfaceFt, time: previousTime, halfLifeHours });
+          }
+          if (stage !== previousStage) falling = stage < previousStage;
+          peaks = peaks.filter(peak => time - peak.time < settings.memoryHours * 3600000);
+        }
+        previousStage = stage;
+        previousTime = time;
+        // A newly rising tide does not empty a street flooded by an earlier crest.
+        return peaks.map(peak => ({
+          ...peak,
+          sameEbb: peak.time === ebbPeakTime,
+          fraction: Math.pow(0.5, Math.max(0, (time - peak.time) / 60000 - settings.holdMinutes) /
+            (60 * peak.halfLifeHours))
+        }));
+      });
+    }
+
     function annotateHydraulicSeries(series = []) {
       const selected = Array.isArray(series) ? series : [];
       // Historical day timelines retain their preceding measurements as
@@ -3134,12 +3187,14 @@ function setDatumHelpOpen(isOpen) {
       const firstTime = entryTimeMs(selected[0]);
       const antecedents = history.filter(entry => Number.isFinite(firstTime) && entryTimeMs(entry) < firstTime);
       const rows = antecedents.concat(selected);
+      const retention = buildStreetRetentionHistory(rows);
       return selected.map((entry, offset) => {
         const index = antecedents.length + offset;
         const phase = Number.isFinite(getStageValue(entry)) ? inferHydraulicPhaseForIndex(rows, index) : "slack";
         const annotated = {
           ...entry,
           hydraulicPhase: phase,
+          ...(retention ? { streetRetention: retention[index] } : {}),
           hydraulicPhaseCanonical: true
         };
         if (!phase.startsWith("draining")) return annotated;
@@ -3664,6 +3719,125 @@ function setDatumHelpOpen(isOpen) {
       return Array.from(selected.values()).sort((a, b) => entryTimeMs(a) - entryTimeMs(b));
     }
 
+    function getStreetCrestDepthFt(event, elevation) {
+      const residual = Math.max(0, event.surfaceFt - elevation) * event.fraction;
+      return residual >= TOWN_CONFIG.overlays.streetDrainage.minimumPondedDepthFt ? residual : 0;
+    }
+
+    async function loadStreetCrestImage(event) {
+      const record = await getOverlayRecord("depth", event.stageFt, event.phase);
+      if (!record) throw new Error("Street flood crest raster is unavailable.");
+      const composite = await getFillingInterpolatedOverlayRecord("depth", event.stageFt, event.phase,
+        { navd88StageFt: event.rawStageFt }, record);
+      const image = await getDrainageRasterImage(composite?.url);
+      if (!image) throw new Error("Street flood crest raster is unavailable.");
+      return image;
+    }
+
+    async function prepareStreetRetentionSample(sample, latlng, entries) {
+      if (!sample?.developedFlag || !latlng) return sample;
+      // Test the exact same crest pixel as the map, including the atlas's
+      // independently corrected wet footprint. An elevation alone cannot establish admission.
+      const masks = sample.streetCrestMasks ??= new Map();
+      const pending = sample.streetCrestMaskRequests ??= new Map();
+      const wanted = new Map();
+      for (const entry of entries || []) {
+        for (const crest of entry?.streetRetention || []) {
+          if (!masks.has(crest.key) && getStreetCrestDepthFt(crest, sample.elevation) > 0) wanted.set(crest.key, crest);
+        }
+      }
+      // Keep mobile memory bounded even on a four-day forecast with multiple peaks.
+      for (const [key, event] of wanted) {
+        if (masks.has(key)) continue;
+        if (!pending.has(key)) {
+          const request = (async () => {
+            const image = await loadStreetCrestImage(event);
+            const point = latLngToDepthQueryPixel(latlng.lat, latlng.lng, image.naturalWidth, image.naturalHeight);
+            if (!point) return;
+            const canvas = document.createElement("canvas");
+            canvas.width = canvas.height = 1;
+            const context = canvas.getContext("2d", { willReadFrequently: true });
+            context.drawImage(image, point.x, point.y, 1, 1, 0, 0, 1, 1);
+            masks.set(key, isWetRasterPixel(context.getImageData(0, 0, 1, 1).data, 0));
+          })();
+          pending.set(key, request);
+        }
+        const request = pending.get(key);
+        try {
+          await request;
+        } catch (error) {
+          if (error?.name === "AbortError") throw error;
+          // An unreadable crest remains unknown and can be retried on a later click.
+        } finally {
+          if (pending.get(key) === request) pending.delete(key);
+        }
+      }
+      return sample;
+    }
+
+    function getRetainedStreetDepthFt(sample, entry) {
+      if (!sample?.developedFlag || !entry?.streetRetention?.length) return 0;
+      let retained = 0;
+      let unknownUpper = 0;
+      for (const crest of entry.streetRetention) {
+        const potential = getStreetCrestDepthFt(crest, sample.elevation);
+        if (!potential) continue;
+        const wet = sample.streetCrestMasks?.get(crest.key);
+        if (wet === true) retained = Math.max(retained, potential);
+        if (wet == null) unknownUpper = Math.max(unknownUpper, potential);
+      }
+      return unknownUpper > retained ? null : retained;
+    }
+
+    function getPointDepthForHydraulicEntry(sample, entry, renderedFlood = null) {
+      const stage = getStageValue(entry);
+      if (!Number.isFinite(stage) || !sample) return null;
+      if (renderedFlood?.flooded === false) return 0;
+      let connected = getDepthQueryDisplayDepth(sample, stage, renderedFlood, entry.hydraulicPhase || "slack");
+      const retained = getRetainedStreetDepthFt(sample, entry);
+      if (retained == null) return null;
+      if (connected == null) return retained > 0 ? retained : null;
+      const ebb = sample.developedFlag && entry.streetRetention?.find(crest => crest.sameEbb);
+      if (ebb && sample.streetCrestMasks?.get(ebb.key) && getStreetCrestDepthFt(ebb, sample.elevation)) {
+        // Releasing an admission penalty on the falling tide cannot deepen a
+        // street beyond its admitted crest. Prior pools can still be deeper.
+        connected = Math.min(connected, Math.max(0, ebb.surfaceFt - sample.elevation));
+      }
+      return Math.max(connected, retained);
+    }
+
+    function applyStreetCrestPixels(pixels, crestPixels, query, developed, event) {
+      if (pixels.length !== crestPixels.length || pixels.length !== query.length || pixels.length !== developed.length) {
+        throw new Error("Street drainage grids do not align.");
+      }
+      const palette = new Map(DRAINAGE_DEPTH_COLORS.map(([red, green, blue], index) => [red * 65536 + green * 256 + blue, index]));
+      let changed = 0;
+      for (let offset = 0; offset < pixels.length; offset += 4) {
+        if (developed[offset + 2] < 128 || !isWetRasterPixel(crestPixels, offset)) continue;
+        const code = query[offset] * 256 + query[offset + 1];
+        if (!code) continue;
+        const retained = getStreetCrestDepthFt(event, (code - 32768) / 10);
+        if (!retained) continue;
+        let color = getDrainageDepthColor(retained);
+        if (isWetRasterPixel(pixels, offset)) {
+          const baseBand = palette.get(pixels[offset] * 65536 + pixels[offset + 1] * 256 + pixels[offset + 2]);
+          if (baseBand != null) {
+            const admittedBand = event.sameEbb
+              ? DRAINAGE_DEPTH_COLORS.indexOf(getDrainageDepthColor(event.surfaceFt - (code - 32768) / 10))
+              : baseBand;
+            const finalBand = Math.max(Math.min(baseBand, admittedBand), DRAINAGE_DEPTH_COLORS.indexOf(color));
+            if (finalBand === baseBand) continue;
+            color = DRAINAGE_DEPTH_COLORS[finalBand];
+          }
+        }
+        pixels[offset] = color[0];
+        pixels[offset + 1] = color[1];
+        pixels[offset + 2] = color[2];
+        pixels[offset + 3] = 225;
+        changed++;
+      }
+      return changed;
+    }
     function awaitRasterRequest(request) {
       // The decoded grid may be shared with the interactive map. Cancel only
       // this export's wait; the shared transport has its own bounded deadline.
@@ -3865,6 +4039,21 @@ function setDatumHelpOpen(isOpen) {
             context.drawImage(depthImage, 0, 0);
             const depthPixels = context.getImageData(0, 0, canvas.width, canvas.height).data;
             uncertainPixelCount = applyStageUncertaintyPixels(depthPixels, imageData.data);
+            if (depthRecord.isStreetRetentionComposite) {
+              // Show known inundation that persists above the current tide, using
+              // the existing terrain-based Flood Stages legend.
+              for (let i = 0; i < depthPixels.length; i += 4) {
+                if (imageData.data[i + 3] || !isWetRasterPixel(depthPixels, i)) continue;
+                const code = queryGrid.values[i] * 256 + queryGrid.values[i + 1];
+                if (!code) continue;
+                const ground = (code - 32768) / 10;
+                const rgb = DRAINAGE_STAGE_COLORS[ground < MINOR_FLOOD_FT ? 0 : ground < MODERATE_FLOOD_FT ? 1 : 2];
+                imageData.data[i] = rgb[0];
+                imageData.data[i + 1] = rgb[1];
+                imageData.data[i + 2] = rgb[2];
+                imageData.data[i + 3] = 225;
+              }
+            }
           }
           context.putImageData(imageData, 0, 0);
           return {
@@ -4032,6 +4221,50 @@ function setDatumHelpOpen(isOpen) {
           if (!depthRecord?.url) return null;
           return getBathtubStageOverlayRecord(stageValue, depthRecord);
         }
+        const base = await getConnectedHydraulicOverlayRecord(mode, stageValue, phase, entry, series);
+        if (!base || !entry?.streetRetention?.length) return base;
+        releaseRaster = retainRasterObjectUrl(base.url);
+        return await getStreetRetentionOverlay(base, entry.streetRetention);
+      } finally {
+        releaseRaster?.();
+      }
+    }
+
+    async function getStreetRetentionOverlay(base, events) {
+      const key = JSON.stringify(["street-storage", base.url,
+        events.map(event => [event.key, event.surfaceFt, event.fraction, event.sameEbb])]);
+      const record = await getCachedRasterComposite(drainageCompositeCache, key, DRAINAGE_COMPOSITE_CACHE_LIMIT, null, async () => {
+        const [image, query, developed] = await Promise.all([
+          getDrainageRasterImage(base.url), getDepthQueryGrid(), getDevelopedQueryGrid()
+        ]);
+        if (!image || !query || !developed || query.width !== image.naturalWidth || query.height !== image.naturalHeight ||
+            query.width !== developed.width || query.height !== developed.height) return null;
+        const canvas = document.createElement("canvas");
+        canvas.width = query.width;
+        canvas.height = query.height;
+        const context = canvas.getContext("2d", { willReadFrequently: true });
+        context.drawImage(image, 0, 0);
+        const output = context.getImageData(0, 0, canvas.width, canvas.height);
+        let changed = 0;
+        // Cap any falling-limb penalty release before merging older standing water.
+        for (const event of [...events].reverse()) {
+          const crest = await loadStreetCrestImage(event);
+          if (crest.naturalWidth !== query.width || crest.naturalHeight !== query.height) return null;
+          context.clearRect(0, 0, canvas.width, canvas.height);
+          context.drawImage(crest, 0, 0);
+          const crestPixels = context.getImageData(0, 0, canvas.width, canvas.height).data;
+          changed += applyStreetCrestPixels(output.data, crestPixels, query.values, developed.values, event);
+        }
+        if (!changed) return { unchanged: true };
+        context.putImageData(output, 0, 0);
+        return { ...base, url: await canvasToDrainageObjectUrl(canvas), isStreetRetentionComposite: true };
+      }, "Street drainage raster unavailable.");
+      return record?.unchanged ? base : record;
+    }
+
+    async function getConnectedHydraulicOverlayRecord(mode, stageValue, phase, entry, series) {
+      let releaseRaster = null;
+      try {
         let baseRecord = await getOverlayRecord(mode, stageValue, phase);
         if (!baseRecord || !entry) return baseRecord;
         baseRecord = await getFillingInterpolatedOverlayRecord(
@@ -12069,7 +12302,7 @@ function formatSelectedObservedDate(dateStr) {
     }
 
     function deferPropertyPopupUpdate(element, refresh) {
-      const active = element?.querySelector(".house-alert-cta:active, .property-help summary:active");
+      const active = element?.querySelector(".house-alert-cta:active, .point-forecast-action:active, .property-help summary:active");
       if (!active) return false;
       if (!pendingPropertyGestureUpdates.has(active)) {
         pendingPropertyGestureUpdates.add(active);
@@ -12089,7 +12322,7 @@ function formatSelectedObservedDate(dateStr) {
     function updatePropertyPopup(popup, html) {
       if (popup.getContent() === html) return;
       const element = popup.getElement?.();
-      const selector = ".house-alert-cta, .property-help summary";
+      const selector = ".house-alert-cta, .point-forecast-action, .property-help summary";
       // Leave the control connected until its pointer or keyboard gesture ends.
       if (deferPropertyPopupUpdate(element, () => {
         if (persistentFloodPopup === popup) updatePersistentDepthQueryPopup();
@@ -12113,6 +12346,7 @@ function formatSelectedObservedDate(dateStr) {
       return '<div class="house-alert-popup building-info-card">' +
         '<span class="house-alert-kicker">Building</span>' +
         '<h3>' + address + '</h3>' +
+        '<button class="point-forecast-action" type="button" aria-haspopup="dialog" data-focus-restore-key="point-forecast">Depth forecast <span aria-hidden="true">↗</span></button>' +
         '<button class="house-alert-cta" type="button"' + focusRestoreKey + '>See Flood History &amp; Projections</button>' +
         '</div>';
     }
@@ -12571,6 +12805,7 @@ function formatSelectedObservedDate(dateStr) {
           '<span>Occupied First-Floor Elevation</span><strong>' + (Number.isFinite(firstFloor) ? firstFloor.toFixed(1) + ' ft NAVD88' : '—') + '</strong>' +
         '</div>' +
         '<div class="house-alert-note">Estimate</div>' +
+        '<button class="point-forecast-action" type="button" aria-haspopup="dialog" data-focus-restore-key="point-forecast">Depth forecast <span aria-hidden="true">↗</span></button>' +
         '</div>';
     }
 
@@ -12914,6 +13149,7 @@ function formatSelectedObservedDate(dateStr) {
         : `<p class="house-alert-note" role="status">${loading ? "" : "Parcel depth and area are unavailable for this frame."}</p>`;
       return '<div class="house-alert-popup building-info-card parcel-area-popup">' +
         '<span class="house-alert-kicker">Parcel Flooding</span><h3>' + address + '</h3>' + facts +
+        '<button class="point-forecast-action" type="button" aria-haspopup="dialog" data-focus-restore-key="point-forecast">Depth forecast <span aria-hidden="true">↗</span></button>' +
         '<button class="house-alert-cta" data-property-profile="parcel" type="button">See Parcel Flood Projections</button></div>';
     }
 
@@ -13194,7 +13430,7 @@ function formatSelectedObservedDate(dateStr) {
       };
     }
 
-    async function sampleDepthModelFromCog(lat, lon) {
+    async function sampleDepthModelFromCog(lat, lon, exactPoint = false) {
       const imageRequest = getDepthQueryImage();
       const image = await awaitRasterRequest(imageRequest);
       const bounds = image.getBoundingBox();
@@ -13211,7 +13447,7 @@ function formatSelectedObservedDate(dateStr) {
       const feetPerDegreeLatitude = 364000;
       const xStepFt = longitudeStep * feetPerDegreeLatitude * Math.cos(lat * Math.PI / 180);
       const yStepFt = latitudeStep * feetPerDegreeLatitude;
-      const featureRadiusFt = 16;
+      const featureRadiusFt = exactPoint ? 0 : 16;
       const xRadius = Math.ceil(featureRadiusFt / xStepFt);
       const yRadius = Math.ceil(featureRadiusFt / yStepFt);
       const x0 = Math.max(0, x - xRadius);
@@ -13363,7 +13599,7 @@ function formatSelectedObservedDate(dateStr) {
       return { wet, depthM: wet ? (pixel[0] * 256 + pixel[1]) / 1000 : null };
     }
 
-    async function sampleDepthModel(lat, lon) {
+    async function sampleDepthModel(lat, lon, exactPoint = false) {
       if (DEPTH_QUERY_PNG_URL) {
         try {
           return await samplePackedDepthGrid(lat, lon);
@@ -13375,7 +13611,7 @@ function formatSelectedObservedDate(dateStr) {
         let lastError = null;
         for (let attempt = 0; attempt < 2; attempt += 1) {
           try {
-            return await sampleDepthModelFromCog(lat, lon);
+            return await sampleDepthModelFromCog(lat, lon, exactPoint);
           } catch (error) {
             if (error?.name === "TimeoutError" || error?.name === "AbortError") throw error;
             lastError = error;
@@ -13504,7 +13740,8 @@ function formatSelectedObservedDate(dateStr) {
       const value = formatDepthQueryValue(depth);
       return '<div class="depth-query-popup" role="status" aria-live="polite">' +
         '<h3>' + getDepthQueryPopupHeading() + '</h3><div class="depth-query-value">' +
-        buildDepthQueryValueHtml(value) + '</div></div>';
+        buildDepthQueryValueHtml(value) + '</div>' +
+        '<button class="point-forecast-action" type="button" aria-haspopup="dialog" data-focus-restore-key="point-forecast">Depth forecast <span aria-hidden="true">↗</span></button></div>';
     }
 
     function updatePersistentDepthQueryPopup(options = {}) {
@@ -13545,9 +13782,22 @@ function formatSelectedObservedDate(dateStr) {
         currentHourIndex,
         currentSeriesHours
       );
+      const entry = displayedFrame?.entry || currentSeriesHours[currentHourIndex];
+      if (entry?.streetRetention?.length && context.sample) {
+        const frameToken = lastRenderToken;
+        return prepareStreetRetentionSample(context.sample, context.latlng, [entry]).then(() => {
+          if (frameToken !== lastRenderToken || persistentDepthQueryContext !== context ||
+              currentFloodLayer?._floodmapperFrame !== displayedFrame || floodFrameState !== "ready") return;
+          const depth = getPointDepthForHydraulicEntry(context.sample, entry, renderedFlood);
+          updatePropertyPopup(popup, buildDepthQueryPopupHtml(depth));
+        }).catch(() => {
+          if (frameToken === lastRenderToken && persistentDepthQueryContext === context) {
+            updatePropertyPopup(popup, buildDepthQueryPopupHtml(null));
+          }
+        });
+      }
       const depth = getDepthQueryDisplayDepth(context.sample, stage, renderedFlood, phase);
-      popup.setContent(buildDepthQueryPopupHtml(depth));
-      popup.update();
+      updatePropertyPopup(popup, buildDepthQueryPopupHtml(depth));
     }
 
     function openDepthQueryPopup(latlng, sample) {
@@ -13561,8 +13811,10 @@ function formatSelectedObservedDate(dateStr) {
         currentHourIndex,
         currentSeriesHours
       );
-      const depth = floodFrameState === "ready"
-        ? getDepthQueryDisplayDepth(sample, stage, renderedFlood, phase) : null;
+      const entry = displayedFrame?.entry || currentSeriesHours[currentHourIndex];
+      const depth = floodFrameState !== "ready" ? null : entry?.streetRetention?.length
+        ? getPointDepthForHydraulicEntry(sample, entry, renderedFlood)
+        : getDepthQueryDisplayDepth(sample, stage, renderedFlood, phase);
       const popup = openPersistentFloodPopup(latlng, buildDepthQueryPopupHtml(depth), 300);
       if (sample) {
         persistentDepthQueryContext = { popup, latlng, sample };
@@ -13585,9 +13837,10 @@ function formatSelectedObservedDate(dateStr) {
         if (queryMode === "parcel" && document.getElementById("parcelsToggle")?.classList.contains("on")) {
           const feature = await findParcelFeatureForLocation(event.latlng.lat, event.latlng.lng, { allowNearest: false });
           if (!isCurrentQuery() || !document.getElementById("parcelsToggle")?.classList.contains("on")) return;
-          if (feature) openParcelAreaPopup(feature, event.latlng);
-          else toast("Tap inside a parcel to see its flood estimate.");
-          return;
+          if (feature) {
+            openParcelAreaPopup(feature, event.latlng);
+            return;
+          }
         }
         if (queryMode === "building" && parcelInfoInteractionEnabled()) {
           const nsiEnabled = document.getElementById("nsiStructuresToggle")?.classList.contains("on");
@@ -13598,22 +13851,14 @@ function formatSelectedObservedDate(dateStr) {
               return;
             }
           }
-          if (!document.getElementById("buildingsToggle")?.classList.contains("on")) {
-            toast("Tap a highlighted structure or choose Flood Depth.");
-            return;
+          if (document.getElementById("buildingsToggle")?.classList.contains("on")) {
+            const parcelFeature = await findParcelFeatureForLocation(event.latlng.lat, event.latlng.lng, { allowNearest: false });
+            if (!isCurrentQuery() || !document.getElementById("buildingsToggle")?.classList.contains("on")) return;
+            if (parcelFeature) {
+              openParcelFloodPrompt(parcelFeature, event.latlng);
+              return;
+            }
           }
-          const parcelFeature = await findParcelFeatureForLocation(
-            event.latlng.lat,
-            event.latlng.lng,
-            { allowNearest: false }
-          );
-          if (!isCurrentQuery() || !document.getElementById("buildingsToggle")?.classList.contains("on")) return;
-          if (parcelFeature) {
-            openParcelFloodPrompt(parcelFeature, event.latlng);
-            return;
-          }
-          toast("No parcel contains that building tap. Tap inside a building or choose Water depth.");
-          return;
         }
         const entry = currentSeriesHours[currentHourIndex];
         const physicsAsset = getPhysicsAssetForEntry(entry);
@@ -13633,11 +13878,16 @@ function formatSelectedObservedDate(dateStr) {
           persistentDepthQueryContext = { popup, kind: "physics" };
           return;
         }
-        const sample = await sampleDepthModel(event.latlng.lat, event.latlng.lng);
+        const sample = await sampleDepthModel(event.latlng.lat, event.latlng.lng, true);
         if (!isCurrentQuery()) return;
         if (!sample) {
           await openDepthQueryPopup(event.latlng, null);
           return;
+        }
+        const displayEntry = currentFloodLayer?._floodmapperFrame?.entry || entry;
+        if (displayEntry?.streetRetention?.length) {
+          await prepareStreetRetentionSample(sample, event.latlng, [displayEntry]);
+          if (!isCurrentQuery()) return;
         }
         await openDepthQueryPopup(event.latlng, sample);
       } catch (err) {

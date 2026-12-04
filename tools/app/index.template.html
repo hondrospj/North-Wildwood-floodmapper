@@ -73,6 +73,7 @@
       lowEnd: {label: "Low End", percentile: "10th percentile", product: "p10", hours: []},
       highEnd: {label: "High End", percentile: "90th percentile", product: "p90", hours: []}
     };
+    const precedingHours = Object.fromEntries(Object.keys(scenarios).map(key => [key, []]));
     rows.forEach((row, index) => {
       const cells = row.split(",");
       const [run, stamp, lead, mean, low, high] = indexes.map(position => cells[position]);
@@ -84,12 +85,19 @@
           !levels.every(level => Number.isFinite(level) && Math.abs(level) < 50) || levels[1] > levels[2]) {
         throw new Error("Invalid Stone Harbor forecast hour");
       }
-      if (time < start || time > end) return;
+      if (time > end) return;
       Object.entries(scenarios).forEach(([scenario, settings], slot) => {
         const navd88StageFt = levels[slot];
         const mllwStageFt = Number((navd88StageFt + offset).toFixed(8));
-        settings.hours.push({timeUtc: new Date(time).toISOString(), scenario, navd88StageFt,
-                             mllwStageFt, twlMllwFt: mllwStageFt});
+        const entry = {timeUtc: new Date(time).toISOString(), scenario, navd88StageFt,
+                       mllwStageFt, twlMllwFt: mllwStageFt};
+        if (time < start) {
+          precedingHours[scenario].push(entry);
+        } else {
+          // A tide that crested earlier in this cycle can still leave water on streets.
+          if (time === start && precedingHours[scenario].length) entry.hydraulicAntecedents = precedingHours[scenario];
+          settings.hours.push(entry);
+        }
       });
     });
     if (scenarios.mean.hours.length !== 97) throw new Error("V41 coverage is shorter than 96 hours");
@@ -965,6 +973,7 @@ body:has(#contoursToggle[aria-busy="true"]) #contoursStatus{display:none!importa
 
   <script src="./assets/app/raster-readers.js?v=shared"></script>
   <!-- nww:script:script-004 -->
+  <script defer src="./assets/point-depth-forecast.js?v=shared"></script>
 <!-- floodmapper:optional-hydraulic-catalog -->
 
 <!-- nww:script:script-005 -->

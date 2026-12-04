@@ -1,3 +1,4 @@
+import fs from 'node:fs';
 import { readAppSource } from './app_source.mjs';
 // Hourly historical observations must produce a continuous, explicitly
 // interpolated quarter-hour replay without filling missing observations.
@@ -15,6 +16,7 @@ const day={date,isLewesSurrogate:true,entries:Array.from({length:24},(_,h)=>samp
 const nextDay={date:nextDate,isLewesSurrogate:true,entries:[sample(1440,24)]};
 let days=new Map([[date,day],[nextDate,nextDay]]);
 const c=vm.createContext({Date,Math,Number,Map,Set,console,
+  TOWN_CONFIG: JSON.parse(fs.readFileSync(new URL("app/town-profile.json", import.meta.url), "utf8")).config,
  getStageValue:e=>e?.navd88StageFt??null,
  entryTimeMs:e=>e?.timeUtc?Date.parse(e.timeUtc):null,
  getObservedSourceHoursForDay:d=>d?.entries||[],

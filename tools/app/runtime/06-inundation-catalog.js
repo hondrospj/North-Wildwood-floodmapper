@@ -248,6 +248,53 @@
       return "slack";
     }
 
+    function buildStreetRetentionHistory(rows) {
+      const settings = typeof TOWN_CONFIG === "undefined" ? null : TOWN_CONFIG?.overlays?.streetDrainage;
+      if (!settings) return null;
+      let peaks = [];
+      let previousStage = null;
+      let previousTime = null;
+      let falling = false;
+      let ebbPeakTime = null;
+      return rows.map((entry, index) => {
+        const stage = getStageValue(entry);
+        const time = entryTimeMs(entry);
+        if (!Number.isFinite(time) || !Number.isFinite(stage) || !Number.isFinite(previousTime) ||
+            !Number.isFinite(previousStage) || time <= previousTime || time - previousTime > 90 * 60000) {
+          peaks = [];
+          falling = false;
+          ebbPeakTime = null;
+        } else {
+          if (stage > previousStage) ebbPeakTime = null;
+          if (stage < previousStage && !falling && previousStage >= MINOR_FLOOD_FT) {
+            ebbPeakTime = previousTime;
+            const phase = inferHydraulicPhaseForIndex(rows, index - 1);
+            const stageFt = getOverlayStage(previousStage);
+            const depthStage = phase === "filling" ? previousStage : stageFt;
+            const surfaceFt = getPenalizedConnectedDepth(depthStage, 0, true, phase).localWaterSurface;
+            const severity = Math.min(1, (previousStage - MINOR_FLOOD_FT) / (MAJOR_FLOOD_FT - MINOR_FLOOD_FT));
+            const halfLifeHours = settings.minorHalfLifeHours +
+              severity * (settings.majorHalfLifeHours - settings.minorHalfLifeHours);
+            // Slack and filling both interpolate footprints between catalog tenths.
+            const key = (phase === "slack" || phase === "filling" ? previousStage : stageFt) + ":" + phase;
+            peaks = peaks.filter(peak => peak.key !== key || peak.surfaceFt > surfaceFt);
+            peaks.push({ key, stageFt, rawStageFt: previousStage, phase, surfaceFt, time: previousTime, halfLifeHours });
+          }
+          if (stage !== previousStage) falling = stage < previousStage;
+          peaks = peaks.filter(peak => time - peak.time < settings.memoryHours * 3600000);
+        }
+        previousStage = stage;
+        previousTime = time;
+        // A newly rising tide does not empty a street flooded by an earlier crest.
+        return peaks.map(peak => ({
+          ...peak,
+          sameEbb: peak.time === ebbPeakTime,
+          fraction: Math.pow(0.5, Math.max(0, (time - peak.time) / 60000 - settings.holdMinutes) /
+            (60 * peak.halfLifeHours))
+        }));
+      });
+    }
+
     function annotateHydraulicSeries(series = []) {
       const selected = Array.isArray(series) ? series : [];
       // Historical day timelines retain their preceding measurements as
@@ -256,12 +303,14 @@
       const firstTime = entryTimeMs(selected[0]);
       const antecedents = history.filter(entry => Number.isFinite(firstTime) && entryTimeMs(entry) < firstTime);
       const rows = antecedents.concat(selected);
+      const retention = buildStreetRetentionHistory(rows);
       return selected.map((entry, offset) => {
         const index = antecedents.length + offset;
         const phase = Number.isFinite(getStageValue(entry)) ? inferHydraulicPhaseForIndex(rows, index) : "slack";
         const annotated = {
           ...entry,
           hydraulicPhase: phase,
+          ...(retention ? { streetRetention: retention[index] } : {}),
           hydraulicPhaseCanonical: true
         };
         if (!phase.startsWith("draining")) return annotated;

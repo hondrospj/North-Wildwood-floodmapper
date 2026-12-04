@@ -196,7 +196,7 @@
       };
     }
 
-    async function sampleDepthModelFromCog(lat, lon) {
+    async function sampleDepthModelFromCog(lat, lon, exactPoint = false) {
       const imageRequest = getDepthQueryImage();
       const image = await awaitRasterRequest(imageRequest);
       const bounds = image.getBoundingBox();
@@ -213,7 +213,7 @@
       const feetPerDegreeLatitude = 364000;
       const xStepFt = longitudeStep * feetPerDegreeLatitude * Math.cos(lat * Math.PI / 180);
       const yStepFt = latitudeStep * feetPerDegreeLatitude;
-      const featureRadiusFt = 16;
+      const featureRadiusFt = exactPoint ? 0 : 16;
       const xRadius = Math.ceil(featureRadiusFt / xStepFt);
       const yRadius = Math.ceil(featureRadiusFt / yStepFt);
       const x0 = Math.max(0, x - xRadius);
@@ -365,7 +365,7 @@
       return { wet, depthM: wet ? (pixel[0] * 256 + pixel[1]) / 1000 : null };
     }
 
-    async function sampleDepthModel(lat, lon) {
+    async function sampleDepthModel(lat, lon, exactPoint = false) {
       if (DEPTH_QUERY_PNG_URL) {
         try {
           return await samplePackedDepthGrid(lat, lon);
@@ -377,7 +377,7 @@
         let lastError = null;
         for (let attempt = 0; attempt < 2; attempt += 1) {
           try {
-            return await sampleDepthModelFromCog(lat, lon);
+            return await sampleDepthModelFromCog(lat, lon, exactPoint);
           } catch (error) {
             if (error?.name === "TimeoutError" || error?.name === "AbortError") throw error;
             lastError = error;
@@ -506,7 +506,8 @@
       const value = formatDepthQueryValue(depth);
       return '<div class="depth-query-popup" role="status" aria-live="polite">' +
         '<h3>' + getDepthQueryPopupHeading() + '</h3><div class="depth-query-value">' +
-        buildDepthQueryValueHtml(value) + '</div></div>';
+        buildDepthQueryValueHtml(value) + '</div>' +
+        '<button class="point-forecast-action" type="button" aria-haspopup="dialog" data-focus-restore-key="point-forecast">Depth forecast <span aria-hidden="true">↗</span></button></div>';
     }
 
     function updatePersistentDepthQueryPopup(options = {}) {
@@ -547,9 +548,22 @@
         currentHourIndex,
         currentSeriesHours
       );
+      const entry = displayedFrame?.entry || currentSeriesHours[currentHourIndex];
+      if (entry?.streetRetention?.length && context.sample) {
+        const frameToken = lastRenderToken;
+        return prepareStreetRetentionSample(context.sample, context.latlng, [entry]).then(() => {
+          if (frameToken !== lastRenderToken || persistentDepthQueryContext !== context ||
+              currentFloodLayer?._floodmapperFrame !== displayedFrame || floodFrameState !== "ready") return;
+          const depth = getPointDepthForHydraulicEntry(context.sample, entry, renderedFlood);
+          updatePropertyPopup(popup, buildDepthQueryPopupHtml(depth));
+        }).catch(() => {
+          if (frameToken === lastRenderToken && persistentDepthQueryContext === context) {
+            updatePropertyPopup(popup, buildDepthQueryPopupHtml(null));
+          }
+        });
+      }
       const depth = getDepthQueryDisplayDepth(context.sample, stage, renderedFlood, phase);
-      popup.setContent(buildDepthQueryPopupHtml(depth));
-      popup.update();
+      updatePropertyPopup(popup, buildDepthQueryPopupHtml(depth));
     }
 
     function openDepthQueryPopup(latlng, sample) {
@@ -563,8 +577,10 @@
         currentHourIndex,
         currentSeriesHours
       );
-      const depth = floodFrameState === "ready"
-        ? getDepthQueryDisplayDepth(sample, stage, renderedFlood, phase) : null;
+      const entry = displayedFrame?.entry || currentSeriesHours[currentHourIndex];
+      const depth = floodFrameState !== "ready" ? null : entry?.streetRetention?.length
+        ? getPointDepthForHydraulicEntry(sample, entry, renderedFlood)
+        : getDepthQueryDisplayDepth(sample, stage, renderedFlood, phase);
       const popup = openPersistentFloodPopup(latlng, buildDepthQueryPopupHtml(depth), 300);
       if (sample) {
         persistentDepthQueryContext = { popup, latlng, sample };
@@ -587,9 +603,10 @@
         if (queryMode === "parcel" && document.getElementById("parcelsToggle")?.classList.contains("on")) {
           const feature = await findParcelFeatureForLocation(event.latlng.lat, event.latlng.lng, { allowNearest: false });
           if (!isCurrentQuery() || !document.getElementById("parcelsToggle")?.classList.contains("on")) return;
-          if (feature) openParcelAreaPopup(feature, event.latlng);
-          else toast("Tap inside a parcel to see its flood estimate.");
-          return;
+          if (feature) {
+            openParcelAreaPopup(feature, event.latlng);
+            return;
+          }
         }
         if (queryMode === "building" && parcelInfoInteractionEnabled()) {
           const nsiEnabled = document.getElementById("nsiStructuresToggle")?.classList.contains("on");
@@ -600,22 +617,14 @@
               return;
             }
           }
-          if (!document.getElementById("buildingsToggle")?.classList.contains("on")) {
-            toast("Tap a highlighted structure or choose Flood Depth.");
-            return;
+          if (document.getElementById("buildingsToggle")?.classList.contains("on")) {
+            const parcelFeature = await findParcelFeatureForLocation(event.latlng.lat, event.latlng.lng, { allowNearest: false });
+            if (!isCurrentQuery() || !document.getElementById("buildingsToggle")?.classList.contains("on")) return;
+            if (parcelFeature) {
+              openParcelFloodPrompt(parcelFeature, event.latlng);
+              return;
+            }
           }
-          const parcelFeature = await findParcelFeatureForLocation(
-            event.latlng.lat,
-            event.latlng.lng,
-            { allowNearest: false }
-          );
-          if (!isCurrentQuery() || !document.getElementById("buildingsToggle")?.classList.contains("on")) return;
-          if (parcelFeature) {
-            openParcelFloodPrompt(parcelFeature, event.latlng);
-            return;
-          }
-          toast("No parcel contains that building tap. Tap inside a building or choose Water depth.");
-          return;
         }
         const entry = currentSeriesHours[currentHourIndex];
         const physicsAsset = getPhysicsAssetForEntry(entry);
@@ -635,11 +644,16 @@
           persistentDepthQueryContext = { popup, kind: "physics" };
           return;
         }
-        const sample = await sampleDepthModel(event.latlng.lat, event.latlng.lng);
+        const sample = await sampleDepthModel(event.latlng.lat, event.latlng.lng, true);
         if (!isCurrentQuery()) return;
         if (!sample) {
           await openDepthQueryPopup(event.latlng, null);
           return;
+        }
+        const displayEntry = currentFloodLayer?._floodmapperFrame?.entry || entry;
+        if (displayEntry?.streetRetention?.length) {
+          await prepareStreetRetentionSample(sample, event.latlng, [displayEntry]);
+          if (!isCurrentQuery()) return;
         }
         await openDepthQueryPopup(event.latlng, sample);
       } catch (err) {

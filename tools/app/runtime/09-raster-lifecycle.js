@@ -199,6 +199,21 @@
             context.drawImage(depthImage, 0, 0);
             const depthPixels = context.getImageData(0, 0, canvas.width, canvas.height).data;
             uncertainPixelCount = applyStageUncertaintyPixels(depthPixels, imageData.data);
+            if (depthRecord.isStreetRetentionComposite) {
+              // Show known inundation that persists above the current tide, using
+              // the existing terrain-based Flood Stages legend.
+              for (let i = 0; i < depthPixels.length; i += 4) {
+                if (imageData.data[i + 3] || !isWetRasterPixel(depthPixels, i)) continue;
+                const code = queryGrid.values[i] * 256 + queryGrid.values[i + 1];
+                if (!code) continue;
+                const ground = (code - 32768) / 10;
+                const rgb = DRAINAGE_STAGE_COLORS[ground < MINOR_FLOOD_FT ? 0 : ground < MODERATE_FLOOD_FT ? 1 : 2];
+                imageData.data[i] = rgb[0];
+                imageData.data[i + 1] = rgb[1];
+                imageData.data[i + 2] = rgb[2];
+                imageData.data[i + 3] = 225;
+              }
+            }
           }
           context.putImageData(imageData, 0, 0);
           return {
@@ -366,6 +381,50 @@
           if (!depthRecord?.url) return null;
           return getBathtubStageOverlayRecord(stageValue, depthRecord);
         }
+        const base = await getConnectedHydraulicOverlayRecord(mode, stageValue, phase, entry, series);
+        if (!base || !entry?.streetRetention?.length) return base;
+        releaseRaster = retainRasterObjectUrl(base.url);
+        return await getStreetRetentionOverlay(base, entry.streetRetention);
+      } finally {
+        releaseRaster?.();
+      }
+    }
+
+    async function getStreetRetentionOverlay(base, events) {
+      const key = JSON.stringify(["street-storage", base.url,
+        events.map(event => [event.key, event.surfaceFt, event.fraction, event.sameEbb])]);
+      const record = await getCachedRasterComposite(drainageCompositeCache, key, DRAINAGE_COMPOSITE_CACHE_LIMIT, null, async () => {
+        const [image, query, developed] = await Promise.all([
+          getDrainageRasterImage(base.url), getDepthQueryGrid(), getDevelopedQueryGrid()
+        ]);
+        if (!image || !query || !developed || query.width !== image.naturalWidth || query.height !== image.naturalHeight ||
+            query.width !== developed.width || query.height !== developed.height) return null;
+        const canvas = document.createElement("canvas");
+        canvas.width = query.width;
+        canvas.height = query.height;
+        const context = canvas.getContext("2d", { willReadFrequently: true });
+        context.drawImage(image, 0, 0);
+        const output = context.getImageData(0, 0, canvas.width, canvas.height);
+        let changed = 0;
+        // Cap any falling-limb penalty release before merging older standing water.
+        for (const event of [...events].reverse()) {
+          const crest = await loadStreetCrestImage(event);
+          if (crest.naturalWidth !== query.width || crest.naturalHeight !== query.height) return null;
+          context.clearRect(0, 0, canvas.width, canvas.height);
+          context.drawImage(crest, 0, 0);
+          const crestPixels = context.getImageData(0, 0, canvas.width, canvas.height).data;
+          changed += applyStreetCrestPixels(output.data, crestPixels, query.values, developed.values, event);
+        }
+        if (!changed) return { unchanged: true };
+        context.putImageData(output, 0, 0);
+        return { ...base, url: await canvasToDrainageObjectUrl(canvas), isStreetRetentionComposite: true };
+      }, "Street drainage raster unavailable.");
+      return record?.unchanged ? base : record;
+    }
+
+    async function getConnectedHydraulicOverlayRecord(mode, stageValue, phase, entry, series) {
+      let releaseRaster = null;
+      try {
         let baseRecord = await getOverlayRecord(mode, stageValue, phase);
         if (!baseRecord || !entry) return baseRecord;
         baseRecord = await getFillingInterpolatedOverlayRecord(

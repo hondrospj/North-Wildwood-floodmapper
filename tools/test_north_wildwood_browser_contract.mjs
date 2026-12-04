@@ -513,6 +513,7 @@ for (const name of [
   "findHydraulicCrestIndex",
   "getHydraulicElapsedMinutes",
   "inferHydraulicPhaseForIndex",
+  "buildStreetRetentionHistory",
   "annotateHydraulicSeries",
   "getHydraulicPhaseForEntry",
   "sampleCanonicalHydraulicSeries",
@@ -1021,7 +1022,7 @@ assert.match(SOURCE, /\.flood-year-control input\[type="range"\]\{[\s\S]+min-hei
 assert.match(SOURCE, /grid-template-columns:120px minmax\(0, 1fr\) !important/);
 assert.match(SOURCE, /persistent-flood-popup-open #timelineBubble/);
 assert.match(SOURCE, /\{ allowNearest: false \}/);
-assert.match(SOURCE, /No parcel contains that building tap/);
+assert.match(extractFunction("handleDepthQueryClick"), /sampleDepthModel\(event\.latlng\.lat, event\.latlng\.lng, true\)/);
 assert.match(SOURCE, /requestIdleCallback/);
 assert.match(SOURCE, /loadForecast\(null, \{ selectCurrent: true, forceRefresh: true, deferPhysicsCatalog: true, generation \}\)/);
 assert.match(extractFunction("scheduleForecastCatalogWarmup"), /initialFloodFrame !== "ready"/);

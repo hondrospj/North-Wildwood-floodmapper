@@ -204,3 +204,122 @@
       return Array.from(selected.values()).sort((a, b) => entryTimeMs(a) - entryTimeMs(b));
     }
 
+    function getStreetCrestDepthFt(event, elevation) {
+      const residual = Math.max(0, event.surfaceFt - elevation) * event.fraction;
+      return residual >= TOWN_CONFIG.overlays.streetDrainage.minimumPondedDepthFt ? residual : 0;
+    }
+
+    async function loadStreetCrestImage(event) {
+      const record = await getOverlayRecord("depth", event.stageFt, event.phase);
+      if (!record) throw new Error("Street flood crest raster is unavailable.");
+      const composite = await getFillingInterpolatedOverlayRecord("depth", event.stageFt, event.phase,
+        { navd88StageFt: event.rawStageFt }, record);
+      const image = await getDrainageRasterImage(composite?.url);
+      if (!image) throw new Error("Street flood crest raster is unavailable.");
+      return image;
+    }
+
+    async function prepareStreetRetentionSample(sample, latlng, entries) {
+      if (!sample?.developedFlag || !latlng) return sample;
+      // Test the exact same crest pixel as the map, including the atlas's
+      // independently corrected wet footprint. An elevation alone cannot establish admission.
+      const masks = sample.streetCrestMasks ??= new Map();
+      const pending = sample.streetCrestMaskRequests ??= new Map();
+      const wanted = new Map();
+      for (const entry of entries || []) {
+        for (const crest of entry?.streetRetention || []) {
+          if (!masks.has(crest.key) && getStreetCrestDepthFt(crest, sample.elevation) > 0) wanted.set(crest.key, crest);
+        }
+      }
+      // Keep mobile memory bounded even on a four-day forecast with multiple peaks.
+      for (const [key, event] of wanted) {
+        if (masks.has(key)) continue;
+        if (!pending.has(key)) {
+          const request = (async () => {
+            const image = await loadStreetCrestImage(event);
+            const point = latLngToDepthQueryPixel(latlng.lat, latlng.lng, image.naturalWidth, image.naturalHeight);
+            if (!point) return;
+            const canvas = document.createElement("canvas");
+            canvas.width = canvas.height = 1;
+            const context = canvas.getContext("2d", { willReadFrequently: true });
+            context.drawImage(image, point.x, point.y, 1, 1, 0, 0, 1, 1);
+            masks.set(key, isWetRasterPixel(context.getImageData(0, 0, 1, 1).data, 0));
+          })();
+          pending.set(key, request);
+        }
+        const request = pending.get(key);
+        try {
+          await request;
+        } catch (error) {
+          if (error?.name === "AbortError") throw error;
+          // An unreadable crest remains unknown and can be retried on a later click.
+        } finally {
+          if (pending.get(key) === request) pending.delete(key);
+        }
+      }
+      return sample;
+    }
+
+    function getRetainedStreetDepthFt(sample, entry) {
+      if (!sample?.developedFlag || !entry?.streetRetention?.length) return 0;
+      let retained = 0;
+      let unknownUpper = 0;
+      for (const crest of entry.streetRetention) {
+        const potential = getStreetCrestDepthFt(crest, sample.elevation);
+        if (!potential) continue;
+        const wet = sample.streetCrestMasks?.get(crest.key);
+        if (wet === true) retained = Math.max(retained, potential);
+        if (wet == null) unknownUpper = Math.max(unknownUpper, potential);
+      }
+      return unknownUpper > retained ? null : retained;
+    }
+
+    function getPointDepthForHydraulicEntry(sample, entry, renderedFlood = null) {
+      const stage = getStageValue(entry);
+      if (!Number.isFinite(stage) || !sample) return null;
+      if (renderedFlood?.flooded === false) return 0;
+      let connected = getDepthQueryDisplayDepth(sample, stage, renderedFlood, entry.hydraulicPhase || "slack");
+      const retained = getRetainedStreetDepthFt(sample, entry);
+      if (retained == null) return null;
+      if (connected == null) return retained > 0 ? retained : null;
+      const ebb = sample.developedFlag && entry.streetRetention?.find(crest => crest.sameEbb);
+      if (ebb && sample.streetCrestMasks?.get(ebb.key) && getStreetCrestDepthFt(ebb, sample.elevation)) {
+        // Releasing an admission penalty on the falling tide cannot deepen a
+        // street beyond its admitted crest. Prior pools can still be deeper.
+        connected = Math.min(connected, Math.max(0, ebb.surfaceFt - sample.elevation));
+      }
+      return Math.max(connected, retained);
+    }
+
+    function applyStreetCrestPixels(pixels, crestPixels, query, developed, event) {
+      if (pixels.length !== crestPixels.length || pixels.length !== query.length || pixels.length !== developed.length) {
+        throw new Error("Street drainage grids do not align.");
+      }
+      const palette = new Map(DRAINAGE_DEPTH_COLORS.map(([red, green, blue], index) => [red * 65536 + green * 256 + blue, index]));
+      let changed = 0;
+      for (let offset = 0; offset < pixels.length; offset += 4) {
+        if (developed[offset + 2] < 128 || !isWetRasterPixel(crestPixels, offset)) continue;
+        const code = query[offset] * 256 + query[offset + 1];
+        if (!code) continue;
+        const retained = getStreetCrestDepthFt(event, (code - 32768) / 10);
+        if (!retained) continue;
+        let color = getDrainageDepthColor(retained);
+        if (isWetRasterPixel(pixels, offset)) {
+          const baseBand = palette.get(pixels[offset] * 65536 + pixels[offset + 1] * 256 + pixels[offset + 2]);
+          if (baseBand != null) {
+            const admittedBand = event.sameEbb
+              ? DRAINAGE_DEPTH_COLORS.indexOf(getDrainageDepthColor(event.surfaceFt - (code - 32768) / 10))
+              : baseBand;
+            const finalBand = Math.max(Math.min(baseBand, admittedBand), DRAINAGE_DEPTH_COLORS.indexOf(color));
+            if (finalBand === baseBand) continue;
+            color = DRAINAGE_DEPTH_COLORS[finalBand];
+          }
+        }
+        pixels[offset] = color[0];
+        pixels[offset + 1] = color[1];
+        pixels[offset + 2] = color[2];
+        pixels[offset + 3] = 225;
+        changed++;
+      }
+      return changed;
+    }

@@ -243,7 +243,7 @@ function rasterCompositeFixture() {
   });
   const cacheFunctions = ['cacheRasterComposite', 'getCachedRasterComposite', 'cacheFillingComposite', 'cacheDrainageComposite']
     .filter(name => source.includes(`function ${name}(`));
-  load(context, [...cacheFunctions, 'getFillingInterpolatedOverlayRecord', 'getHydraulicOverlayRecord']);
+  load(context, [...cacheFunctions, 'getFillingInterpolatedOverlayRecord', 'getConnectedHydraulicOverlayRecord', 'getHydraulicOverlayRecord']);
   return { context, grid, lower };
 }
 

@@ -160,10 +160,9 @@ measurement accuracy. The model then:
    beaches, water, forest, and agriculture.
 6. Keeps the full penalty at the local high tide, then removes it linearly in
    quarter-hour steps over 45 minutes for a minor crest, 30 minutes for a
-   moderate crest, and zero minutes for a major crest. There is no positive
-   draining offset. Any post-crest cell that is blue uses the full selected
-   gauge stage as its water surface, equal to the outside/source-block water
-   surface. The penalty controls admission only; it never raises inland water.
+   moderate crest, and zero minutes for a major crest. This controls when a
+   cell can fill in the stage atlas. The map also tracks residual water over
+   developed ground that flooded during an earlier crest.
 
 The solve produces 201 stages from 0.0–20.0 ft NAVD88 at 0.1-foot intervals for
 `filling`, `slack`, `draining-release-15`, `draining-release-30`, and
@@ -174,6 +173,19 @@ floor the selected level to the same stage catalog. Release is based on elapsed
 time since the latest confirmed crest, not array position. The visible frame
 and nearest neighbors load first; farther frames warm sequentially during
 browser idle time.
+
+North Wildwood's street-drainage estimate holds the admitted crest depth for
+one hour. It then halves the residual depth every 1.5 hours after a minor
+crest and every 4 hours after a major crest, with intermediate times for
+intermediate crests. A subsequent tide can refill the street before it dries.
+These durations are modeling assumptions. Local drainage measurements would
+be needed to calibrate them. Gauge observations and forecasts retain their
+original water levels.
+
+Select a point or property and choose **Depth forecast** to plot estimated
+water depth above ground at that location for the active forecast scenario.
+A dry estimate is zero. Missing estimates appear as gaps. Building and
+first-floor flood information remains in the property's separate impact controls.
 
 Build the parcel and NSI impact assets described under **Parcel House Alerts**
 independently from the hydraulic terrain. The main hydraulic builders are:

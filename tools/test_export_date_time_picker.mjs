@@ -10,6 +10,7 @@ const runtime = ['03-time-series', '04-observation-archives', '12-export-date-ed
 const observed = new Map();
 let forecast = [], source = [];
 const ctx = vm.createContext({Date, Intl, Map, Number, console,
+  TOWN_CONFIG: JSON.parse(fs.readFileSync(new URL("app/town-profile.json", import.meta.url), "utf8")).config,
   window:{}, document:{readyState:'loading',addEventListener(){}},
   currentDataMode:'forecast',
   MINOR_FLOOD_FT:3, MODERATE_FLOOD_FT:4, MAJOR_FLOOD_FT:5,

@@ -93,6 +93,14 @@ for (const scenario of Object.values(main.initial.scenarioForecasts)) assert.equ
 assert.equal(main.initial.scenarioForecasts.lowEnd.hours[0].navd88StageFt, 1.25);
 assert.equal(main.initial.scenarioForecasts.mean.hours[0].mllwStageFt, 1.5 + config.datums.offsets.mllw);
 assert.equal(main.initial.scenarioForecasts.highEnd.hours[0].navd88StageFt, 1.75);
+for (const [name, scenario] of Object.entries(main.initial.scenarioForecasts)) {
+  const history = scenario.hours[0].hydraulicAntecedents;
+  assert.equal(history.length, 8, "The first shown hour retains earlier tides from this issue");
+  assert.equal(history[0].timeUtc, iso(issue + hour));
+  assert.equal(history.at(-1).timeUtc, iso(now - hour));
+  assert.ok(history.every(row => row.scenario === name && row.navd88StageFt === scenario.hours[0].navd88StageFt));
+  assert.ok(scenario.hours.slice(1).every(row => !Object.hasOwn(row, "hydraulicAntecedents")));
+}
 assert.equal(main.requests.length, 2);
 assert.equal((await main.provider.load()).sourceType, sourceType);
 assert.equal(main.requests.length, 4, "Reload fetches both current release files again");

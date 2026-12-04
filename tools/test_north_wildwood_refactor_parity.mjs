@@ -160,6 +160,26 @@ function restoreReleaseBytes(bytes, entry, scope) {
   return restored;
 }
 
+const POINT_FORECAST_PATH = "tools/fixtures/north-wildwood-20261203-drainage-and-point-forecast.json";
+const priorPointForecastSnapshot = Boolean(process.env.NWW_PARITY_ROOT) && process.argv.includes("--prior-point-forecast-snapshot");
+const pointForecastText = fs.readFileSync(localPath(POINT_FORECAST_PATH));
+assert.equal(hashReleaseBytes(pointForecastText), "3f739e01c467ed61d2935fe593f09e46bd6726253687d4e338670cbeb59eb649", "Retain the reviewed drainage and point forecast inverse");
+const pointForecast = JSON.parse(pointForecastText);
+assert.equal(pointForecast.schemaVersion, 1);
+assert.equal(pointForecast.baselineCommit, "da2b7bd8c7cc521ea028b3cd1f4f62bc9f2150c7");
+const pointForecastFiles = new Map(pointForecast.files.map(entry => [entry.source, entry]));
+function readBeforePointForecast(relative) {
+  const bytes = fs.readFileSync(localPath(relative));
+  const entry = pointForecastFiles.get(relative);
+  return priorPointForecastSnapshot || !entry ? bytes : restoreReleaseBytes(bytes, entry, "drainage and point forecast");
+}
+if (!priorPointForecastSnapshot) {
+  for (const entry of pointForecast.files) readBeforePointForecast(entry.source);
+  for (const entry of pointForecast.added) {
+    assert.equal(hashReleaseBytes(fs.readFileSync(localPath(entry.source))), entry.sha256, entry.source + ": exact point forecast asset");
+  }
+}
+
 const EXPORT_GAUGE_AUDIT_PATH = "tools/fixtures/north-wildwood-20261201-export-and-gauge-audit.json";
 const priorExportGaugeSnapshot = Boolean(process.env.NWW_PARITY_ROOT) && process.argv.includes("--prior-export-gauge-snapshot");
 const exportGaugeText = fs.readFileSync(localPath(EXPORT_GAUGE_AUDIT_PATH));
@@ -185,7 +205,7 @@ function restoreOvernightStage(bytes, file) {
   return restored;
 }
 function readBeforeExportGauge(relative) {
-  const bytes = fs.readFileSync(localPath(relative));
+  const bytes = readBeforePointForecast(relative);
   if (priorExportGaugeSnapshot) return bytes;
   const stageFile = repairedOvernightStages.get(relative);
   if (stageFile) return restoreOvernightStage(bytes, stageFile);
@@ -3029,6 +3049,7 @@ if (process.argv.includes("--self-test")) {
       SHARED_APP_PATH, ...sharedApp.files.map(file => file.source), ...sharedApp.added.map(file => file.source),
       FIRST_MAP_PAINT_PATH, ...firstMapPaint.files.map(file => file.source), ...firstMapPaint.added.map(file => file.source),
       DATA_DELIVERY_PATH, ...dataDelivery.files.map(file => file.source), ...dataDelivery.added.map(file => file.source),
+      POINT_FORECAST_PATH, ...pointForecast.files.map(file => file.source), ...pointForecast.added.map(file => file.source),
       EXPORT_GAUGE_AUDIT_PATH, priorStageArchive.source, ...exportGaugeAudit.files.map(file => file.source), ...exportGaugeAudit.added.map(file => file.source),
       SOURCE_AUDIT_PATH, ...sourceAudit.files.map(file => file.source), ...sourceAudit.added.map(file => file.source),
       RASTER_ROUNDING_PATH, ...rasterRounding.files.map(file => file.source),
@@ -3061,7 +3082,8 @@ if (process.argv.includes("--self-test")) {
     const runRelease = (args = []) => spawnSync(process.execPath, [fileURLToPath(import.meta.url), ...args], {
       env: { ...process.env, NWW_PARITY_ROOT: scratch }, encoding: "utf8"
     });
-    const runBeforeExportGauge = (args = []) => runRelease(["--prior-export-gauge-snapshot", ...args]);
+    const runBeforePointForecast = (args = []) => runRelease(["--prior-point-forecast-snapshot", ...args]);
+    const runBeforeExportGauge = (args = []) => runBeforePointForecast(["--prior-export-gauge-snapshot", ...args]);
     const runBeforeSourceAudit = (args = []) => runBeforeExportGauge(["--prior-source-audit-snapshot", ...args]);
     const runBeforeRasterRounding = (args = []) => runBeforeSourceAudit(["--prior-raster-rounding-snapshot", ...args]);
     const runBeforePlaybackAndMobile = (args = []) => runBeforeRasterRounding(["--prior-playback-and-mobile-snapshot", ...args]);
@@ -3097,6 +3119,17 @@ if (process.argv.includes("--self-test")) {
         rejectedMutations++;
       }
     };
+    assertMutationsRejected([
+      ["altered drainage and point forecast inverse", path.join(scratch, POINT_FORECAST_PATH), Buffer.concat([pointForecastText, Buffer.from(" ")])],
+      ...[...pointForecast.files, ...pointForecast.added].map(entry => {
+        const target = path.join(scratch, entry.source);
+        return ["unreviewed drainage or forecast change in " + entry.source, target, Buffer.concat([fs.readFileSync(target), Buffer.from("\n")])];
+      })
+    ], runRelease);
+    for (const entry of pointForecast.files) fs.writeFileSync(path.join(scratch, entry.source), readBeforePointForecast(entry.source));
+    for (const entry of pointForecast.added) fs.unlinkSync(path.join(scratch, entry.source));
+    assert.equal(runBeforePointForecast().status, 0, "The exact pre-drainage and point forecast application must pass");
+
     const atlasManifestTarget = path.join(scratch, "assets/hydraulic-v29/NorthWildwoodHydraulicAssetManifest.json");
     const alteredAtlasProvenance = fs.readFileSync(atlasManifestTarget, "utf8").replace(
       /("depthMaskPostpassBaselineCommit": ")[0-9a-f]{40}(")/,
@@ -3109,7 +3142,7 @@ if (process.argv.includes("--self-test")) {
         const target = path.join(scratch, file.source);
         return ["unreviewed export or gauge byte in " + file.source, target, Buffer.concat([fs.readFileSync(target), Buffer.from("\n")])];
       })
-    ], runRelease);
+    ], runBeforePointForecast);
     // Child runs at older revisions need the original PNG/WebP bytes, including their encoding.
     for (const file of [...exportGaugeAudit.files, ...repairedOvernightStages.values()]) {
       fs.writeFileSync(path.join(scratch, file.source), readBeforeExportGauge(file.source));

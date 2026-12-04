@@ -27,7 +27,7 @@ const ctx = vm.createContext({
   getObservedDayRecord: date => ({date}),
   getDownloadIntervalValue: () => 'hourly',
 });
-for (const name of ['normalizeHydraulicPhase', 'getHydraulicFrameMinutes', 'findHydraulicCrestIndex', 'getHydraulicElapsedMinutes', 'inferHydraulicPhaseForIndex', 'annotateHydraulicSeries', 'getHydraulicPhaseForEntry', 'getDrainageRetentionMilestones', 'getDownloadFrameItemFromEntry', 'findClosestExportEntryForSlot', 'buildHourlyRangeFrameItems']) {
+for (const name of ['normalizeHydraulicPhase', 'getHydraulicFrameMinutes', 'findHydraulicCrestIndex', 'getHydraulicElapsedMinutes', 'inferHydraulicPhaseForIndex', 'buildStreetRetentionHistory', 'annotateHydraulicSeries', 'getHydraulicPhaseForEntry', 'getDrainageRetentionMilestones', 'getDownloadFrameItemFromEntry', 'findClosestExportEntryForSlot', 'buildHourlyRangeFrameItems']) {
   vm.runInContext(extract(name), ctx);
 }
 ctx.buildForecastCanonicalSeries = rows => ctx.annotateHydraulicSeries(rows);

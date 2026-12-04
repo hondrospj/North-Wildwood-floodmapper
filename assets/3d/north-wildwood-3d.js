@@ -1842,6 +1842,7 @@
     return '<div class="nsi-structure-popup building-info-card">' +
       '<span class="house-alert-kicker">Building</span>' +
       '<h3>' + address + '</h3>' +
+      '<button class="point-forecast-action" type="button" aria-haspopup="dialog" data-focus-restore-key="point-forecast">Depth forecast <span aria-hidden="true">↗</span></button>' +
       '</div>';
   }
 
@@ -1885,8 +1886,10 @@
       .setHTML(html)
       .addTo(glMap);
     glPopup = mirror;
+    var mirrorElement = mirror.getElement();
+    if (mirrorElement) mirrorElement._shorelyForecastPopup = popup;
     lastGlPopupHtml = String(html || "");
-    mirror.getElement()?.addEventListener("focusin", function (event) {
+    mirrorElement?.addEventListener("focusin", function (event) {
       revealGlPopupControl(event.target);
     });
     syncGlPopupLayout();
@@ -3012,7 +3015,7 @@
     if (glPopup && persistentFloodPopup && typeof persistentFloodPopup.getContent === "function") {
       var html = String(persistentFloodPopup.getContent() || "");
       var popupElement = glPopup.getElement();
-      var controlSelector = ".maplibregl-popup-close-button, .house-alert-cta, .property-help summary";
+      var controlSelector = ".maplibregl-popup-close-button, .house-alert-cta, .point-forecast-action, .property-help summary";
       if (html !== lastGlPopupHtml && !deferPropertyPopupUpdate(popupElement, syncUpdatedGlPopup)) {
         var content = glPopup.getElement().querySelector(".maplibregl-popup-content");
         var scrollTop = content ? content.scrollTop : 0;

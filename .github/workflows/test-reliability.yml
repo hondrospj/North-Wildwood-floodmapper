@@ -112,6 +112,7 @@ jobs:
           node tools/test_north_wildwood_physics_contract.mjs
           node tools/test_depth_units.mjs
           node tools/test_north_wildwood_bathtub_stage.mjs
+          node tools/test_north_wildwood_street_drainage.mjs
           node tools/test_north_wildwood_audit_observation_refresh.mjs
           node tools/test_north_wildwood_audit_selection_race.mjs
           node tools/test_north_wildwood_frame_swap.mjs
@@ -188,6 +189,7 @@ jobs:
           node tools/test_north_wildwood_leaflet_popup_responsive_focus_browser.mjs
           node tools/test_north_wildwood_3d_popup_responsive_focus_browser.mjs
           node tools/test_north_wildwood_popup_renderer_handoff_browser.mjs
+          node tools/test_point_depth_forecast_browser.mjs
           node tools/test_north_wildwood_popup_geometry_browser.mjs
           node tools/test_north_wildwood_atomic_3d_browser.mjs
           node tools/test_north_wildwood_export_area_touch_cancel_browser.mjs
