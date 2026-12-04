@@ -1,3 +1,4 @@
+import { findWetHttpDepthFrame } from './browser_map_view.mjs';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
@@ -22,7 +23,7 @@ try {
   console.log('Application ready');
   await page.evaluate(async () => { await switchDataMode('observed'); });
   console.log('Observed mode loaded');
-  await page.evaluate(async () => { await loadObservedDay('2026-09-26'); });
+  await page.evaluate(async () => { await loadObservedDay('2026-09-21'); });
   console.log('Static observed storm loaded');
   await page.evaluate(async () => { await NORTH_WILDWOOD_3D.ensure(); });
   console.log('MapLibre initialized');
@@ -68,17 +69,8 @@ try {
     return { file: path.join(output, label + '.png'), sha256: createHash('sha256').update(bytes).digest('hex') };
   };
   for (const held of ['native', 'gpu']) {
-    const target = await page.evaluate(async () => {
-      for (let index = 0; index < currentSeriesHours.length; index++) {
-        const entry = currentSeriesHours[index], stage = getStageValue(entry);
-        if (index === currentHourIndex || stage <= 1) continue;
-        const record = await getHydraulicOverlayRecord(currentOverlayMode, getOverlayStage(stage),
-          getHydraulicPhaseForEntry(entry, index, currentSeriesHours), entry, currentRawSeriesHours);
-        if (record?.url && !record.url.startsWith('blob:') && record.url !== currentFloodLayer._url) return { index, url: record.url };
-      }
-      return null;
-    });
-    assert.ok(target, 'A different real wet static storm frame is required');
+    const target = await findWetHttpDepthFrame(page);
+    assert.ok(target?.wetPixel, 'Select a different HTTP depth raster with a real wet cell');
     console.log(`Starting delayed-${held}, target ${target.index}`);
     await page.evaluate(held => {
       const api = NORTH_WILDWOOD_3D, gl = api.getMap(), activeId = api.state().floodDrapeSourceId;

@@ -95,7 +95,7 @@
     previous?.close();
     const dialog = document.createElement("dialog");
     dialog.className = "point-forecast-dialog";
-    dialog.setAttribute("role", "dialog");
+    // Native dialog focus management also restores interaction when the chart closes.
     dialog.setAttribute("aria-modal", "true");
     dialog.setAttribute("aria-labelledby", "point-forecast-title");
     dialog.innerHTML = '<header><div><h2 id="point-forecast-title">Ground depth forecast</h2><p></p></div><button type="button" autofocus aria-label="Close forecast">×</button></header><div class="point-forecast-body" role="status">Loading forecast…</div>';

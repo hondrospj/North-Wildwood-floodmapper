@@ -1,6 +1,6 @@
 // Actual WebGL loss/restoration, real storm images, and native view-button retry.
 import assert from 'node:assert/strict';
-import { supportsNativeRenderer } from './browser_map_view.mjs';
+import { findWetHttpDepthFrame, supportsNativeRenderer } from './browser_map_view.mjs';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -51,13 +51,10 @@ try{
    }
    if(pitch===60){await page.locator('.nw-simple-view').click();await page.waitForFunction(()=>window.NORTH_WILDWOOD_3D.state().pitch===60&&document.querySelector('.nw-simple-view').getAttribute('aria-busy')==='false');}
    await page.locator('#observedDataBtn').click();await page.waitForFunction(()=>currentDataMode==='observed'&&floodFrameState==='ready',{},{timeout:90000});
-   await page.evaluate(()=>loadObservedDay('2026-09-26'));
-   row.target=await page.evaluate(async()=>{for(let index=0;index<currentSeriesHours.length;index++){
-    const entry=currentSeriesHours[index];if(getStageValue(entry)<=1)continue;
-    const asset=await getHydraulicOverlayRecord(currentOverlayMode,getOverlayStage(getStageValue(entry)),getHydraulicPhaseForEntry(entry,index,currentSeriesHours),entry,currentRawSeriesHours);
-    if(asset?.url&&!asset.url.startsWith('blob:')){await renderHour(index);return{index,url:asset.url,stage:getStageValue(entry)};}
-   }return null;});
-   assert.ok(row.target,'Use a real positive-water storm image');
+   await page.evaluate(()=>loadObservedDay('2026-09-21'));
+   row.target = await findWetHttpDepthFrame(page);
+   assert.ok(row.target?.wetPixel, 'Use a real positive-water HTTP depth raster');
+   await page.evaluate(index => renderHour(index), row.target.index);
    await page.waitForFunction(()=>{const source=window.NORTH_WILDWOOD_3D.getMap().getSource(window.NORTH_WILDWOOD_3D.state().floodDrapeSourceId);return source?.loaded()&&source.image;},{},{timeout:30000});
    row.before=await snapshot(page);let failing=failNative;
    await page.route(row.target.url,route=>{const kind=route.request().resourceType();row.requests.push({kind,url:route.request().url()});return failing&&kind==='fetch'?route.abort('failed'):route.continue();});

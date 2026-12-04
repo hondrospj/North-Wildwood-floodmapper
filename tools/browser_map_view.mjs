@@ -46,3 +46,30 @@ export async function touchMapGesture(page, { moveX = 0, moveY = 0, spread = 0, 
     if (!session) await client.detach();
   }
 }
+
+// The native fault tests require a requestable image with actual water, as composite blob URLs use a different transport.
+export async function findWetHttpDepthFrame(page) {
+  return page.evaluate(async () => {
+      for (const [index, entry] of currentSeriesHours.entries()) {
+        const stage = getStageValue(entry);
+        if (!Number.isFinite(stage) || stage <= 1 || index === currentHourIndex) continue;
+        const asset = await getHydraulicOverlayRecord("depth", getOverlayStage(stage),
+          getHydraulicPhaseForEntry(entry, index, currentSeriesHours), entry, currentRawSeriesHours);
+        if (!asset?.url || !/^https?:$/.test(new URL(asset.url, location.href).protocol) ||
+            asset.url === currentFloodLayer._url) continue;
+        const image = await getDrainageRasterImage(asset.url);
+        if (!image) continue;
+        const canvas = document.createElement("canvas");
+        canvas.width = image.naturalWidth;
+        canvas.height = image.naturalHeight;
+        const context = canvas.getContext("2d", {willReadFrequently:true});
+        context.drawImage(image, 0, 0);
+        const pixels = context.getImageData(0, 0, canvas.width, canvas.height).data;
+        for (let offset = 0; offset < pixels.length; offset += 4) {
+          if (isWetRasterPixel(pixels, offset)) return {index, url:asset.url, stage, time:entry.timeUtc,
+            wetPixel:[(offset / 4) % canvas.width, Math.floor(offset / 4 / canvas.width)]};
+        }
+      }
+      return null;
+    });
+}

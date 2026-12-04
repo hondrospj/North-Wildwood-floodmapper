@@ -163,7 +163,7 @@ function restoreReleaseBytes(bytes, entry, scope) {
 const POINT_FORECAST_PATH = "tools/fixtures/north-wildwood-20261203-drainage-and-point-forecast.json";
 const priorPointForecastSnapshot = Boolean(process.env.NWW_PARITY_ROOT) && process.argv.includes("--prior-point-forecast-snapshot");
 const pointForecastText = fs.readFileSync(localPath(POINT_FORECAST_PATH));
-assert.equal(hashReleaseBytes(pointForecastText), "3f739e01c467ed61d2935fe593f09e46bd6726253687d4e338670cbeb59eb649", "Retain the reviewed drainage and point forecast inverse");
+assert.equal(hashReleaseBytes(pointForecastText), "ba938aea912acc37f5a102483454bdda673a0c61ef0a620aaa5651efcff5ab94", "Retain the reviewed drainage and point forecast inverse");
 const pointForecast = JSON.parse(pointForecastText);
 assert.equal(pointForecast.schemaVersion, 1);
 assert.equal(pointForecast.baselineCommit, "da2b7bd8c7cc521ea028b3cd1f4f62bc9f2150c7");

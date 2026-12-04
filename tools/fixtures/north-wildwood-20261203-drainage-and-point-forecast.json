@@ -196,7 +196,7 @@
     {
       "source": "index.html",
       "beforeSha256": "708cd9efa0982e07ff6bcc7badde7c317a52c8448d1ae558bc8c82740cb5b330",
-      "afterSha256": "ce583c7fb340768a29d4418a3f7748df76e3694aa76e1bcba2e31a0b685de97e",
+      "afterSha256": "e4a92efd4d24c3ef387879d6de3a845308ef1c4ef0f8daba4d64edd644113011",
       "edits": [
         [
           248,
@@ -491,7 +491,7 @@
   "added": [
     {
       "source": "assets/point-depth-forecast.js",
-      "sha256": "0a319e0dd03a92447bec501be6df0edef7863ffeea6bccbce9b2399c19967d50"
+      "sha256": "fa1123f74127753302a5a8bfa736733ec47e3ade3da467aae3cf337814feaf97"
     }
   ]
 }

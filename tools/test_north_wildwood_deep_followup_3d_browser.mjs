@@ -1,3 +1,4 @@
+import { findWetHttpDepthFrame } from './browser_map_view.mjs';
 // Actual application UI and original assets in a fresh isolated headless browser.
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -80,8 +81,53 @@ try{
   await page.locator('.nw-simple-view').click();await page.waitForFunction(()=>window.NORTH_WILDWOOD_3D.state().pitch===0,{},{timeout:10000});
   await page.locator('#observedDataBtn').click();await page.waitForFunction(()=>currentDataMode==='observed'&&floodFrameState==='ready',{},{timeout:60000});await page.evaluate(()=>loadObservedDay('2026-09-26'));
   await page.waitForFunction(()=>{const s=window.NORTH_WILDWOOD_3D.getMap().getSource(window.NORTH_WILDWOOD_3D.state().floodDrapeSourceId);return s?.loaded()&&s.image&&s.url===currentFloodLayer?._url;},{},{timeout:20000});
+  // On the original historical storm, prove a developed cell stays wet in the
+  // native drape after the simultaneous connected-only atlas has dried there.
+  const retained = await page.evaluate(async () => {
+    const index = currentSeriesHours.findIndex(entry => entryTimeMs(entry) === Date.parse('2026-09-26T04:00:00Z'));
+    if (index < 0) return null;
+    await renderHour(index);
+    const entry = currentSeriesHours[index], stage = getOverlayStage(getStageValue(entry));
+    const phase = getHydraulicPhaseForEntry(entry, index, currentSeriesHours);
+    const record = await getHydraulicOverlayRecord('depth', stage, phase, entry, currentRawSeriesHours);
+    if (!record?.isStreetRetentionComposite || record.url !== currentFloodLayer?._url) return null;
+    const base = await getConnectedHydraulicOverlayRecord('depth', stage, phase, entry, currentRawSeriesHours);
+    const images = await Promise.all([getDrainageRasterImage(record.url), getDrainageRasterImage(base.url)]);
+    if (images.some(image => !image) || images[0].naturalWidth !== images[1].naturalWidth ||
+        images[0].naturalHeight !== images[1].naturalHeight) return null;
+    const rasters = images.map(image => {
+      const canvas = document.createElement('canvas');
+      canvas.width = image.naturalWidth;
+      canvas.height = image.naturalHeight;
+      const context = canvas.getContext('2d', {willReadFrequently:true});
+      context.drawImage(image, 0, 0);
+      return context.getImageData(0, 0, canvas.width, canvas.height).data;
+    });
+    for (let offset = 0; offset < rasters[0].length; offset += 4) {
+      if (isWetRasterPixel(rasters[0], offset) && !isWetRasterPixel(rasters[1], offset)) {
+        return {index, url:record.url, x:(offset / 4) % images[0].naturalWidth,
+          y:Math.floor(offset / 4 / images[0].naturalWidth), stage:getStageValue(entry)};
+      }
+    }
+    return null;
+  });
+  assert.ok(retained, 'The historical composite contains real residual water beyond the connected footprint');
+  await page.waitForFunction(({index,url}) => {
+    const api = window.NORTH_WILDWOOD_3D;
+    const source = api.getMap().getSource(api.state().floodDrapeSourceId);
+    return currentHourIndex === index && source?.loaded() && source.image && source.url === url;
+  }, retained, {timeout:20000});
+  result.states.push({label:'retained-water-native', ...retained});
+  await page.evaluate(() => loadObservedDay('2026-09-21'));
+  await page.waitForFunction(() => {
+    const api = window.NORTH_WILDWOOD_3D;
+    const source = api.getMap().getSource(api.state().floodDrapeSourceId);
+    return source?.loaded() && source.image && source.url === currentFloodLayer?._url;
+  }, {}, {timeout:20000});
   const before=await snapshot();result.states.push({label:'storm-before',...before});
-  const target=await page.evaluate(async()=>{for(let i=0;i<currentSeriesHours.length;i++){const e=currentSeriesHours[i];if(getStageValue(e)<=1)continue;const a=await getHydraulicOverlayRecord(currentOverlayMode,getOverlayStage(getStageValue(e)),getHydraulicPhaseForEntry(e,i,currentSeriesHours),e,currentRawSeriesHours);if(a?.url&&!a.url.startsWith('blob:')&&a.url!==currentFloodLayer._url)return{index:i,url:a.url,stage:getStageValue(e),time:e.timeUtc};}return null;});assert.ok(target,'Use a real positive-water static storm asset');result.target=target;
+  const target = await findWetHttpDepthFrame(page);
+  assert.ok(target?.wetPixel, 'The HTTP fault probe must use a decoded wet depth raster');
+  result.target = target;
   let failure=true,failedRequests=0;const failNative=route=>{if(failure&&route.request().resourceType()==='fetch'){failedRequests++;return route.abort('failed');}return route.continue();};await page.route(target.url,failNative);
   await page.evaluate(i=>renderHour(i),target.index);const failed=await snapshot();result.states.push({label:'native-image-failed',...failed});assert.ok(failedRequests>=2,'The real renderer must retry a transient failure once');assert.equal(failed.index,before.index,'A failed native image cannot advance the selected time');assert.equal(failed.url,before.url);assert.equal(failed.sourceUrl,before.url,'The native image source rolls back to the committed frame');
   failure=false;await page.evaluate(i=>renderHour(i),target.index);const recovered=await snapshot();result.states.push({label:'native-image-recovered',...recovered});assert.equal(recovered.index,target.index);assert.equal(recovered.url,target.url);assert.equal(recovered.sourceUrl,target.url);assert.equal(recovered.sourceLoaded,true);result.checks.push('A failed native top-down image retains the committed storm time and retries successfully without reload');
