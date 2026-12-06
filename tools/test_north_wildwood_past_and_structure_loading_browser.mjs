@@ -91,7 +91,7 @@ async function testCalendar(profile) {
     await selectPast(page);
     const modal = page.locator("#observedCalendarModal");
     const title = await page.locator("#observedCalendarTitle").innerText();
-    assert.equal(title, baseline ? "Choose a past date" : "Choose a Past Date");
+    assert.equal(title, baseline ? "Choose a past date" : "Choose A Past Date");
     const day = modal.locator('#calendarGrid button[class*=" day-"]:not(:disabled)').first();
     await day.waitFor({ timeout: 30_000 });
     const selectableMs = Date.now() - start;
