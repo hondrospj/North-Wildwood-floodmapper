@@ -253,8 +253,8 @@ for (const mode of ['forecast', 'return-interval']) {
 {
   const hold = deferred(), nodes = new Map();
   let status;
-  const c = create(['switchDataMode'], {
-    lastRenderToken: 1, selectionGeneration: 1, currentDataMode: 'forecast', currentViewType: 'forecast',
+  const c = create(['switchDataMode', 'refreshInitialObservedReplay'], {
+    lastRenderToken: 1, selectionGeneration: 1, playbackGeneration: 0, backgroundDataPromise: null, currentDataMode: 'forecast', currentViewType: 'forecast',
     currentRawSeriesHours: [{tag:'forecast'}], currentSeriesHours: [{tag:'forecast'}], currentHourIndex: 4,
     currentTopTideIndex: null, currentSelectedLabel: 'Mean', currentSelectedSubLabel: 'Mean', currentRangeLabel: 'forecast',
     currentFloodLayer: {}, selectedObservedDate: null,

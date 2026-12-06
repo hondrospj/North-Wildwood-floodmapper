@@ -11,7 +11,7 @@ const tick=()=>new Promise(resolve=>setImmediate(resolve));
 function setup(stage='warmup'){
  const hold=deferred(),renders=[],messages=[],nodes=new Map();let firstCalendar=true,firstRender=true;
  const el=id=>{if(!nodes.has(id))nodes.set(id,{value:'',textContent:'',classList:{toggle(){}},setAttribute(){}});return nodes.get(id);};
- const c=vm.createContext({Promise,console,selectionGeneration:0,lastRenderToken:0,currentDataMode:'forecast',currentViewType:'forecast',currentOverlayMode:'depth',currentTimelineIntervalMinutes:60,overlayPreloadGeneration:0,currentHourIndex:0,currentTopTideIndex:null,selectedObservedDate:null,currentMonthKey:null,currentFloodLayer:{},currentRawSeriesHours:[],currentSeriesHours:[{timeUtc:'2026-11-03T12:00Z',navd88StageFt:2}],currentSelectedLabel:'Mean',currentSelectedSubLabel:'',currentRangeLabel:'',topTideEvents:[],observedData:null,
+ const c=vm.createContext({Promise,console,selectionGeneration:0,lastRenderToken:0,playbackGeneration:0,backgroundDataPromise:null,currentDataMode:'forecast',currentViewType:'forecast',currentOverlayMode:'depth',currentTimelineIntervalMinutes:60,overlayPreloadGeneration:0,currentHourIndex:0,currentTopTideIndex:null,selectedObservedDate:null,currentMonthKey:null,currentFloodLayer:{},currentRawSeriesHours:[],currentSeriesHours:[{timeUtc:'2026-11-03T12:00Z',navd88StageFt:2}],currentSelectedLabel:'Mean',currentSelectedSubLabel:'',currentRangeLabel:'',topTideEvents:[],observedData:null,
   document:{getElementById:el},cancelPendingFloodFrame(invalidate=true){if(invalidate)c.lastRenderToken++;return c.lastRenderToken;},stopPlayback(){},toast:message=>messages.push(message),updateDataModeButtons(){},updateModeButtons(){},updateTimelineIntervalUI(){},refreshCurrentDisplayText(){},syncSliderBounds(){},renderSelectionMeta(){},renderTimelineMeta(){},renderTimelineDays(){},setFloodFrameStatus:message=>messages.push(message),clearFloodLayer(){c.currentFloodLayer=null;},reportFloodFrameFailure(){},renderTopTides(){},scheduleHistoricalTopTideWarmup(){},getForecastScenarioLabel:()=> 'Mean',
   getForecastSourceForNotice:()=>null,getForecastFreshness:()=>({state:null}),getTimelineIntervalMinutes:()=>c.currentTimelineIntervalMinutes,getTimelineNavigationIndex:()=>c.currentHourIndex,
   async warmBackgroundData(){if(stage==='warmup')await hold.promise;c.observedData={days:[{date:'2026-11-03'}]};},
@@ -24,7 +24,7 @@ function setup(stage='warmup'){
   async loadForecast(){c.currentSeriesHours=[{navd88StageFt:1}];c.currentViewType='forecast';},
   async loadReturnInterval(){c.currentSeriesHours=[{navd88StageFt:1}];c.currentViewType='return-interval';},
  });
- for(const name of ['setObservedDaySelection','loadObservedDay','loadTopTideEvent','switchDataMode','switchOverlayMode','setTimelineIntervalMinutes'])vm.runInContext(extract(name),c);
+ for(const name of ['setObservedDaySelection','loadObservedDay','loadTopTideEvent','refreshInitialObservedReplay','switchDataMode','switchOverlayMode','setTimelineIntervalMinutes'])vm.runInContext(extract(name),c);
  return {c,hold,renders,messages};
 }
 let cases=0;

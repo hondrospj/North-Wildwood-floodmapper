@@ -504,6 +504,26 @@
       await renderHour(index);
     }
 
+    async function refreshInitialObservedReplay(date, selection, playback, frame) {
+      await backgroundDataPromise;
+      if (selection !== selectionGeneration || playback !== playbackGeneration || frame !== lastRenderToken ||
+          currentDataMode !== "observed" || currentViewType !== "observed-day" || selectedObservedDate !== date) return;
+
+      const latest = getLatestObservedDate();
+      if (!latest) return;
+      if (latest === date) {
+        const day = getObservedDayRecord(date);
+        if (!day?.liveBackfilled) return;
+        const daily = getTimelineIntervalMinutes() === 1440;
+        const shown = daily ? currentSeriesHours : currentRawSeriesHours;
+        const fresh = daily ? buildObservedDailyMaximumSeries(date.slice(0, 7)) : buildObservedCanonicalSeries(day, date);
+        if (fresh.length === shown.length && fresh.every((entry, index) =>
+          entryTimeMs(entry) === entryTimeMs(shown[index]) && getStageValue(entry) === getStageValue(shown[index]) &&
+          entry.observationQuality === shown[index].observationQuality)) return;
+      }
+      await loadObservedDay(latest, null, null, { initialSelection: true });
+    }
+
     async function switchDataMode(mode) {
       let modeFailureToken = lastRenderToken;
       let modeFailureGeneration = null;
@@ -571,8 +591,18 @@
 
       const defaultDate = preferredObservedDate || getLatestObservedDate();
       if (defaultDate) {
-        await loadObservedDay(defaultDate, null, null, { initialSelection: true });
+        const replay = loadObservedDay(defaultDate, null, null, { initialSelection: true });
+        const replaySelection = selectionGeneration;
+        const replayPlayback = playbackGeneration;
+        const rendered = await replay;
+        if (rendered === false || replaySelection !== selectionGeneration) return false;
         scheduleHistoricalTopTideWarmup();
+        if (!preferredObservedDate) {
+          // The initial archive frame is usable immediately. Apply later readings
+          // only while that automatic replay still owns the map.
+          refreshInitialObservedReplay(defaultDate, replaySelection, replayPlayback, lastRenderToken)
+            .catch(error => console.warn("Newer observed tides could not replace the initial replay.", error));
+        }
       } else {
         throw new Error("No observed dates were found in observed.json.");
       }

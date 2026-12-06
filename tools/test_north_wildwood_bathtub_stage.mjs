@@ -61,7 +61,7 @@ assert.match(extractFunction("getHydraulicOverlayRecord"), /mode === "dynamic"[\
 assert.match(source, /North Wildwood Flood Mapper/);
 assert.doesNotMatch(source, /North Wildwood Coastal Flood Mapper/);
 assert.doesNotMatch(source, /id="legendCollapseBtn"/);
-assert.match(source, /id="legendHelpBtn"[^>]*>\?<\/button>/);
+assert.match(source, /id="legendHelpBtn"[^>]*aria-label="Explain current map key"[^>]*><span class="help-glyph" aria-hidden="true"><\/span><\/button>/);
 assert.match(extractFunction("syncMobileControlsLayout"), /\{ mobileRailMount, closeBtn \}/);
 assert.match(extractFunction("syncMobileControlsLayout"), /getElementById\("mobileControlsClose"\) \|\| closeBtn/);
 assert.match(source, /#legendDock\[data-legend-mode="dynamic"\][\s\S]+font-size:16px !important/);

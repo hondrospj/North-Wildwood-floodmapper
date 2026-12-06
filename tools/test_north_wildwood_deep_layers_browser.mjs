@@ -26,9 +26,13 @@ async function open(page) {
   await page.goto(target, { waitUntil: 'domcontentloaded', timeout: 30000 });
   await page.waitForFunction(() => document.body.classList.contains('nw-app-ready') && document.querySelector('#nwSiteLoader')?.hidden, null, { timeout: 30000 });
 }
-async function test(name, run) {
+async function test(name, run, { saveData = false } = {}) {
   const page = await browser.newPage({ viewport: { width: 1440, height: 1000 } });
   try {
+    // This scenario needs the first request to start with the user toggle.
+    if (saveData) await page.addInitScript(() => {
+      Object.defineProperty(navigator, 'connection', { value: { saveData: true } });
+    });
     await open(page);
     await run(page);
     results.push({ name, passed: true });
@@ -93,7 +97,7 @@ try {
       await page.waitForTimeout(100);
       assert.equal((await state(page)).mode, 'depth'); assert.equal((await state(page)).depthPressed, 'true');
       await page.screenshot({ path: path.join(evidence, `${layer.toLowerCase()}-depth-choice.png`) });
-    });
+    }, { saveData: layer === 'NSI' });
   }
   await test('Rapid on/off/on while the boundary PNG is pending keeps only the final enabled state', async page => {
     let release, requests = 0;

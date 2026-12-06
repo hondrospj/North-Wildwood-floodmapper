@@ -5,8 +5,8 @@ function extract(source,name){const start=[...source.matchAll(new RegExp('(?:asy
 function context(functions,options={}){
  const calls={clear:0,selection:0,timeline:0,loadedDay:0,toasts:[]},nodes={hourSlider:{value:'2'},stageSubText:{textContent:'old'}};
  const old=[{tag:'old',timeUtc:'2026-10-21T00:00:00Z',navd88StageFt:2}];
- const c={lastRenderToken:20,selectionGeneration:3,dataModeRequest:0,getForecastSourceForNotice:()=>null,getForecastFreshness:()=>({state:null}),currentDataMode:options.initialMode||'forecast',currentViewType:options.initialView||'forecast',currentSeriesHours:old,currentRawSeriesHours:old,currentHourIndex:2,currentTopTideIndex:null,currentSelectedLabel:'old',currentSelectedSubLabel:'old',currentRangeLabel:'old',currentFloodLayer:options.noLayer?null:{id:'old'},observedArchiveReady:false,selectedObservedDate:options.noDates?null:'2026-10-20',
- document:{getElementById:id=>nodes[id],body:{dataset:{}}},stopPlayback(){},toast:x=>calls.toasts.push(x),cancelPendingFloodFrame:(invalidate=true)=>{if(invalidate)c.lastRenderToken++;return c.lastRenderToken;},updateDataModeButtons(){},renderTopTides(){},scheduleHistoricalTopTideWarmup(){},renderCalendar:async()=>{},getLatestObservedDate:()=>options.noDates?null:'2026-10-20',getBestObservedDate:()=>options.noDates?null:'2026-10-20',getForecastScenarioLabel:()=> 'Mean',renderHour:async()=>{},syncSliderBounds(){},clearFloodLayer(){calls.clear++;c.currentFloodLayer=null;},renderSelectionMeta(){calls.selection++;},renderTimelineMeta(){calls.timeline++;},renderTimelineDays(){},reportFloodFrameFailure(){},setFloodFrameStatus(){},map:{hasLayer:layer=>!!layer&&layer===c.currentFloodLayer}};
+ const c={lastRenderToken:20,selectionGeneration:3,playbackGeneration:0,dataModeRequest:0,getForecastSourceForNotice:()=>null,getForecastFreshness:()=>({state:null}),currentDataMode:options.initialMode||'forecast',currentViewType:options.initialView||'forecast',currentSeriesHours:old,currentRawSeriesHours:old,currentHourIndex:2,currentTopTideIndex:null,currentSelectedLabel:'old',currentSelectedSubLabel:'old',currentRangeLabel:'old',currentFloodLayer:options.noLayer?null:{id:'old'},observedArchiveReady:false,selectedObservedDate:options.noDates?null:'2026-10-20',
+ document:{getElementById:id=>nodes[id],body:{dataset:{}}},stopPlayback(){},toast:x=>calls.toasts.push(x),cancelPendingFloodFrame:(invalidate=true)=>{if(invalidate)c.lastRenderToken++;return c.lastRenderToken;},updateDataModeButtons(){},renderTopTides(){},scheduleHistoricalTopTideWarmup(){},refreshInitialObservedReplay:async()=>{},renderCalendar:async()=>{},getLatestObservedDate:()=>options.noDates?null:'2026-10-20',getBestObservedDate:()=>options.noDates?null:'2026-10-20',getForecastScenarioLabel:()=> 'Mean',renderHour:async()=>{},syncSliderBounds(){},clearFloodLayer(){calls.clear++;c.currentFloodLayer=null;},renderSelectionMeta(){calls.selection++;},renderTimelineMeta(){calls.timeline++;},renderTimelineDays(){},reportFloodFrameFailure(){},setFloodFrameStatus(){},map:{hasLayer:layer=>!!layer&&layer===c.currentFloodLayer}};
  const ready=async()=>{
   if(options.fail){
    if(options.cancel||options.generationOnly||options.requestOnly){
@@ -28,6 +28,7 @@ function context(functions,options={}){
 }
 async function runModeFunctions(functions,originalFunctions){
  let checks=0;
+ const modernArchiveFetch=/await ensureObservedArchiveForDate\(dateStr[,)]/.test(functions.loadObservedDay);
  for(const mode of ['forecast','observed']){
   const options=mode==='forecast'?{initialMode:'observed',initialView:'observed-day'}:{};
   const after=context(functions,options);await after.c.runMode(mode);
@@ -58,7 +59,7 @@ async function runModeFunctions(functions,originalFunctions){
   vm.runInContext(functions.loadObservedDay,x.c);return x;
  }
  const absent=dayContext();await absent.c.loadObservedDay('2026-10-20');assert.equal(absent.c.currentDataMode,'observed');assert.equal(absent.c.currentSeriesHours.length,0);assert.equal(absent.calls.clear,1);checks++;
- if(functions.loadObservedDay.includes('await ensureObservedArchiveForDate(dateStr);')){
+ if(modernArchiveFetch){
   const dayFailed=dayContext({fail:true});await dayFailed.c.loadObservedDay('2026-10-20');assert.equal(dayFailed.c.currentSeriesHours.length,0);assert.equal(dayFailed.calls.clear,1);checks++;
   const dayStale=dayContext({cancel:true});await dayStale.c.loadObservedDay('2026-10-20');assert.equal(dayStale.c.currentSeriesHours[0].tag,'newer');assert.equal(dayStale.calls.clear,0);checks++;
  }
@@ -79,7 +80,7 @@ async function runModeFunctions(functions,originalFunctions){
   assert.equal(later.c.currentDataMode,'observed');assert.equal(later.c.currentViewType,'observed-day');
   assert.equal(later.c.currentSeriesHours.length,0);assert.equal(later.nodes.stageSubText.textContent,'Observed data could not load');assert.equal(later.calls.clear,1,'old forecast must not clear or relabel the missing day');checks++;
  }
- return {passed:true,mode_and_archive_cases:checks,avalon_safe_forecast_rollback:avalon,modern_archive_fetch:functions.loadObservedDay.includes('await ensureObservedArchiveForDate(dateStr);')};
+ return {passed:true,mode_and_archive_cases:checks,avalon_safe_forecast_rollback:avalon,modern_archive_fetch:modernArchiveFetch};
 }
 module.exports={runModeFunctions,extract};
 if(require.main===module){const file=process.argv[2]||'index.html',source=readAppSource(file),handler=source.includes('async function switchDataModeNow(mode)')?'switchDataModeNow':'switchDataMode';runModeFunctions({modeHandler:extract(source,handler),loadObservedDay:extract(source,'loadObservedDay'),loadForecast:extract(source,'loadForecast')}).then(r=>console.log(JSON.stringify(r))).catch(e=>{console.error(e);process.exitCode=1;});}

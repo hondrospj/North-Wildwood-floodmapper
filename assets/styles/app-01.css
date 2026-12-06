@@ -1415,6 +1415,7 @@
     overflow:auto !important;
     overscroll-behavior:contain !important;
     display:grid !important;
+    grid-template-columns:minmax(0,1fr) !important;
     gap:12px !important;
     padding:16px !important;
     border:1px solid var(--fleet-line) !important;
@@ -1431,6 +1432,7 @@
     gap:12px !important;
   }
   html body[data-shorelysafe-ui] #observedCalendarModal h2 {
+    min-width:0;
     margin:0 !important;
     font-size:18px !important;
     line-height:1.25 !important;
@@ -1502,6 +1504,48 @@
     html body[data-shorelysafe-ui] #observedCalendarModal .nww-calendar-dialog {
       padding:12px !important;
       max-height:calc(100dvh - 16px) !important;
+    }
+  }
+  @media (max-width:260px) {
+    html body[data-shorelysafe-ui] #observedCalendarModal .nww-calendar-dialog {
+      gap:8px !important;
+      padding-inline:8px !important;
+    }
+    html body[data-shorelysafe-ui] #observedCalendarModal .nww-calendar-heading {
+      flex-wrap:wrap;
+      row-gap:6px !important;
+    }
+    html body[data-shorelysafe-ui] #observedCalendarModal h2 {
+      flex-basis:100%;
+    }
+    html body[data-shorelysafe-ui] #observedCalendarModal .nww-calendar-heading-actions {
+      margin-inline-start:auto;
+    }
+    html body[data-shorelysafe-ui] #observedCalendarModal .calendar-toolbar {
+      grid-template-columns:36px minmax(0,1fr) 36px !important;
+      gap:3px !important;
+    }
+    html body[data-shorelysafe-ui] #observedCalendarModal :is(.calendar-head,.calendar-grid) {
+      gap:3px !important;
+    }
+    html body[data-shorelysafe-ui] #observedCalendarModal .calendar-key {
+      gap:4px !important;
+    }
+    html body[data-shorelysafe-ui] #observedCalendarModal .calendar-key-item {
+      padding-block:4px !important;
+    }
+    html body[data-shorelysafe-ui] #observedCalendarModal .calendar-head div {
+      font-size:10px !important;
+    }
+    html body[data-shorelysafe-ui] #observedCalendarModal :is(.calendar-day,#calendarTitleBtn) {
+      padding-inline:0 !important;
+      font-size:11px !important;
+    }
+    html body[data-shorelysafe-ui] #observedCalendarModal #monthLabel {
+      white-space:nowrap;
+    }
+    html body[data-shorelysafe-ui] #observedCalendarModal #calendarTitleBtn .caret {
+      margin-left:3px !important;
     }
   }
 }

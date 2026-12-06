@@ -48,6 +48,7 @@ const desktopProfiles=[
  ['Short laptop',1024,600,true],['Scaled laptop150%',1024,576,true]
 ];
 async function settle(page){
+ await page.evaluate(()=>{window.adaptiveGeometryStable=0;});
  await page.waitForFunction(()=>{
   const ids=['leftPanel','rightRail','timelineDock','timelineBubble','mapTitleBadge','nwDefaultNavControl','legendDock'];
   const geometry=ids.map(id=>{const e=document.getElementById(id),r=e?.getBoundingClientRect();return r?[r.x,r.y,r.width,r.height,getComputedStyle(e).display]:null;});
@@ -261,7 +262,8 @@ try{
      await page.waitForFunction(last=>currentHourIndex===last&&floodFrameState==='ready'&&!pendingTimelineSelection&&!requestedTimelineSelection,last,{timeout:90000});
      await geometryChecks(page,label+' '+mode+' final timestamp',true);
      const bubble=page.locator('#timelineBubble');
-     const finalX=(await bubble.boundingBox()).x;
+     const finalBox=await bubble.boundingBox();
+     const finalCenter=finalBox.x+finalBox.width/2;
      const edgeError=await slider.evaluate(range=>{
       const pill=document.getElementById('timelineBubble').getBoundingClientRect();
       const thumbWidth=parseFloat(getComputedStyle(range).getPropertyValue('--nww-thumb-size'));
@@ -272,7 +274,17 @@ try{
      await page.keyboard.press('ArrowLeft');
      await page.waitForFunction(index=>currentHourIndex===index&&floodFrameState==='ready'&&!pendingTimelineSelection&&!requestedTimelineSelection,last-1,{timeout:90000});
      await settle(page);
-     check((await bubble.boundingBox()).x<finalX-0.5,label+' '+mode+' timestamp moves one step away from the end');
+     const next = await slider.evaluate(range=>{
+      const pill=document.getElementById('timelineBubble').getBoundingClientRect();
+      const track=range.getBoundingClientRect();
+      const halfThumb=parseFloat(getComputedStyle(range).getPropertyValue('--nww-thumb-size'))/2;
+      return {
+       center:pill.left+pill.width/2,
+       thumb:track.right-halfThumb-(track.width-2*halfThumb)/(Number(range.max)-Number(range.min))
+      };
+     });
+     check(Math.abs(next.center-next.thumb)<1.5 && next.center<finalCenter-0.5,
+      label+' '+mode+' timestamp moves one step away from the end',next);
      await slider.evaluate(range=>{
       range.addEventListener('input',()=>{
        const pill=document.getElementById('timelineBubble');

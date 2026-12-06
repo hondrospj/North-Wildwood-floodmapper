@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
-import { mkdir, writeFile } from "node:fs/promises";
+import { mkdir, readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
 
 const playwright = await import(process.env.PLAYWRIGHT_MODULE || "playwright");
@@ -66,6 +66,57 @@ async function measureHelp(page, profile) {
   return page.locator(id);
 }
 
+async function testTinyCalendar(page, modal, help) {
+  const viewport = page.viewportSize();
+  const results = [];
+  try {
+    for (const width of [200, 240]) {
+      await page.setViewportSize({ width, height: 550 });
+      await help.press("Enter");
+      const geometry = await modal.locator(".nww-calendar-dialog").evaluate(card => {
+        const dialog = card.getBoundingClientRect();
+        const text = element => {
+          const range = document.createRange();
+          range.selectNodeContents(element);
+          return range.getBoundingClientRect();
+        };
+        const keys = [...card.querySelectorAll(".calendar-key-item")].map(key => ({
+          label: key.textContent.trim(), left: text(key).left, right: text(key).right
+        }));
+        const weekdays = [...card.querySelectorAll(".calendar-head div")].map(text);
+        const month = document.createRange();
+        month.selectNodeContents(card.querySelector("#monthLabel"));
+        const controls = [...card.querySelectorAll(".nww-calendar-heading-actions button")]
+          .map(button => ({ left: button.getBoundingClientRect().left, right: button.getBoundingClientRect().right }));
+        return {
+          left: dialog.left, right: dialog.right, overflow: card.scrollWidth - card.clientWidth,
+          labels: keys.map(key => key.label), controlsFit: [...keys, ...controls]
+            .every(box => box.left >= dialog.left - 1 && box.right <= dialog.right + 1),
+          weekdaysOverlap: weekdays.some((day, i) => i > 0 && weekdays[i - 1].right > day.left + 0.5),
+          monthLines: month.getClientRects().length
+        };
+      });
+      assert.equal(geometry.overflow, 0, JSON.stringify(geometry));
+      assert.equal(geometry.controlsFit, true);
+      assert.equal(geometry.weekdaysOverlap, false);
+      assert.equal(geometry.monthLines, 1);
+      assert.deepEqual(geometry.labels, ["Minor", "Moderate", "Major"]);
+      const key = modal.locator(".calendar-key");
+      await key.scrollIntoViewIfNeeded();
+      assert.equal(await key.evaluate(element => {
+        const keyBounds = element.getBoundingClientRect();
+        const card = element.closest(".nww-calendar-dialog").getBoundingClientRect();
+        return keyBounds.top >= card.top && keyBounds.bottom <= card.bottom;
+      }), true);
+      results.push({ width, ...geometry });
+      await help.press("Enter");
+    }
+  } finally {
+    await page.setViewportSize(viewport);
+  }
+  return results;
+}
+
 async function testCalendar(profile) {
   const context = await browser.newContext({
     viewport: { width: profile.width, height: profile.height }, deviceScaleFactor: profile.dpr,
@@ -111,6 +162,7 @@ async function testCalendar(profile) {
       assert.equal(await guidance.isVisible(), false);
       assert.equal(await modal.isVisible(), true);
       assert.equal(await page.evaluate(() => document.activeElement.id), "observedCalendarHelpBtn");
+      if (profile.width === 390) report.tinyCalendar = await testTinyCalendar(page, modal, help);
       await close.click();
     } else await page.locator("#observedCalendarCloseBtn").click();
     const shown = await page.waitForFunction(() => currentViewType === "observed-day" && floodFrameState === "ready" &&
@@ -133,6 +185,70 @@ async function testCalendar(profile) {
   } finally {
     releaseGauge();
     await context.close();
+  }
+}
+
+async function testLateGaugeReplay() {
+  const archive = JSON.parse(await readFile(new URL("../observed_archive_index.json", import.meta.url)));
+  const published = archive.days.findLast(day => Number.isFinite(day.p)).d;
+  report.liveReplay = [];
+
+  for (const scenario of ["new day", "updated day", "explicit date"]) {
+    const date = new Date(published + "T20:00:00Z");
+    if (scenario !== "updated day") date.setUTCDate(date.getUTCDate() + 1);
+    const today = date.toISOString().slice(0, 10);
+    const newReading = today + "T19:00:00.000Z";
+    const context = await browser.newContext({ viewport: { width: 1440, height: 900 }, timezoneId: "America/New_York" });
+    const page = await context.newPage();
+    await page.clock.setFixedTime(date);
+    let release, responses = 0;
+    const hold = new Promise(resolve => { release = resolve; });
+    await page.route("https://waterservices.usgs.gov/nwis/iv/**", async route => {
+      await hold;
+      const params = new URL(route.request().url()).searchParams;
+      await route.fulfill({
+        headers: { "access-control-allow-origin": "*" },
+        json: { value: { timeSeries: [{
+          sourceInfo: { siteCode: [{ value: params.get("sites") }] },
+          variable: { variableCode: [{ value: params.get("parameterCd") }] },
+          values: [{ value: [{ dateTime: newReading, value: "3.12" }] }]
+        }] } }
+      }).catch(() => {});
+      responses++;
+    });
+    try {
+      await waitForMap(page);
+      await page.locator("#observedDataBtn").click();
+      await page.waitForFunction(day => selectedObservedDate === day && floodFrameState === "ready" &&
+        !loadObservedDay.pendingSelection && currentSeriesHours.some(entry => Number.isFinite(getStageValue(entry))),
+      published, { timeout: 30_000 });
+      let selected = published;
+      if (scenario === "explicit date") {
+        await page.locator("#observedCalendarOpenBtn").click();
+        await page.locator("#prevMonthBtn").click();
+        const choice = page.locator("#calendarGrid button:not(:disabled)").nth(6);
+        selected = await choice.getAttribute("data-observed-date");
+        await choice.click();
+        await page.waitForFunction(day => selectedObservedDate === day && floodFrameState === "ready" &&
+          !loadObservedDay.pendingSelection, selected, { timeout: 30_000 });
+      }
+      assert.equal(responses, 0, "The archive frame or explicit date must display before live data arrives");
+      release();
+      await page.waitForFunction(day => getObservedDayRecord(day)?.liveBackfilled, today, { timeout: 30_000 });
+      if (scenario === "explicit date") {
+        await page.evaluate(async () => { await backgroundDataPromise; });
+        assert.equal(await page.evaluate(() => selectedObservedDate), selected);
+      } else {
+        await page.waitForFunction(({ today, newReading }) =>
+          selectedObservedDate === today && floodFrameState === "ready" && !loadObservedDay.pendingSelection &&
+          currentRawSeriesHours.some(entry => entryTimeMs(entry) === Date.parse(newReading) && getStageValue(entry) === 3.12),
+        { today, newReading }, { timeout: 30_000 });
+      }
+      report.liveReplay.push({ scenario, published, today, selected: await page.evaluate(() => selectedObservedDate), responses });
+    } finally {
+      release();
+      await context.close();
+    }
   }
 }
 
@@ -185,7 +301,10 @@ try {
   for (const profile of profiles) {
     if (!baseline || profile.width > 900) await testCalendar(profile);
   }
-  if (!baseline) await testStructureWarmup();
+  if (!baseline) {
+    await testStructureWarmup();
+    await testLateGaugeReplay();
+  }
 } finally {
   await browser.close();
   if (output) {

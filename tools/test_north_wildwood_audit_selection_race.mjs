@@ -83,11 +83,12 @@ function attachModeControls(c, mode = 'forecast') {
     setObservedCalendarOpen() {}, updateForecastScenarioButtons() {}, updateReturnIntervalButtons() {},
     updateObservedResolutionUI() {}, updateDownloadModeCopy() {}, syncLeftPanelLayout() {},
     getForecastSourceForNotice: () => null, getForecastFreshness: () => ({state: null}), scheduleForecastFreshnessNotice() {},
-    renderSelectionMeta() {}, renderTimelineMeta() {}, renderTimelineDays() {}, setFloodFrameStatus() {}
+    renderSelectionMeta() {}, renderTimelineMeta() {}, renderTimelineDays() {}, setFloodFrameStatus() {},
+    playbackGeneration: 0, backgroundDataPromise: null
   });
   const update = presentationSource.match(/^    function updateDataModeButtons\([^\n]*\) \{\n.*?^    \}/ms);
   assert.ok(update);
-  vm.runInContext(update[0] + '\n' + extract('switchDataMode'), c);
+  vm.runInContext([update[0], extract('refreshInitialObservedReplay'), extract('switchDataMode')].join('\n'), c);
   c.currentDataMode = mode;
   c.currentFloodLayer = null;
   c.currentViewType = mode === 'observed' ? 'observed-day' : mode;
