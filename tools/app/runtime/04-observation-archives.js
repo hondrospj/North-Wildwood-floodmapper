@@ -446,7 +446,7 @@
       return promise;
     }
 
-    async function ensureObservedArchiveForDate(dateStr) {
+    async function ensureObservedArchiveForDate(dateStr, { refreshRecent = true } = {}) {
       if (!/^\d{4}-\d{2}-\d{2}$/.test(String(dateStr || ""))) return false;
       const generation = archiveGeneration;
       const source = getObservedArchiveSourceForDate(dateStr);
@@ -473,8 +473,14 @@
         const firstRecentDate = refresh?.retryStartDate || (refresh?.publishedEndDate &&
           refresh.publishedEndDate < today ? addDaysToDateKey(today, -1) : today);
         if (dateStr >= firstRecentDate && dateStr <= today) {
-          await extendObservedArchiveThroughToday();
-          if (generation !== archiveGeneration) return false;
+          if (refreshRecent) {
+            await extendObservedArchiveThroughToday();
+            if (generation !== archiveGeneration) return false;
+          } else if (!refresh?.promise) {
+            extendObservedArchiveThroughToday().then(updated => {
+              if (updated && generation === archiveGeneration) refreshObservedArchiveUi();
+            }).catch(error => console.warn("Recent observed tides will retry on the next selection.", error));
+          }
         }
       }
       return (source === "lewes" ? lewesHourlyDaysByDate : observed15MinuteDaysByDate).has(dateStr);

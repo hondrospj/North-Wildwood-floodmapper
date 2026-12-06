@@ -1031,7 +1031,7 @@ assert.match(SOURCE, /observedArchiveIndexPath/);
 assert.match(SOURCE, /lewesArchiveIndexPath/);
 assert.match(SOURCE, /function ensureObservedArchiveYear\(/);
 assert.match(SOURCE, /function ensureObservedArchiveRange\(/);
-assert.match(SOURCE, /await ensureObservedArchiveForDate\(dateStr\)/);
+assert.match(SOURCE, /await ensureObservedArchiveForDate\(dateStr, \{ refreshRecent: !options\.initialSelection \}\)/);
 assert.match(SOURCE, /Preparing export/);
 assert.doesNotMatch(SOURCE, /Loading the selected tide-archive year/);
 assert.doesNotMatch(extractFunction("warmBackgroundData"), /LEWES_HOURLY_URL/);

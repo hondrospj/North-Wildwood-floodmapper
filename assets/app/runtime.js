@@ -2381,7 +2381,7 @@ function parseStoredLocalNyToDate(timeEST) {
       return promise;
     }
 
-    async function ensureObservedArchiveForDate(dateStr) {
+    async function ensureObservedArchiveForDate(dateStr, { refreshRecent = true } = {}) {
       if (!/^\d{4}-\d{2}-\d{2}$/.test(String(dateStr || ""))) return false;
       const generation = archiveGeneration;
       const source = getObservedArchiveSourceForDate(dateStr);
@@ -2408,8 +2408,14 @@ function parseStoredLocalNyToDate(timeEST) {
         const firstRecentDate = refresh?.retryStartDate || (refresh?.publishedEndDate &&
           refresh.publishedEndDate < today ? addDaysToDateKey(today, -1) : today);
         if (dateStr >= firstRecentDate && dateStr <= today) {
-          await extendObservedArchiveThroughToday();
-          if (generation !== archiveGeneration) return false;
+          if (refreshRecent) {
+            await extendObservedArchiveThroughToday();
+            if (generation !== archiveGeneration) return false;
+          } else if (!refresh?.promise) {
+            extendObservedArchiveThroughToday().then(updated => {
+              if (updated && generation === archiveGeneration) refreshObservedArchiveUi();
+            }).catch(error => console.warn("Recent observed tides will retry on the next selection.", error));
+          }
         }
       }
       return (source === "lewes" ? lewesHourlyDaysByDate : observed15MinuteDaysByDate).has(dateStr);
@@ -11020,14 +11026,24 @@ function formatSelectedObservedDate(dateStr) {
       if (modal.parentElement !== document.body) document.body.appendChild(modal);
       if (!open && modal.hidden) return;
       if (open && isCompactFloodmapperLayout()) setMobileControlsOpen(false);
-      if (!open) setCalendarPopoverOpen(false);
+      if (!open) {
+        setCalendarPopoverOpen(false);
+        setObservedCalendarHelpOpen(false);
+      }
       modal.hidden = !open;
       trigger?.setAttribute("aria-expanded", String(open));
-      if (open) document.getElementById("observedCalendarCloseBtn")?.focus({ preventScroll: true });
-      else if (isCompactFloodmapperLayout()) requestAnimationFrame(() => {
+      if (open) {
+        document.dispatchEvent(new CustomEvent("nww:modalchange", { detail: { opener: trigger } }));
+        document.getElementById("observedCalendarCloseBtn")?.focus({ preventScroll: true });
+      } else if (isCompactFloodmapperLayout()) requestAnimationFrame(() => {
         // Wait for the modal focus controller to release background isolation.
         if (modal.hidden) document.getElementById("mobileControlsToggle")?.focus({ preventScroll: true });
       });
+    }
+
+    function setObservedCalendarHelpOpen(open) {
+      document.getElementById("observedCalendarHelp").hidden = !open;
+      document.getElementById("observedCalendarHelpBtn").setAttribute("aria-expanded", String(open));
     }
 
     function ensureCalendarPopoverIsBodyChild() {
@@ -11188,7 +11204,7 @@ function formatSelectedObservedDate(dateStr) {
       }
       let archiveAvailable = true;
       try {
-        await ensureObservedArchiveForDate(dateStr);
+        await ensureObservedArchiveForDate(dateStr, { refreshRecent: !options.initialSelection });
       } catch {
         archiveAvailable = false;
       }
@@ -11566,7 +11582,8 @@ function formatSelectedObservedDate(dateStr) {
       renderTimelineMeta();
       renderTimelineDays();
       setFloodFrameStatus("", "info");
-      await warmBackgroundData();
+      // Replay the published archive while the latest gauge readings refresh independently.
+      await warmBackgroundData({ waitForRefresh: false });
       if (generation !== selectionGeneration) return;
       await renderCalendar();
       if (generation !== selectionGeneration) return;
@@ -11645,7 +11662,7 @@ function formatSelectedObservedDate(dateStr) {
         if (generation !== archiveGeneration) return null;
         observed15MinuteData = compact?.archive || null;
         observedData = canonical?.index || compact?.index || null;
-        if (compact) mergeObservedArchiveIndex(compact.archive, "stone-harbor");
+        if (compact && canonical) mergeObservedArchiveIndex(compact.archive, "stone-harbor");
         observedDaysCache = null;
         return observedData;
       })().finally(() => {
@@ -11657,14 +11674,15 @@ function formatSelectedObservedDate(dateStr) {
       return request;
     }
 
-    async function warmBackgroundData() {
+    async function warmBackgroundData({ waitForRefresh = true } = {}) {
       if (backgroundDataPromise) {
         showObservedCalendarPreview();
-        return backgroundDataPromise;
+        return waitForRefresh ? backgroundDataPromise : warmObservedArchive();
       }
       const generation = archiveGeneration;
+      const archiveReady = warmObservedArchive();
       const request = (async () => {
-        await warmObservedArchive();
+        await archiveReady;
         if (generation !== archiveGeneration) return null;
         // Keep the rendered flood ranking selectable while the archive loads.
         if (observedData) {
@@ -11686,7 +11704,7 @@ function formatSelectedObservedDate(dateStr) {
         return null;
       });
       backgroundDataPromise = request;
-      return request;
+      return waitForRefresh ? request : archiveReady;
     }
 
     function scheduleTopTidesListWarmup() {
@@ -11721,6 +11739,7 @@ function formatSelectedObservedDate(dateStr) {
       // reuse the same in-flight response without delaying map interaction.
       document.body.dataset.backgroundDataWarmup = "index-download-only";
       preloadObservedArchiveIndexText().catch(() => null);
+      scheduleStructuralImpactsWarmup();
     }
 
     function waitForInitialFramePaint() {
@@ -12796,7 +12815,7 @@ function formatSelectedObservedDate(dateStr) {
       const firstFloor = getNsiFirstOccupiedFloorNavd88(p);
       const address = escapeTownAddressHtml(p.address || `Modeled ${TOWN_CONFIG.site.name} structure`);
       return '<div class="nsi-structure-popup">' +
-        '<details class="property-help"><summary aria-label="About the first-floor estimate">?</summary>' +
+        '<details class="property-help"><summary aria-label="About the first-floor estimate"><span class="help-glyph" aria-hidden="true"></span></summary>' +
           '<p>This compares the selected water level with the estimated occupied floor.</p></details>' +
         '<span class="house-alert-kicker">Estimated First-Floor Flooding</span>' +
         '<h3>' + address + '</h3>' +
@@ -12818,6 +12837,8 @@ function formatSelectedObservedDate(dateStr) {
     function updateNsiStructureImpactLayer() {
       if (!nsiStructuresLayer) return;
       const stage = getSelectedStageNavd88();
+      if (nsiStructuresLayer._nwwImpactStage === stage) return;
+      nsiStructuresLayer._nwwImpactStage = stage;
       nsiStructuresLayer.eachLayer(layer => {
         if (layer?.feature?.properties && typeof layer.setStyle === "function") {
           layer.setStyle(getNsiStructureImpactStyle(layer.feature.properties, stage));
@@ -12842,11 +12863,10 @@ function formatSelectedObservedDate(dateStr) {
       return nearestDistance <= maximumDistanceMeters ? nearest : null;
     }
 
-    async function ensureNsiStructureAssets() {
-      if (nsiStructuresLayer) return nsiStructuresLayer;
+    async function loadNsiStructureData(priority = "auto") {
       if (!NSI_STRUCTURES_URL) throw new Error("USACE NSI 2026 structures are not configured.");
       if (!nsiStructureLoadPromise) {
-        nsiStructureLoadPromise = fetchJson(NSI_STRUCTURES_URL, { cache: "force-cache" })
+        nsiStructureLoadPromise = fetchJson(NSI_STRUCTURES_URL, { cache: "force-cache", priority })
           .then(payload => {
             const schema = String(payload?.metadata?.schema || "");
             const configuredStructureSchema = TOWN_CONFIG.structures?.firstFloorAssetSchema;
@@ -12855,31 +12875,7 @@ function formatSelectedObservedDate(dateStr) {
             if (!/nsi-2026-first-floor-v1$/.test(schema) && !townStructures) {
               throw new Error("The USACE NSI 2026 structure asset needs to be refreshed.");
             }
-            nsiStructureFeatures = Array.isArray(payload.features) ? payload.features : [];
-            nsiStructureRenderer = nsiStructureRenderer || L.canvas({ pane: "structuresPane", padding: 0.5, tolerance: 7 });
-            nsiStructuresLayer = L.geoJSON(payload, {
-              pane: "structuresPane",
-              renderer: nsiStructureRenderer,
-              pointToLayer: (feature, latlng) => L.circleMarker(latlng, {
-                ...getNsiStructureImpactStyle(feature?.properties),
-                pane: "structuresPane",
-                renderer: nsiStructureRenderer,
-                bubblingMouseEvents: false,
-                interactive: true
-              }),
-              onEachFeature: (feature, layer) => {
-                layer.on("click", event => {
-                  if (mapClickMode !== "building") {
-                    handleDepthQueryClick(event);
-                    return;
-                  }
-                  if (event?.originalEvent) event.originalEvent._parcelHandled = true;
-                  beginMapQuery();
-                  openNsiStructurePopup(feature, event.latlng);
-                });
-              }
-            });
-            return nsiStructuresLayer;
+            return payload;
           })
           .catch(error => {
             nsiStructureLoadPromise = null;
@@ -12887,6 +12883,47 @@ function formatSelectedObservedDate(dateStr) {
           });
       }
       return nsiStructureLoadPromise;
+    }
+
+    function scheduleStructuralImpactsWarmup() {
+      const connection = navigator.connection;
+      if (!NSI_STRUCTURES_URL || connection?.saveData || /[23]g/.test(connection?.effectiveType || "")) return;
+      const start = () => loadNsiStructureData("low").catch(() => null);
+      if (typeof window.requestIdleCallback === "function") window.requestIdleCallback(start, { timeout: 2500 });
+      else window.setTimeout(start, 1200);
+    }
+
+    async function ensureNsiStructureAssets() {
+      if (nsiStructuresLayer) return nsiStructuresLayer;
+      const payload = await loadNsiStructureData("high");
+      if (nsiStructuresLayer) return nsiStructuresLayer;
+      const stage = getSelectedStageNavd88();
+      nsiStructureFeatures = Array.isArray(payload.features) ? payload.features : [];
+      nsiStructureRenderer = nsiStructureRenderer || L.canvas({ pane: "structuresPane", padding: 0.5, tolerance: 7 });
+      nsiStructuresLayer = L.geoJSON(payload, {
+        pane: "structuresPane",
+        renderer: nsiStructureRenderer,
+        pointToLayer: (feature, latlng) => L.circleMarker(latlng, {
+          ...getNsiStructureImpactStyle(feature?.properties, stage),
+          pane: "structuresPane",
+          renderer: nsiStructureRenderer,
+          bubblingMouseEvents: false,
+          interactive: true
+        }),
+        onEachFeature: (feature, layer) => {
+          layer.on("click", event => {
+            if (mapClickMode !== "building") {
+              handleDepthQueryClick(event);
+              return;
+            }
+            if (event?.originalEvent) event.originalEvent._parcelHandled = true;
+            beginMapQuery();
+            openNsiStructurePopup(feature, event.latlng);
+          });
+        }
+      });
+      nsiStructuresLayer._nwwImpactStage = stage;
+      return nsiStructuresLayer;
     }
 
     async function setNsiStructuresEnabled(enabled) {
@@ -15315,6 +15352,13 @@ function formatSelectedObservedDate(dateStr) {
             else setDatumHelpOpen(false);
             return;
           }
+          const calendarHelp = document.getElementById("observedCalendarHelp");
+          if (e.target?.closest?.("#observedCalendarModal") && calendarHelp && !calendarHelp.hidden) {
+            e.preventDefault();
+            setObservedCalendarHelpOpen(false);
+            document.getElementById("observedCalendarHelpBtn").focus();
+            return;
+          }
           setDatumHelpOpen(false);
           setInfoModalOpen(false);
           setDownloadModalOpen(false);
@@ -15341,6 +15385,9 @@ function formatSelectedObservedDate(dateStr) {
 
       document.getElementById("observedCalendarOpenBtn").addEventListener("click", () => setObservedCalendarOpen(true));
       document.getElementById("observedCalendarCloseBtn").addEventListener("click", () => setObservedCalendarOpen(false));
+      document.getElementById("observedCalendarHelpBtn").addEventListener("click", event => {
+        setObservedCalendarHelpOpen(event.currentTarget.getAttribute("aria-expanded") !== "true");
+      });
       document.getElementById("observedCalendarModal").addEventListener("click", event => {
         if (event.target === event.currentTarget) setObservedCalendarOpen(false);
       });

@@ -337,7 +337,7 @@ body:has(#contoursToggle[aria-busy="true"]) #contoursStatus{display:none!importa
         <div class="section-title">
           <div class="title-with-help">
             <h2>Flood Data</h2>
-            <button id="dataSourceHelpBtn" class="help-btn" type="button" aria-expanded="false" aria-controls="infoModal" title="Explain flood data">?</button>
+            <button id="dataSourceHelpBtn" class="help-btn" type="button" aria-expanded="false" aria-controls="infoModal" title="Explain flood data" aria-label="Explain flood data"><span class="help-glyph" aria-hidden="true"></span></button>
           </div>
           <span id="dataModePill" class="nww-status-value" hidden>Forecast</span>
         </div>
@@ -352,7 +352,7 @@ body:has(#contoursToggle[aria-busy="true"]) #contoursStatus{display:none!importa
         <div class="section-title">
           <div class="title-with-help">
             <h2>Forecast Range</h2>
-            <button id="forecastTypeHelpBtn" class="help-btn" type="button" aria-expanded="false" aria-controls="infoModal" title="Explain forecast type">?</button>
+            <button id="forecastTypeHelpBtn" class="help-btn" type="button" aria-expanded="false" aria-controls="infoModal" title="Explain forecast type" aria-label="Explain forecast type"><span class="help-glyph" aria-hidden="true"></span></button>
           </div>
           <span id="forecastScenarioPill" class="nww-status-value" hidden>Likely</span>
         </div>
@@ -367,7 +367,7 @@ body:has(#contoursToggle[aria-busy="true"]) #contoursStatus{display:none!importa
         <div class="section-title">
           <div class="title-with-help">
             <h2>How Often?</h2>
-            <button id="returnIntervalHelpBtn" class="help-btn" type="button" aria-expanded="false" aria-controls="infoModal" title="Explain modeled floods">?</button>
+            <button id="returnIntervalHelpBtn" class="help-btn" type="button" aria-expanded="false" aria-controls="infoModal" title="Explain modeled floods" aria-label="Explain modeled floods"><span class="help-glyph" aria-hidden="true"></span></button>
           </div>
           <span id="returnIntervalPill" class="nww-status-value" hidden>Every 10 Years</span>
         </div>
@@ -392,7 +392,7 @@ body:has(#contoursToggle[aria-busy="true"]) #contoursStatus{display:none!importa
         <div class="section-title">
           <div class="title-with-help">
             <h2>Overlay</h2>
-            <button id="overlayHelpBtn" class="help-btn" type="button" aria-expanded="false" aria-controls="infoModal" title="Explain overlays">?</button>
+            <button id="overlayHelpBtn" class="help-btn" type="button" aria-expanded="false" aria-controls="infoModal" title="Explain overlays" aria-label="Explain overlays"><span class="help-glyph" aria-hidden="true"></span></button>
           </div>
           <span id="overlayModePill" class="nww-status-value" hidden>Flood Depth</span>
         </div>
@@ -406,7 +406,7 @@ body:has(#contoursToggle[aria-busy="true"]) #contoursStatus{display:none!importa
         <div class="section-title">
           <div class="title-with-help">
             <h2>Datum</h2>
-            <button id="datumHelpBtn" class="help-btn" type="button" aria-expanded="false" aria-controls="datumModal" title="Explain datum">?</button>
+            <button id="datumHelpBtn" class="help-btn" type="button" aria-expanded="false" aria-controls="datumModal" title="Explain datum" aria-label="Explain datum"><span class="help-glyph" aria-hidden="true"></span></button>
           </div>
           <span id="datumPill" class="nww-status-value" hidden>MLLW</span>
         </div>
@@ -430,7 +430,7 @@ body:has(#contoursToggle[aria-busy="true"]) #contoursStatus{display:none!importa
         <div class="section-title">
           <div class="title-with-help">
             <h2>Interval</h2>
-            <button id="timelineDetailHelpBtn" class="help-btn" type="button" aria-expanded="false" aria-controls="infoModal" title="Explain timeline interval">?</button>
+            <button id="timelineDetailHelpBtn" class="help-btn" type="button" aria-expanded="false" aria-controls="infoModal" title="Explain timeline interval" aria-label="Explain timeline interval"><span class="help-glyph" aria-hidden="true"></span></button>
           </div>
         </div>
         <div id="timelineIntervalToggle" class="timeline-interval-toggle" role="group" aria-label="Timeline interval">
@@ -447,7 +447,7 @@ body:has(#contoursToggle[aria-busy="true"]) #contoursStatus{display:none!importa
               <p id="legendSub" class="legend-sub"></p>
             </div>
             <div class="legend-header-actions">
-              <button id="legendHelpBtn" class="help-btn legend-help-btn" type="button" aria-expanded="false" aria-controls="infoModal" title="Explain current map key">?</button>
+              <button id="legendHelpBtn" class="help-btn legend-help-btn" type="button" aria-expanded="false" aria-controls="infoModal" title="Explain current map key" aria-label="Explain current map key"><span class="help-glyph" aria-hidden="true"></span></button>
             </div>
           </div>
           <div id="legendBody" class="legend-body">
@@ -539,7 +539,7 @@ body:has(#contoursToggle[aria-busy="true"]) #contoursStatus{display:none!importa
             <div>
               <h3>Layers</h3>
             </div>
-            <button id="layersHelpBtn" class="help-btn" type="button" data-layer-help="layers" aria-label="About map layers" aria-haspopup="dialog" aria-controls="infoModal">?</button>
+            <button id="layersHelpBtn" class="help-btn" type="button" data-layer-help="layers" aria-label="About map layers" aria-haspopup="dialog" aria-controls="infoModal"><span class="help-glyph" aria-hidden="true"></span></button>
           </div>
           <div class="layer-list">
             <div class="layer-item">
@@ -735,9 +735,13 @@ body:has(#contoursToggle[aria-busy="true"]) #contoursStatus{display:none!importa
   <div id="observedCalendarModal" class="nww-calendar-modal" hidden>
     <section class="nww-calendar-dialog" role="dialog" aria-modal="true" aria-labelledby="observedCalendarTitle">
       <div class="nww-calendar-heading">
-        <h2 id="observedCalendarTitle">Choose a past date</h2>
-        <button id="observedCalendarCloseBtn" class="centered-close-control" type="button" aria-label="Close past date calendar">×</button>
+        <h2 id="observedCalendarTitle">Choose a Past Date</h2>
+        <div class="nww-calendar-heading-actions">
+          <button id="observedCalendarHelpBtn" class="help-btn" type="button" aria-label="About the past date calendar" aria-expanded="false" aria-controls="observedCalendarHelp"><span class="help-glyph" aria-hidden="true"></span></button>
+          <button id="observedCalendarCloseBtn" class="centered-close-control" type="button" aria-label="Close past date calendar">×</button>
+        </div>
       </div>
+      <p id="observedCalendarHelp" hidden>Choose an available day to replay measured tides. Colors show that day’s highest flood stage. Use the month heading to jump to another month or year.</p>
         <div class="calendar-toolbar">
           <button id="prevMonthBtn" type="button" aria-label="Previous month">‹</button>
           <button id="calendarTitleBtn" class="calendar-title-btn" type="button">
@@ -911,7 +915,7 @@ body:has(#contoursToggle[aria-busy="true"]) #contoursStatus{display:none!importa
         </div>
         <div class="flood-history-head-actions">
           <details class="property-help">
-            <summary aria-label="About flood history and projections">?</summary>
+            <summary aria-label="About flood history and projections"><span class="help-glyph" aria-hidden="true"></span></summary>
             <p id="floodHistoryHelpText">Past tides show how often water rose above the estimated floor. Future estimates show how that could change as sea level rises.</p>
           </details>
           <button id="floodHistoryCloseBtn" class="flood-history-close centered-close-control" type="button" aria-label="Close flood history and projections">×</button>

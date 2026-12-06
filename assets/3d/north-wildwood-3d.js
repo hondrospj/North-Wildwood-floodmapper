@@ -1304,15 +1304,16 @@
   function syncNsi3d() {
     if (!glMap || !glStyleReady) return;
     var enabled = layerVisible("nsiStructuresToggle", false);
-    if (!nsiStructureFeatures.length) {
+    if (!enabled || !nsiStructureFeatures.length) {
       if (glMap.getLayer("nw-nsi-points")) glMap.setLayoutProperty("nw-nsi-points", "visibility", "none");
       return;
     }
-    var source = glMap.getSource("nw-nsi-source");
-    var data = { type: "FeatureCollection", features: nsiStructureFeatures };
-    if (source && typeof source.setData === "function") source.setData(data);
-    if (!source) {
-      glMap.addSource("nw-nsi-source", { type: "geojson", data: data });
+    // The structural inventory is static. Only its styling changes with the tide.
+    if (!glMap.getSource("nw-nsi-source")) {
+      glMap.addSource("nw-nsi-source", {
+        type: "geojson",
+        data: { type: "FeatureCollection", features: nsiStructureFeatures }
+      });
       addLayerBelowMask({
         id: "nw-nsi-points",
         type: "circle",

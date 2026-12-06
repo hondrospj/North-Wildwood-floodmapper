@@ -615,6 +615,13 @@
             else setDatumHelpOpen(false);
             return;
           }
+          const calendarHelp = document.getElementById("observedCalendarHelp");
+          if (e.target?.closest?.("#observedCalendarModal") && calendarHelp && !calendarHelp.hidden) {
+            e.preventDefault();
+            setObservedCalendarHelpOpen(false);
+            document.getElementById("observedCalendarHelpBtn").focus();
+            return;
+          }
           setDatumHelpOpen(false);
           setInfoModalOpen(false);
           setDownloadModalOpen(false);
@@ -641,6 +648,9 @@
 
       document.getElementById("observedCalendarOpenBtn").addEventListener("click", () => setObservedCalendarOpen(true));
       document.getElementById("observedCalendarCloseBtn").addEventListener("click", () => setObservedCalendarOpen(false));
+      document.getElementById("observedCalendarHelpBtn").addEventListener("click", event => {
+        setObservedCalendarHelpOpen(event.currentTarget.getAttribute("aria-expanded") !== "true");
+      });
       document.getElementById("observedCalendarModal").addEventListener("click", event => {
         if (event.target === event.currentTarget) setObservedCalendarOpen(false);
       });

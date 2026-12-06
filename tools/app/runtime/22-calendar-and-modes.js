@@ -7,14 +7,24 @@
       if (modal.parentElement !== document.body) document.body.appendChild(modal);
       if (!open && modal.hidden) return;
       if (open && isCompactFloodmapperLayout()) setMobileControlsOpen(false);
-      if (!open) setCalendarPopoverOpen(false);
+      if (!open) {
+        setCalendarPopoverOpen(false);
+        setObservedCalendarHelpOpen(false);
+      }
       modal.hidden = !open;
       trigger?.setAttribute("aria-expanded", String(open));
-      if (open) document.getElementById("observedCalendarCloseBtn")?.focus({ preventScroll: true });
-      else if (isCompactFloodmapperLayout()) requestAnimationFrame(() => {
+      if (open) {
+        document.dispatchEvent(new CustomEvent("nww:modalchange", { detail: { opener: trigger } }));
+        document.getElementById("observedCalendarCloseBtn")?.focus({ preventScroll: true });
+      } else if (isCompactFloodmapperLayout()) requestAnimationFrame(() => {
         // Wait for the modal focus controller to release background isolation.
         if (modal.hidden) document.getElementById("mobileControlsToggle")?.focus({ preventScroll: true });
       });
+    }
+
+    function setObservedCalendarHelpOpen(open) {
+      document.getElementById("observedCalendarHelp").hidden = !open;
+      document.getElementById("observedCalendarHelpBtn").setAttribute("aria-expanded", String(open));
     }
 
     function ensureCalendarPopoverIsBodyChild() {
@@ -175,7 +185,7 @@
       }
       let archiveAvailable = true;
       try {
-        await ensureObservedArchiveForDate(dateStr);
+        await ensureObservedArchiveForDate(dateStr, { refreshRecent: !options.initialSelection });
       } catch {
         archiveAvailable = false;
       }
@@ -553,7 +563,8 @@
       renderTimelineMeta();
       renderTimelineDays();
       setFloodFrameStatus("", "info");
-      await warmBackgroundData();
+      // Replay the published archive while the latest gauge readings refresh independently.
+      await warmBackgroundData({ waitForRefresh: false });
       if (generation !== selectionGeneration) return;
       await renderCalendar();
       if (generation !== selectionGeneration) return;

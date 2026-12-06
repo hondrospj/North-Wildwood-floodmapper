@@ -47,6 +47,42 @@
       letter-spacing:0 !important;
     }
 
+    /* Inter 4.1, 750 weight. Use its outline so system font rasterization cannot resize the mark. */
+    .help-glyph {
+      display:inline-block;
+      width:.486em;
+      height:.747em;
+      flex:none;
+      background:currentColor;
+      forced-color-adjust:none;
+      mask:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 6.49 10%22%3E%3Cpath d=%22M2.05 6.86V6.69Q2.05 5.87 2.19 5.39Q2.33 4.92 2.6 4.64Q2.87 4.36 3.26 4.11Q3.7 3.83 4.01 3.51Q4.31 3.18 4.31 2.73Q4.31 2.41 4.16 2.18Q4.01 1.95 3.76 1.82Q3.51 1.69 3.2 1.69Q2.9 1.69 2.63 1.82Q2.36 1.95 2.2 2.21Q2.03 2.46 2.01 2.83H0Q0.01 1.86 0.45 1.24Q0.89 0.61 1.61 0.31Q2.34 0 3.21 0Q4.17 0 4.91 0.31Q5.64 0.62 6.06 1.21Q6.49 1.8 6.49 2.64Q6.49 3.48 6.08 4.04Q5.68 4.59 5 4.99Q4.63 5.21 4.39 5.43Q4.15 5.66 4.03 5.95Q3.91 6.24 3.91 6.69V6.86ZM2.99 10Q2.45 10 2.11 9.68Q1.77 9.36 1.77 8.85Q1.77 8.33 2.11 8.01Q2.45 7.69 2.99 7.69Q3.53 7.69 3.87 8.01Q4.2 8.33 4.2 8.85Q4.2 9.36 3.87 9.68Q3.53 10 2.99 10Z%22/%3E%3C/svg%3E") center / contain no-repeat;
+    }
+
+    #observedCalendarHelpBtn {
+      min-width:var(--nww-help-size) !important;
+      min-height:var(--nww-help-size) !important;
+      font-size:14px !important;
+    }
+    @media (max-height:800px) and (not (any-pointer:coarse)) {
+      :root:not(.county-compact) #observedCalendarHelpBtn { font-size:11px !important; }
+    }
+    @media (any-pointer:coarse) {
+      #observedCalendarHelpBtn { font-size:16px !important; }
+    }
+    .nww-calendar-heading-actions {
+      display:flex;
+      align-items:center;
+      gap:8px;
+    }
+    #observedCalendarHelp {
+      margin:0;
+      padding:10px 12px;
+      border:1px solid var(--fleet-line);
+      border-radius:8px;
+      line-height:1.4;
+    }
+    #observedCalendarHelp[hidden] { display:none !important; }
+
     #leftPanel .section-title > .title-with-help:has(> .help-btn) {
       flex:1 1 auto !important;
       justify-content:space-between !important;

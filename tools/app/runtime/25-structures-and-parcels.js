@@ -51,7 +51,7 @@
       const firstFloor = getNsiFirstOccupiedFloorNavd88(p);
       const address = escapeTownAddressHtml(p.address || `Modeled ${TOWN_CONFIG.site.name} structure`);
       return '<div class="nsi-structure-popup">' +
-        '<details class="property-help"><summary aria-label="About the first-floor estimate">?</summary>' +
+        '<details class="property-help"><summary aria-label="About the first-floor estimate"><span class="help-glyph" aria-hidden="true"></span></summary>' +
           '<p>This compares the selected water level with the estimated occupied floor.</p></details>' +
         '<span class="house-alert-kicker">Estimated First-Floor Flooding</span>' +
         '<h3>' + address + '</h3>' +
@@ -73,6 +73,8 @@
     function updateNsiStructureImpactLayer() {
       if (!nsiStructuresLayer) return;
       const stage = getSelectedStageNavd88();
+      if (nsiStructuresLayer._nwwImpactStage === stage) return;
+      nsiStructuresLayer._nwwImpactStage = stage;
       nsiStructuresLayer.eachLayer(layer => {
         if (layer?.feature?.properties && typeof layer.setStyle === "function") {
           layer.setStyle(getNsiStructureImpactStyle(layer.feature.properties, stage));
@@ -97,11 +99,10 @@
       return nearestDistance <= maximumDistanceMeters ? nearest : null;
     }
 
-    async function ensureNsiStructureAssets() {
-      if (nsiStructuresLayer) return nsiStructuresLayer;
+    async function loadNsiStructureData(priority = "auto") {
       if (!NSI_STRUCTURES_URL) throw new Error("USACE NSI 2026 structures are not configured.");
       if (!nsiStructureLoadPromise) {
-        nsiStructureLoadPromise = fetchJson(NSI_STRUCTURES_URL, { cache: "force-cache" })
+        nsiStructureLoadPromise = fetchJson(NSI_STRUCTURES_URL, { cache: "force-cache", priority })
           .then(payload => {
             const schema = String(payload?.metadata?.schema || "");
             const configuredStructureSchema = TOWN_CONFIG.structures?.firstFloorAssetSchema;
@@ -110,31 +111,7 @@
             if (!/nsi-2026-first-floor-v1$/.test(schema) && !townStructures) {
               throw new Error("The USACE NSI 2026 structure asset needs to be refreshed.");
             }
-            nsiStructureFeatures = Array.isArray(payload.features) ? payload.features : [];
-            nsiStructureRenderer = nsiStructureRenderer || L.canvas({ pane: "structuresPane", padding: 0.5, tolerance: 7 });
-            nsiStructuresLayer = L.geoJSON(payload, {
-              pane: "structuresPane",
-              renderer: nsiStructureRenderer,
-              pointToLayer: (feature, latlng) => L.circleMarker(latlng, {
-                ...getNsiStructureImpactStyle(feature?.properties),
-                pane: "structuresPane",
-                renderer: nsiStructureRenderer,
-                bubblingMouseEvents: false,
-                interactive: true
-              }),
-              onEachFeature: (feature, layer) => {
-                layer.on("click", event => {
-                  if (mapClickMode !== "building") {
-                    handleDepthQueryClick(event);
-                    return;
-                  }
-                  if (event?.originalEvent) event.originalEvent._parcelHandled = true;
-                  beginMapQuery();
-                  openNsiStructurePopup(feature, event.latlng);
-                });
-              }
-            });
-            return nsiStructuresLayer;
+            return payload;
           })
           .catch(error => {
             nsiStructureLoadPromise = null;
@@ -142,6 +119,47 @@
           });
       }
       return nsiStructureLoadPromise;
+    }
+
+    function scheduleStructuralImpactsWarmup() {
+      const connection = navigator.connection;
+      if (!NSI_STRUCTURES_URL || connection?.saveData || /[23]g/.test(connection?.effectiveType || "")) return;
+      const start = () => loadNsiStructureData("low").catch(() => null);
+      if (typeof window.requestIdleCallback === "function") window.requestIdleCallback(start, { timeout: 2500 });
+      else window.setTimeout(start, 1200);
+    }
+
+    async function ensureNsiStructureAssets() {
+      if (nsiStructuresLayer) return nsiStructuresLayer;
+      const payload = await loadNsiStructureData("high");
+      if (nsiStructuresLayer) return nsiStructuresLayer;
+      const stage = getSelectedStageNavd88();
+      nsiStructureFeatures = Array.isArray(payload.features) ? payload.features : [];
+      nsiStructureRenderer = nsiStructureRenderer || L.canvas({ pane: "structuresPane", padding: 0.5, tolerance: 7 });
+      nsiStructuresLayer = L.geoJSON(payload, {
+        pane: "structuresPane",
+        renderer: nsiStructureRenderer,
+        pointToLayer: (feature, latlng) => L.circleMarker(latlng, {
+          ...getNsiStructureImpactStyle(feature?.properties, stage),
+          pane: "structuresPane",
+          renderer: nsiStructureRenderer,
+          bubblingMouseEvents: false,
+          interactive: true
+        }),
+        onEachFeature: (feature, layer) => {
+          layer.on("click", event => {
+            if (mapClickMode !== "building") {
+              handleDepthQueryClick(event);
+              return;
+            }
+            if (event?.originalEvent) event.originalEvent._parcelHandled = true;
+            beginMapQuery();
+            openNsiStructurePopup(feature, event.latlng);
+          });
+        }
+      });
+      nsiStructuresLayer._nwwImpactStage = stage;
+      return nsiStructuresLayer;
     }
 
     async function setNsiStructuresEnabled(enabled) {

@@ -34,7 +34,7 @@
         if (generation !== archiveGeneration) return null;
         observed15MinuteData = compact?.archive || null;
         observedData = canonical?.index || compact?.index || null;
-        if (compact) mergeObservedArchiveIndex(compact.archive, "stone-harbor");
+        if (compact && canonical) mergeObservedArchiveIndex(compact.archive, "stone-harbor");
         observedDaysCache = null;
         return observedData;
       })().finally(() => {
@@ -46,14 +46,15 @@
       return request;
     }
 
-    async function warmBackgroundData() {
+    async function warmBackgroundData({ waitForRefresh = true } = {}) {
       if (backgroundDataPromise) {
         showObservedCalendarPreview();
-        return backgroundDataPromise;
+        return waitForRefresh ? backgroundDataPromise : warmObservedArchive();
       }
       const generation = archiveGeneration;
+      const archiveReady = warmObservedArchive();
       const request = (async () => {
-        await warmObservedArchive();
+        await archiveReady;
         if (generation !== archiveGeneration) return null;
         // Keep the rendered flood ranking selectable while the archive loads.
         if (observedData) {
@@ -75,7 +76,7 @@
         return null;
       });
       backgroundDataPromise = request;
-      return request;
+      return waitForRefresh ? request : archiveReady;
     }
 
     function scheduleTopTidesListWarmup() {
@@ -110,6 +111,7 @@
       // reuse the same in-flight response without delaying map interaction.
       document.body.dataset.backgroundDataWarmup = "index-download-only";
       preloadObservedArchiveIndexText().catch(() => null);
+      scheduleStructuralImpactsWarmup();
     }
 
     function waitForInitialFramePaint() {

@@ -100,8 +100,8 @@ for (const archiveLoader of [
 }
 
 const observedSwitch = extractFunction("switchDataMode");
-assert.match(observedSwitch, /await warmBackgroundData\(\);[\s\S]+await renderCalendar\(\)/);
-assert.doesNotMatch(observedSwitch, /await warmBackgroundData\(\);\s*await loadObserved\(\)/);
+assert.match(observedSwitch, /await warmBackgroundData\(\{ waitForRefresh: false \}\);[\s\S]+await renderCalendar\(\)/);
+assert.doesNotMatch(observedSwitch, /await warmBackgroundData\([^)]*\);\s*await loadObserved\(\)/);
 
 const topTideLoader = extractFunction("loadTopTideEvent");
 assert.match(topTideLoader, /if \(!observedData\) await warmBackgroundData\(\)/);
