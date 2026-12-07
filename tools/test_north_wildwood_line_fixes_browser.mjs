@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
+import { openLayerGroup } from './browser_layers.mjs';
 const playwright = await import(process.env.PLAYWRIGHT_MODULE || 'playwright');
 const name = process.env.NWW_BROWSER || 'chromium';
 const minimumFont = Number(process.env.NWW_MINIMUM_FONT_SIZE ?? 30);
@@ -210,6 +211,9 @@ try {
     if(mobile)await page.getByRole('tab',{name:'Map layers',exact:true}).click();
     const mapChoices=await choiceText(page,'.overlay-card .button-grid-2 button,.datum-card .segmented-control button',
       ['depthModeBtn','dynamicModeBtn','datumMllwBtn','datumNavd88Btn']);
+    const groupLabels=await page.locator('.layers-card .layer-group > summary').allTextContents();
+    assert.deepEqual(groupLabels,['Buildings & Property','Transportation','Base Map','Live Conditions']);
+    for(const name of groupLabels)await openLayerGroup(page,name);
     const sidebarLabels=await sidebarLabelText(page);
     if (output) await page.screenshot({path:path.join(output,`${name}-text-${viewport.width}-map.png`)});
     if(mobile)await page.getByRole('tab',{name:'Flood data',exact:true}).click();
