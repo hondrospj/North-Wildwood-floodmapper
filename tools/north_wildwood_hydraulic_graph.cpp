@@ -1,8 +1,8 @@
-// Build the one-foot North Wildwood hydraulic terrain graph.
+// Build the North Wildwood hydraulic terrain graph at one-foot or half-foot spacing.
 //
 // The terrain is quantized only for graph topology (0.1 ft NAVD88).  Source
 // blocks follow the literal four-neighbour rule: every <=2.0 ft component must
-// contain its seed plus at least 100 other cells (101 cells total). No hand-
+// cover at least 101 square feet. No hand-
 // drawn polygon is allowed to add or remove source cells.
 // The 21-cell bulkhead is already stitched into the supplied bare-earth DEM at
 // 7.5 ft NAVD88 by GDAL. This builder verifies, but never silently changes,
@@ -44,6 +44,7 @@ struct Inputs {
   fs::path hard;
   fs::path developed;
   fs::path output;
+  bool connectivity_only = false;
 };
 
 struct RasterInfo {
@@ -51,6 +52,7 @@ struct RasterInfo {
   int height = 0;
   std::array<double, 6> geotransform{};
   std::string projection;
+  double cell_size_ft = 1.0;
 };
 
 struct Dsu {
@@ -91,9 +93,14 @@ struct ZoneSummary {
 
 Inputs parse_args(int argc, char** argv) {
   Inputs result;
-  for (int index = 1; index + 1 < argc; index += 2) {
+  for (int index = 1; index < argc; ++index) {
     const std::string key = argv[index];
-    const fs::path value = argv[index + 1];
+    if (key == "--connectivity-only") {
+      result.connectivity_only = true;
+      continue;
+    }
+    if (++index == argc) throw std::runtime_error("Missing value for " + key);
+    const fs::path value = argv[index];
     if (key == "--dem") result.dem = value;
     else if (key == "--hard") result.hard = value;
     else if (key == "--developed") result.developed = value;
@@ -129,30 +136,47 @@ RasterInfo read_dem(
     throw std::runtime_error("DEM has no geotransform");
   }
   info.projection = dataset->GetProjectionRef();
+  info.cell_size_ft = info.geotransform[1];
+  const auto* crs = dataset->GetSpatialRef();
+  if ((info.cell_size_ft != 1.0 && info.cell_size_ft != 0.5) ||
+      info.geotransform[2] != 0.0 || info.geotransform[4] != 0.0 ||
+      info.geotransform[5] != -info.cell_size_ft || !crs || !crs->IsProjected() ||
+      std::abs(crs->GetLinearUnits() - 1200.0 / 3937.0) > 1e-8) {
+    GDALClose(dataset);
+    throw std::runtime_error("Expected an aligned one-foot or half-foot DEM in US survey feet");
+  }
   const size_t count = static_cast<size_t>(info.width) * info.height;
-  std::vector<float> source(count);
+  if (count > std::numeric_limits<int32_t>::max()) {
+    GDALClose(dataset);
+    throw std::runtime_error("DEM exceeds the maximum graph cell count");
+  }
+  std::vector<float> source(static_cast<size_t>(info.width) * 128);
   GDALRasterBand* band = dataset->GetRasterBand(1);
   int has_nodata = 0;
   const double nodata = band->GetNoDataValue(&has_nodata);
-  if (band->RasterIO(
-          GF_Read, 0, 0, info.width, info.height, source.data(),
-          info.width, info.height, GDT_Float32, 0, 0) != CE_None) {
-    GDALClose(dataset);
-    throw std::runtime_error("Could not read DEM");
-  }
-  GDALClose(dataset);
   elevation10.resize(count, NODATA_ELEV);
   source_eligible.resize(count, 0);
   uint64_t valid_count = 0;
-  for (size_t index = 0; index < count; ++index) {
-    const float value = source[index];
-    if (!std::isfinite(value) || (has_nodata && value == static_cast<float>(nodata))) continue;
-    elevation10[index] = static_cast<int16_t>(std::clamp(
-        static_cast<int>(std::lround(value * 10.0)), -300, 300));
-    source_eligible[index] = value <= 2.0000001f ? 1 : 0;
-    ++valid_count;
+  for (int row = 0; row < info.height; row += 128) {
+    const int rows = std::min(128, info.height - row);
+    if (band->RasterIO(GF_Read, 0, row, info.width, rows, source.data(),
+                       info.width, rows, GDT_Float32, 0, 0) != CE_None) {
+      GDALClose(dataset);
+      throw std::runtime_error("Could not read DEM");
+    }
+    const size_t offset = static_cast<size_t>(row) * info.width;
+    const size_t length = static_cast<size_t>(rows) * info.width;
+    for (size_t i = 0; i < length; ++i) {
+      const float value = source[i];
+      if (!std::isfinite(value) || (has_nodata && value == static_cast<float>(nodata))) continue;
+      elevation10[offset + i] = static_cast<int16_t>(std::clamp(
+          static_cast<int>(std::lround(value * 10.0)), -300, 300));
+      source_eligible[offset + i] = value <= 2.0000001f ? 1 : 0;
+      ++valid_count;
+    }
   }
-  std::cout << "Loaded " << valid_count << " valid one-foot DEM cells\n";
+  GDALClose(dataset);
+  std::cout << "Loaded " << valid_count << " valid " << info.cell_size_ft << "-ft DEM cells" << std::endl;
   return info;
 }
 
@@ -265,7 +289,8 @@ std::vector<uint8_t> find_source_blocks(
     const std::vector<int16_t>& elevation10,
     const std::vector<uint8_t>& source_eligible,
     int width,
-    int height) {
+    int height,
+    size_t minimum_cells = SOURCE_MIN_CELLS) {
   const size_t count = elevation10.size();
   std::vector<uint8_t> state(count, 0);
   std::vector<int32_t> component;
@@ -295,7 +320,7 @@ std::vector<uint8_t> find_source_blocks(
         add(neighbour, component);
       }
     }
-    if (component.size() >= SOURCE_MIN_CELLS) {
+    if (component.size() >= minimum_cells) {
       ++qualifying_components;
       qualifying_cells += component.size();
       for (const int32_t cell : component) state[cell] = 2;
@@ -501,7 +526,7 @@ std::vector<int32_t> build_zones(
     }
   }
   std::cout << "Built " << summaries.size()
-            << " side-connected one-foot-hypsometry control volumes ("
+            << " side-connected terrain control volumes ("
             << CONTROL_VOLUME_SIZE_FT << " ft spatial tiles, "
             << CONNECTION_BIN10 / 10.0 << " ft connection bins)\n";
   return zone;
@@ -580,19 +605,22 @@ void write_manifest(
     const fs::path& path,
     const RasterInfo& info,
     size_t zone_count,
-    uint64_t hard_count) {
+    uint64_t hard_count,
+    size_t source_minimum) {
   std::ofstream stream(path);
   stream << "{\n"
-         << "  \"schema\": \"north-wildwood-one-foot-conditional-connectivity-graph-v1\",\n"
+         << "  \"schema\": \"north-wildwood-"
+         << (info.cell_size_ft == 1.0 ? "one-foot" : "half-foot")
+         << "-conditional-connectivity-graph-v1\",\n"
          << "  \"width\": " << info.width << ",\n"
          << "  \"height\": " << info.height << ",\n"
-         << "  \"cellSizeFt\": 1,\n"
+         << "  \"cellSizeFt\": " << info.cell_size_ft << ",\n"
          << "  \"sourceStageNavd88Ft\": 2.0,\n"
-         << "  \"sourceMinComponentCells\": 101,\n"
+         << "  \"sourceMinComponentCells\": " << source_minimum << ",\n"
          << "  \"sourceConnectivity\": \"four-neighbour/shared-side only\",\n"
-         << "  \"sourceBoundaryDefinition\": \"all unrounded conditioned DEM cells at or below 2.00 ft NAVD88 in four-neighbour components of at least 101 cells; no manual source geometry\",\n"
+         << "  \"sourceBoundaryDefinition\": \"all unrounded conditioned DEM cells at or below 2.00 ft NAVD88 in four-neighbour components of at least 101 square feet; no manual source geometry\",\n"
          << "  \"bulkheadElevationNavd88Ft\": 7.5,\n"
-         << "  \"bulkheadNominalWidthCells\": 21,\n"
+         << "  \"bulkheadNominalWidthCells\": " << 21 / info.cell_size_ft << ",\n"
          << "  \"bulkheadPixelCount\": " << hard_count << ",\n"
          << "  \"bulkheadTerrainTreatment\": \"stitched into input DEM with GDAL before graph construction\",\n"
          << "  \"terrainKind\": \"bulkhead-conditioned bare earth; structures are not hydraulic walls\",\n"
@@ -620,28 +648,38 @@ int main(int argc, char** argv) {
     std::vector<uint8_t> source_eligible;
     const RasterInfo info = read_dem(
         inputs.dem, elevation10, source_eligible);
+    if (info.cell_size_ft == 0.5 && !inputs.connectivity_only) {
+      throw std::runtime_error("The half-foot atlas requires --connectivity-only");
+    }
     std::vector<uint8_t> hard = read_mask(inputs.hard, info);
     std::vector<uint8_t> developed = read_mask(inputs.developed, info);
-    std::vector<uint8_t> grates(elevation10.size(), 0);
     const uint64_t hard_count =
         validate_conditioned_bulkheads(elevation10, hard);
+    const size_t source_minimum = std::ceil(
+        SOURCE_MIN_CELLS / (info.cell_size_ft * info.cell_size_ft));
     std::vector<uint8_t> source = find_source_blocks(
-        elevation10, source_eligible, info.width, info.height);
+        elevation10, source_eligible, info.width, info.height, source_minimum);
+    std::vector<uint8_t>().swap(source_eligible);
 
     std::vector<int16_t> connection10 = build_connection_stage(
         elevation10, source, info.width, info.height);
+    write_raw(inputs.output / "elevation10.raw", elevation10);
+    write_raw(inputs.output / "connection10.raw", connection10);
+    write_raw(inputs.output / "source_flag.raw", source);
+    write_raw(inputs.output / "developed_flag.raw", developed);
+    write_raw(inputs.output / "hard_flag.raw", hard);
+    if (inputs.connectivity_only) {
+      write_manifest(inputs.output / "graph_manifest.json", info, 0, hard_count, source_minimum);
+      return 0;
+    }
+    std::vector<uint8_t> grates(elevation10.size(), 0);
     std::vector<ZoneSummary> summaries;
     std::vector<int32_t> zone = build_zones(
         elevation10, connection10, source, grates, hard,
         developed,
         info.width, info.height, summaries);
 
-    write_raw(inputs.output / "elevation10.raw", elevation10);
-    write_raw(inputs.output / "connection10.raw", connection10);
     write_raw(inputs.output / "zone_id.raw", zone);
-    write_raw(inputs.output / "source_flag.raw", source);
-    write_raw(inputs.output / "hard_flag.raw", hard);
-    write_raw(inputs.output / "developed_flag.raw", developed);
     write_raw(inputs.output / "grate_flag.raw", grates);
     write_zones(inputs.output / "zones.csv", summaries);
     write_edges(inputs.output / "edges.csv", elevation10, zone, info.width, info.height);
@@ -649,7 +687,7 @@ int main(int argc, char** argv) {
         inputs.output / "graph_manifest.json",
         info,
         summaries.size(),
-        hard_count);
+        hard_count, source_minimum);
 
     write_geotiff(
         inputs.output / "NorthWildwoodConditionedElevation10.tif",

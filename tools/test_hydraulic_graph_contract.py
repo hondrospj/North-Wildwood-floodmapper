@@ -18,6 +18,15 @@ with tempfile.TemporaryDirectory() as directory:
 int main(int argc, char** argv) {
   GDALAllRegister();
   const fs::path output = fs::path(argv[1]) / "edges.csv";
+  const std::vector<int16_t> half_foot_elevation(808, 17);
+  std::vector<uint8_t> historic_sources(808, 1);
+  historic_sources[403] = 0;
+  const auto half_foot_sources = find_source_blocks(
+      half_foot_elevation, historic_sources, 808, 1, 404);
+  if (half_foot_sources[0] || half_foot_sources[402] || half_foot_sources[403] ||
+      !half_foot_sources[404] || !half_foot_sources[807]) {
+    throw std::runtime_error("Half-foot connectivity must retain the physical 101-square-foot cutoff");
+  }
   for (int16_t stage = HIST_MIN10; stage <= HIST_MAX10; ++stage) {
     write_edges(output, {stage, stage}, {0, 1}, 2, 1);
     std::ifstream file(output); std::string line;

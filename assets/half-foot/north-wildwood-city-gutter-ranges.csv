@@ -1,0 +1,9 @@
+street,flow_line_min_ft_navd88,flow_line_max_ft_navd88,source_url
+Delaware Ave,1.7,2.4,https://northwildwood.com/flood-map/
+New York Ave,2.8,3.3,https://northwildwood.com/flood-map/
+New Jersey Ave,3.2,3.6,https://northwildwood.com/flood-map/
+Central Ave,4.2,4.6,https://northwildwood.com/flood-map/
+Atlantic Ave,5.3,6.0,https://northwildwood.com/flood-map/
+Ocean Ave,5.5,6.8,https://northwildwood.com/flood-map/
+Surf Ave,6.1,7.0,https://northwildwood.com/flood-map/
+JFK Beach Dr,6.6,8.0,https://northwildwood.com/flood-map/

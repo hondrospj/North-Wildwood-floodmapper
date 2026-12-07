@@ -1,0 +1,188 @@
+{
+  "collections": [
+    {
+      "classification": "LiDAR-inferred gutter candidates with supporting measured ground returns",
+      "acquisition": "2019",
+      "verticalDatum": "NAVD88 US survey feet, NOAA GEOID18 heights converted from meters",
+      "lidarSource": "https://www.fisheries.noaa.gov/inport/item/63238",
+      "roadGeometry": "OpenStreetMap contributors",
+      "groundReturnsScreened": 67145038,
+      "roadStationsSearched": 2542,
+      "roadStationsWithCandidates": 2133,
+      "candidateSides": 3476,
+      "streetsWithCandidates": 95,
+      "limitations": [
+        "An inferred gutter still needs confirmation against an as-built survey or current ground survey.",
+        "The classified point cloud predates later road reconstruction. Review survey dates before conditioning terrain.",
+        "The center is an OpenStreetMap alignment. The sampled elevation is a crown estimate.",
+        "A curb top, curb face and gutter invert are separate features. This file identifies candidates for the gutter only."
+      ],
+      "surveyTiles": [
+        {
+          "file": "20190403_NJ_South_B18_F22A11.copc.laz",
+          "url": "https://noaa-nos-coastal-lidar-pds.s3.amazonaws.com/laz/geoid18/9202/20190403_NJ_South_B18_F22A11.copc.laz",
+          "sha256": "8661b44c1d4836e9474f7af797d515a3b8e654b5080c7beff81bbb631a5e6440"
+        },
+        {
+          "file": "20190403_NJ_South_B18_F22A12.copc.laz",
+          "url": "https://noaa-nos-coastal-lidar-pds.s3.amazonaws.com/laz/geoid18/9202/20190403_NJ_South_B18_F22A12.copc.laz",
+          "sha256": "372cb072a27b044cefcac8cdc4a682f26b7ee5995da01ac65dcc4b0b2614ed1e"
+        },
+        {
+          "file": "20190403_NJ_South_B18_F22A15.copc.laz",
+          "url": "https://noaa-nos-coastal-lidar-pds.s3.amazonaws.com/laz/geoid18/9202/20190403_NJ_South_B18_F22A15.copc.laz",
+          "sha256": "1e1039f835752201bf1a3cf134ff8b6fb5a8132adb3e34a7303e20320b9e7bcf"
+        },
+        {
+          "file": "20190403_NJ_South_B18_F22A16.copc.laz",
+          "url": "https://noaa-nos-coastal-lidar-pds.s3.amazonaws.com/laz/geoid18/9202/20190403_NJ_South_B18_F22A16.copc.laz",
+          "sha256": "48a9cdf1ef5277f717b6e23d514939b54e32aeb6b7bb235c25c4c3be2cf68192"
+        },
+        {
+          "file": "20190403_NJ_South_B18_F22B13.copc.laz",
+          "url": "https://noaa-nos-coastal-lidar-pds.s3.amazonaws.com/laz/geoid18/9202/20190403_NJ_South_B18_F22B13.copc.laz",
+          "sha256": "f40682d88a68ecd0c51e6c8a45c030dc03847853082ca2e1d8f483244518f2c7"
+        },
+        {
+          "file": "20190403_NJ_South_B18_F22B9.copc.laz",
+          "url": "https://noaa-nos-coastal-lidar-pds.s3.amazonaws.com/laz/geoid18/9202/20190403_NJ_South_B18_F22B9.copc.laz",
+          "sha256": "46fff16af1995f118ee207d9d39eee6b7da2883c45d588d6fb5d6e07283a359a"
+        },
+        {
+          "file": "20190403_NJ_South_B18_F22C3.copc.laz",
+          "url": "https://noaa-nos-coastal-lidar-pds.s3.amazonaws.com/laz/geoid18/9202/20190403_NJ_South_B18_F22C3.copc.laz",
+          "sha256": "70b5c114fcd15811d3c309ee2184facfb104268953c82ce98d21601464e50552"
+        },
+        {
+          "file": "20190403_NJ_South_B18_F22C4.copc.laz",
+          "url": "https://noaa-nos-coastal-lidar-pds.s3.amazonaws.com/laz/geoid18/9202/20190403_NJ_South_B18_F22C4.copc.laz",
+          "sha256": "78d7593f88becff910106d1ebc91878507d698e01e53c3577a7c180712ccf329"
+        },
+        {
+          "file": "20190403_NJ_South_B18_F22C7.copc.laz",
+          "url": "https://noaa-nos-coastal-lidar-pds.s3.amazonaws.com/laz/geoid18/9202/20190403_NJ_South_B18_F22C7.copc.laz",
+          "sha256": "e463a2d40acaa68e29514c6a351f882ba5b4be5c8b0705d409efb6790f07328c"
+        },
+        {
+          "file": "20190403_NJ_South_B18_F22C8.copc.laz",
+          "url": "https://noaa-nos-coastal-lidar-pds.s3.amazonaws.com/laz/geoid18/9202/20190403_NJ_South_B18_F22C8.copc.laz",
+          "sha256": "318244a8b157980a32bb48b26b4af8f67d8b3d4c36c41919babd6130ef47dbf7"
+        },
+        {
+          "file": "20190403_NJ_South_B18_F22D1.copc.laz",
+          "url": "https://noaa-nos-coastal-lidar-pds.s3.amazonaws.com/laz/geoid18/9202/20190403_NJ_South_B18_F22D1.copc.laz",
+          "sha256": "ebf1e4a199d79a3c887bea56a45372b20866a7d31af9be4ceb7f9dca0e55ce58"
+        },
+        {
+          "file": "20190403_NJ_South_B18_F22D5.copc.laz",
+          "url": "https://noaa-nos-coastal-lidar-pds.s3.amazonaws.com/laz/geoid18/9202/20190403_NJ_South_B18_F22D5.copc.laz",
+          "sha256": "20b2bb0f36fe09830139f2eb08889784f58698a843043c66ffbb2664d72f2bee"
+        }
+      ],
+      "medianEstimatedCrownToGutterInches": 7.5
+    },
+    {
+      "classification": "LiDAR-inferred gutter candidates with supporting measured ground returns",
+      "acquisition": "2022",
+      "verticalDatum": "NAVD88 US survey feet, NOAA GEOID18 heights converted from meters",
+      "lidarSource": "https://www.fisheries.noaa.gov/inport/item/70177",
+      "roadGeometry": "OpenStreetMap contributors",
+      "groundReturnsScreened": 6538461,
+      "roadStationsSearched": 2542,
+      "roadStationsWithCandidates": 677,
+      "candidateSides": 855,
+      "streetsWithCandidates": 64,
+      "limitations": [
+        "An inferred gutter still needs confirmation against an as-built survey or current ground survey.",
+        "The classified point cloud predates later road reconstruction. Review survey dates before conditioning terrain.",
+        "The center is an OpenStreetMap alignment. The sampled elevation is a crown estimate.",
+        "A curb top, curb face and gutter invert are separate features. This file identifies candidates for the gutter only."
+      ],
+      "surveyTiles": [
+        {
+          "file": "20221110_USGS_NJ_18SWJ1617.copc.laz",
+          "url": "https://noaa-nos-coastal-lidar-pds.s3.amazonaws.com/laz/geoid18/9689/nj/20221110_USGS_NJ_18SWJ1617.copc.laz",
+          "sha256": "864b649e5c8aab668301602b250ab21a5feb46efc8014192b5d92f04fb49b764"
+        },
+        {
+          "file": "20221110_USGS_NJ_18SWJ1618.copc.laz",
+          "url": "https://noaa-nos-coastal-lidar-pds.s3.amazonaws.com/laz/geoid18/9689/nj/20221110_USGS_NJ_18SWJ1618.copc.laz",
+          "sha256": "8af4988b300c42c8eff0c4e4248c79b4bb856b152069702f398caab86224e1c2"
+        },
+        {
+          "file": "20221110_USGS_NJ_18SWJ1716.copc.laz",
+          "url": "https://noaa-nos-coastal-lidar-pds.s3.amazonaws.com/laz/geoid18/9689/nj/20221110_USGS_NJ_18SWJ1716.copc.laz",
+          "sha256": "9d077caa7008efb27f81db6e63dd16d39086daceea9d36498628a9cc3600f58c"
+        },
+        {
+          "file": "20221110_USGS_NJ_18SWJ1717.copc.laz",
+          "url": "https://noaa-nos-coastal-lidar-pds.s3.amazonaws.com/laz/geoid18/9689/nj/20221110_USGS_NJ_18SWJ1717.copc.laz",
+          "sha256": "f6afb312503b44d69853ce15b3e3949d219752f837cc2b3c0b83a690d2785dff"
+        },
+        {
+          "file": "20221110_USGS_NJ_18SWJ1718.copc.laz",
+          "url": "https://noaa-nos-coastal-lidar-pds.s3.amazonaws.com/laz/geoid18/9689/nj/20221110_USGS_NJ_18SWJ1718.copc.laz",
+          "sha256": "7dc8ad37e94361c1b4203340274a4c2f7361c681397940b6acc958740f48db72"
+        },
+        {
+          "file": "20221110_USGS_NJ_18SWJ1719.copc.laz",
+          "url": "https://noaa-nos-coastal-lidar-pds.s3.amazonaws.com/laz/geoid18/9689/nj/20221110_USGS_NJ_18SWJ1719.copc.laz",
+          "sha256": "0f9abb6f99ba37bf199f39a7c36a9929dc2373c0e93de2e10b020b3edf078a96"
+        },
+        {
+          "file": "20221110_USGS_NJ_18SWJ1816.copc.laz",
+          "url": "https://noaa-nos-coastal-lidar-pds.s3.amazonaws.com/laz/geoid18/9689/nj/20221110_USGS_NJ_18SWJ1816.copc.laz",
+          "sha256": "13bddbc7a5067853387f538941f8d407440d1c55405c632fd204939a18ac2c5c"
+        },
+        {
+          "file": "20221110_USGS_NJ_18SWJ1817.copc.laz",
+          "url": "https://noaa-nos-coastal-lidar-pds.s3.amazonaws.com/laz/geoid18/9689/nj/20221110_USGS_NJ_18SWJ1817.copc.laz",
+          "sha256": "14d96e0f2f9a5a71da9594ff8384af01dac640d737e350d5eae901f49b451d74"
+        },
+        {
+          "file": "20221110_USGS_NJ_18SWJ1818.copc.laz",
+          "url": "https://noaa-nos-coastal-lidar-pds.s3.amazonaws.com/laz/geoid18/9689/nj/20221110_USGS_NJ_18SWJ1818.copc.laz",
+          "sha256": "a3b0cc69545a377d2cd073d9d7432c243303dd1030c28121fe31d4bedb819d13"
+        },
+        {
+          "file": "20221110_USGS_NJ_18SWJ1819.copc.laz",
+          "url": "https://noaa-nos-coastal-lidar-pds.s3.amazonaws.com/laz/geoid18/9689/nj/20221110_USGS_NJ_18SWJ1819.copc.laz",
+          "sha256": "b8ff1213ca22ddc4a66eb014e37f71792f15fabf9aa93ad6ff993273c8ad3fc1"
+        },
+        {
+          "file": "20221110_USGS_NJ_18SWJ1917.copc.laz",
+          "url": "https://noaa-nos-coastal-lidar-pds.s3.amazonaws.com/laz/geoid18/9689/nj/20221110_USGS_NJ_18SWJ1917.copc.laz",
+          "sha256": "b5a3cc8013baf01532655ddca08d2eb4ef5d3c77b5a418b279931f0ee82baa44"
+        },
+        {
+          "file": "20221110_USGS_NJ_18SWJ1918.copc.laz",
+          "url": "https://noaa-nos-coastal-lidar-pds.s3.amazonaws.com/laz/geoid18/9689/nj/20221110_USGS_NJ_18SWJ1918.copc.laz",
+          "sha256": "9ab5eaafd979d471239d2b56f0f4891c549737f86432b74aa1dd34b886ed0260"
+        },
+        {
+          "file": "20221110_USGS_NJ_18SWJ1919.copc.laz",
+          "url": "https://noaa-nos-coastal-lidar-pds.s3.amazonaws.com/laz/geoid18/9689/nj/20221110_USGS_NJ_18SWJ1919.copc.laz",
+          "sha256": "7b89b75b205a30bbbf69684dd5c703f0a8d1fdb3d2932fcc976745584607dec4"
+        }
+      ],
+      "medianEstimatedCrownToGutterInches": 7.1
+    }
+  ],
+  "repeatObservations": {
+    "rule": "Same road, distance and side. Inferred lateral offsets agree within two feet.",
+    "comparablePairs": 705,
+    "pairsWithinQuarterFoot": 669,
+    "medianAbsoluteElevationDifferenceFt": 0.104,
+    "limitation": "Agreement measures repeatability across two airborne surveys and does not independently identify a gutter invert."
+  },
+  "cityEngineerRanges": {
+    "source": "https://northwildwood.com/flood-map/",
+    "publishedProduct": "City of North Wildwood street-flooding draft map",
+    "datum": "NAVD88 ft",
+    "fetchedDate": "2026-12-06",
+    "publishedRanges": 8,
+    "surveyDateProvided": false,
+    "georeferencedSurveyStationsProvided": false,
+    "scope": "The published street flow-line ranges are attributed to the city engineer. Map flood thresholds, cross-street interpolations, and other estimated values are excluded."
+  }
+}

@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>North Wildwood Half-Foot Flood Preview</title>
+  <link rel="stylesheet" href="../vendor/leaflet@1.9.4/dist/leaflet.css">
+  <link rel="stylesheet" href="./map.css">
+</head>
+<body>
+  <main>
+    <section aria-label="North Wildwood flood terrain map" id="map"></section>
+    <section class="controls" aria-label="Flood preview controls">
+      <h1>North Wildwood Flood Mapper</h1>
+      <p>Half-foot terrain preview</p>
+      <label for="stage">Water level <output id="stageValue" for="stage">3.50 ft NAVD88</output></label>
+      <input id="stage" type="range" min="0" max="20" value="3.5" step="0.1">
+      <dl class="key">
+        <div><dt class="wet"></dt><dd>Connected water</dd></div>
+        <div><dt class="uncertain"></dt><dd>Low ground without a source connection</dd></div>
+      </dl>
+      <p id="status" role="status">Loading terrain…</p>
+      <button id="nativeZoom" type="button" hidden>Zoom to half-foot detail</button>
+      <details>
+        <summary>Terrain and methods</summary>
+        <p>The map shows water that can reach each cell at the selected tide level. It uses resampled 2019 terrain and does not replay flood timing or drainage. Zoom in for native half-foot pixels, or click for a half-foot depth sample at any zoom.</p>
+        <p>Gutter data are available for comparison. The city provides street ranges and the LiDAR tables provide estimated locations from measured ground returns.</p>
+        <p><a href="./north-wildwood-city-gutter-ranges.csv">Download city engineer gutter ranges (CSV)</a></p>
+        <p><a href="../../index.html">Return to the forecast and Past flood mapper</a></p>
+        <a href="./north-wildwood-gutter-candidates.csv">Download gutter candidates (CSV)</a>
+        <span aria-hidden="true"> · </span>
+        <a href="./north-wildwood-gutter-provenance.json">Data notes</a>
+      </details>
+    </section>
+  </main>
+  <script src="../vendor/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script src="./vendor/proj4/proj4.js"></script>
+  <script src="./map.js" type="module"></script>
+</body>
+</html>
