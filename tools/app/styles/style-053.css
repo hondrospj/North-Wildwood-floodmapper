@@ -120,6 +120,25 @@
     #timelineDock:not([data-nww-centered-slider]) #timelineDayTabs .timeline-day { min-width:66px !important; }
     #timelineDock:not([data-nww-centered-slider]) #timelineDayTabs .timeline-day.gauge-inoperable { min-width:132px !important; }
 
+    /* Anchor short edge labels inward without widening their time bands. */
+    #timelineDock[data-nww-centered-slider] #timelineDayTabs .timeline-day:is(:first-child,:last-child) {
+      position:relative !important;
+      overflow:visible !important;
+    }
+    #timelineDock[data-nww-centered-slider] #timelineDayTabs .timeline-day:is(:first-child,:last-child) > .timeline-day-label {
+      position:absolute;
+      top:50%;
+      transform:translateY(-50%);
+      z-index:1;
+      box-sizing:border-box;
+      width:max-content;
+      min-width:100%;
+      padding-inline:3px;
+      text-align:center;
+    }
+    #timelineDock[data-nww-centered-slider] #timelineDayTabs .timeline-day:first-child > .timeline-day-label { left:0; }
+    #timelineDock[data-nww-centered-slider] #timelineDayTabs .timeline-day:last-child > .timeline-day-label { right:0; }
+
     .mapper-tutorial-card {
       display:grid;
       grid-template-rows:auto auto minmax(0,1fr) auto;

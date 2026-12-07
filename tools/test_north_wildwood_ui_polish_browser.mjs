@@ -161,6 +161,7 @@ try {
         timeUtc: new Date(start + hour * 3600000).toISOString(),
       }));
       currentHourIndex = currentSeriesHours.length - 1;
+      syncSliderBounds();
       renderTimelineDays();
     });
     const tuesday = page.locator('#timelineDayTabs .timeline-day[aria-current="true"]');
@@ -169,10 +170,20 @@ try {
       const strip = document.getElementById('timelineDayTabs');
       const day = strip.querySelector('.timeline-day[aria-current="true"]');
       const range = document.createRange();
-      range.selectNodeContents(day);
+      range.selectNodeContents(day.querySelector('.timeline-day-label'));
       const text = range.getBoundingClientRect();
       const pill = day.getBoundingClientRect();
       const viewport = strip.getBoundingClientRect();
+      if (strip.closest('[data-nww-centered-slider]')) {
+        const slider = document.getElementById('hourSlider');
+        const track = slider.getBoundingClientRect();
+        const thumbWidth = parseFloat(getComputedStyle(slider).getPropertyValue('--nww-thumb-size'));
+        const expectedWidth = (track.width - thumbWidth) / (Number(slider.max) - Number(slider.min)) / 2;
+        const hit = document.elementFromPoint((text.left + text.right) / 2, (text.top + text.bottom) / 2);
+        return Math.abs(pill.width - expectedWidth) < 1 &&
+          Math.abs(pill.right - (track.right - thumbWidth / 2)) < 1 &&
+          text.left >= viewport.left - 1 && text.right <= viewport.right + 1 && day.contains(hit);
+      }
       return text.left >= Math.max(pill.left, viewport.left) - 1 && text.right <= Math.min(pill.right, viewport.right) + 1;
     }, null, { timeout: 8000 });
     console.log(`${engine} ${width}×${height} passed layout, help, popup, close controls, retained frame and partial Tuesday checks`);

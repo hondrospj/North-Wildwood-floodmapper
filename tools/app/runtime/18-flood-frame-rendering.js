@@ -373,7 +373,10 @@ function getEntryESTDate(entry) {
         btn.className = "timeline-day";
         const gaugeInoperable = currentDataMode === "observed" && hasDisplayedLongGaugeOutage(currentSeriesHours, group.start, group.end);
         btn.classList.toggle("gauge-inoperable", gaugeInoperable);
-        btn.textContent = gaugeInoperable ? "Gauge inoperable" : group.label;
+        const label = document.createElement("span");
+        label.className = "timeline-day-label";
+        label.textContent = gaugeInoperable ? "Gauge inoperable" : group.label;
+        btn.appendChild(label);
         if (gaugeInoperable) {
           const outageHours = getDisplayedGaugeOutageHours(currentSeriesHours, group.start, group.end);
           btn.setAttribute("aria-label", `Gauge inoperable for more than ${GAUGE_OUTAGE_THRESHOLD_HOURS} hours`);

@@ -42,7 +42,7 @@
     {
       "source": "assets/app/runtime.js",
       "beforeSha256": "055fd47a1eb304ef5dc5a4bc5404d4cf8f901d0e62e199006aa31e87d6150a4e",
-      "afterSha256": "ca8f4b735790956509d020a58dbf4bc80f9f34420701a7ca8e08aebf9bccc1b5",
+      "afterSha256": "fdfdf2fbb8a7f1fd435b036511c3043fe732e3b76798519792030676f286bbd2",
       "edits": [
         [
           81447,
@@ -110,208 +110,213 @@
           ""
         ],
         [
-          511237,
-          511329,
+          416703,
+          416907,
+          "btn.textContent = gaugeInoperable ? \"Gauge inoperable\" : group.label"
+        ],
+        [
+          511373,
+          511465,
           "setCalendarPopoverOpen(false);"
         ],
         [
-          511434,
-          511637,
+          511570,
+          511773,
           "document.getElementById(\"observedCalendarCloseBtn\")?.focus({ preventScroll: true });\n     "
         ],
         [
-          511904,
-          512132,
+          512040,
+          512268,
           ""
         ],
         [
-          520336,
-          520382,
+          520472,
+          520518,
           ""
         ],
         [
-          535500,
-          536668,
+          535636,
+          536804,
           ""
         ],
         [
-          539480,
-          539623,
+          539616,
+          539759,
           "await warmBackgroundData("
         ],
         [
-          539874,
-          540189,
+          540010,
+          540325,
           "await loadObservedDay(defaultDate, null, null, { initialSelection: true })"
         ],
         [
-          540234,
-          540645,
+          540370,
+          540781,
           ""
         ],
         [
-          544206,
-          544219,
+          544342,
+          544355,
           ""
         ],
         [
-          544627,
-          544657,
+          544763,
+          544793,
           ""
         ],
         [
-          544750,
-          544812,
+          544886,
+          544948,
           "backgroundDataPromise"
         ],
         [
-          544866,
-          544916,
+          545002,
+          545052,
           ""
         ],
         [
-          544967,
-          544979,
+          545103,
+          545115,
           "warmObservedArchive()"
         ],
         [
-          545945,
-          545984,
+          546081,
+          546120,
           "request"
         ],
         [
-          547531,
-          547572,
+          547667,
+          547708,
           ""
         ],
         [
-          573008,
-          573039,
+          573144,
+          573175,
           ""
         ],
         [
-          573832,
-          573856,
+          573968,
+          573992,
           ""
         ],
         [
-          575127,
-          575314,
+          575263,
+          575450,
           ""
         ],
         [
-          602468,
-          602519,
+          602604,
+          602655,
           "?"
         ],
         [
-          603143,
-          603330,
+          603279,
+          603466,
           ""
         ],
         [
-          603735,
-          603849,
+          603871,
+          603985,
           ""
         ],
         [
-          604868,
-          604909,
+          605004,
+          605045,
           "ensureNsiStructureAssets() {\n      if (nsiStructuresLayer) return nsiStructuresLayer;"
         ],
         [
-          605131,
-          605141,
+          605267,
+          605277,
           ""
         ],
         [
-          605723,
-          605737,
+          605859,
+          605873,
           "nsiStructureFeatures = Array.isArray(payload.features) ? payload.features : [];\n            nsiStructureRenderer = nsiStructureRenderer || L.canvas({ pane: \"structuresPane\", padding: 0.5, tolerance: 7 });\n            nsiStructuresLayer = L.geoJSON(payload, {\n              pane: \"structuresPane\",\n              renderer: nsiStructureRenderer,\n              pointToLayer: (feature, latlng) => L.circleMarker(latlng, {\n                ...getNsiStructureImpactStyle(feature?.properties),\n                pane: \"structuresPane\",\n                renderer: nsiStructureRenderer,\n                bubblingMouseEvents: false,\n                interactive: true\n              }),\n              onEachFeature: (feature, layer) => {\n                layer.on(\"click\", event => {\n                  if (mapClickMode !== \"building\") {\n                    handleDepthQueryClick(event);\n                    return;\n                  }\n                  if (event?.originalEvent) event.originalEvent._parcelHandled = true;\n                  beginMapQuery();\n                  openNsiStructurePopup(feature, event.latlng);\n                });\n              }\n            });\n            return nsiStructuresLayer"
         ],
         [
-          605909,
-          607739,
+          606045,
+          607875,
           ""
         ],
         [
-          619766,
-          619953,
+          619902,
+          620089,
           ""
         ],
         [
-          632018,
-          632038,
+          632154,
+          632174,
           ""
         ],
         [
-          633094,
-          633111,
+          633230,
+          633247,
           ""
         ],
         [
-          640242,
-          640262,
+          640378,
+          640398,
           ""
         ],
         [
-          640702,
-          640714,
+          640838,
+          640850,
           ""
         ],
         [
-          646743,
-          646930,
+          646879,
+          647066,
           ""
         ],
         [
-          648509,
-          649382,
+          648645,
+          649518,
           ""
         ],
         [
-          649480,
-          649538,
+          649616,
+          649674,
           "popup.setContent(buildDepthQueryPopupHtml(depth));\n      popup.update("
         ],
         [
-          650081,
-          650383,
+          650217,
+          650519,
           "depth = floodFrameState === \"ready\"\n        ? getDepthQueryDisplayDepth(sample, stage, renderedFlood, phase) : null"
         ],
         [
-          651520,
-          651609,
+          651656,
+          651745,
           "openParcelAreaPopup(feature, event.latlng);\n          else toast(\"Tap inside a parcel to see its flood estimate.\");\n          return;"
         ],
         [
-          652101,
-          652554,
+          652237,
+          652690,
           "!document.getElementById(\"buildingsToggle\")?.classList.contains(\"on\")) {\n            toast(\"Tap a highlighted structure or choose Flood Depth.\");\n            return;"
         ],
         [
-          652567,
-          652567,
+          652703,
+          652703,
           "          const parcelFeature = await findParcelFeatureForLocation(\n            event.latlng.lat,\n            event.latlng.lng,\n            { allowNearest: false }\n          );\n          if (!isCurrentQuery() || !document.getElementById(\"buildingsToggle\")?.classList.contains(\"on\")) return;\n          if (parcelFeature) {\n            openParcelFloodPrompt(parcelFeature, event.latlng);\n            return;\n          }\n          toast(\"No parcel contains that building tap. Tap inside a building or choose Water depth.\");\n          return;\n"
         ],
         [
-          653972,
-          653978,
+          654108,
+          654114,
           ""
         ],
         [
-          654118,
-          654389,
+          654254,
+          654525,
           ""
         ],
         [
-          719196,
-          719563,
+          719332,
+          719699,
           ""
         ],
         [
-          720860,
-          721063,
+          720996,
+          721199,
           ""
         ]
       ]
@@ -319,7 +324,7 @@
     {
       "source": "assets/styles/app-05.css",
       "beforeSha256": "790b91be64b0c542e4314bbf03723f4beec42421d4151d617c6a4e8657647f09",
-      "afterSha256": "9d937453327b109426226a39cdc256be9049f95f403ff45a134d4a65f123e8d3",
+      "afterSha256": "9468d69d852f8dce7953b8e97cfa25605d104e6ac0f0f7f5fbf14fca3a34b408",
       "edits": [
         [
           270520,
@@ -333,12 +338,12 @@
         ],
         [
           273611,
-          273858,
-          "#timelineDock"
+          274790,
+          "#timelineDock #timelineDayTabs .timeline-day.gauge-inoperable { min-width:132px !important"
         ],
         [
-          333518,
-          335712,
+          334373,
+          336567,
           ""
         ]
       ]
@@ -346,7 +351,7 @@
     {
       "source": "index.html",
       "beforeSha256": "708cd9efa0982e07ff6bcc7badde7c317a52c8448d1ae558bc8c82740cb5b330",
-      "afterSha256": "cdbbaa064eb818728c80d281e17f6fc634bb699b840ac01d5dfa0e34e50ccdc7",
+      "afterSha256": "f9320101eca5deee301d387254d8a8d6389fd8d75fdb24049112726d80845c87",
       "edits": [
         [
           2870,
@@ -906,7 +911,7 @@
     {
       "source": "tools/app/styles/style-053.css",
       "beforeSha256": "991d343ad1f2f91612f626bf0c38bc600f5fa0e20e15665564dc532921d6f11a",
-      "afterSha256": "892d8cdd376b3db3b3e09b24954f10c4ec18af5a664d20b36b93d76f86f65821",
+      "afterSha256": "13963c0c782f7a0900cd37d4952b007599edf6eb66ce00479a6afcf369441145",
       "edits": [
         [
           1834,
@@ -920,8 +925,8 @@
         ],
         [
           4925,
-          5172,
-          "#timelineDock"
+          6104,
+          "#timelineDock #timelineDayTabs .timeline-day.gauge-inoperable { min-width:132px !important"
         ]
       ]
     },
@@ -966,6 +971,18 @@
           85903,
           87492,
           ""
+        ]
+      ]
+    },
+    {
+      "source": "tools/app/runtime/18-flood-frame-rendering.js",
+      "beforeSha256": "17c368dacdc7ebf4c17ab6ddb33bbcb212c7e7d8f4210bfd8e2052af8c553c90",
+      "afterSha256": "8fc5ca420adadaf269b15744d16222827a4d5eba37031e763a37e709fe12c841",
+      "edits": [
+        [
+          17878,
+          18082,
+          "btn.textContent = gaugeInoperable ? \"Gauge inoperable\" : group.label"
         ]
       ]
     }
