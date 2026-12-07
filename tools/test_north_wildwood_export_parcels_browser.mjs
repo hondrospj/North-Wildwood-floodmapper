@@ -1,3 +1,4 @@
+import { openLayerGroup } from './browser_layers.mjs';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -42,7 +43,9 @@ try {
     { waitUntil: 'domcontentloaded', timeout: 90000 });
   await page.waitForFunction(() => document.body.classList.contains('nw-app-ready') && floodFrameState === 'ready',
     null, { timeout: 90000 });
+  await openLayerGroup(page, 'Transportation');
   if (await page.locator('#roadsToggle').getAttribute('aria-checked') === 'true') await click('roadsToggle');
+  await openLayerGroup(page, 'Buildings & Property');
   await click('parcelsToggle');
   await page.waitForFunction(() => Boolean(parcelsLayer?.getElement()?.naturalWidth), null, { timeout: 30000 });
   result.live = await readState();

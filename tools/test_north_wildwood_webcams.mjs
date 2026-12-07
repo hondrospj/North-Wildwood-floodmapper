@@ -1,3 +1,4 @@
+import { openLayerGroup } from './browser_layers.mjs';
 // Browser checks for the Cameras map layer. Provider media is isolated from app behavior.
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -38,6 +39,7 @@ try {
         // than the optional ID supplied by the older mobile navigation module.
         await page.getByRole('tab', { name: 'Map layers', exact: true }).click();
       }
+      await openLayerGroup(page, 'Live Conditions');
       await page.locator('#webcamsToggle').click({ trial: true });
     }
     async function enableCameras(key = 'Space') {

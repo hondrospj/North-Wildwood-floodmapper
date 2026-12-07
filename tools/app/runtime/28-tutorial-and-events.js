@@ -153,6 +153,8 @@
           }
           case "layers": {
             const roads = document.getElementById("roadsToggle");
+            const group = roads.closest(".layer-group");
+            if (group) group.open = true;
             roads.click();
             message = roads.getAttribute("aria-checked") === "true" ? "Road names are on." : "Road names are off.";
             break;

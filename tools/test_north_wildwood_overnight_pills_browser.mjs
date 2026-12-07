@@ -79,7 +79,7 @@ try {
     assert.deepEqual(state.labels.map(row => row[0]), ["No Flooding", "Minor", "Moderate", "Major"]);
     assert.ok(state.labels.every(row => parseFloat(row[1]) >= (profile.touch ? 9 : 11) && row[2].includes("Inter")),
       `Keep the loaded Inter font and readable severity text at ${profile.width}×${profile.height}`);
-    assert.deepEqual(state.labelsOrder.slice(-4), ["Structural Impacts", "Roads With 6+ Inches of Water", "Road Names", "Cameras"]);
+    assert.deepEqual(state.labelsOrder, ["Structural Impacts", "Buildings", "Parcel Boundaries", "Flooded Roads", "Road Names", "Cameras"]);
     if (profile.touch) {
       await page.locator("#mobileControlsToggle").click();
       await page.getByRole("tab", { name: "Flood data" }).click();

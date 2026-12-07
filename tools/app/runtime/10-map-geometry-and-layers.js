@@ -780,11 +780,12 @@ function normalizeBoundaryRingsFromArcGIS(rings, sourceWkid = 3857) {
 
     function setSatelliteEnabled(enabled) {
       const shouldEnable = Boolean(enabled);
-      const toggle = document.getElementById("satelliteToggle");
-      if (toggle) {
-        toggle.classList.toggle("on", shouldEnable);
-        toggle.setAttribute("aria-checked", String(shouldEnable));
+      for (const [id, selected] of [["satelliteToggle", shouldEnable], ["streetMapBtn", !shouldEnable]]) {
+        const button = document.getElementById(id);
+        button?.classList.toggle("active", selected);
+        button?.setAttribute("aria-pressed", String(selected));
       }
+      document.getElementById("satelliteToggle")?.classList.toggle("on", shouldEnable);
       if (!map) ensureMap();
       if (shouldEnable) {
         if (satelliteLayer && !map.hasLayer(satelliteLayer)) satelliteLayer.addTo(map);

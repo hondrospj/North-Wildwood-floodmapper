@@ -1,3 +1,4 @@
+import { openLayerGroup } from './browser_layers.mjs';
 // Real local municipal geometry, actual controls and isolated browser contexts.
 import assert from 'node:assert/strict';
 import { changeMapView, supportsNativeRenderer } from './browser_map_view.mjs';
@@ -47,6 +48,7 @@ async function clickBuildings(page,hasTouch){
     await page.locator('#mobileControlsToggle').click();
     await page.getByRole('tab',{name:'Map layers',exact:true}).click();
   }
+  await openLayerGroup(page, 'Buildings & Property');
   await page.locator('#buildingsToggle').click();
   if(hasTouch)await page.locator('#mobileControlsClose').click();
 }

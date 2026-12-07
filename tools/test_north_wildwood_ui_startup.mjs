@@ -105,8 +105,8 @@ async function checkStartup({width,height,dpr=1,mobile=false}) {
           title:capture(title),titleText:byId('mapTitleText'),titleFont:typography(document.getElementById('mapTitleText')),
           titleImages:[...title?.querySelectorAll('img') || []].filter(measured).map(img=>({id:img.id,src:img.getAttribute('src'),...capture(img)})),
           left:wrapper(document.getElementById('leftPanel')),rail:wrapper(rail),cards,controls,
-          layerRows:measured(layers)?[...layers.querySelectorAll('.layer-item')].map(row=>({
-            id:row.querySelector('[role="switch"]')?.id,label:text(row.querySelector('.layer-name')),...capture(row),
+          layerGroups:measured(layers)?[...layers.querySelectorAll('.layer-group > summary')].map(summary=>({
+            label:text(summary),open:summary.parentElement.open,...capture(summary),
           })):[],
           nav:byId('nwDefaultNavControl'),
           navParts:Object.fromEntries(['.nw-direction-wheel','.nw-simple-view','.nw-simple-zoom'].map(selector=>[selector,capture(document.querySelector('#nwDefaultNavControl '+selector))])),
@@ -187,7 +187,7 @@ async function checkStartup({width,height,dpr=1,mobile=false}) {
       check(final.title?.painted&&final.rail?.painted,'Finished title and right controls are actually revealed');
       for(const key of ['layers','tides','export','address','tour'])check(!!stages.controllerHeld.cards[key],key+' card already has its reserved startup geometry');
     }
-    const expectedRows=['satelliteToggle','buildingsToggle','parcelsToggle','nsiStructuresToggle','roadImpactsToggle','roadsToggle','webcamsToggle'];
+    const expectedGroups=['Buildings & Property','Transportation','Base Map','Live Conditions'];
     const validBubbleSamples=[];
     for(const sample of audit.samples) {
       const prefix=`frame ${sample.frame}${sample.ready?' ready':' early'}`;
@@ -230,16 +230,16 @@ async function checkStartup({width,height,dpr=1,mobile=false}) {
         check(control.text===final.controls[key]?.text,prefix+' '+key+' caption does not rewrite',{actual:control.text,expected:final.controls[key]?.text});
         check(control.placeholder===final.controls[key]?.placeholder,prefix+' '+key+' placeholder does not rewrite');
       }
-      if(sample.layerRows.length) {
-        const ids=sample.layerRows.map(row=>row.id);
-        const rowsComplete=sample.ready||sample.layerRows.some(row=>row.painted);
+      if(sample.layerGroups.length) {
+        const labels=sample.layerGroups.map(group=>group.label);
+        const groupsComplete=sample.ready||sample.layerGroups.some(group=>group.painted);
         // The parser can yield midway through the list under the splash.
-        const expected=rowsComplete?expectedRows:expectedRows.slice(0,ids.length);
-        check(JSON.stringify(ids)===JSON.stringify(expected),prefix+' layer rows use their final order',{actual:ids});
-        for(const row of sample.layerRows) {
-          const target=final.layerRows.find(value=>value.id===row.id);
-          rect(row,target,prefix+' row '+row.id);
-          check(row.label===target?.label,prefix+' '+row.id+' label does not rewrite',{actual:row.label,expected:target?.label});
+        const expected=groupsComplete?expectedGroups:expectedGroups.slice(0,labels.length);
+        check(JSON.stringify(labels)===JSON.stringify(expected),prefix+' layer groups use their final order',{actual:labels});
+        for(const group of sample.layerGroups) {
+          const target=final.layerGroups.find(value=>value.label===group.label);
+          rect(group,target,prefix+' group '+group.label);
+          check(!group.open,prefix+' '+group.label+' starts collapsed');
         }
       }
       if(sample.play?.painted) {

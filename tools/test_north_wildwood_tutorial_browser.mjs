@@ -1,3 +1,4 @@
+import { openLayerGroup } from './browser_layers.mjs';
 import assert from "node:assert/strict";
 
 const playwright = await import(process.env.PLAYWRIGHT_MODULE || "playwright");
@@ -183,6 +184,7 @@ try {
   const cameraPage = await browser.newPage({ viewport: { width: 1440, height: 900 }, reducedMotion: "reduce" });
   try {
     await ready(cameraPage);
+    await openLayerGroup(cameraPage, 'Live Conditions');
     await cameraPage.locator("#webcamsToggle").press("Space");
     await cameraPage.locator('[data-webcam-marker="north-beach"]').press("Enter");
     const camera = cameraPage.locator("#webcamPanel");

@@ -1,3 +1,4 @@
+import { openLayerGroup } from './browser_layers.mjs';
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
@@ -38,6 +39,7 @@ try {
         await activate("#mobileControlsToggle");
         await activate('#nwwMobileControlHeader [data-group="map"]');
       }
+      await openLayerGroup(page, 'Buildings & Property');
       await activate("#parcelsToggle");
       if (profile.observedDaily) {
         await activate('#nwwMobileControlHeader [data-group="forecast"]');

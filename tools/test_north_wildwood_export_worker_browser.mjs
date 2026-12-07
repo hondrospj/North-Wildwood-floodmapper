@@ -1,3 +1,4 @@
+import { openLayerGroup } from './browser_layers.mjs';
 // Full app: a pending worker request must cancel, restore keyboard access and
 // permit an actual GIF download on the next attempt without reloading.
 import assert from 'node:assert/strict';
@@ -86,6 +87,7 @@ try{
   await page.waitForFunction(()=>document.body.classList.contains('nw-app-ready')&&floodFrameState==='ready',{},{timeout:90000});
   // Isolate worker cancellation from the optional road-label provider. Use the
   // real UI; the basemap, flood renderer and downloaded GIF remain unmocked.
+  await openLayerGroup(page, 'Transportation');
   if(await page.locator('#roadsToggle').getAttribute('aria-checked')==='true')await page.locator('#roadsToggle').click();
   assert.equal(await page.locator('#roadsToggle').getAttribute('aria-checked'),'false');
   await page.locator('#openDownloadModalBtn').click();

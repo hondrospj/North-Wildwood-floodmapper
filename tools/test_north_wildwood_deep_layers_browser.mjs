@@ -1,3 +1,4 @@
+import { openLayerGroup } from './browser_layers.mjs';
 import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
 import os from 'node:os';
@@ -34,6 +35,7 @@ async function test(name, run, { saveData = false } = {}) {
       Object.defineProperty(navigator, 'connection', { value: { saveData: true } });
     });
     await open(page);
+    await openLayerGroup(page, 'Buildings & Property');
     await run(page);
     results.push({ name, passed: true });
   } catch (error) {

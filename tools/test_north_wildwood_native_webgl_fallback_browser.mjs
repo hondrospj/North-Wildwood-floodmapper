@@ -1,3 +1,4 @@
+import { openLayerGroup } from './browser_layers.mjs';
 import assert from 'node:assert/strict';
 import { changeMapView, touchMapGesture } from './browser_map_view.mjs';
 import fs from 'node:fs';
@@ -56,7 +57,7 @@ async function snapshot(page) {
       layers: {
         roads: toggle('roadsToggle'), buildings: toggle('buildingsToggle'),
         parcels: toggle('parcelsToggle'), nsi: toggle('nsiStructuresToggle'),
-        satellite: toggle('satelliteToggle')
+        satellite: document.getElementById('satelliteToggle').getAttribute('aria-pressed')
       },
       attached: {
         basemap: Boolean(basemapColorLayer && map.hasLayer(basemapColorLayer)),
@@ -107,7 +108,10 @@ async function setLayerPreferences(page) {
     await page.locator('#mobileControlsToggle').click();
     await page.getByRole('tab', { name: 'Map layers', exact: true }).click();
   }
-  for (const id of ['satelliteToggle', 'parcelsToggle', 'nsiStructuresToggle']) {
+  await openLayerGroup(page, 'Base Map');
+  await openLayerGroup(page, 'Buildings & Property');
+  await page.locator('#satelliteToggle').click();
+  for (const id of ['parcelsToggle', 'nsiStructuresToggle']) {
     const toggle = page.locator('#' + id);
     if (await toggle.getAttribute('aria-checked') !== 'true') await toggle.click();
   }

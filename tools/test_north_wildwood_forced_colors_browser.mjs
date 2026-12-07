@@ -1,3 +1,4 @@
+import { openLayerGroup } from './browser_layers.mjs';
 import { ensureMultiHourTimeline } from "./helpers/north_wildwood_timeline_browser.mjs";
 import assert from "node:assert/strict";
 
@@ -144,6 +145,7 @@ try {
           await page.keyboard.press("Escape");
           await controls.press("Enter");
         }
+        await openLayerGroup(page, 'Transportation');
         const roads = page.locator("#roadsToggle");
         await roads.waitFor();
         assert.equal(await roads.getAttribute("aria-checked"), "true");

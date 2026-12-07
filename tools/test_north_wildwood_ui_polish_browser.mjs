@@ -95,9 +95,41 @@ try {
       width: helpSize, height: helpSize, fontSize: isMobile ? '16px' : '14px', fontFamily: controlFont,
     })));
     const layers = page.locator('.layers-card');
+    const groups = layers.locator('.layer-group');
+    const groupStates = () => groups.evaluateAll(rows => rows.map(row => row.open));
+    const groupHeadings = layers.locator('.layer-group > summary');
+    assert.deepEqual(await groupHeadings.allTextContents(), [
+      'Buildings & Property', 'Transportation', 'Base Map', 'Live Conditions',
+    ]);
+    assert.deepEqual(await groupStates(), [false, false, false, false]);
+    const transportation = groupHeadings.filter({ hasText: 'Transportation' });
+    const icon = transportation.locator('.layer-group-icon');
+    const glyph = () => icon.evaluate(element => getComputedStyle(element, '::before').content);
+    assert.equal(await glyph(), '"+"');
+    await icon.click();
+    assert.equal(await glyph(), '"−"');
+    await layers.getByRole('switch', { name: 'Flooded Roads', exact: true }).waitFor();
+    assert.equal(await page.locator('#roadsToggle').getAttribute('aria-checked'), 'true');
+    const baseMap = groupHeadings.filter({ hasText: 'Base Map' });
+    await baseMap.press('Enter');
+    const street = layers.getByRole('button', { name: 'Street Map', exact: true });
+    const satellite = layers.locator('#satelliteToggle');
+    assert.equal(await street.getAttribute('aria-pressed'), 'true');
+    assert.deepEqual(await groupStates(), [false, true, true, false]);
+    await satellite.press('Space');
+    assert.equal(await street.getAttribute('aria-pressed'), 'false');
+    assert.equal(await page.evaluate(() => map.hasLayer(satelliteLayer)), true);
+    await baseMap.press('Enter');
+    assert.equal(await satellite.getAttribute('aria-pressed'), 'true');
+    assert.equal(await satellite.isVisible(), false);
+    await baseMap.press('Enter');
+    await street.click();
+    assert.equal(await street.getAttribute('aria-pressed'), 'true');
+    assert.equal(await page.evaluate(() => map.hasLayer(satelliteLayer)), false);
+    await baseMap.press('Enter');
     assert.equal(await layers.locator('.help-btn').count(), 1);
     const layerNames = await layers.locator('.layer-name').allTextContents();
-    assert.ok(layerNames.includes('Roads With 6+ Inches of Water'));
+    assert.ok(layerNames.includes('Flooded Roads'));
     const layerHelp = layers.getByRole('button', { name: 'About map layers' });
     assert.ok(await layerHelp.evaluate(help => {
       const heading = help.closest('.rail-head');
@@ -105,17 +137,24 @@ try {
     }), 'Layers help aligns with the right edge of the heading');
     if (isMobile) {
       const roadNames = layers.locator('.layer-item').filter({ hasText: 'Road Names' });
-      const toggle = roadNames.getByRole('switch');
+      const toggle = roadNames.locator('#roadsToggle');
       const original = await toggle.getAttribute('aria-checked');
       await roadNames.locator('.layer-name').tap();
       assert.notEqual(await toggle.getAttribute('aria-checked'), original);
+      const changed = await toggle.getAttribute('aria-checked');
+      await icon.tap();
+      assert.equal(await toggle.getAttribute('aria-checked'), changed);
+      await icon.tap();
       await roadNames.locator('.layer-name').tap();
       assert.equal(await toggle.getAttribute('aria-checked'), original);
     }
+    await icon.click();
     await layerHelp.click();
     const help = page.locator('#infoModal');
     await help.waitFor();
-    assert.deepEqual(await help.locator('.layer-help-list dt').allTextContents(), layerNames);
+    const baseMapNames = await layers.locator('.layer-group-options.button-grid-2 button').allTextContents();
+    assert.deepEqual(await help.locator('.layer-help-list dt').allTextContents(),
+      [...layerNames.slice(0, -1), baseMapNames.join(' and '), layerNames.at(-1)]);
     assert.ok((await help.locator('.layer-help-list dd').allTextContents()).every(text => text.trim().length > 0));
     const closeHelp = page.locator('#infoModalCloseBtn');
     await closeShape(closeHelp, closeSize);

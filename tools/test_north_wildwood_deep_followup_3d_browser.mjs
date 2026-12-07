@@ -1,3 +1,4 @@
+import { openLayerGroup } from './browser_layers.mjs';
 import { findWetHttpDepthFrame } from './browser_map_view.mjs';
 // Actual application UI and original assets in a fresh isolated headless browser.
 import assert from 'node:assert/strict';
@@ -54,6 +55,7 @@ try{
  const buildingPattern='**/NorthWildwoodBuildings3D.geojson*',buildingRoutes=[];
  const holdBuildings=route=>{buildingRoutes.push(route);};
  await page.route(buildingPattern,holdBuildings);
+ await openLayerGroup(page, 'Buildings & Property');
  await page.locator('#parcelsToggle').click();await page.locator('#mapClickDepthBtn').waitFor({state:'visible'});
  await page.locator('#buildingsToggle').click();
  await page.waitForFunction(()=>buildingsLayer&&map.hasLayer(buildingsLayer),{},{timeout:10000});

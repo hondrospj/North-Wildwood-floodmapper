@@ -1,3 +1,4 @@
+import { openLayerGroup } from './browser_layers.mjs';
 // Actual app, local NJOGIS geometry, rendering and PNG/GIF encoders. The street
 // fault uses its own context after native models and a real roads-OFF preview.
 // The normal cold-export context has independent caches and never installs a route.
@@ -127,6 +128,7 @@ async function startSession(name){
   result.sessions.push(log);page=ownedPage;activeSession=session;
   await page.goto(process.env.NWW_TEST_URL||'http://127.0.0.1:8765/index.html',{waitUntil:'domcontentloaded',timeout:90000});
   await page.waitForFunction(()=>document.body.classList.contains('nw-app-ready')&&floodFrameState==='ready',{},{timeout:90000});
+  await openLayerGroup(page, 'Transportation');
   if(await page.locator('#roadsToggle').getAttribute('aria-checked')!=='true')await page.locator('#roadsToggle').click();
   const modelInputs=await page.evaluate(()=>({queryUrl:DEPTH_QUERY_PNG_URL,developedUrl:DEVELOPED_QUERY_PNG_URL,
     queryCached:!!depthQueryGridPromise,developedCached:!!developedQueryGridPromise,exportMapCreated:!!exportMap,

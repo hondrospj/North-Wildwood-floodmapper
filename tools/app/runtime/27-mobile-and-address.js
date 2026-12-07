@@ -26,17 +26,8 @@
           toggleRoads();
         }
       });
-      const satelliteToggle = document.getElementById("satelliteToggle");
-      const toggleSatellite = () => {
-        setSatelliteEnabled(!satelliteToggle?.classList.contains("on"));
-      };
-      satelliteToggle?.addEventListener("click", toggleSatellite);
-      satelliteToggle?.addEventListener("keydown", event => {
-        if (event.key === "Enter" || event.key === " ") {
-          event.preventDefault();
-          toggleSatellite();
-        }
-      });
+      document.getElementById("satelliteToggle")?.addEventListener("click", () => setSatelliteEnabled(true));
+      document.getElementById("streetMapBtn")?.addEventListener("click", () => setSatelliteEnabled(false));
       const buildingsToggle = document.getElementById("buildingsToggle");
       const toggleBuildings = () => {
         ++townAddressBuildingChoiceGeneration;
@@ -781,7 +772,7 @@
         title: "Control map layers",
         target: ".layers-card",
         practice: "layers",
-        body: "<p>Try toggling <strong>Road Names</strong>. Use the <strong>?</strong> at the top right of Layers to see what every switch does.</p>"
+        body: "<p>Open <strong>Transportation</strong> with the <strong>+</strong> to find <strong>Road Names</strong>. Use the <strong>?</strong> beside Layers for details about the map layers.</p>"
       },
       {
         title: "Jump to the largest floods",

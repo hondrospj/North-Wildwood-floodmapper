@@ -1,3 +1,4 @@
+import { openLayerGroup } from './browser_layers.mjs';
 import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
 import path from 'node:path';
@@ -172,9 +173,10 @@ async function optionalFailure(page, row, pattern, raster) {
     await page.waitForFunction(() => document.querySelector('#map .basemap-color-layer img.leaflet-tile-loaded'), null, deadline);
     assert.ok((await snapshot(page)).readyTiles > 0, 'The raster fallback must actually paint tiles');
   }
+  await openLayerGroup(page, 'Base Map');
   await page.locator('#satelliteToggle').click();
   assert.equal((await snapshot(page)).satellite, true, 'Independent Satellite control remains usable');
-  await page.locator('#satelliteToggle').click();
+  await page.locator('#streetMapBtn').click();
   assert.equal((await snapshot(page)).satellite, false);
 
   if (raster) {
@@ -185,6 +187,7 @@ async function optionalFailure(page, row, pattern, raster) {
     assert.equal(withRoads.exportMap, false, 'Reject requested unavailable road names before caching a partial export map');
     await page.keyboard.press('Escape');
     await page.locator('#downloadModal').waitFor({state: 'hidden'});
+    await openLayerGroup(page, 'Transportation');
     await page.locator('#roadsToggle').click();
     const withoutRoads = await preview(page);
     row.states.push(withoutRoads);

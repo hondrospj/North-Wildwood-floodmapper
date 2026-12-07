@@ -1,3 +1,4 @@
+import { openLayerGroup } from './browser_layers.mjs';
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
@@ -269,6 +270,7 @@ async function testStructureWarmup() {
   try {
     await waitForMap(page);
     await page.waitForFunction(() => structureRequests === 1, null, { timeout: 15_000 });
+    await openLayerGroup(page, 'Buildings & Property');
     const toggle = page.locator("#nsiStructuresToggle");
     assert.equal(await toggle.getAttribute("aria-checked"), "false");
     assert.equal(await page.evaluate(() => nsiStructuresLayer), null);

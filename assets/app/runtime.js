@@ -2605,18 +2605,18 @@ function setDatumHelpOpen(isOpen) {
         body: `
           <p><strong>Flood Depth</strong> shows the estimated water depth above the ground, in inches below 1 foot and feet at 1 foot or more.</p>
           <p><strong>Flood Stages</strong> groups flooding as minor, moderate, or major.</p>
-          <p><strong>Roads With 6+ Inches of Water</strong> highlights road centerlines where modeled water depth above ground exceeds 0.5 ft. At bridges, the estimate uses the modeled surface below the deck.</p>
+          <p><strong>Flooded Roads</strong> highlights road centerlines where modeled water depth above ground exceeds 0.5 ft. At bridges, the estimate uses the modeled surface below the deck.</p>
         `
       },
       layers: {
         title: "Map Layers",
         body: `<dl class="layer-help-list">
-          <dt>Satellite</dt><dd>Shows aerial imagery beneath the flood map.</dd>
-          <dt>Buildings</dt><dd>Shows buildings on the map. Select a building for details.</dd>
-          <dt>Parcels</dt><dd>Shows property lines. Select a lot to see how much of it may flood.</dd>
           <dt>Structural Impacts</dt><dd>Shows where modeled water could reach part of a structure or its first occupied floor.</dd>
-          <dt>Roads With 6+ Inches of Water</dt><dd>Highlights road sections with more than 6 inches of modeled water. At bridges, the estimate is for the surface below the deck.</dd>
+          <dt>Buildings</dt><dd>Shows buildings on the map. Select a building for details.</dd>
+          <dt>Parcel Boundaries</dt><dd>Shows property lines. Select a lot to see how much of it may flood.</dd>
+          <dt>Flooded Roads</dt><dd>Highlights road sections with more than 6 inches of modeled water. At bridges, the estimate is for the surface below the deck.</dd>
           <dt>Road Names</dt><dd>Labels streets so you can identify roads near flooding.</dd>
+          <dt>Street Map and Satellite</dt><dd>Choose a street map or aerial imagery beneath the flood map.</dd>
           <dt>Cameras</dt><dd>Shows camera locations. Select a camera to view its feed or open its website.</dd>
         </dl>`
       },
@@ -5127,11 +5127,12 @@ function normalizeBoundaryRingsFromArcGIS(rings, sourceWkid = 3857) {
 
     function setSatelliteEnabled(enabled) {
       const shouldEnable = Boolean(enabled);
-      const toggle = document.getElementById("satelliteToggle");
-      if (toggle) {
-        toggle.classList.toggle("on", shouldEnable);
-        toggle.setAttribute("aria-checked", String(shouldEnable));
+      for (const [id, selected] of [["satelliteToggle", shouldEnable], ["streetMapBtn", !shouldEnable]]) {
+        const button = document.getElementById(id);
+        button?.classList.toggle("active", selected);
+        button?.setAttribute("aria-pressed", String(selected));
       }
+      document.getElementById("satelliteToggle")?.classList.toggle("on", shouldEnable);
       if (!map) ensureMap();
       if (shouldEnable) {
         if (satelliteLayer && !map.hasLayer(satelliteLayer)) satelliteLayer.addTo(map);
@@ -13995,17 +13996,8 @@ function formatSelectedObservedDate(dateStr) {
           toggleRoads();
         }
       });
-      const satelliteToggle = document.getElementById("satelliteToggle");
-      const toggleSatellite = () => {
-        setSatelliteEnabled(!satelliteToggle?.classList.contains("on"));
-      };
-      satelliteToggle?.addEventListener("click", toggleSatellite);
-      satelliteToggle?.addEventListener("keydown", event => {
-        if (event.key === "Enter" || event.key === " ") {
-          event.preventDefault();
-          toggleSatellite();
-        }
-      });
+      document.getElementById("satelliteToggle")?.addEventListener("click", () => setSatelliteEnabled(true));
+      document.getElementById("streetMapBtn")?.addEventListener("click", () => setSatelliteEnabled(false));
       const buildingsToggle = document.getElementById("buildingsToggle");
       const toggleBuildings = () => {
         ++townAddressBuildingChoiceGeneration;
@@ -14750,7 +14742,7 @@ function formatSelectedObservedDate(dateStr) {
         title: "Control map layers",
         target: ".layers-card",
         practice: "layers",
-        body: "<p>Try toggling <strong>Road Names</strong>. Use the <strong>?</strong> at the top right of Layers to see what every switch does.</p>"
+        body: "<p>Open <strong>Transportation</strong> with the <strong>+</strong> to find <strong>Road Names</strong>. Use the <strong>?</strong> beside Layers for details about the map layers.</p>"
       },
       {
         title: "Jump to the largest floods",
@@ -14923,6 +14915,8 @@ function formatSelectedObservedDate(dateStr) {
           }
           case "layers": {
             const roads = document.getElementById("roadsToggle");
+            const group = roads.closest(".layer-group");
+            if (group) group.open = true;
             roads.click();
             message = roads.getAttribute("aria-checked") === "true" ? "Road names are on." : "Road names are off.";
             break;

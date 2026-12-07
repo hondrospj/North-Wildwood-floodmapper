@@ -42,7 +42,7 @@
     {
       "source": "assets/app/runtime.js",
       "beforeSha256": "055fd47a1eb304ef5dc5a4bc5404d4cf8f901d0e62e199006aa31e87d6150a4e",
-      "afterSha256": "fdfdf2fbb8a7f1fd435b036511c3043fe732e3b76798519792030676f286bbd2",
+      "afterSha256": "ab01f33254fc86e5f6f264179a036f7a9aec80e5cd1ac8ff787dce78b86b250a",
       "edits": [
         [
           81447,
@@ -80,243 +80,288 @@
           "start.getTime() - 8 * 60 * 60 * 1000"
         ],
         [
-          148173,
-          150695,
+          120641,
+          120654,
+          "Roads With 6+ Inches of Water"
+        ],
+        [
+          120940,
+          121051,
+          "atellite</dt><dd>Shows aerial imagery beneath the flood map"
+        ],
+        [
+          121174,
+          121294,
+          "s</dt><dd>Shows property lines. Select a lot to see how much of it may flood.</dd>\n          <dt>Structural Impacts</dt><dd>Shows where modeled water could reach part of a structure or its first occupied floor.</dd>\n          <dt>Roads With 6+ Inches of Water"
+        ],
+        [
+          121529,
+          121642,
           ""
         ],
         [
-          151290,
-          151349,
+          148183,
+          150705,
           ""
         ],
         [
-          151642,
-          151713,
+          151300,
+          151359,
           ""
         ],
         [
-          174720,
-          180762,
+          151652,
+          151723,
           ""
         ],
         [
-          189560,
-          190423,
+          174730,
+          180772,
           ""
         ],
         [
-          197462,
-          199975,
+          189570,
+          190433,
           ""
         ],
         [
-          416703,
-          416907,
+          197472,
+          199985,
+          ""
+        ],
+        [
+          235048,
+          235315,
+          "const toggle = document.getElementById(\"satelliteToggle\");\n      if (toggle) {\n        toggle.classList.toggle(\"on\", shouldEnable);\n        toggle.setAttribute(\"aria-checked\", String(shouldEnable"
+        ],
+        [
+          235327,
+          235415,
+          ""
+        ],
+        [
+          416873,
+          417077,
           "btn.textContent = gaugeInoperable ? \"Gauge inoperable\" : group.label"
         ],
         [
-          511373,
-          511465,
+          511543,
+          511635,
           "setCalendarPopoverOpen(false);"
         ],
         [
-          511570,
-          511773,
+          511740,
+          511943,
           "document.getElementById(\"observedCalendarCloseBtn\")?.focus({ preventScroll: true });\n     "
         ],
         [
-          512040,
-          512268,
+          512210,
+          512438,
           ""
         ],
         [
-          520472,
-          520518,
+          520642,
+          520688,
           ""
         ],
         [
-          535636,
-          536804,
+          535806,
+          536974,
           ""
         ],
         [
-          539616,
-          539759,
+          539786,
+          539929,
           "await warmBackgroundData("
         ],
         [
-          540010,
-          540325,
+          540180,
+          540495,
           "await loadObservedDay(defaultDate, null, null, { initialSelection: true })"
         ],
         [
-          540370,
-          540781,
+          540540,
+          540951,
           ""
         ],
         [
-          544342,
-          544355,
+          544512,
+          544525,
           ""
         ],
         [
-          544763,
-          544793,
+          544933,
+          544963,
           ""
         ],
         [
-          544886,
-          544948,
+          545056,
+          545118,
           "backgroundDataPromise"
         ],
         [
-          545002,
-          545052,
+          545172,
+          545222,
           ""
         ],
         [
-          545103,
-          545115,
+          545273,
+          545285,
           "warmObservedArchive()"
         ],
         [
-          546081,
-          546120,
+          546251,
+          546290,
           "request"
         ],
         [
-          547667,
-          547708,
+          547837,
+          547878,
           ""
         ],
         [
-          573144,
-          573175,
+          573314,
+          573345,
           ""
         ],
         [
-          573968,
-          573992,
+          574138,
+          574162,
           ""
         ],
         [
-          575263,
-          575450,
+          575433,
+          575620,
           ""
         ],
         [
-          602604,
-          602655,
+          602774,
+          602825,
           "?"
         ],
         [
-          603279,
-          603466,
+          603449,
+          603636,
           ""
         ],
         [
-          603871,
-          603985,
+          604041,
+          604155,
           ""
         ],
         [
-          605004,
-          605045,
+          605174,
+          605215,
           "ensureNsiStructureAssets() {\n      if (nsiStructuresLayer) return nsiStructuresLayer;"
         ],
         [
-          605267,
-          605277,
+          605437,
+          605447,
           ""
         ],
         [
-          605859,
-          605873,
+          606029,
+          606043,
           "nsiStructureFeatures = Array.isArray(payload.features) ? payload.features : [];\n            nsiStructureRenderer = nsiStructureRenderer || L.canvas({ pane: \"structuresPane\", padding: 0.5, tolerance: 7 });\n            nsiStructuresLayer = L.geoJSON(payload, {\n              pane: \"structuresPane\",\n              renderer: nsiStructureRenderer,\n              pointToLayer: (feature, latlng) => L.circleMarker(latlng, {\n                ...getNsiStructureImpactStyle(feature?.properties),\n                pane: \"structuresPane\",\n                renderer: nsiStructureRenderer,\n                bubblingMouseEvents: false,\n                interactive: true\n              }),\n              onEachFeature: (feature, layer) => {\n                layer.on(\"click\", event => {\n                  if (mapClickMode !== \"building\") {\n                    handleDepthQueryClick(event);\n                    return;\n                  }\n                  if (event?.originalEvent) event.originalEvent._parcelHandled = true;\n                  beginMapQuery();\n                  openNsiStructurePopup(feature, event.latlng);\n                });\n              }\n            });\n            return nsiStructuresLayer"
         ],
         [
-          606045,
-          607875,
+          606215,
+          608045,
           ""
         ],
         [
-          619902,
-          620089,
+          620072,
+          620259,
           ""
         ],
         [
-          632154,
-          632174,
+          632324,
+          632344,
           ""
         ],
         [
-          633230,
-          633247,
+          633400,
+          633417,
           ""
         ],
         [
-          640378,
-          640398,
+          640548,
+          640568,
           ""
         ],
         [
-          640838,
-          640850,
+          641008,
+          641020,
           ""
         ],
         [
-          646879,
-          647066,
+          647049,
+          647236,
           ""
         ],
         [
-          648645,
-          649518,
+          648815,
+          649688,
           ""
         ],
         [
-          649616,
-          649674,
+          649786,
+          649844,
           "popup.setContent(buildDepthQueryPopupHtml(depth));\n      popup.update("
         ],
         [
-          650217,
-          650519,
+          650387,
+          650689,
           "depth = floodFrameState === \"ready\"\n        ? getDepthQueryDisplayDepth(sample, stage, renderedFlood, phase) : null"
         ],
         [
-          651656,
-          651745,
+          651826,
+          651915,
           "openParcelAreaPopup(feature, event.latlng);\n          else toast(\"Tap inside a parcel to see its flood estimate.\");\n          return;"
         ],
         [
-          652237,
-          652690,
+          652407,
+          652860,
           "!document.getElementById(\"buildingsToggle\")?.classList.contains(\"on\")) {\n            toast(\"Tap a highlighted structure or choose Flood Depth.\");\n            return;"
         ],
         [
-          652703,
-          652703,
+          652873,
+          652873,
           "          const parcelFeature = await findParcelFeatureForLocation(\n            event.latlng.lat,\n            event.latlng.lng,\n            { allowNearest: false }\n          );\n          if (!isCurrentQuery() || !document.getElementById(\"buildingsToggle\")?.classList.contains(\"on\")) return;\n          if (parcelFeature) {\n            openParcelFloodPrompt(parcelFeature, event.latlng);\n            return;\n          }\n          toast(\"No parcel contains that building tap. Tap inside a building or choose Water depth.\");\n          return;\n"
         ],
         [
-          654108,
-          654114,
+          654278,
+          654284,
           ""
         ],
         [
-          654254,
-          654525,
+          654424,
+          654695,
           ""
         ],
         [
-          719332,
-          719699,
+          656440,
+          656649,
+          "const satelliteToggle = document.getElementById(\"satelliteToggle\");\n      const toggleSatellite = () => {\n        setSatelliteEnabled(!satelliteToggle?.classList.contains(\"on\"));\n      };\n      satelliteToggle?.addEventListener(\"click\", toggleSatellite);\n      satelliteToggle?.addEventListener(\"keydown\", event => {\n        if (event.key === \"Enter\" || event.key === \" \") {\n          event.preventDefault();\n          toggleSatellite();\n        }\n      }"
+        ],
+        [
+          688491,
+          688665,
+          "Try toggling <strong>Road Names</strong>. Use the <strong>?</strong> at the top right of Layers to see what every switch doe"
+        ],
+        [
+          697304,
+          697403,
           ""
         ],
         [
-          720996,
-          721199,
+          719405,
+          719772,
+          ""
+        ],
+        [
+          721069,
+          721272,
           ""
         ]
       ]
@@ -351,7 +396,7 @@
     {
       "source": "index.html",
       "beforeSha256": "708cd9efa0982e07ff6bcc7badde7c317a52c8448d1ae558bc8c82740cb5b330",
-      "afterSha256": "f9320101eca5deee301d387254d8a8d6389fd8d75fdb24049112726d80845c87",
+      "afterSha256": "f5226a69703100d6f901e870b7764abaaa55fb1c3fb1ed7af5826ff4b17637f4",
       "edits": [
         [
           2870,
@@ -434,36 +479,66 @@
           "?"
         ],
         [
-          100699,
-          101163,
+          88319,
+          89627,
+          "iv class=\"layer-item\">\n              <div id=\"satelliteToggle\" class=\"toggle\" role=\"switch\" tabindex=\"0\" aria-checked=\"false\" aria-label=\"Show satellite imagery\"></div>\n              <div class=\"layer-meta title-with-help\">\n                <div class=\"layer-name\">Satellite"
+        ],
+        [
+          89670,
+          90690,
+          "iv>\n            <div class=\"layer-item\" title=\"Show buildings in the current map view.\">\n              <div id=\"buildingsToggle\" class=\"toggle\" role=\"switch\" tabindex=\"0\" aria-checked=\"false\" aria-label=\"Show buildings\" title=\"Show buildings in the current map view.\"></div>\n              <div class=\"layer-meta title-with-help\">\n                <div class=\"layer-name\">Buildings"
+        ],
+        [
+          90733,
+          91195,
+          "iv>\n            <div class=\"layer-item\">\n              <div id=\"parcelsToggle\" class=\"toggle\" role=\"switch\" tabindex=\"0\" aria-checked=\"false\" aria-label=\"Show parcels\"></div>\n              <div class=\"layer-meta title-with-help\">\n                <div class=\"layer-name\">Parcels</div"
+        ],
+        [
+          91233,
+          91813,
+          "iv>\n\n            <div class=\"layer-item\">\n              <div id=\"nsiStructuresToggle\" class=\"toggle\" role=\"switch\" tabindex=\"0\" aria-checked=\"false\" aria-label=\"Show structural impacts: garage, crawlspace, first floor\"></div>\n              <div class=\"layer-meta title-with-help\">\n                <div class=\"layer-name\">Structural Impacts"
+        ],
+        [
+          91856,
+          91862,
+          "iv>\n            <div class=\"layer-item\">\n              <div id=\"roadImpactsToggle\" class=\"toggle\" role=\"switch\" tabindex=\"0\" aria-checked=\"false\" aria-label=\"Show roads with 6+ inches of water\" title=\"Highlight roads with more than 0.5 ft of modeled water at the selected time\"></div>\n              <div class=\"layer-meta title-with-help\">\n                <div class=\"layer-name\">Roads With 6+ Inches of Water</div>\n              </div>\n            </div>\n            <div class=\"layer-item\">\n              <div id=\"roadsToggle\" class=\"toggle on\" role=\"switch\" tabindex=\"0\" aria-checked=\"true\" aria-label=\"Show road names\"></div>\n              <div class=\"layer-meta title-with-help\">\n                <div class=\"layer-name\">Road Names</div>\n              </div>\n            </div>\n            <div class=\"layer-item shorelysafe-camera-item\" data-html2canvas-ignore=\"true\">\n              <div id=\"webcamsToggle\" class=\"toggle\" role=\"switch\" tabindex=\"0\" aria-checked=\"false\" aria-label=\"Show cameras\"></div>\n              <div class=\"layer-meta title-with-help\">\n                <div class=\"layer-name\">Cameras</div>\n              </div>\n            </div"
+        ],
+        [
+          101647,
+          102111,
           "a past date</h2>\n        <button id=\"observedCalendarCloseBtn\" class=\"centered-close-control\" type=\"button\" aria-label=\"Close past date calendar\">×</button"
         ],
         [
-          101178,
-          101376,
+          102126,
+          102324,
           ""
         ],
         [
-          113135,
-          113186,
+          114083,
+          114134,
           "?"
         ],
         [
-          117332,
-          117432,
+          118280,
+          118380,
           "055fd47a1eb304ef"
         ],
         [
-          117642,
-          117658,
+          118590,
+          118606,
           "f14cd332ff7e59d9"
+        ],
+        [
+          121157,
+          121173,
+          "ab2b7c95ee36fb22"
         ]
       ]
     },
     {
       "source": "tools/app/index.template.html",
       "beforeSha256": "86e975592f92140266fb0fddfd6a00c5b3dfb84a76babe117720770130214928",
-      "afterSha256": "722789bff65d2eb9955d24d04bbf8d881722feca2ca4cb0dcca961dd94c91273",
+      "afterSha256": "cabda665d5b32c31ccb7b45e316c2d235904c15c114e978cd04b8c74aa0bb7de",
       "edits": [
         [
           4110,
@@ -521,23 +596,48 @@
           "?"
         ],
         [
-          41870,
-          42334,
+          29435,
+          30762,
+          "iv class=\"layer-item\">\n              <div id=\"satelliteToggle\" class=\"toggle\" role=\"switch\" tabindex=\"0\" aria-checked=\"false\" aria-label=\"Show satellite imagery\"></div>\n              <div class=\"layer-meta title-with-help\">\n                <div class=\"layer-name\">Satellite"
+        ],
+        [
+          30805,
+          31825,
+          "iv>\n            <div class=\"layer-item\"<!-- floodmapper:native-buildings-title -->>\n              <div id=\"buildingsToggle\" class=\"toggle\" role=\"switch\" tabindex=\"0\" aria-checked=\"false\" aria-label=\"<!-- floodmapper:buildings-toggle-label -->\"<!-- floodmapper:native-buildings-title -->></div>\n              <div class=\"layer-meta title-with-help\">\n                <div class=\"layer-name\">Buildings"
+        ],
+        [
+          31868,
+          32330,
+          "iv>\n            <div class=\"layer-item\">\n              <div id=\"parcelsToggle\" class=\"toggle\" role=\"switch\" tabindex=\"0\" aria-checked=\"false\" aria-label=\"Show parcels\"></div>\n              <div class=\"layer-meta title-with-help\">\n                <div class=\"layer-name\">Parcels</div"
+        ],
+        [
+          32368,
+          32948,
+          "iv>\n\n            <div class=\"layer-item\">\n              <div id=\"nsiStructuresToggle\" class=\"toggle\" role=\"switch\" tabindex=\"0\" aria-checked=\"false\" aria-label=\"Show structural impacts: garage, crawlspace, first floor\"></div>\n              <div class=\"layer-meta title-with-help\">\n                <div class=\"layer-name\">Structural Impacts"
+        ],
+        [
+          32991,
+          32997,
+          "iv>\n            <div class=\"layer-item\">\n              <div id=\"roadImpactsToggle\" class=\"toggle\" role=\"switch\" tabindex=\"0\" aria-checked=\"false\" aria-label=\"Show roads with 6+ inches of water\" title=\"Highlight roads with more than 0.5 ft of modeled water at the selected time\"></div>\n              <div class=\"layer-meta title-with-help\">\n                <div class=\"layer-name\">Roads With 6+ Inches of Water</div>\n              </div>\n            </div>\n            <div class=\"layer-item\">\n              <div id=\"roadsToggle\" class=\"toggle on\" role=\"switch\" tabindex=\"0\" aria-checked=\"true\" aria-label=\"Show road names\"></div>\n              <div class=\"layer-meta title-with-help\">\n                <div class=\"layer-name\">Road Names</div>\n              </div>\n            </div>\n            <div class=\"layer-item shorelysafe-camera-item\" data-html2canvas-ignore=\"true\">\n              <div id=\"webcamsToggle\" class=\"toggle\" role=\"switch\" tabindex=\"0\" aria-checked=\"false\" aria-label=\"Show cameras\"></div>\n              <div class=\"layer-meta title-with-help\">\n                <div class=\"layer-name\">Cameras</div>\n              </div>\n            </div"
+        ],
+        [
+          42818,
+          43282,
           "a past date</h2>\n        <button id=\"observedCalendarCloseBtn\" class=\"centered-close-control\" type=\"button\" aria-label=\"Close past date calendar\">×</button"
         ],
         [
-          42349,
-          42547,
+          43297,
+          43495,
           ""
         ],
         [
-          54338,
-          54389,
+          55286,
+          55337,
           "?"
         ],
         [
-          58468,
-          58542,
+          59416,
+          59490,
           ""
         ]
       ]
@@ -562,7 +662,7 @@
     {
       "source": "tools/app/runtime/04-observation-archives.js",
       "beforeSha256": "5e21aad73fd9e7df80d38e5f40bd798274b83e36d188f6aeac4bf30f0dc88a96",
-      "afterSha256": "57a8676b69c1db54427d4dae9cd4d6d13efc114ec32b0880dcc73bc1387f0ede",
+      "afterSha256": "65c8da1f8ecf1ef0f456fc20ab54f468ce064db31ab6efacecb3d2f47c66871a",
       "edits": [
         [
           23907,
@@ -588,6 +688,26 @@
           31185,
           31224,
           "start.getTime() - 8 * 60 * 60 * 1000"
+        ],
+        [
+          35562,
+          35575,
+          "Roads With 6+ Inches of Water"
+        ],
+        [
+          35861,
+          35972,
+          "atellite</dt><dd>Shows aerial imagery beneath the flood map"
+        ],
+        [
+          36095,
+          36215,
+          "s</dt><dd>Shows property lines. Select a lot to see how much of it may flood.</dd>\n          <dt>Structural Impacts</dt><dd>Shows where modeled water could reach part of a structure or its first occupied floor.</dd>\n          <dt>Roads With 6+ Inches of Water"
+        ],
+        [
+          36450,
+          36563,
+          ""
         ]
       ]
     },
@@ -894,16 +1014,21 @@
     {
       "source": "tools/app/runtime/28-tutorial-and-events.js",
       "beforeSha256": "f6f3db97cf8d4f554af459fd7970546e6bfb3fe89f4962bf99dc4661de239dc1",
-      "afterSha256": "0ed3b90ba7b852fcea1805fb61c9c165e91b1498a2935208c94dc5095410a896",
+      "afterSha256": "2914d5c32932e5d0381a590fc52ace19b2e7df59adbe8afad8d9e816d54fa3a4",
       "edits": [
         [
-          29988,
-          30355,
+          7986,
+          8085,
           ""
         ],
         [
-          31652,
-          31855,
+          30087,
+          30454,
+          ""
+        ],
+        [
+          31751,
+          31954,
           ""
         ]
       ]
@@ -933,7 +1058,7 @@
     {
       "source": "assets/styles/app-01.css",
       "beforeSha256": "575fd5ccbbcd074cd1a5a04fba693902c19a0f3e5cb5ea58b092b7fe823d0fcb",
-      "afterSha256": "45135d93789c7ac0b314efe72e51d5d627b78b405600ee1341fba6cdf48ab8af",
+      "afterSha256": "4cd226654ea47a3a4a3811b049b5db3494ceee855f175f77925f3590a66b4e3b",
       "edits": [
         [
           90888,
@@ -949,13 +1074,23 @@
           94382,
           95971,
           ""
+        ],
+        [
+          125935,
+          127999,
+          ""
+        ],
+        [
+          153169,
+          153169,
+          " html body[data-floodmapper-unified][data-sidebar-density=\"tight\"]:not(.mobile-optimized) #rightRail#rightRail .layers-card .layer-list {\n  display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;column-gap:8px!important;row-gap:0!important;\n }\n html body[data-floodmapper-unified][data-sidebar-density=\"tight\"]:not(.mobile-optimized) #rightRail#rightRail .layer-item {grid-column:auto!important;}\n html body[data-floodmapper-unified][data-sidebar-density=\"tight\"]:not(.mobile-optimized) #rightRail#rightRail .layer-item:has(#nsiStructuresToggle) {grid-column:auto!important;}\n html body[data-floodmapper-unified][data-sidebar-density=\"tight\"]:not(.mobile-optimized) #rightRail#rightRail .layer-item:has(#roadImpactsToggle) {grid-column:1 / -1!important;}\n"
         ]
       ]
     },
     {
       "source": "tools/app/styles/style-002.css",
       "beforeSha256": "bb453c7b40377e0319b06e4b2c9ec172c575e1a5ce666218c7da81ce06b4cc9d",
-      "afterSha256": "77eade978f5f4d5052b152122dabb11caa8c1b78673560d4fd00c30bbceea484",
+      "afterSha256": "fa484c3aded50673a1805cba17c117289288219bc7733a7e000cf105f75eec9b",
       "edits": [
         [
           82409,
@@ -971,6 +1106,16 @@
           85903,
           87492,
           ""
+        ],
+        [
+          117456,
+          119520,
+          ""
+        ],
+        [
+          144690,
+          144690,
+          " html body[data-floodmapper-unified][data-sidebar-density=\"tight\"]:not(.mobile-optimized) #rightRail#rightRail .layers-card .layer-list {\n  display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;column-gap:8px!important;row-gap:0!important;\n }\n html body[data-floodmapper-unified][data-sidebar-density=\"tight\"]:not(.mobile-optimized) #rightRail#rightRail .layer-item {grid-column:auto!important;}\n html body[data-floodmapper-unified][data-sidebar-density=\"tight\"]:not(.mobile-optimized) #rightRail#rightRail .layer-item:has(#nsiStructuresToggle) {grid-column:auto!important;}\n html body[data-floodmapper-unified][data-sidebar-density=\"tight\"]:not(.mobile-optimized) #rightRail#rightRail .layer-item:has(#roadImpactsToggle) {grid-column:1 / -1!important;}\n"
         ]
       ]
     },
@@ -983,6 +1128,94 @@
           17878,
           18082,
           "btn.textContent = gaugeInoperable ? \"Gauge inoperable\" : group.label"
+        ]
+      ]
+    },
+    {
+      "source": "assets/app/unified-controller.js",
+      "beforeSha256": "ab2b7c95ee36fb22a81f7e497a3e7efab4e9fad2ba46e48411afd7cad2505944",
+      "afterSha256": "6633e34b67089f955cdd79bf71c826934e7d87081e97fe50bf0ad004d4078001",
+      "edits": [
+        [
+          1228,
+          1228,
+          " const layerOrder=[['satelliteToggle','Satellite'],['buildingsToggle','Buildings'],['parcelsToggle','Parcels'],['nsiStructuresToggle','Structural Impacts'],['roadImpactsToggle','Roads With 6+ Inches of Water'],['roadsToggle','Road Names'],['webcamsToggle','Cameras']];\n"
+        ],
+        [
+          8009,
+          8009,
+          " function ensureLayers(){\n  const card=document.querySelector('.layers-card');if(!card)return;flag(card,'nww-layers-card',true);\n  let list=card.querySelector('.layer-list');if(!list){list=document.createElement('div');list.className='layer-list';card.append(list);}\n  const desired=[];\n  for(const [id,label]of layerOrder){\n   // Feature modules own capability, state, loading, errors and activation.\n   // Presentation never fabricates switches or disables a native handler.\n   const toggle=document.getElementById(id),row=toggle?.closest('.layer-item');if(!row)continue;\n   text(row.querySelector('.layer-name'),label);attr(toggle,'aria-label','Show '+label.toLowerCase());\n   const note=row.querySelector('.unified-layer-note');\n   if(note){if(toggle.getAttribute('aria-describedby')===note.id)toggle.removeAttribute('aria-describedby');note.remove();toggle.removeAttribute('aria-disabled');row.removeAttribute('title');}\n   flag(row,'ui-unavailable',false);flag(row,'ui-locked',false);desired.push(row);\n  }\n  for(let i=0;i<desired.length;i++)if(list.children[i]!==desired[i])list.insertBefore(desired[i],list.children[i]||null);\n  const hint=document.getElementById('nativeRoadNamesHint');if(hint&&!hint.hidden)hint.hidden=true;\n }\n"
+        ],
+        [
+          11401,
+          11401,
+          "Layers();ensure"
+        ],
+        [
+          29277,
+          29284,
+          ""
+        ]
+      ]
+    },
+    {
+      "source": "tools/app/runtime/10-map-geometry-and-layers.js",
+      "beforeSha256": "246056155d358dfd721ba862b645819a51a21de416dff7a52069ca3422ca2247",
+      "afterSha256": "c41f09baf51a16e19b02fa66c342edc615043b878a39c1c4e22ecfb8698efb72",
+      "edits": [
+        [
+          31496,
+          31763,
+          "const toggle = document.getElementById(\"satelliteToggle\");\n      if (toggle) {\n        toggle.classList.toggle(\"on\", shouldEnable);\n        toggle.setAttribute(\"aria-checked\", String(shouldEnable"
+        ],
+        [
+          31775,
+          31863,
+          ""
+        ]
+      ]
+    },
+    {
+      "source": "tools/app/runtime/27-mobile-and-address.js",
+      "beforeSha256": "9134155352ced7995fb5958d22fb4e0f1f46090ae0d2edd26b0d2025d7b69454",
+      "afterSha256": "2b82a20ae856c4973d547489cf2f03372cb4a191c56a4bd5701a0bcb1457610a",
+      "edits": [
+        [
+          1494,
+          1703,
+          "const satelliteToggle = document.getElementById(\"satelliteToggle\");\n      const toggleSatellite = () => {\n        setSatelliteEnabled(!satelliteToggle?.classList.contains(\"on\"));\n      };\n      satelliteToggle?.addEventListener(\"click\", toggleSatellite);\n      satelliteToggle?.addEventListener(\"keydown\", event => {\n        if (event.key === \"Enter\" || event.key === \" \") {\n          event.preventDefault();\n          toggleSatellite();\n        }\n      }"
+        ],
+        [
+          33545,
+          33719,
+          "Try toggling <strong>Road Names</strong>. Use the <strong>?</strong> at the top right of Layers to see what every switch doe"
+        ]
+      ]
+    },
+    {
+      "source": "tools/app/unified-controller.js",
+      "beforeSha256": "ab2b7c95ee36fb22a81f7e497a3e7efab4e9fad2ba46e48411afd7cad2505944",
+      "afterSha256": "6633e34b67089f955cdd79bf71c826934e7d87081e97fe50bf0ad004d4078001",
+      "edits": [
+        [
+          1228,
+          1228,
+          " const layerOrder=[['satelliteToggle','Satellite'],['buildingsToggle','Buildings'],['parcelsToggle','Parcels'],['nsiStructuresToggle','Structural Impacts'],['roadImpactsToggle','Roads With 6+ Inches of Water'],['roadsToggle','Road Names'],['webcamsToggle','Cameras']];\n"
+        ],
+        [
+          8009,
+          8009,
+          " function ensureLayers(){\n  const card=document.querySelector('.layers-card');if(!card)return;flag(card,'nww-layers-card',true);\n  let list=card.querySelector('.layer-list');if(!list){list=document.createElement('div');list.className='layer-list';card.append(list);}\n  const desired=[];\n  for(const [id,label]of layerOrder){\n   // Feature modules own capability, state, loading, errors and activation.\n   // Presentation never fabricates switches or disables a native handler.\n   const toggle=document.getElementById(id),row=toggle?.closest('.layer-item');if(!row)continue;\n   text(row.querySelector('.layer-name'),label);attr(toggle,'aria-label','Show '+label.toLowerCase());\n   const note=row.querySelector('.unified-layer-note');\n   if(note){if(toggle.getAttribute('aria-describedby')===note.id)toggle.removeAttribute('aria-describedby');note.remove();toggle.removeAttribute('aria-disabled');row.removeAttribute('title');}\n   flag(row,'ui-unavailable',false);flag(row,'ui-locked',false);desired.push(row);\n  }\n  for(let i=0;i<desired.length;i++)if(list.children[i]!==desired[i])list.insertBefore(desired[i],list.children[i]||null);\n  const hint=document.getElementById('nativeRoadNamesHint');if(hint&&!hint.hidden)hint.hidden=true;\n }\n"
+        ],
+        [
+          11401,
+          11401,
+          "Layers();ensure"
+        ],
+        [
+          29277,
+          29284,
+          ""
         ]
       ]
     }

@@ -1,3 +1,4 @@
+import { openLayerGroup } from './browser_layers.mjs';
 import assert from 'node:assert/strict';
 import { stat } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
@@ -397,7 +398,8 @@ try {
         panel.querySelector('[data-group="map"]').getAttribute('aria-selected') === 'true' &&
         (!address.getClientRects().length || layers.getBoundingClientRect().top < address.getBoundingClientRect().top);
     }, {}, {timeout:7_000});
-    await drawer.getByRole('switch',{name:/roads with 6\+ inches of water/i}).waitFor();
+    await openLayerGroup(page, 'Transportation');
+    await drawer.getByRole('switch',{name:'Flooded Roads',exact:true}).waitFor();
     await drawer.getByRole('tab',{name:'Tools'}).tap();
     assert.equal(await drawer.getByText('Map credits', {exact:true}).count(), 0);
     await page.locator('#townAddressCard').waitFor();

@@ -13,7 +13,6 @@
  const mobile=matchMedia('(max-width:900px), (max-height:560px), (max-width:1366px) and (any-pointer:coarse)');
  const shortNoticeLayout=matchMedia('(orientation:landscape) and (max-height:280px) and (min-width:500px)');
  const owned=new WeakMap(),bound=new WeakSet();
- const layerOrder=[['satelliteToggle','Satellite'],['buildingsToggle','Buildings'],['parcelsToggle','Parcels'],['nsiStructuresToggle','Structural Impacts'],['roadImpactsToggle','Roads With 6+ Inches of Water'],['roadsToggle','Road Names'],['webcamsToggle','Cameras']];
  const groups={forecast:'.data-source-card,#forecastScenarioCard,#returnIntervalCard,#timelineIntervalCard,#calendarCard,.mobile-top-tides-card',map:'.overlay-card,.datum-card,.opacity-card,.layers-card,.top-tides-card',tools:'#mapperTutorialBtn,#avalonTourBtn'};
  const safeProbe=document.createElement('div');safeProbe.id='unifiedSafeAreaProbe';safeProbe.setAttribute('aria-hidden','true');safeProbe.style.cssText='position:fixed;visibility:hidden;pointer-events:none;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)';body.append(safeProbe);
  let chosenSection=panel.dataset.nwwSection||'forecast';
@@ -81,22 +80,6 @@
    if(!bound.has(button)){button.addEventListener('click',event=>{event.preventDefault();event.stopImmediatePropagation();const current=[...days.querySelectorAll('.timeline-day')],i=current.findIndex(e=>e.classList.contains('active')||e.getAttribute('aria-current')==='date');current[Math.max(0,i)+delta]?.click();},true);bound.add(button);}
   }
  }
- function ensureLayers(){
-  const card=document.querySelector('.layers-card');if(!card)return;flag(card,'nww-layers-card',true);
-  let list=card.querySelector('.layer-list');if(!list){list=document.createElement('div');list.className='layer-list';card.append(list);}
-  const desired=[];
-  for(const [id,label]of layerOrder){
-   // Feature modules own capability, state, loading, errors and activation.
-   // Presentation never fabricates switches or disables a native handler.
-   const toggle=document.getElementById(id),row=toggle?.closest('.layer-item');if(!row)continue;
-   text(row.querySelector('.layer-name'),label);attr(toggle,'aria-label','Show '+label.toLowerCase());
-   const note=row.querySelector('.unified-layer-note');
-   if(note){if(toggle.getAttribute('aria-describedby')===note.id)toggle.removeAttribute('aria-describedby');note.remove();toggle.removeAttribute('aria-disabled');row.removeAttribute('title');}
-   flag(row,'ui-unavailable',false);flag(row,'ui-locked',false);desired.push(row);
-  }
-  for(let i=0;i<desired.length;i++)if(list.children[i]!==desired[i])list.insertBefore(desired[i],list.children[i]||null);
-  const hint=document.getElementById('nativeRoadNamesHint');if(hint&&!hint.hidden)hint.hidden=true;
- }
  function ensureReturnPeriodSelect(){
   const card=document.getElementById('returnIntervalCard');if(!card)return;
   const buttons=[...card.querySelectorAll('button[data-return-years]')];if(!buttons.length)return;
@@ -142,7 +125,7 @@
   if(wasModal!==(open&&!childModal))document.dispatchEvent(new CustomEvent('nww:modalchange',{detail:{opener}}));
  }
  function normalize(){
-  ensureControlButtons();ensureHeader();ensureDays();ensureLayers();ensureReturnPeriodSelect();
+  ensureControlButtons();ensureHeader();ensureDays();ensureReturnPeriodSelect();
   const title=sourceCard?.querySelector('h2');text(title,'Flood Data');
   const downloadCard=document.getElementById('downloadCard');if(downloadCard?.getAttribute('role')==='button'){downloadCard.removeAttribute('role');downloadCard.removeAttribute('tabindex');downloadCard.removeAttribute('aria-label');}
   for(const [id,label]of [['forecastDataBtn','Forecast'],['observedDataBtn','Past'],['returnIntervalDataBtn','Modeled Floods'],['forecastLowBtn','Best Case'],['forecastMeanBtn','Likely'],['forecastHighBtn','Worst Case'],['openDownloadModalBtn','Export Map']])text(document.getElementById(id),label);
@@ -367,7 +350,7 @@
  },true);
  document.addEventListener('nww:reveal-control',event=>{if(mobile.matches&&typeof event.detail==='string'){const element=document.querySelector(event.detail);if(element)selectSection(element.closest('[data-nww-group]')?.dataset.nwwGroup||'forecast');syncDrawer();schedule();}});
  const observer=new MutationObserver(records=>{if(records.some(m=>m.type!=='attributes'||m.attributeName!=='style'||owned.get(m.target)!==m.target.getAttribute('style')))schedule();});
- for(const e of [panel,rail,timeline])observer.observe(e,{subtree:true,childList:true,characterData:true,attributes:true,attributeFilter:['class','hidden','aria-current','data-nww-section']});
+ for(const e of [panel,rail,timeline])observer.observe(e,{subtree:true,childList:true,characterData:true,attributes:true,attributeFilter:['class','hidden','open','aria-current','data-nww-section']});
  const geometryObserver=new MutationObserver(records=>{if(records.some(m=>owned.get(m.target)!==m.target.getAttribute('style')))schedule();});
  for(const e of [panel,rail,timeline,document.getElementById('mapTitleBadge'),document.getElementById('timelineBubble')])if(e)geometryObserver.observe(e,{attributes:true,attributeFilter:['style']});
  observer.observe(body,{attributes:true,attributeFilter:['class']});

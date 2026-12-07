@@ -140,7 +140,7 @@ async function testCompact(page,label){
  await openDrawer(page);await settle(page);
  let row=await inspect(page,label+' drawer');check(contained(row.left.box,row),label+' drawer stays in the viewport',row);
  check(!row.left.inert,label+' open drawer is interactive',row);
- for(const [tab,control]of [['Flood data','#forecastDataBtn'],['Map layers','#satelliteToggle'],['Tools','#townAddressClearBtn']]){
+ for(const [tab,control]of [['Flood data','#forecastDataBtn'],['Map layers','.layers-card .layer-group:first-child > summary'],['Tools','#townAddressClearBtn']]){
   const tabControl=page.getByRole('tab',{name:tab,exact:true});
   await tabControl.click({noWaitAfter:true});await settle(page);
   if(tab==='Map layers')await checkRailOrder(page,'#mobileRailMount',label);

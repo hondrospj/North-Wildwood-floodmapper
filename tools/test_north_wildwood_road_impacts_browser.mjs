@@ -1,3 +1,4 @@
+import { openLayerGroup } from './browser_layers.mjs';
 import assert from "node:assert/strict";
 
 const playwright = await import(process.env.PLAYWRIGHT_MODULE || "playwright");
@@ -38,10 +39,12 @@ try {
       const status = page.locator("#roadImpactsStatus");
       const activate = () => touch ? toggle.tap() : toggle.press("Space");
       const openLayers = async () => {
-        if (!touch) return;
-        await page.locator("#mobileControlsToggle").tap();
-        const tab = page.getByRole("tab", { name: "Map layers" });
-        if (await tab.getAttribute("aria-selected") !== "true") await tab.tap();
+        if (touch) {
+          await page.locator("#mobileControlsToggle").tap();
+          const tab = page.getByRole("tab", { name: "Map layers" });
+          if (await tab.getAttribute("aria-selected") !== "true") await tab.tap();
+        }
+        await openLayerGroup(page, "Transportation");
       };
       const closeLayers = async () => {
         if (touch) await page.locator("#mobileControlsClose").tap();
@@ -109,7 +112,7 @@ try {
       else await overlayHelp.press("Enter");
       const info = page.locator("#infoModal");
       await info.waitFor();
-      assert.match(await info.locator("#infoModalBody").textContent(), /Roads With 6\+ Inches of Water.*modeled surface below the deck/s);
+      assert.match(await info.locator("#infoModalBody").textContent(), /Flooded Roads.*modeled surface below the deck/s);
       await page.keyboard.press("Escape");
       await info.waitFor({ state: "hidden" });
       assert.deepEqual(errors, []);

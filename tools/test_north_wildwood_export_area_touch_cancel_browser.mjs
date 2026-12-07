@@ -1,3 +1,4 @@
+import { openLayerGroup } from './browser_layers.mjs';
 // Chromium CDP generates real browser pointercancel and lostpointercapture events.
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -69,6 +70,7 @@ try {
       }
     });
   });
+  await openLayerGroup(page, 'Transportation');
   if (await page.locator('#roadsToggle').getAttribute('aria-checked') === 'true') await click('roadsToggle');
   await click('openDownloadModalBtn');
   await click('downloadBtn');

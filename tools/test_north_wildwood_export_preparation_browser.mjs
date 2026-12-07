@@ -1,3 +1,4 @@
+import { openLayerGroup } from './browser_layers.mjs';
 // Native export controls, real archive/library transports, and a real retry ZIP.
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -58,6 +59,7 @@ try{
   });
   await page.goto(process.env.NWW_TEST_URL||'http://127.0.0.1:8765/index.html',{waitUntil:'domcontentloaded',timeout:90000});
   await page.waitForFunction(()=>document.body.classList.contains('nw-app-ready')&&floodFrameState==='ready',{},{timeout:90000});
+  await openLayerGroup(page, 'Transportation');
   if(await page.locator('#roadsToggle').getAttribute('aria-checked')==='true')await page.locator('#roadsToggle').click();
   await page.locator('#openDownloadModalBtn').click();
   await page.locator('#exportFormatPngBtn').click();

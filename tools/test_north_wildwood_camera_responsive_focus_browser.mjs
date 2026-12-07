@@ -1,3 +1,4 @@
+import { openLayerGroup } from './browser_layers.mjs';
 import assert from "node:assert/strict";
 
 const playwright = await import(process.env.PLAYWRIGHT_MODULE || "playwright");
@@ -39,6 +40,7 @@ try {
   const marker = page.locator(markerSelector);
   const controls = page.locator("#mobileControlsToggle");
   const close = page.locator("#webcamClose");
+  await openLayerGroup(page, "Live Conditions");
   await page.locator("#webcamsToggle").press("Space");
   await marker.press("Enter");
   await page.waitForFunction(() => document.getElementById("webcamPanel").dataset.playerState === "embed-loaded");
@@ -97,6 +99,7 @@ try {
     document.getElementById("nwSiteLoader").hidden, null, { timeout: 90000 });
   await phone.locator("#mobileControlsToggle").tap();
   await phone.getByRole("tab", { name: "Map layers", exact: true }).tap();
+  await openLayerGroup(phone, "Live Conditions");
   await phone.locator("#webcamsToggle").tap();
   const phoneViewer = phone.locator("#webcamPanel");
   await phone.locator(markerSelector).tap();

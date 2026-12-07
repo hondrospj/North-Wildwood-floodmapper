@@ -1,3 +1,4 @@
+import { openLayerGroup } from './browser_layers.mjs';
 // Full app: a real vector-road provider outage must produce a visible, retryable
 // preview error. Recovery uses genuine provider PBFs; only transport is controlled.
 import assert from 'node:assert/strict';
@@ -91,6 +92,7 @@ const snapshot=label=>page.evaluate(label=>{
 try{
   await page.goto(process.env.NWW_TEST_URL||'http://127.0.0.1:8765/index.html',{waitUntil:'domcontentloaded',timeout:90000});
   await page.waitForFunction(()=>document.body.classList.contains('nw-app-ready')&&floodFrameState==='ready',{},{timeout:90000});
+  await openLayerGroup(page, 'Transportation');
   if(await page.locator('#roadsToggle').getAttribute('aria-checked')!=='true')await page.locator('#roadsToggle').click({noWaitAfter:true});
   await page.evaluate(async()=>{await roadsLayer.whenReady({timeoutMs:45000});});
   await page.evaluate(()=>{

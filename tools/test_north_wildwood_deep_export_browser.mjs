@@ -1,3 +1,4 @@
+import { openLayerGroup } from './browser_layers.mjs';
 import assert from 'node:assert/strict';import fs from 'node:fs';import path from 'node:path';
 import {setNativeExportRange,reviewNativeExport,exportSelectionSnapshot,frameNativeBuildingRoof,findNativeBuildingRoof,checkNativeParcelVectors3d} from './helpers/north_wildwood_deep_export_browser.mjs';
 const playwright=await import(process.env.PLAYWRIGHT_MODULE||'playwright');
@@ -13,6 +14,7 @@ page.on('pageerror',error=>result.errors.push(error.message));
 try{
   await page.goto(process.env.NWW_TEST_URL||'http://127.0.0.1:9022/index.html',{waitUntil:'domcontentloaded',timeout:90000});
   await page.waitForFunction(()=>document.body.classList.contains('nw-app-ready')&&floodFrameState==='ready',{},{timeout:90000});
+  await openLayerGroup(page, 'Transportation');
   if(await page.locator('#roadsToggle').evaluate(el=>el.classList.contains('on')))await page.locator('#roadsToggle').click();
   const range=await page.evaluate(()=>{
     const rows=getForecastExportEntries().filter(entry=>entryTimeMs(entry)%3600000===0);
@@ -48,6 +50,7 @@ try{
     if(gl)gl.getExtension('WEBGL_lose_context')?.loseContext();
     return {webgl2:!!gl};
   });
+  await openLayerGroup(page, 'Buildings & Property');
   await page.locator('#buildingsToggle').click();
   await page.locator('.nw-simple-view').click();
   if(result.capability.webgl2){
