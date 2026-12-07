@@ -29,6 +29,8 @@ jobs:
     if: github.repository == 'hondrospj/North-Wildwood-floodmapper' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/gh-pages')
     runs-on: ubuntu-latest
     timeout-minutes: 25
+    env:
+      HALF_FOOT_PREVIEW_SHA: b453d851f091003864dcee1cb47ef234438ffae9
     concurrency:
       group: github-pages
       queue: max
@@ -78,6 +80,16 @@ jobs:
             !/assets/hydraulic-v17/
             !/assets/hydraulic-v19/
             !/assets/hydraulic-v20/
+
+      - name: Check out the verified half-foot preview
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: ${{ env.HALF_FOOT_PREVIEW_SHA }}
+          path: half-foot-preview
+          filter: blob:none
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: /assets/half-foot/
 
       - name: Check out immutable forecast and observations
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
@@ -149,6 +161,14 @@ jobs:
           # The app uses the v29 atlas. Keep obsolete atlases out of the artifact.
           rsync -a --exclude='/hydraulic-v17/' --exclude='/hydraulic-v19/' --exclude='/hydraulic-v20/' assets/ ../_site/assets/
 
+      - name: Add the half-foot preview at its own Pages path
+        run: |
+          preview=half-foot-preview/assets/half-foot
+          test "$(git -C half-foot-preview rev-parse HEAD)" = "$HALF_FOOT_PREVIEW_SHA"
+          test -s "$preview/index.html"
+          jq -e '.cellSizeFt == 0.5 and (.levels["1"].tiles | any(length > 0))' "$preview/data/manifest.json" > /dev/null
+          rsync -a --delete "$preview/" _site/assets/half-foot/
+
       - name: Validate and stage forecast and observation data
         run: |
           python3 source/tools/pages_forecast_overlay.py source _site > "$RUNNER_TEMP/pages-data.json"
@@ -179,7 +199,7 @@ jobs:
         id: deployment
         uses: actions/deploy-pages@d6db90164ac5ed86f2b6aed7e0febac5b3c0c03e
 
-      - name: Verify forecast and observation files served by GitHub Pages
+      - name: Verify forecast, observations, and half-foot preview on GitHub Pages
         if: ${{ !inputs.dry_run }}
         run: |
           site='https://hondrospj.github.io/North-Wildwood-floodmapper/'
@@ -188,6 +208,11 @@ jobs:
           if [[ -f _site/data/v41/latest.json ]]; then
             files+=(data/v41/latest.json data/v41/latest.png data/v41/latest.csv)
           fi
+          preview=assets/half-foot
+          tile_sha="$(jq -er 'first(.levels["1"].tiles[] | select(length > 0))' "_site/$preview/data/manifest.json")"
+          [[ "$tile_sha" =~ ^[a-f0-9]{64}$ ]]
+          files+=("$preview/index.html" "$preview/data/manifest.json"
+            "$preview/vendor/jsquash-webp/webp_enc.wasm" "$preview/data/tiles/$tile_sha.webp")
           for path in "${files[@]}"; do
             for attempt in {1..12}; do
               query="pages-proof=$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT-$attempt"
