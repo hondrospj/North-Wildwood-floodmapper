@@ -114,10 +114,11 @@
       scrollbar-width:none;
     }
     #timelineDock #timelineDayTabs .timeline-day {
-      min-width:66px !important;
       white-space:nowrap !important;
     }
-    #timelineDock #timelineDayTabs .timeline-day.gauge-inoperable { min-width:132px !important; }
+    /* Let partial days keep their proportional width on the shared desktop time axis. */
+    #timelineDock:not([data-nww-centered-slider]) #timelineDayTabs .timeline-day { min-width:66px !important; }
+    #timelineDock:not([data-nww-centered-slider]) #timelineDayTabs .timeline-day.gauge-inoperable { min-width:132px !important; }
 
     .mapper-tutorial-card {
       display:grid;

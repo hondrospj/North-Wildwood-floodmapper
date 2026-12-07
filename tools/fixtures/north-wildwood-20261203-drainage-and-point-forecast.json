@@ -319,7 +319,7 @@
     {
       "source": "assets/styles/app-05.css",
       "beforeSha256": "790b91be64b0c542e4314bbf03723f4beec42421d4151d617c6a4e8657647f09",
-      "afterSha256": "1e5c273d16809e3168e979f109365474b88b020909b50959026ece61f0ada670",
+      "afterSha256": "9d937453327b109426226a39cdc256be9049f95f403ff45a134d4a65f123e8d3",
       "edits": [
         [
           270520,
@@ -327,8 +327,18 @@
           ""
         ],
         [
-          333317,
-          335511,
+          273564,
+          273564,
+          "      min-width:66px !important;\n"
+        ],
+        [
+          273611,
+          273858,
+          "#timelineDock"
+        ],
+        [
+          333518,
+          335712,
           ""
         ]
       ]
@@ -336,7 +346,7 @@
     {
       "source": "index.html",
       "beforeSha256": "708cd9efa0982e07ff6bcc7badde7c317a52c8448d1ae558bc8c82740cb5b330",
-      "afterSha256": "710136c436c16f08be29bd50b54a5d5a2ac8bf9a4b0160f0dc973dacc92aab4a",
+      "afterSha256": "cdbbaa064eb818728c80d281e17f6fc634bb699b840ac01d5dfa0e34e50ccdc7",
       "edits": [
         [
           2870,
@@ -896,12 +906,22 @@
     {
       "source": "tools/app/styles/style-053.css",
       "beforeSha256": "991d343ad1f2f91612f626bf0c38bc600f5fa0e20e15665564dc532921d6f11a",
-      "afterSha256": "1ba1d7718bb20a308a7dc7db0d38180789f26c892394ab90e27a57d6488ce731",
+      "afterSha256": "892d8cdd376b3db3b3e09b24954f10c4ec18af5a664d20b36b93d76f86f65821",
       "edits": [
         [
-          1833,
-          3645,
+          1834,
+          3646,
           ""
+        ],
+        [
+          4878,
+          4878,
+          "      min-width:66px !important;\n"
+        ],
+        [
+          4925,
+          5172,
+          "#timelineDock"
         ]
       ]
     },

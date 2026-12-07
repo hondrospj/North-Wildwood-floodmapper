@@ -84,6 +84,26 @@ async function checkRailOrder(page,parent,label){
 }
 async function openDrawer(page){if(!await page.locator('body').evaluate(e=>e.classList.contains('mobile-controls-open')))await page.locator('#mobileControlsToggle').click({noWaitAfter:true});await page.locator('#nwwMobileControlHeader').waitFor({state:'visible'});}
 async function closeDrawer(page){if(await page.locator('body').evaluate(e=>e.classList.contains('mobile-controls-open'))){const close=page.locator('#mobileControlsClose');if(await close.isVisible())await close.click({noWaitAfter:true});else{check(false,'Compact drawer keeps a visible close button');await page.keyboard.press('Escape');}}}
+async function checkDayBandAlignment(page,label){
+ const bands=await page.evaluate(()=>{
+  if(!document.querySelector('#timelineDock[data-nww-centered-slider]'))return null;
+  const slider=document.getElementById('hourSlider');
+  const track=slider.getBoundingClientRect();
+  const thumbWidth=parseFloat(getComputedStyle(slider).getPropertyValue('--nww-thumb-size'));
+  const min=Number(slider.min),max=Number(slider.max);
+  const frameX=frame=>track.left+thumbWidth/2+(frame-min)/(max-min)*(track.width-thumbWidth);
+  return [...document.querySelectorAll('#timelineDayTabs .timeline-day')].map(day=>{
+   const edges=day.getBoundingClientRect();
+   return {
+    date:day.textContent,
+    actual:[edges.left,edges.right],
+    expected:[frameX(Math.max(min,Number(day.dataset.start)-0.5)),frameX(Math.min(max,Number(day.dataset.end)+0.5))]
+   };
+  });
+ });
+ if(bands)check(bands.length>0&&bands.every(day=>day.actual.every((x,i)=>Math.abs(x-day.expected[i])<1)),
+  label+' day bands share the slider frame boundaries',bands);
+}
 async function compactReadability(page,label){
  const visual=await page.evaluate(()=>{
   const visibleText=root=>{const rows=[],walk=document.createTreeWalker(root,NodeFilter.SHOW_TEXT);let node;
@@ -145,6 +165,7 @@ async function geometryChecks(page,label,mustKeepDesktop){
  if(mustKeepDesktop)check(row.layout==='desktop',label+' preserves side-by-side controls',row);
  if(/^(Small desktop|Short wide|Phone|Zoom-equivalent|Short phone|Touch laptop)/.test(label))check(row.layout==='mobile',label+' uses a readable compact fallback',row);
  if(row.layout==='desktop'){
+  await checkDayBandAlignment(page,label);
   await checkRailOrder(page,'#rightRail',label);
   for(const side of ['left','right']){
    const pane=row[side];check(contained(pane.box,row),label+' '+side+' sidebar is fully on screen',row);
