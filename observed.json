@@ -7,7 +7,7 @@
   "datum": "NAVD88",
   "timeZone": "America/New_York",
   "method": "Hourly maxima derived from the city-primary composite 15-minute archive; Stone Harbor supplies missing city anchors",
-  "lastProcessedISO": "2026-12-06T15:06:45Z",
+  "lastProcessedISO": "2026-12-07T14:50:19Z",
   "archiveStartDate": "2007-10-01",
   "archiveEndDate": "2026-12-06",
   "navd88OffsetFromMllwFt": -2.75,
@@ -1689966,7 +1689966,7 @@
   ],
   "fullArchiveBuiltISO": "2026-06-29T21:25:49Z",
   "sourceUrlTemplate": "https://waterservices.usgs.gov/nwis/iv/?format=json&sites=01411360&parameterCd=72279&startDT=2026-06-27T21%3A00%3A00Z&endDT=2026-06-29T21%3A00%3A00Z&siteStatus=all",
-  "lastIncrementalUpdateISO": "2026-12-06T15:06:45Z",
+  "lastIncrementalUpdateISO": "2026-12-07T14:50:19Z",
   "schema": "north-wildwood-composite-gauge-hourly-v2",
   "jonasCalibration": {
     "date": "2016-01-23",
