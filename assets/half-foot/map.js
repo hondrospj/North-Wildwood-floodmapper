@@ -17,6 +17,10 @@ const nativeZoom = document.getElementById("nativeZoom");
 
 const map = L.map("map", { zoomControl: false, maxZoom: 23 }).setView([39.006, -74.798], 15);
 L.control.zoom({ position: "topright" }).addTo(map);
+const floodPane = map.createPane("halfFootFlood");
+floodPane.style.zIndex = "410";
+floodPane.style.opacity = "0.83";
+floodPane.style.pointerEvents = "none";
 L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}", {
   maxNativeZoom: 19,
   maxZoom: 23,
@@ -63,12 +67,13 @@ const AlignedImage = L.ImageOverlay.extend({
   initialize(url, corners) {
     this.tileCorners = corners;
     L.ImageOverlay.prototype.initialize.call(this, url, L.latLngBounds(corners), {
-      className: "half-foot-tile", interactive: false, opacity: 0.83
+      className: "half-foot-tile", interactive: false, pane: "halfFootFlood"
     });
   },
 
   _reset() {
-    this.positionImage(this.tileCorners.map(point => this._map.latLngToLayerPoint(point)));
+    const origin = this._map.getPixelOrigin();
+    this.positionImage(this.tileCorners.map(point => this._map.project(point).subtract(origin)));
   },
 
   _animateZoom(event) {
@@ -80,11 +85,12 @@ const AlignedImage = L.ImageOverlay.extend({
     image.width = TILE_SIZE;
     image.height = TILE_SIZE;
     image.style.transformOrigin = "0 0";
-    image.style.transform = `matrix(${
-      [(topRight.x - topLeft.x) / TILE_SIZE, (topRight.y - topLeft.y) / TILE_SIZE,
-        (bottomLeft.x - topLeft.x) / TILE_SIZE, (bottomLeft.y - topLeft.y) / TILE_SIZE,
-        topLeft.x, topLeft.y].join(",")
-    })`;
+    // Cover fractional screen-pixel seams without applying opacity twice where tiles meet.
+    const x = topRight.subtract(topLeft);
+    const y = bottomLeft.subtract(topLeft);
+    const across = x.multiplyBy((1 + 0.5 / Math.hypot(x.x, x.y)) / TILE_SIZE);
+    const down = y.multiplyBy((1 + 0.5 / Math.hypot(y.x, y.y)) / TILE_SIZE);
+    image.style.transform = `matrix(${[across.x, across.y, down.x, down.y, topLeft.x, topLeft.y].join(",")})`;
   }
 });
 
