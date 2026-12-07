@@ -1,4 +1,6 @@
 // Native-control helpers: no application-function replacements or data injection.
+import { openLayerGroup } from '../browser_layers.mjs';
+
 export async function setNativeExportRange(page, startUtc, endUtc) {
   const values=await page.evaluate(times=>times.map(value=>{
     const date=new Date(value),parts=getNyParts(date);
@@ -130,6 +132,7 @@ export async function checkNativeParcelVectors3d(page, url) {
     };
   });
   const before = await snapshot();
+  await openLayerGroup(page, 'Buildings & Property');
   const toggle = page.locator('#parcelsToggle');
   await toggle.click();
   await page.waitForFunction(() => {
