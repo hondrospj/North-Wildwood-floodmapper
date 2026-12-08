@@ -53,7 +53,7 @@
         !Number.isFinite(issue) || issue % (6 * hour) || issue > now || now - issue > 24 * hour ||
         !Number.isFinite(issued) || issued < issue || issued > now + 5 * 60000 ||
         !/^[0-9a-f]{64}$/.test(file?.sha256) || map.sourceCsvSha256 !== file.sha256) {
-      throw new Error("No current Stone Harbor V41 forecast");
+      throw new Error("No Forecast - Email Admin pj@cupajoe.live");
     }
     const checksum = await crypto.subtle.digest("SHA-256", bytes);
     const hex = Array.from(new Uint8Array(checksum), byte => byte.toString(16).padStart(2, "0")).join("");
@@ -361,7 +361,7 @@ body:has(#contoursToggle[aria-busy="true"]) #contoursStatus{display:none!importa
   }
 
   @media (max-width: 319px) {
-    /* Keep the header and legend in the same place if the town name wraps. */
+    /* s */
     html[data-nww-phone] body {
       --phone-header-height: 4rem;
     }
@@ -685,7 +685,7 @@ body:has(#contoursToggle[aria-busy="true"]) #contoursStatus{display:none!importa
         <section class="rail-card top-tides-card">
           <div class="rail-head">
             <div>
-              <h3>Top 10 Highest Floods</h3>
+              <h3>Top 10 Coastal Floods</h3>
             </div>
           </div>
           <div id="topTideList" class="top-tide-list"></div>
@@ -1006,7 +1006,7 @@ body:has(#contoursToggle[aria-busy="true"]) #contoursStatus{display:none!importa
         <h3 id="playbackStillThereTitle">Still there?</h3>
         <button id="playbackStillThereCloseBtn" class="datum-modal-close centered-close-control" type="button" aria-label="Stop historical playback">×</button>
       </div>
-      <div class="datum-modal-body">Historical playback has advanced through 20 consecutive days.</div>
+      <div class="datum-modal-body">Historical playback has advanced through 20 consecutive flood days. </div>
       <div class="playback-still-there-actions">
         <button id="playbackStillThereStopBtn" type="button">Stop</button>
         <button id="playbackStillThereContinueBtn" class="active" type="button">Continue playback</button>
