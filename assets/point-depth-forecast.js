@@ -74,7 +74,10 @@
       return;
     }
     const width = Math.max(240, Math.min(620, Math.round(host.clientWidth) || 430));
-    const height = width < 400 ? 178 : 198;
+    const shortLandscape = window.matchMedia("(max-height: 460px) and (orientation: landscape)").matches;
+    const height = shortLandscape
+      ? Math.max(86, Math.min(146, Math.round(window.innerHeight * .36)))
+      : width < 400 ? 178 : 198;
     const left = 50, right = width - 10, bottom = height - 29;
     const top = Math.max(0.5, Math.ceil(Math.max(...valid.map(row => row.depth)) * 2) / 2);
     const start = rows[0].time, end = rows[rows.length - 1].time;
@@ -98,7 +101,7 @@
     const singletons = runs.filter(segment => segment.length === 1).map(segment => segment[0]);
     const tick = time => (end - start < 86400000 ? tickTime : tickDate).format(time);
     host.innerHTML = `${reading}
-      <div class="point-forecast-plot" style="--plot-left:${100*left/width}%;--plot-width:${100*(right-left)/width}%;--plot-aspect:${width/height}">
+      <div class="point-forecast-plot" style="--plot-left:${100*left/width}%;--plot-width:${100*(right-left)/width}%">
       <svg viewBox="0 0 ${width} ${height}" role="img" aria-label="Estimated street-level water depth in feet over time, Eastern time">
         ${[0,top/2,top].map(depth => `<line x1="${left}" x2="${right}" y1="${y(depth)}" y2="${y(depth)}" class="point-forecast-grid"/><text x="${left-5}" y="${y(depth)+4}" text-anchor="end">${Number(depth.toFixed(2))}${depth === top ? " ft" : ""}</text>`).join("")}
         <path class="point-forecast-line" d="${path}"/>
@@ -214,6 +217,23 @@
       }
       host.removeAttribute("role");
       plotPointDepths(host, usable, selectedTime);
+      if (!host.querySelector("svg")) return;
+      let resizeFrame;
+      const onResize = () => {
+        cancelAnimationFrame(resizeFrame);
+        resizeFrame = requestAnimationFrame(() => {
+          if (!open()) return;
+          const sliderFocused = document.activeElement === host.querySelector("input");
+          const time = Date.parse(dialog.querySelector("time").dateTime);
+          plotPointDepths(host, usable, time);
+          if (sliderFocused) host.querySelector("input").focus({ preventScroll: true });
+        });
+      };
+      window.addEventListener("resize", onResize);
+      dialog.addEventListener("close", () => {
+        window.removeEventListener("resize", onResize);
+        cancelAnimationFrame(resizeFrame);
+      }, { once: true });
     } catch (error) {
       if (open()) host.textContent = "Forecast unavailable. Close and try again.";
       console.warn("Point forecast could not be loaded.", error);

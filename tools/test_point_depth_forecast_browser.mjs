@@ -104,7 +104,13 @@ try {
   const desktopPlot = await dialog.locator("svg").boundingBox();
   assert.ok(desktopBox.width >= 1000 && desktopPlot.width >= 900, "Make room for a substantially wider chart on desktop");
   await expectSharedCloseStyle();
+  const desktopTime = await dialog.locator("header time").getAttribute("datetime");
+  await slider.focus();
   await page.setViewportSize({width:568,height:320});
+  await page.waitForFunction(() => document.querySelector(".point-forecast-dialog svg").viewBox.baseVal.height < 146);
+  assert.equal(await dialog.locator("header time").getAttribute("datetime"), desktopTime);
+  assert.ok(await slider.evaluate(el=>el===document.activeElement));
+  assert.ok((await dialog.locator("svg").boundingBox()).width >= 500, "Use the room available across landscape screens");
   const landscapeBox = await dialog.boundingBox();
   assert.ok(landscapeBox.x >= 0 && landscapeBox.x + landscapeBox.width <= 568 &&
     landscapeBox.y >= 0 && landscapeBox.y + landscapeBox.height <= 320);

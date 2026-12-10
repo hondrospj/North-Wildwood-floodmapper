@@ -208,11 +208,6 @@
   .point-forecast-dialog h2 { font-size: 1.4rem; }
   .point-forecast-body, .point-forecast-body svg { margin-top: .25rem; }
   .point-forecast-reading strong { font-size: 1.75rem; }
-  .point-forecast-plot {
-    max-width: calc(36vh * var(--plot-aspect));
-    max-width: calc(36dvh * var(--plot-aspect));
-    margin-inline: auto;
-  }
 }
 
 @media (forced-colors: active) {
