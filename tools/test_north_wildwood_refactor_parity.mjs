@@ -160,6 +160,23 @@ function restoreReleaseBytes(bytes, entry, scope) {
   return restored;
 }
 
+const POINT_CHART_PATH = "tools/fixtures/north-wildwood-20261209-point-chart.json";
+const priorPointChartSnapshot = Boolean(process.env.NWW_PARITY_ROOT) && process.argv.includes("--prior-point-chart-snapshot");
+const pointChartText = fs.readFileSync(localPath(POINT_CHART_PATH));
+assert.equal(hashReleaseBytes(pointChartText), "28a1af263bc6ebc6ab55f26a49af8ce76f2b1176eafd16fd4edbad2c938fb729", "Retain the reviewed depth chart inverse");
+const pointChart = JSON.parse(pointChartText);
+assert.equal(pointChart.schemaVersion, 1);
+assert.equal(pointChart.baselineCommit, "3d2e1802903f7309b416d2341d50cbd31280a796");
+const pointChartFiles = new Map(pointChart.files.map(entry => [entry.source, entry]));
+function readBeforePointChart(relative) {
+  const bytes = fs.readFileSync(localPath(relative));
+  const entry = pointChartFiles.get(relative);
+  return priorPointChartSnapshot || !entry ? bytes : restoreReleaseBytes(bytes, entry, "point depth chart");
+}
+if (!priorPointChartSnapshot) {
+  for (const entry of pointChart.files) readBeforePointChart(entry.source);
+}
+
 const POINT_FORECAST_PATH = "tools/fixtures/north-wildwood-20261203-drainage-and-point-forecast.json";
 const priorPointForecastSnapshot = Boolean(process.env.NWW_PARITY_ROOT) && process.argv.includes("--prior-point-forecast-snapshot");
 const pointForecastText = fs.readFileSync(localPath(POINT_FORECAST_PATH));
@@ -169,14 +186,14 @@ assert.equal(pointForecast.schemaVersion, 1);
 assert.equal(pointForecast.baselineCommit, "da2b7bd8c7cc521ea028b3cd1f4f62bc9f2150c7");
 const pointForecastFiles = new Map(pointForecast.files.map(entry => [entry.source, entry]));
 function readBeforePointForecast(relative) {
-  const bytes = fs.readFileSync(localPath(relative));
+  const bytes = readBeforePointChart(relative);
   const entry = pointForecastFiles.get(relative);
   return priorPointForecastSnapshot || !entry ? bytes : restoreReleaseBytes(bytes, entry, "drainage and point forecast");
 }
 if (!priorPointForecastSnapshot) {
   for (const entry of pointForecast.files) readBeforePointForecast(entry.source);
   for (const entry of pointForecast.added) {
-    assert.equal(hashReleaseBytes(fs.readFileSync(localPath(entry.source))), entry.sha256, entry.source + ": exact point forecast asset");
+    assert.equal(hashReleaseBytes(readBeforePointChart(entry.source)), entry.sha256, entry.source + ": exact point forecast asset");
   }
 }
 
@@ -3049,6 +3066,7 @@ if (process.argv.includes("--self-test")) {
       SHARED_APP_PATH, ...sharedApp.files.map(file => file.source), ...sharedApp.added.map(file => file.source),
       FIRST_MAP_PAINT_PATH, ...firstMapPaint.files.map(file => file.source), ...firstMapPaint.added.map(file => file.source),
       DATA_DELIVERY_PATH, ...dataDelivery.files.map(file => file.source), ...dataDelivery.added.map(file => file.source),
+      POINT_CHART_PATH, ...pointChart.files.map(file => file.source),
       POINT_FORECAST_PATH, ...pointForecast.files.map(file => file.source), ...pointForecast.added.map(file => file.source),
       EXPORT_GAUGE_AUDIT_PATH, priorStageArchive.source, ...exportGaugeAudit.files.map(file => file.source), ...exportGaugeAudit.added.map(file => file.source),
       SOURCE_AUDIT_PATH, ...sourceAudit.files.map(file => file.source), ...sourceAudit.added.map(file => file.source),
@@ -3082,7 +3100,8 @@ if (process.argv.includes("--self-test")) {
     const runRelease = (args = []) => spawnSync(process.execPath, [fileURLToPath(import.meta.url), ...args], {
       env: { ...process.env, NWW_PARITY_ROOT: scratch }, encoding: "utf8"
     });
-    const runBeforePointForecast = (args = []) => runRelease(["--prior-point-forecast-snapshot", ...args]);
+    const runBeforePointChart = (args = []) => runRelease(["--prior-point-chart-snapshot", ...args]);
+    const runBeforePointForecast = (args = []) => runBeforePointChart(["--prior-point-forecast-snapshot", ...args]);
     const runBeforeExportGauge = (args = []) => runBeforePointForecast(["--prior-export-gauge-snapshot", ...args]);
     const runBeforeSourceAudit = (args = []) => runBeforeExportGauge(["--prior-source-audit-snapshot", ...args]);
     const runBeforeRasterRounding = (args = []) => runBeforeSourceAudit(["--prior-raster-rounding-snapshot", ...args]);
@@ -3120,12 +3139,22 @@ if (process.argv.includes("--self-test")) {
       }
     };
     assertMutationsRejected([
+      ["altered point chart inverse", path.join(scratch, POINT_CHART_PATH), Buffer.concat([pointChartText, Buffer.from(" ")])],
+      ...pointChart.files.map(entry => {
+        const target = path.join(scratch, entry.source);
+        return ["unreviewed point chart change in " + entry.source, target, Buffer.concat([fs.readFileSync(target), Buffer.from("\n")])];
+      })
+    ], runRelease);
+    for (const entry of pointChart.files) fs.writeFileSync(path.join(scratch, entry.source), readBeforePointChart(entry.source));
+    assert.equal(runBeforePointChart().status, 0, "The exact pre-chart application must pass");
+
+    assertMutationsRejected([
       ["altered drainage and point forecast inverse", path.join(scratch, POINT_FORECAST_PATH), Buffer.concat([pointForecastText, Buffer.from(" ")])],
       ...[...pointForecast.files, ...pointForecast.added].map(entry => {
         const target = path.join(scratch, entry.source);
         return ["unreviewed drainage or forecast change in " + entry.source, target, Buffer.concat([fs.readFileSync(target), Buffer.from("\n")])];
       })
-    ], runRelease);
+    ], runBeforePointChart);
     for (const entry of pointForecast.files) fs.writeFileSync(path.join(scratch, entry.source), readBeforePointForecast(entry.source));
     for (const entry of pointForecast.added) fs.unlinkSync(path.join(scratch, entry.source));
     assert.equal(runBeforePointForecast().status, 0, "The exact pre-drainage and point forecast application must pass");

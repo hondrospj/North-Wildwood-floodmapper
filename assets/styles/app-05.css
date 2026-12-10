@@ -9466,36 +9466,189 @@ html body #mapTitleBadge #mapTitleLogo{
     box-shadow:none;
   }
 
-  .point-forecast-action {
-    display:inline-flex; align-items:center; gap:.45em; min-height:36px;
-    margin-top:9px; padding:3px 0; background:transparent; border:0;
-    color:#7df9ff; font:650 14px/1.3 Inter,system-ui,sans-serif; cursor:pointer;
+.point-forecast-action {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: .55em;
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  /* Compact map breakpoints apply important sizing to every button. */
+  min-height: max(48px, 3rem) !important;
+  margin: .8rem 0 0;
+  padding: .6rem 1rem !important;
+  border: 1px solid var(--nw-ui-blue, #60a5fa);
+  border-radius: 999px;
+  background: var(--accent-soft, rgba(96, 165, 250, .14));
+  color: var(--nw-ui-blue, #60a5fa);
+  font-size: clamp(1.05rem, 1rem + .4vw, 1.25rem) !important;
+  font-weight: 750;
+  line-height: 1.25;
+  text-align: center;
+  text-transform: capitalize;
+  white-space: normal;
+  cursor: pointer;
+}
+
+@media (hover: hover) {
+  .point-forecast-action:hover:not(:disabled),
+  .point-forecast-dialog header button:hover:not(:disabled) {
+    color: var(--accent-strong, #bfdbfe);
+    border-color: currentColor;
+    background: rgba(96, 165, 250, .24);
+    transform: none;
   }
-  .point-forecast-action:focus-visible, .point-forecast-dialog :focus-visible {
-    outline:2px solid #7df9ff; outline-offset:3px;
+}
+
+.point-forecast-action:focus-visible,
+.point-forecast-dialog :focus-visible {
+  outline: 3px solid var(--accent-strong, #bfdbfe);
+  outline-offset: 2px;
+}
+
+.point-forecast-dialog {
+  box-sizing: border-box;
+  /* Keep the native modal inside safe areas on phones and tablets. */
+  --edge-x: max(.5rem, env(safe-area-inset-left), env(safe-area-inset-right));
+  --edge-y: max(.5rem, env(safe-area-inset-top), env(safe-area-inset-bottom));
+  width: min(48rem, calc(100% - 2 * var(--edge-x)));
+  max-width: none;
+  max-height: calc(100vh - 2 * var(--edge-y));
+  max-height: calc(100dvh - 2 * var(--edge-y));
+  margin: auto;
+  padding: clamp(1rem, 2.5vw, 1.75rem);
+  overflow: auto;
+  overscroll-behavior: contain;
+  border: 1px solid var(--fleet-line, rgba(191, 219, 254, .22));
+  border-radius: 20px;
+  color: var(--text, #eaf0ff);
+  background: #111826;
+  box-shadow: var(--shadow, 0 22px 70px rgba(0, 0, 0, .4));
+  color-scheme: dark;
+  font: 1rem/1.4 var(--nww-ui-font-family, system-ui, sans-serif);
+}
+.point-forecast-dialog::backdrop { background: rgba(2, 6, 23, .65); }
+
+.point-forecast-dialog header {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-areas: "title close" "stamp stamp";
+  align-items: center;
+  gap: .2rem .75rem;
+}
+.point-forecast-dialog h2 {
+  grid-area: title;
+  min-width: 0;
+  margin: 0;
+  color: var(--text, #eaf0ff);
+  font-size: clamp(1.4rem, 1.12rem + 1.4vw, 2rem);
+  line-height: 1.15;
+  font-weight: 750;
+  letter-spacing: -.025em;
+}
+.point-forecast-dialog header button {
+  grid-area: close;
+  align-self: start;
+  width: max(44px, 2.75rem);
+  height: max(44px, 2.75rem);
+  cursor: pointer;
+}
+
+/* The close button uses the mapper's shared centered X. */
+@layer north-wildwood-pills {
+  .point-forecast-dialog .centered-close-control::before,
+  .point-forecast-dialog .centered-close-control::after {
+    width: 22px !important;
+    height: 2.5px !important;
   }
-  .point-forecast-dialog {
-    box-sizing:border-box; width:min(480px,calc(100vw - 24px)); max-height:calc(100dvh - 24px);
-    margin:auto; padding:20px; overflow:auto; border-radius:16px; border:1px solid #38516a;
-    color:#edf5ff; background:#0b1423; box-shadow:0 14px 56px #02061799; color-scheme:dark;
-    font:14px/1.4 Inter,system-ui,sans-serif;
+}
+
+.point-forecast-body {
+  margin-top: 1rem;
+  font-variant-numeric: tabular-nums;
+}
+.point-forecast-reading {
+  line-height: 1;
+}
+.point-forecast-reading strong {
+  display: block;
+  color: var(--depth-0, #7df9ff);
+  font-size: clamp(1.9rem, 1.6rem + 1.8vw, 3rem);
+  line-height: 1.15;
+  letter-spacing: -.035em;
+}
+.point-forecast-dialog header time {
+  grid-area: stamp;
+  color: var(--text, #eaf0ff);
+  font-size: clamp(1.25rem, 1.125rem + .75vw, 1.625rem);
+  font-weight: 650;
+  line-height: 1.25;
+  font-variant-numeric: tabular-nums;
+}
+.point-forecast-dialog header time:empty { display: none; }
+.point-forecast-dialog header time > span { white-space: nowrap; }
+@media (max-width: 22.5rem) {
+  .point-forecast-dialog header time > span { display: block; }
+}
+.point-forecast-body svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  margin: .75rem 0 0;
+  touch-action: pan-y;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.point-forecast-body svg text { fill: var(--muted, #a9b6d3); font-size: 12px; }
+.point-forecast-grid { stroke: var(--fleet-line, rgba(191, 219, 254, .22)); }
+.point-forecast-line {
+  fill: none;
+  stroke: var(--depth-0, #7df9ff);
+  stroke-width: 2.75;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+.point-forecast-guide { stroke: var(--muted, #a9b6d3); stroke-dasharray: 4 4; }
+.point-forecast-dot { fill: var(--depth-0, #7df9ff); }
+.point-forecast-body input[type=range] {
+  display: block;
+  box-sizing: border-box;
+  /* The native thumb's center travels inside the control by half its width. */
+  width: calc(var(--plot-width) + 16px);
+  min-height: 2.75rem;
+  margin: .15rem 0 0 calc(var(--plot-left) - 8px);
+  padding: 0;
+  accent-color: var(--nw-ui-blue, #60a5fa);
+  cursor: pointer;
+}
+
+@media (max-height: 460px) and (orientation: landscape) {
+  .point-forecast-dialog { width: min(38rem, calc(100% - 2 * var(--edge-x))); padding: .75rem 1rem; }
+  .point-forecast-dialog h2 { font-size: 1.4rem; }
+  .point-forecast-body, .point-forecast-body svg { margin-top: .25rem; }
+  .point-forecast-reading strong { font-size: 1.75rem; }
+  .point-forecast-plot {
+    max-width: calc(43vh * var(--plot-aspect));
+    max-width: calc(43dvh * var(--plot-aspect));
+    margin-inline: auto;
   }
-  .point-forecast-dialog::backdrop {background:#050b15a8}
-  .point-forecast-dialog header {display:flex; align-items:flex-start; justify-content:space-between; gap:12px}
-  .point-forecast-dialog h2 {margin:0; font-size:20px; font-weight:700; letter-spacing:-.025em}
-  .point-forecast-dialog header p {margin:3px 0 0; color:#bdcce0; font-size:13px; overflow-wrap:anywhere}
-  .point-forecast-dialog header button {width:36px; height:36px; flex:none; border:0; border-radius:8px; color:#dbe9fa; background:#1c2c40; font:24px/1 system-ui; cursor:pointer}
-  .point-forecast-body {margin-top:18px; font-variant-numeric:tabular-nums}
-  .point-forecast-reading {display:flex; align-items:baseline; justify-content:space-between; gap:8px; flex-wrap:wrap}
-  .point-forecast-reading strong {font-size:26px; color:#7df9ff}
-  .point-forecast-reading time,.point-forecast-body small {color:#bdcce0; font-size:12px}
-  .point-forecast-body svg {display:block; width:100%; margin-top:8px; touch-action:pan-y}
-  .point-forecast-body svg text {fill:#bdcce0; font:11px Inter,system-ui,sans-serif}
-  .point-forecast-grid {stroke:#304055; stroke-width:1}
-  .point-forecast-line {fill:none; stroke:#69eaf1; stroke-width:2.6; stroke-linejoin:round}
-  .point-forecast-guide {stroke:#91a4bc; stroke-dasharray:3 4}
-  .point-forecast-dot {fill:#7df9ff}
-  .point-forecast-body input[type=range] {display:block; width:100%; margin:5px 0 9px; height:24px; accent-color:#64e4ec}
+}
+
+@media (forced-colors: active) {
+  .point-forecast-action, .point-forecast-dialog header button {
+    color: ButtonText;
+    background: ButtonFace;
+    border-color: ButtonText;
+  }
+  .point-forecast-dialog { color: CanvasText; background: Canvas; border-color: CanvasText; }
+  .point-forecast-action:focus-visible, .point-forecast-dialog :focus-visible { outline-color: Highlight; }
+  .point-forecast-body svg { forced-color-adjust: none; }
+  .point-forecast-body svg text, .point-forecast-dot { fill: CanvasText; }
+  .point-forecast-line { stroke: CanvasText; }
+  .point-forecast-grid { stroke: GrayText; }
+  .point-forecast-guide { stroke: Highlight; }
+}
 
 @media(min-width:901px) and (not (any-pointer:coarse)), (min-width:1367px) {
 html body[data-county-viewport] #mapTitleBadge{visibility:visible!important;opacity:1!important;display:flex!important;width:max-content!important;min-width:0!important;height:auto!important;top:16px!important;padding:10px 14px!important;gap:10px!important;}

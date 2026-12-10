@@ -1,0 +1,206 @@
+{
+  "schemaVersion": 1,
+  "baselineCommit": "3d2e1802903f7309b416d2341d50cbd31280a796",
+  "files": [
+    {
+      "source": "assets/point-depth-forecast.js",
+      "beforeSha256": "fa1123f74127753302a5a8bfa736733ec47e3ade3da467aae3cf337814feaf97",
+      "afterSha256": "dbb371fb3eda8590714f330a2cc09662828b6c159cf9cf18e875d5619f3e28af",
+      "edits": [
+        [
+          341,
+          2972,
+          ""
+        ],
+        [
+          3200,
+          3685,
+          "    const peak = valid.reduce((best, row) => row.depth > best.depth ? row : best);\n    const top = Math.max(0.5, Math.ceil(peak.depth * 2) / 2);\n    const left = 39, right = 421, bottom = 131, height = 117;\n    const contiguous = valid.length === rows.length && rows.every((row, index) =>\n      !index || row.time - rows[index - 1].time <= 15 * 60000);\n"
+        ],
+        [
+          3840,
+          3940,
+          "    const y = depth => bottom - height * depth / top;\n    let path = \"\", previous = null;\n    const singletons = [];\n    let segmentCount = 0;\n"
+        ],
+        [
+          3970,
+          4047,
+          "      const connected = previous && Number.isFinite(previous.depth) && row.time - previous.time <= 15 * 60000;\n      if (!Number.isFinite(row.depth) || !connected) {\n        if (segmentCount === 1) singletons.push(previous);\n        segmentCount = 0;\n"
+        ],
+        [
+          4055,
+          4234,
+          "      if (Number.isFinite(row.depth)) {\n        path += (connected ? \"L\" : \"M\") + x(row.time).toFixed(2) + \" \" + y(row.depth).toFixed(2) + \" \";\n        segmentCount += 1;\n"
+        ],
+        [
+          4242,
+          4263,
+          "      previous = row;\n"
+        ],
+        [
+          4269,
+          4444,
+          "    if (segmentCount === 1) singletons.push(previous);\n"
+        ],
+        [
+          4530,
+          4848,
+          "    host.innerHTML = `<div class=\"point-forecast-reading\"><strong></strong><time></time></div>\n      <svg viewBox=\"0 0 430 160\" role=\"img\" aria-label=\"Estimated street-level water depth in feet over time, Eastern time\">\n"
+        ],
+        [
+          5431,
+          5677,
+          "        <text x=\"${left}\" y=\"153\">${tick(start)}</text><text x=\"${right}\" y=\"153\" text-anchor=\"end\">${tick(end)}</text>\n      </svg><input type=\"range\" min=\"0\" max=\"${rows.length-1}\" step=\"1\" aria-label=\"Forecast time\">\n      <small>${peak.depth === 0 ? (contiguous ? \"Dry throughout\" : \"Dry at available times\") : (contiguous ? \"Peak \" : \"Highest available \") + formatWaterDepth(peak.depth) + \" · \" + formatFixedESTFromUtc(new Date(peak.time).toISOString())}</small>`;\n"
+        ],
+        [
+          5853,
+          5881,
+          ""
+        ],
+        [
+          5941,
+          6182,
+          "      slider.value = index;\n      const value = Number.isFinite(row.depth) ? formatWaterDepth(row.depth) : \"Unavailable\";\n      const stamp = new Date(row.time).toISOString();\n      host.querySelector(\"strong\").textContent = value;\n      const label = host.querySelector(\"time\");\n      label.dateTime = stamp;\n      label.textContent = formatFixedESTFromUtc(stamp);\n      slider.setAttribute(\"aria-valuetext\", label.textContent + \", \" + value);\n"
+        ],
+        [
+          6494,
+          7253,
+          "    slider.addEventListener(\"input\", () => select(Number(slider.value)));\n"
+        ],
+        [
+          7401,
+          7643,
+          "      const point = new DOMPoint(event.clientX,event.clientY).matrixTransform(transform.inverse());\n      const time = start + Math.max(0,Math.min(1,(point.x-left)/(right-left))) * (end-start);\n      const nearest = rows.reduce((best, row, i) => Math.abs(row.time-time) < Math.abs(rows[best].time-time) ? i : best, 0);\n      select(nearest);\n"
+        ],
+        [
+          7649,
+          7986,
+          "    svg.addEventListener(\"pointerdown\", selectAt);\n    svg.addEventListener(\"pointermove\", event => { if (event.buttons === 1) selectAt(event); });\n    const initialIndex = rows.reduce((best, row, index) =>\n      Math.abs(row.time - selectedTime) < Math.abs(rows[best].time - selectedTime) ? index : best, 0);\n    select(initialIndex);\n"
+        ],
+        [
+          8995,
+          9275,
+          "    dialog.innerHTML = '<header><div><h2 id=\"point-forecast-title\">Ground depth forecast</h2><p></p></div><button type=\"button\" autofocus aria-label=\"Close forecast\">×</button></header><div class=\"point-forecast-body\" role=\"status\">Loading forecast…</div>';\n    // Never interpret a property address as markup.\n    const card = trigger.closest(\".building-info-card,.nsi-structure-popup\");\n    const pointLabel = card?.querySelector(\"h3\")?.textContent.trim() || `${location.lat.toFixed(5)}, ${location.lng.toFixed(5)}`;\n"
+        ],
+        [
+          9321,
+          9321,
+          "    dialog.querySelector(\"p\").textContent = pointLabel + \" · \" + getForecastScenarioLabel(scenario);\n"
+        ]
+      ]
+    },
+    {
+      "source": "assets/styles/app-05.css",
+      "beforeSha256": "9468d69d852f8dce7953b8e97cfa25605d104e6ac0f0f7f5fbf14fca3a34b408",
+      "afterSha256": "a1827a2f9f980d00c15856b22bdae690bab1d8cc397d356d0608a03be8a028b1",
+      "edits": [
+        [
+          334373,
+          335342,
+          "  .point-forecast-action {\n    display:inline-flex; align-items:center; gap:.45em; min-height:36px;\n    margin-top:9px; padding:3px 0; background:transparent; border:0;\n    color:#7df9ff; font:650 14px/1.3 Inter,system-ui,sans-serif; cursor:pointer;\n"
+        ],
+        [
+          335346,
+          337269,
+          "  .point-forecast-action:focus-visible, .point-forecast-dialog :focus-visible {\n    outline:2px solid #7df9ff; outline-offset:3px;\n"
+        ],
+        [
+          337273,
+          339500,
+          "  .point-forecast-dialog {\n    box-sizing:border-box; width:min(480px,calc(100vw - 24px)); max-height:calc(100dvh - 24px);\n    margin:auto; padding:20px; overflow:auto; border-radius:16px; border:1px solid #38516a;\n    color:#edf5ff; background:#0b1423; box-shadow:0 14px 56px #02061799; color-scheme:dark;\n    font:14px/1.4 Inter,system-ui,sans-serif;\n"
+        ],
+        [
+          339504,
+          340166,
+          "  .point-forecast-dialog::backdrop {background:#050b15a8}\n  .point-forecast-dialog header {display:flex; align-items:flex-start; justify-content:space-between; gap:12px}\n  .point-forecast-dialog h2 {margin:0; font-size:20px; font-weight:700; letter-spacing:-.025em}\n  .point-forecast-dialog header p {margin:3px 0 0; color:#bdcce0; font-size:13px; overflow-wrap:anywhere}\n  .point-forecast-dialog header button {width:36px; height:36px; flex:none; border:0; border-radius:8px; color:#dbe9fa; background:#1c2c40; font:24px/1 system-ui; cursor:pointer}\n  .point-forecast-body {margin-top:18px; font-variant-numeric:tabular-nums}\n  .point-forecast-reading {display:flex; align-items:baseline; justify-content:space-between; gap:8px; flex-wrap:wrap}\n  .point-forecast-reading strong {font-size:26px; color:#7df9ff}\n  .point-forecast-reading time,.point-forecast-body small {color:#bdcce0; font-size:12px}\n  .point-forecast-body svg {display:block; width:100%; margin-top:8px; touch-action:pan-y}\n  .point-forecast-body svg text {fill:#bdcce0; font:11px Inter,system-ui,sans-serif}\n  .point-forecast-grid {stroke:#304055; stroke-width:1}\n  .point-forecast-line {fill:none; stroke:#69eaf1; stroke-width:2.6; stroke-linejoin:round}\n  .point-forecast-guide {stroke:#91a4bc; stroke-dasharray:3 4}\n  .point-forecast-dot {fill:#7df9ff}\n  .point-forecast-body input[type=range] {display:block; width:100%; margin:5px 0 9px; height:24px; accent-color:#64e4ec}\n"
+        ]
+      ]
+    },
+    {
+      "source": "index.html",
+      "beforeSha256": "f5226a69703100d6f901e870b7764abaaa55fb1c3fb1ed7af5826ff4b17637f4",
+      "afterSha256": "6c97bbaa34991a0687096822c00a2f524697516f85bdce1757e59742080f9dc7",
+      "edits": [
+        [
+          35658,
+          35726,
+          "      throw new Error(\"No current Stone Harbor V41 forecast\");\n"
+        ],
+        [
+          42396,
+          42481,
+          "<link rel=\"preload\" as=\"style\" href=\"./assets/styles/app-05.css?v=9468d69d852f8dce\">\n"
+        ],
+        [
+          72998,
+          73129,
+          "<link data-nww-startup-style rel=\"stylesheet\" data-nww-style-bundle=\"app-05\" href=\"./assets/styles/app-05.css?v=9468d69d852f8dce\">\n"
+        ],
+        [
+          93414,
+          93459,
+          "              <h3>Top 10 Highest Floods</h3>\n"
+        ],
+        [
+          115180,
+          115291,
+          "      <div class=\"datum-modal-body\">Historical playback has advanced through 20 consecutive days.</div>\n"
+        ],
+        [
+          118320,
+          118404,
+          "  <script defer src=\"./assets/point-depth-forecast.js?v=fa1123f741277533\"></script>\n"
+        ]
+      ]
+    },
+    {
+      "source": "tools/app/index.template.html",
+      "beforeSha256": "cabda665d5b32c31ccb7b45e316c2d235904c15c114e978cd04b8c74aa0bb7de",
+      "afterSha256": "99f148f136cfa0fa4d6b9ab63dc7f65b69bbba8135bc4a4365c5277f963ba682",
+      "edits": [
+        [
+          2808,
+          2876,
+          "      throw new Error(\"No current Stone Harbor V41 forecast\");\n"
+        ],
+        [
+          34581,
+          34626,
+          "              <h3>Top 10 Highest Floods</h3>\n"
+        ],
+        [
+          56383,
+          56494,
+          "      <div class=\"datum-modal-body\">Historical playback has advanced through 20 consecutive days.</div>\n"
+        ]
+      ]
+    },
+    {
+      "source": "tools/app/styles/style-070.css",
+      "beforeSha256": "3cf144db68bc63acfc5044cc3bb0540990b257704b03a0ea273b81e05046c285",
+      "afterSha256": "599e7eed04b66b0eaccd3a7211b257cc5214341c35d2f7d0cac2ceaef713f31a",
+      "edits": [
+        [
+          1567,
+          2536,
+          "  .point-forecast-action {\n    display:inline-flex; align-items:center; gap:.45em; min-height:36px;\n    margin-top:9px; padding:3px 0; background:transparent; border:0;\n    color:#7df9ff; font:650 14px/1.3 Inter,system-ui,sans-serif; cursor:pointer;\n"
+        ],
+        [
+          2540,
+          4463,
+          "  .point-forecast-action:focus-visible, .point-forecast-dialog :focus-visible {\n    outline:2px solid #7df9ff; outline-offset:3px;\n"
+        ],
+        [
+          4467,
+          6694,
+          "  .point-forecast-dialog {\n    box-sizing:border-box; width:min(480px,calc(100vw - 24px)); max-height:calc(100dvh - 24px);\n    margin:auto; padding:20px; overflow:auto; border-radius:16px; border:1px solid #38516a;\n    color:#edf5ff; background:#0b1423; box-shadow:0 14px 56px #02061799; color-scheme:dark;\n    font:14px/1.4 Inter,system-ui,sans-serif;\n"
+        ],
+        [
+          6698,
+          7360,
+          "  .point-forecast-dialog::backdrop {background:#050b15a8}\n  .point-forecast-dialog header {display:flex; align-items:flex-start; justify-content:space-between; gap:12px}\n  .point-forecast-dialog h2 {margin:0; font-size:20px; font-weight:700; letter-spacing:-.025em}\n  .point-forecast-dialog header p {margin:3px 0 0; color:#bdcce0; font-size:13px; overflow-wrap:anywhere}\n  .point-forecast-dialog header button {width:36px; height:36px; flex:none; border:0; border-radius:8px; color:#dbe9fa; background:#1c2c40; font:24px/1 system-ui; cursor:pointer}\n  .point-forecast-body {margin-top:18px; font-variant-numeric:tabular-nums}\n  .point-forecast-reading {display:flex; align-items:baseline; justify-content:space-between; gap:8px; flex-wrap:wrap}\n  .point-forecast-reading strong {font-size:26px; color:#7df9ff}\n  .point-forecast-reading time,.point-forecast-body small {color:#bdcce0; font-size:12px}\n  .point-forecast-body svg {display:block; width:100%; margin-top:8px; touch-action:pan-y}\n  .point-forecast-body svg text {fill:#bdcce0; font:11px Inter,system-ui,sans-serif}\n  .point-forecast-grid {stroke:#304055; stroke-width:1}\n  .point-forecast-line {fill:none; stroke:#69eaf1; stroke-width:2.6; stroke-linejoin:round}\n  .point-forecast-guide {stroke:#91a4bc; stroke-dasharray:3 4}\n  .point-forecast-dot {fill:#7df9ff}\n  .point-forecast-body input[type=range] {display:block; width:100%; margin:5px 0 9px; height:24px; accent-color:#64e4ec}\n"
+        ]
+      ]
+    }
+  ]
+}

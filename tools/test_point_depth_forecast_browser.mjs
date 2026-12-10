@@ -4,7 +4,7 @@ import { fileURLToPath } from "node:url";
 const { chromium } = await import(process.env.PLAYWRIGHT_MODULE || "playwright");
 const browser = await chromium.launch({ headless: true, executablePath: process.env.CHROME_PATH });
 try {
-  const page = await browser.newPage({ viewport: { width: 375, height: 667 } });
+  const page = await browser.newPage({ viewport: { width: 320, height: 568 } });
   const errors = [];
   page.on("pageerror", error => errors.push(String(error)));
   page.setDefaultTimeout(5000);
@@ -31,10 +31,11 @@ try {
     Object.assign(window, {
       persistentFloodPopup:{ getLatLng:()=>property, getElement:()=>document.querySelector(".leaflet-popup") },
       currentFloodLayer:{_floodmapperFrame:{dataMode:"forecast",entry:{time:start+15*60000}}},
-      currentForecastScenario:"mean", getForecastScenarioLabel:()=>"Mean", forecastData:{},
+      currentForecastScenario:"mean", forecastData:{},
       getForecastFreshness:()=>({state:null}), getForecastScenarioHours:()=>[{},{}],
-      isV41Forecast:()=>true, formatWaterDepth: v=>v.toFixed(2)+" ft", formatFixedESTFromUtc:t=>new Date(t).toISOString(),
-      buildForecastCanonicalSeries:()=>[0,15,30,60,75].map((v,i)=>({time:start+v*60000,value:[0,1,null,0.5,0][i]})),
+      isV41Forecast:()=>true, formatWaterDepth: v=>v.toFixed(2)+" ft",
+      formatFixedESTFromUtc:t=>"Dec 3, 7:" + new Date(t).getUTCMinutes().toString().padStart(2,"0") + " AM EST",
+      buildForecastCanonicalSeries:()=>[0,15,30,45,75,90].map((v,i)=>({time:start+v*60000,value:[0,1,0.8,null,0.5,0][i]})),
       entryTimeMs:entry=>entry.time,
       sampleDepthModel:(lat,lng,exact)=>{if(lat!==property.lat || lng!==property.lng || exact!==true) throw Error("Wrong sampling location");return {};},
       prepareStreetRetentionSample:async()=>{}, getPointDepthForHydraulicEntry:(_sample,entry)=>entry.value
@@ -44,19 +45,32 @@ try {
   const open = () => page.getByRole("button",{name:"Depth forecast"}).click();
   const close = () => page.getByRole("button",{name:"Close forecast"}).click();
   await open();
-  const dialog = page.getByRole("dialog",{name:"Ground depth forecast"});
+  const dialog = page.getByRole("dialog",{name:"Depth Forecast"});
   await dialog.locator("svg").waitFor();
-  assert.match(await dialog.textContent(), /10 Example St · Mean/);
-  assert.match(await dialog.locator("small").textContent(), /Highest available 1.00 ft/);
+  assert.doesNotMatch(await dialog.textContent(), /10 Example St|Mean|Peak/);
+  assert.equal(await dialog.locator("header time span").textContent(), "7:15 AM EST");
+  assert.equal(await dialog.locator("header time span").evaluate(el=>getComputedStyle(el).display), "block");
+  assert.ok(await dialog.locator("header time").evaluate(el=>parseFloat(getComputedStyle(el).fontSize)>=20));
+  assert.match(await dialog.locator("path").getAttribute("d"), /C/, "Smooth contiguous depth without joining across missing observations");
   assert.equal((await dialog.locator("path").getAttribute("d")).match(/M/g).length, 2, "Do not draw across missing samples");
   const slider = dialog.getByRole("slider");
   assert.match(await slider.getAttribute("aria-valuetext"), /1.00 ft/);
-  assert.equal(await slider.inputValue(), "1", "Open on the forecast time actually displayed on the map");
+  assert.equal(await dialog.locator("header time").getAttribute("datetime"), "2026-12-03T12:15:00.000Z",
+    "Open on the forecast time actually displayed on the map");
+  const plotBox = await dialog.locator("svg").boundingBox();
+  await page.mouse.click(plotBox.x + plotBox.width - 11, plotBox.y + 80);
+  assert.match(await slider.getAttribute("aria-valuetext"), /0.00 ft/);
+  const stableBox = await dialog.boundingBox();
   await slider.focus();
+  await slider.press("Home");
+  await slider.press("ArrowRight");
+  assert.match(await slider.getAttribute("aria-valuetext"), /1.00 ft/);
+  await slider.press("ArrowRight");
   await slider.press("ArrowRight");
   assert.match(await slider.getAttribute("aria-valuetext"), /Unavailable/);
+  assert.deepEqual(await dialog.boundingBox(), stableBox, "Scrubbing keeps the dialog still");
   const box=await dialog.boundingBox();
-  assert.ok(box.x>=0 && box.x+box.width<=375 && box.y>=0 && box.y+box.height<=667);
+  assert.ok(box.x>=0 && box.x+box.width<=320 && box.y>=0 && box.y+box.height<=568);
   await page.keyboard.press("Escape");
   await dialog.waitFor({state:"hidden"});
   assert.equal(await page.locator("button.point-forecast-action").evaluate(el=>document.activeElement===el),true);
@@ -67,13 +81,13 @@ try {
     await open();
   };
   await page.evaluate(()=>{window.getPointDepthForHydraulicEntry=()=>0;});
+  await page.setViewportSize({width:1280,height:800});
   await selectWithPointer("Second property");
-  assert.match(await dialog.textContent(), /312 St Demetrios Ave · Mean/);
-  assert.equal(await dialog.locator("small").textContent(),"Dry at available times");
+  assert.equal(await dialog.locator("strong").textContent(),"0.00 ft");
+  assert.ok(await dialog.locator("header time").evaluate(el=>parseFloat(getComputedStyle(el).fontSize)>=24));
   await close();
   await page.evaluate(()=>{window.sampleDepthModel=async()=>null;});
   await selectWithPointer("First property");
-  assert.match(await dialog.textContent(), /10 Example St · Mean/);
   assert.match(await dialog.textContent(), /Outside modeled coverage/);
   assert.equal(await dialog.locator("svg").count(),0);
   await close();
@@ -85,7 +99,7 @@ try {
   await open();
   await dialog.locator("svg").waitFor();
   await page.evaluate(()=>window.finishOldPoint(null));
-  assert.equal(await dialog.locator("small").textContent(),"Dry at available times");
+  assert.equal(await dialog.locator("strong").textContent(),"0.00 ft");
   await close();
   await page.evaluate(() => {
     const obsolete = document.querySelector(".leaflet-popup").cloneNode(true);
