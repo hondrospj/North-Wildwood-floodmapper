@@ -9492,8 +9492,7 @@ html body #mapTitleBadge #mapTitleLogo{
 }
 
 @media (hover: hover) {
-  .point-forecast-action:hover:not(:disabled),
-  .point-forecast-dialog header button:hover:not(:disabled) {
+  .point-forecast-action:hover:not(:disabled) {
     color: var(--accent-strong, #bfdbfe);
     border-color: currentColor;
     background: rgba(96, 165, 250, .24);
@@ -9512,18 +9511,18 @@ html body #mapTitleBadge #mapTitleLogo{
   /* Keep the native modal inside safe areas on phones and tablets. */
   --edge-x: max(.5rem, env(safe-area-inset-left), env(safe-area-inset-right));
   --edge-y: max(.5rem, env(safe-area-inset-top), env(safe-area-inset-bottom));
-  width: min(48rem, calc(100% - 2 * var(--edge-x)));
+  width: min(64rem, calc(100% - 2 * var(--edge-x)));
   max-width: none;
   max-height: calc(100vh - 2 * var(--edge-y));
   max-height: calc(100dvh - 2 * var(--edge-y));
   margin: auto;
-  padding: clamp(1rem, 2.5vw, 1.75rem);
+  padding: clamp(1rem, 3vw, 2.25rem);
   overflow: auto;
   overscroll-behavior: contain;
   border: 1px solid var(--fleet-line, rgba(191, 219, 254, .22));
   border-radius: 20px;
   color: var(--text, #eaf0ff);
-  background: #111826;
+  background: var(--nww-pill-surface, #111826);
   box-shadow: var(--shadow, 0 22px 70px rgba(0, 0, 0, .4));
   color-scheme: dark;
   font: 1rem/1.4 var(--nww-ui-font-family, system-ui, sans-serif);
@@ -9542,26 +9541,15 @@ html body #mapTitleBadge #mapTitleLogo{
   min-width: 0;
   margin: 0;
   color: var(--text, #eaf0ff);
-  font-size: clamp(1.4rem, 1.12rem + 1.4vw, 2rem);
+  font-size: clamp(1.45rem, 1.05rem + 1.65vw, 2.5rem);
   line-height: 1.15;
   font-weight: 750;
   letter-spacing: -.025em;
 }
-.point-forecast-dialog header button {
+.point-forecast-dialog header .centered-close-control {
   grid-area: close;
   align-self: start;
-  width: max(44px, 2.75rem);
-  height: max(44px, 2.75rem);
   cursor: pointer;
-}
-
-/* The close button uses the mapper's shared centered X. */
-@layer north-wildwood-pills {
-  .point-forecast-dialog .centered-close-control::before,
-  .point-forecast-dialog .centered-close-control::after {
-    width: 22px !important;
-    height: 2.5px !important;
-  }
 }
 
 .point-forecast-body {
@@ -9574,7 +9562,7 @@ html body #mapTitleBadge #mapTitleLogo{
 .point-forecast-reading strong {
   display: block;
   color: var(--depth-0, #7df9ff);
-  font-size: clamp(1.9rem, 1.6rem + 1.8vw, 3rem);
+  font-size: clamp(2rem, 1.55rem + 2.6vw, 4rem);
   line-height: 1.15;
   letter-spacing: -.035em;
 }
@@ -9624,19 +9612,19 @@ html body #mapTitleBadge #mapTitleLogo{
 }
 
 @media (max-height: 460px) and (orientation: landscape) {
-  .point-forecast-dialog { width: min(38rem, calc(100% - 2 * var(--edge-x))); padding: .75rem 1rem; }
+  .point-forecast-dialog { padding: .75rem 1rem; }
   .point-forecast-dialog h2 { font-size: 1.4rem; }
   .point-forecast-body, .point-forecast-body svg { margin-top: .25rem; }
   .point-forecast-reading strong { font-size: 1.75rem; }
   .point-forecast-plot {
-    max-width: calc(43vh * var(--plot-aspect));
-    max-width: calc(43dvh * var(--plot-aspect));
+    max-width: calc(36vh * var(--plot-aspect));
+    max-width: calc(36dvh * var(--plot-aspect));
     margin-inline: auto;
   }
 }
 
 @media (forced-colors: active) {
-  .point-forecast-action, .point-forecast-dialog header button {
+  .point-forecast-action {
     color: ButtonText;
     background: ButtonFace;
     border-color: ButtonText;

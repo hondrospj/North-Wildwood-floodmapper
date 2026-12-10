@@ -5,7 +5,7 @@
     {
       "source": "assets/point-depth-forecast.js",
       "beforeSha256": "fa1123f74127753302a5a8bfa736733ec47e3ade3da467aae3cf337814feaf97",
-      "afterSha256": "dbb371fb3eda8590714f330a2cc09662828b6c159cf9cf18e875d5619f3e28af",
+      "afterSha256": "867a640d7d99570898f62a7eb2185c764bc2f0688d432e5d5e9f13ebaa19e033",
       "edits": [
         [
           341,
@@ -92,34 +92,29 @@
     {
       "source": "assets/styles/app-05.css",
       "beforeSha256": "9468d69d852f8dce7953b8e97cfa25605d104e6ac0f0f7f5fbf14fca3a34b408",
-      "afterSha256": "a1827a2f9f980d00c15856b22bdae690bab1d8cc397d356d0608a03be8a028b1",
+      "afterSha256": "e9ea2b9c256c6f64be8bb903a7967a41089a9ac8014a719655e660ab65be66d8",
       "edits": [
         [
           334373,
-          335342,
-          "  .point-forecast-action {\n    display:inline-flex; align-items:center; gap:.45em; min-height:36px;\n    margin-top:9px; padding:3px 0; background:transparent; border:0;\n    color:#7df9ff; font:650 14px/1.3 Inter,system-ui,sans-serif; cursor:pointer;\n"
+          339141,
+          ""
         ],
         [
-          335346,
-          337269,
-          "  .point-forecast-action:focus-visible, .point-forecast-dialog :focus-visible {\n    outline:2px solid #7df9ff; outline-offset:3px;\n"
+          339168,
+          339249,
+          "    display:inline-flex; align-items:center; gap:.45em; min-height:36px;\n    margin-top:9px; padding:3px 0; background:transparent; border:0;\n    color:#7df9ff; font:650 14px/1.3 Inter,system-ui,sans-serif; cursor:pointer;\n"
         ],
         [
-          337273,
-          339500,
-          "  .point-forecast-dialog {\n    box-sizing:border-box; width:min(480px,calc(100vw - 24px)); max-height:calc(100dvh - 24px);\n    margin:auto; padding:20px; overflow:auto; border-radius:16px; border:1px solid #38516a;\n    color:#edf5ff; background:#0b1423; box-shadow:0 14px 56px #02061799; color-scheme:dark;\n    font:14px/1.4 Inter,system-ui,sans-serif;\n"
-        ],
-        [
-          339504,
-          340166,
-          "  .point-forecast-dialog::backdrop {background:#050b15a8}\n  .point-forecast-dialog header {display:flex; align-items:flex-start; justify-content:space-between; gap:12px}\n  .point-forecast-dialog h2 {margin:0; font-size:20px; font-weight:700; letter-spacing:-.025em}\n  .point-forecast-dialog header p {margin:3px 0 0; color:#bdcce0; font-size:13px; overflow-wrap:anywhere}\n  .point-forecast-dialog header button {width:36px; height:36px; flex:none; border:0; border-radius:8px; color:#dbe9fa; background:#1c2c40; font:24px/1 system-ui; cursor:pointer}\n  .point-forecast-body {margin-top:18px; font-variant-numeric:tabular-nums}\n  .point-forecast-reading {display:flex; align-items:baseline; justify-content:space-between; gap:8px; flex-wrap:wrap}\n  .point-forecast-reading strong {font-size:26px; color:#7df9ff}\n  .point-forecast-reading time,.point-forecast-body small {color:#bdcce0; font-size:12px}\n  .point-forecast-body svg {display:block; width:100%; margin-top:8px; touch-action:pan-y}\n  .point-forecast-body svg text {fill:#bdcce0; font:11px Inter,system-ui,sans-serif}\n  .point-forecast-grid {stroke:#304055; stroke-width:1}\n  .point-forecast-line {fill:none; stroke:#69eaf1; stroke-width:2.6; stroke-linejoin:round}\n  .point-forecast-guide {stroke:#91a4bc; stroke-dasharray:3 4}\n  .point-forecast-dot {fill:#7df9ff}\n  .point-forecast-body input[type=range] {display:block; width:100%; margin:5px 0 9px; height:24px; accent-color:#64e4ec}\n"
+          339253,
+          339729,
+          "  .point-forecast-action:focus-visible, .point-forecast-dialog :focus-visible {\n    outline:2px solid #7df9ff; outline-offset:3px;\n  }\n  .point-forecast-dialog {\n    box-sizing:border-box; width:min(480px,calc(100vw - 24px)); max-height:calc(100dvh - 24px);\n    margin:auto; padding:20px; overflow:auto; border-radius:16px; border:1px solid #38516a;\n    color:#edf5ff; background:#0b1423; box-shadow:0 14px 56px #02061799; color-scheme:dark;\n    font:14px/1.4 Inter,system-ui,sans-serif;\n  }\n  .point-forecast-dialog::backdrop {background:#050b15a8}\n  .point-forecast-dialog header {display:flex; align-items:flex-start; justify-content:space-between; gap:12px}\n  .point-forecast-dialog h2 {margin:0; font-size:20px; font-weight:700; letter-spacing:-.025em}\n  .point-forecast-dialog header p {margin:3px 0 0; color:#bdcce0; font-size:13px; overflow-wrap:anywhere}\n  .point-forecast-dialog header button {width:36px; height:36px; flex:none; border:0; border-radius:8px; color:#dbe9fa; background:#1c2c40; font:24px/1 system-ui; cursor:pointer}\n  .point-forecast-body {margin-top:18px; font-variant-numeric:tabular-nums}\n  .point-forecast-reading {display:flex; align-items:baseline; justify-content:space-between; gap:8px; flex-wrap:wrap}\n  .point-forecast-reading strong {font-size:26px; color:#7df9ff}\n  .point-forecast-reading time,.point-forecast-body small {color:#bdcce0; font-size:12px}\n  .point-forecast-body svg {display:block; width:100%; margin-top:8px; touch-action:pan-y}\n  .point-forecast-body svg text {fill:#bdcce0; font:11px Inter,system-ui,sans-serif}\n  .point-forecast-grid {stroke:#304055; stroke-width:1}\n  .point-forecast-line {fill:none; stroke:#69eaf1; stroke-width:2.6; stroke-linejoin:round}\n  .point-forecast-guide {stroke:#91a4bc; stroke-dasharray:3 4}\n  .point-forecast-dot {fill:#7df9ff}\n  .point-forecast-body input[type=range] {display:block; width:100%; margin:5px 0 9px; height:24px; accent-color:#64e4ec}\n"
         ]
       ]
     },
     {
       "source": "index.html",
       "beforeSha256": "f5226a69703100d6f901e870b7764abaaa55fb1c3fb1ed7af5826ff4b17637f4",
-      "afterSha256": "6c97bbaa34991a0687096822c00a2f524697516f85bdce1757e59742080f9dc7",
+      "afterSha256": "d6177e47e2308507253b5ce6b9eac84f30e81e2b2627fc22f05faeee5de194f5",
       "edits": [
         [
           35658,
@@ -178,27 +173,22 @@
     {
       "source": "tools/app/styles/style-070.css",
       "beforeSha256": "3cf144db68bc63acfc5044cc3bb0540990b257704b03a0ea273b81e05046c285",
-      "afterSha256": "599e7eed04b66b0eaccd3a7211b257cc5214341c35d2f7d0cac2ceaef713f31a",
+      "afterSha256": "06857d38006882ded7ff82f72cffaf18811a66ce439934ca4d386d2454cb55c2",
       "edits": [
         [
           1567,
-          2536,
-          "  .point-forecast-action {\n    display:inline-flex; align-items:center; gap:.45em; min-height:36px;\n    margin-top:9px; padding:3px 0; background:transparent; border:0;\n    color:#7df9ff; font:650 14px/1.3 Inter,system-ui,sans-serif; cursor:pointer;\n"
+          6335,
+          ""
         ],
         [
-          2540,
-          4463,
-          "  .point-forecast-action:focus-visible, .point-forecast-dialog :focus-visible {\n    outline:2px solid #7df9ff; outline-offset:3px;\n"
+          6362,
+          6443,
+          "    display:inline-flex; align-items:center; gap:.45em; min-height:36px;\n    margin-top:9px; padding:3px 0; background:transparent; border:0;\n    color:#7df9ff; font:650 14px/1.3 Inter,system-ui,sans-serif; cursor:pointer;\n"
         ],
         [
-          4467,
-          6694,
-          "  .point-forecast-dialog {\n    box-sizing:border-box; width:min(480px,calc(100vw - 24px)); max-height:calc(100dvh - 24px);\n    margin:auto; padding:20px; overflow:auto; border-radius:16px; border:1px solid #38516a;\n    color:#edf5ff; background:#0b1423; box-shadow:0 14px 56px #02061799; color-scheme:dark;\n    font:14px/1.4 Inter,system-ui,sans-serif;\n"
-        ],
-        [
-          6698,
-          7360,
-          "  .point-forecast-dialog::backdrop {background:#050b15a8}\n  .point-forecast-dialog header {display:flex; align-items:flex-start; justify-content:space-between; gap:12px}\n  .point-forecast-dialog h2 {margin:0; font-size:20px; font-weight:700; letter-spacing:-.025em}\n  .point-forecast-dialog header p {margin:3px 0 0; color:#bdcce0; font-size:13px; overflow-wrap:anywhere}\n  .point-forecast-dialog header button {width:36px; height:36px; flex:none; border:0; border-radius:8px; color:#dbe9fa; background:#1c2c40; font:24px/1 system-ui; cursor:pointer}\n  .point-forecast-body {margin-top:18px; font-variant-numeric:tabular-nums}\n  .point-forecast-reading {display:flex; align-items:baseline; justify-content:space-between; gap:8px; flex-wrap:wrap}\n  .point-forecast-reading strong {font-size:26px; color:#7df9ff}\n  .point-forecast-reading time,.point-forecast-body small {color:#bdcce0; font-size:12px}\n  .point-forecast-body svg {display:block; width:100%; margin-top:8px; touch-action:pan-y}\n  .point-forecast-body svg text {fill:#bdcce0; font:11px Inter,system-ui,sans-serif}\n  .point-forecast-grid {stroke:#304055; stroke-width:1}\n  .point-forecast-line {fill:none; stroke:#69eaf1; stroke-width:2.6; stroke-linejoin:round}\n  .point-forecast-guide {stroke:#91a4bc; stroke-dasharray:3 4}\n  .point-forecast-dot {fill:#7df9ff}\n  .point-forecast-body input[type=range] {display:block; width:100%; margin:5px 0 9px; height:24px; accent-color:#64e4ec}\n"
+          6447,
+          6923,
+          "  .point-forecast-action:focus-visible, .point-forecast-dialog :focus-visible {\n    outline:2px solid #7df9ff; outline-offset:3px;\n  }\n  .point-forecast-dialog {\n    box-sizing:border-box; width:min(480px,calc(100vw - 24px)); max-height:calc(100dvh - 24px);\n    margin:auto; padding:20px; overflow:auto; border-radius:16px; border:1px solid #38516a;\n    color:#edf5ff; background:#0b1423; box-shadow:0 14px 56px #02061799; color-scheme:dark;\n    font:14px/1.4 Inter,system-ui,sans-serif;\n  }\n  .point-forecast-dialog::backdrop {background:#050b15a8}\n  .point-forecast-dialog header {display:flex; align-items:flex-start; justify-content:space-between; gap:12px}\n  .point-forecast-dialog h2 {margin:0; font-size:20px; font-weight:700; letter-spacing:-.025em}\n  .point-forecast-dialog header p {margin:3px 0 0; color:#bdcce0; font-size:13px; overflow-wrap:anywhere}\n  .point-forecast-dialog header button {width:36px; height:36px; flex:none; border:0; border-radius:8px; color:#dbe9fa; background:#1c2c40; font:24px/1 system-ui; cursor:pointer}\n  .point-forecast-body {margin-top:18px; font-variant-numeric:tabular-nums}\n  .point-forecast-reading {display:flex; align-items:baseline; justify-content:space-between; gap:8px; flex-wrap:wrap}\n  .point-forecast-reading strong {font-size:26px; color:#7df9ff}\n  .point-forecast-reading time,.point-forecast-body small {color:#bdcce0; font-size:12px}\n  .point-forecast-body svg {display:block; width:100%; margin-top:8px; touch-action:pan-y}\n  .point-forecast-body svg text {fill:#bdcce0; font:11px Inter,system-ui,sans-serif}\n  .point-forecast-grid {stroke:#304055; stroke-width:1}\n  .point-forecast-line {fill:none; stroke:#69eaf1; stroke-width:2.6; stroke-linejoin:round}\n  .point-forecast-guide {stroke:#91a4bc; stroke-dasharray:3 4}\n  .point-forecast-dot {fill:#7df9ff}\n  .point-forecast-body input[type=range] {display:block; width:100%; margin:5px 0 9px; height:24px; accent-color:#64e4ec}\n"
         ]
       ]
     }

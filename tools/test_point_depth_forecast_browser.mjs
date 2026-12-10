@@ -11,11 +11,14 @@ try {
   await page.setContent(`<main id="app">
     <button type="button" data-location="0">First property</button>
     <button type="button" data-location="1">Second property</button>
-    <div class="leaflet-popup"><section class="building-info-card"><h3>10 Example St</h3>
+    <div class="leaflet-popup"><a class="leaflet-popup-close-button" aria-label="Close map popup">×</a><section class="building-info-card"><h3>10 Example St</h3>
       <button class="point-forecast-action">Depth forecast</button></section></div></main>`);
   await page.addScriptTag({path:fileURLToPath(new URL("../assets/modal-focus.js",import.meta.url))});
-  await page.addStyleTag({path:fileURLToPath(new URL("./app/styles/style-070.css",import.meta.url))});
+  for (const sheet of ["style-053.css", "style-070.css"]) {
+    await page.addStyleTag({path:fileURLToPath(new URL("./app/styles/" + sheet,import.meta.url))});
+  }
   await page.evaluate(() => {
+    document.body.setAttribute("data-shorelysafe-ui", "north-wildwood");
     const start = Date.UTC(2026,11,3,12);
     const properties = [
       {address:"10 Example St",lat:39.001,lng:-74.801},
@@ -47,7 +50,19 @@ try {
   await open();
   const dialog = page.getByRole("dialog",{name:"Depth Forecast"});
   await dialog.locator("svg").waitFor();
-  assert.doesNotMatch(await dialog.textContent(), /10 Example St|Mean|Peak/);
+  assert.doesNotMatch(await dialog.textContent(), /10 Example St|39\.001|-74\.801|Mean|Likely|Peak/i);
+  assert.equal(await dialog.locator("small").count(), 0);
+  const closeStyle = selector => page.locator(selector).evaluate(button => {
+    const frame = getComputedStyle(button);
+    const stroke = getComputedStyle(button, "::before");
+    return [frame.width, frame.height, frame.borderRadius, frame.backgroundColor,
+      stroke.width, stroke.height, stroke.backgroundColor, stroke.transform];
+  });
+  async function expectSharedCloseStyle() {
+    assert.deepEqual(await closeStyle(".point-forecast-dialog .centered-close-control"),
+      await closeStyle(".leaflet-popup-close-button"), "Use the same X, shell and sizing as the map popup");
+  }
+  await expectSharedCloseStyle();
   assert.equal(await dialog.locator("header time span").textContent(), "7:15 AM EST");
   assert.equal(await dialog.locator("header time span").evaluate(el=>getComputedStyle(el).display), "block");
   assert.ok(await dialog.locator("header time").evaluate(el=>parseFloat(getComputedStyle(el).fontSize)>=20));
@@ -85,6 +100,15 @@ try {
   await selectWithPointer("Second property");
   assert.equal(await dialog.locator("strong").textContent(),"0.00 ft");
   assert.ok(await dialog.locator("header time").evaluate(el=>parseFloat(getComputedStyle(el).fontSize)>=24));
+  const desktopBox = await dialog.boundingBox();
+  const desktopPlot = await dialog.locator("svg").boundingBox();
+  assert.ok(desktopBox.width >= 1000 && desktopPlot.width >= 900, "Make room for a substantially wider chart on desktop");
+  await expectSharedCloseStyle();
+  await page.setViewportSize({width:568,height:320});
+  const landscapeBox = await dialog.boundingBox();
+  assert.ok(landscapeBox.x >= 0 && landscapeBox.x + landscapeBox.width <= 568 &&
+    landscapeBox.y >= 0 && landscapeBox.y + landscapeBox.height <= 320);
+  assert.ok(await dialog.getByRole("slider").evaluate(el => el.getBoundingClientRect().bottom <= innerHeight));
   await close();
   await page.evaluate(()=>{window.sampleDepthModel=async()=>null;});
   await selectWithPointer("First property");

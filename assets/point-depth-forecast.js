@@ -73,8 +73,8 @@
       writeReading(host, valid[0]);
       return;
     }
-    const width = Math.max(240, Math.min(520, Math.round(host.clientWidth) || 430));
-    const height = width < 400 ? 178 : 168;
+    const width = Math.max(240, Math.min(620, Math.round(host.clientWidth) || 430));
+    const height = width < 400 ? 178 : 198;
     const left = 50, right = width - 10, bottom = height - 29;
     const top = Math.max(0.5, Math.ceil(Math.max(...valid.map(row => row.depth)) * 2) / 2);
     const start = rows[0].time, end = rows[rows.length - 1].time;

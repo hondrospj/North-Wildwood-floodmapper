@@ -163,7 +163,7 @@ function restoreReleaseBytes(bytes, entry, scope) {
 const POINT_CHART_PATH = "tools/fixtures/north-wildwood-20261209-point-chart.json";
 const priorPointChartSnapshot = Boolean(process.env.NWW_PARITY_ROOT) && process.argv.includes("--prior-point-chart-snapshot");
 const pointChartText = fs.readFileSync(localPath(POINT_CHART_PATH));
-assert.equal(hashReleaseBytes(pointChartText), "28a1af263bc6ebc6ab55f26a49af8ce76f2b1176eafd16fd4edbad2c938fb729", "Retain the reviewed depth chart inverse");
+assert.equal(hashReleaseBytes(pointChartText), "19f1db97b230c9bf5e84ab1ea0143380993a48083138bf25eabe05881607d584", "Retain the reviewed depth chart inverse");
 const pointChart = JSON.parse(pointChartText);
 assert.equal(pointChart.schemaVersion, 1);
 assert.equal(pointChart.baselineCommit, "3d2e1802903f7309b416d2341d50cbd31280a796");
