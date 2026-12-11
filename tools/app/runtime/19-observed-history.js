@@ -9,6 +9,9 @@
 
     function mergeObservedDayRecords(records = []) {
       if (!records.length) return null;
+      if (records.length === 1 && !records[0].hours?.length) {
+        return {...records[0], hours: [], timelineRawHours: []};
+      }
       const sortedRecords = records.slice().sort((a, b) => scoreObservedDayRecord(a) - scoreObservedDayRecord(b));
       const base = { ...sortedRecords[sortedRecords.length - 1] };
       const byHour = new Map();
@@ -113,7 +116,15 @@
     }
 
     function getObservedDayRecord(dateStr) {
-      return getObservedDays().find(d => d.date === dateStr) || null;
+      const days = getObservedDays();
+      let lo = 0, hi = days.length - 1;
+      while (lo <= hi) {
+        const mid = Math.floor((lo + hi) / 2), day = days[mid];
+        if (day.date === dateStr) return day;
+        if (day.date < dateStr) lo = mid + 1;
+        else hi = mid - 1;
+      }
+      return null;
     }
 
     function getObservedDaysForMonth(monthKey) {
@@ -395,7 +406,7 @@ function formatSelectedObservedDate(dateStr) {
       }
     }
 
-    function buildModernTopTideCandidates() {
+    function buildModernTopTideCandidates(detailDate) {
       // Rank the day index before any replay year is downloaded. Detailed
       // samples enrich the selected event; they must not decide its rank.
       const daysByDate = new Map((observed15MinuteData?.days || []).map(day => [day.d, {
@@ -426,7 +437,10 @@ function formatSelectedObservedDate(dateStr) {
         });
         if (overlaps) continue;
 
-        const canonicalSeries = buildObservedCanonicalSeries(dayRecord, dateKey);
+        // Daily peaks suffice for ranking. Build only the selected playback timeline.
+        const canonicalSeries = dateKey === detailDate
+          ? buildObservedCanonicalSeries(dayRecord, dateKey)
+          : [{observedDate: dateKey, navd88StageFt: Number(dayRecord.peakNAVD88), isDailyPeakOnly: true}];
         const daySeries = canonicalSeries.every(entry => entry.isDailyPeakOnly)
           ? canonicalSeries
           : getTimelineIntervalMinutes() === 1440
@@ -555,7 +569,13 @@ function formatSelectedObservedDate(dateStr) {
       return cloned;
     }
 
-    function buildHistoricalTopTideCandidates() {
+    function buildHistoricalTopTideCandidates(detailDate) {
+      const seenDates = new Set();
+      const duplicateDates = new Set();
+      for (const entry of historicTopTideEntries) {
+        if (seenDates.has(entry.observedDate)) duplicateDates.add(entry.observedDate);
+        seenDates.add(entry.observedDate);
+      }
       return historicTopTideEntries
         .filter(entry => Number.isFinite(getStageValue(entry)))
         .map(entry => {
@@ -567,7 +587,7 @@ function formatSelectedObservedDate(dateStr) {
           const canUseLewesSurrogate = Boolean(
             dayRecord && dayRecord.isLewesSurrogate
           );
-          let canonicalSeries = (canUseStoneHarborArchive || canUseLewesSurrogate)
+          let canonicalSeries = (dateKey === detailDate || duplicateDates.has(dateKey)) && (canUseStoneHarborArchive || canUseLewesSurrogate)
             ? buildObservedCanonicalSeries(dayRecord, dateKey)
             : [];
           const gaugeOutageHours = getLongestGaugeOutageHours(canonicalSeries);
@@ -616,10 +636,10 @@ function formatSelectedObservedDate(dateStr) {
         });
     }
 
-    function buildTopTideEvents() {
+    function buildTopTideEvents(detailDate = null) {
       const combined = [
-        ...buildModernTopTideCandidates(),
-        ...buildHistoricalTopTideCandidates()
+        ...buildModernTopTideCandidates(detailDate),
+        ...buildHistoricalTopTideCandidates(detailDate)
       ].filter(event => Number.isFinite(event.peakStage)
         // User-reported invalid sensor peaks; exclude both feed paths before ranking.
         && !["2026-09-21", "2026-08-23"].includes(event.dateKey));
@@ -665,6 +685,8 @@ function formatSelectedObservedDate(dateStr) {
       btn.type = "button";
       btn.className = options.extraClass ? `top-tide-item ${options.extraClass}` : "top-tide-item";
       btn.dataset.floodDate = event.dateKey || "";
+      btn.addEventListener("pointerenter", () => prefetchRankedFlood(event), {once: true});
+      btn.addEventListener("focus", () => prefetchRankedFlood(event), {once: true});
       btn.dataset.sourceType = event.sourceType || "unknown";
       if (event.surrogateSource) btn.dataset.surrogateSource = event.surrogateSource;
       const selected = currentViewType === "top-tide" && event.dateKey === selectedObservedDate;

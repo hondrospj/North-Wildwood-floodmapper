@@ -13,6 +13,8 @@
       renderCalendar().catch(error => console.warn("The archive calendar could not be displayed.", error));
     }
 
+    let warmRankedFloodArchive = warmObservedArchive;
+
     function warmObservedArchive() {
       if (observedData) return Promise.resolve(observedData);
       if (observedArchivePromise) return observedArchivePromise;
@@ -82,27 +84,46 @@
     function scheduleTopTidesListWarmup() {
       const generation = archiveGeneration;
       const rank = () => {
+        if (generation !== archiveGeneration) return;
         topTideEvents = buildTopTideEvents();
         renderTopTides();
       };
-      const start = async () => {
-        const crests = loadHistoricalTopTides();
-        const archive = ensureObserved15MinuteArchive().catch(() => null);
-        let summaryReady = false;
-        try {
-          await crests;
-          summaryReady = true;
-        } catch (error) {
-          if (generation !== archiveGeneration) return;
-          console.warn("Historical high-tide summary will retry when requested.", error);
-        }
+      const crests = loadHistoricalTopTides().then(rank).catch(error =>
+        console.warn("Historical crest list will retry when selected.", error));
+      Promise.all([crests, warmRankedFloodArchive()]).then(() => {
         if (generation !== archiveGeneration) return;
-        // The official crest summary can paint while the index and its larger fallback load.
-        const rankedArchive = observed15MinuteData;
-        if (summaryReady || rankedArchive) rank();
-        if (await archive && generation === archiveGeneration && observed15MinuteData !== rankedArchive) rank();
-      };
-      start().catch(error => console.warn("Historical high-tide ranking could not be displayed.", error));
+        rank();
+        if (topTideEvents.length) prefetchRankedFlood(topTideEvents[0]);
+      }).catch(error => console.warn("Flood archive will retry when selected.", error));
+    }
+
+    function prefetchRankedFlood(event) {
+      if (!event?.dateKey) return;
+      const generation = archiveGeneration;
+      const interval = getTimelineIntervalMinutes();
+      const mode = currentOverlayMode;
+      const key = [generation, event.dateKey, event.peakStage, mode, interval].join("|");
+      if (prefetchRankedFlood.key === key) return;
+      prefetchRankedFlood.key = key;
+      warmRankedFloodArchive().then(async () => {
+        if (generation !== archiveGeneration) return;
+        await ensureObservedArchiveForDate(event.dateKey);
+        if (generation !== archiveGeneration || prefetchRankedFlood.key !== key || mode !== currentOverlayMode) return;
+        // Use the same dated tide history and renderer as the selected event.
+        // A rounded, slack-stage preview would build a different raster.
+        const detailed = buildTopTideEvents(event.dateKey).find(item => item.dateKey === event.dateKey);
+        if (!detailed) return;
+        const canonical = detailed.canonicalSeries?.length ? detailed.canonicalSeries : [detailed.entry];
+        const displayed = detailed.series?.length ? detailed.series : canonical;
+        const index = getPeakHourIndex(displayed), entry = displayed[index];
+        const stage = getOverlayStage(getStageValue(entry));
+        if (stage == null) return;
+        const phase = getHydraulicPhaseForEntry(entry, index, displayed);
+        const record = await getHydraulicOverlayRecord(mode, stage, phase, entry, canonical);
+        if (record?.url) await preloadImage(record.url, "low");
+      }).catch(() => {
+        if (prefetchRankedFlood.key === key) prefetchRankedFlood.key = null;
+      });
     }
 
     function scheduleBackgroundDataWarmup() {
@@ -200,6 +221,7 @@
       currentViewType = "forecast";
       updateDataModeButtons();
       renderTopTides();
+      scheduleTopTidesListWarmup();
       await loadForecast(null, { selectCurrent: true, forceRefresh: true, deferPhysicsCatalog: true, generation });
       if (floodSelectionToken !== lastRenderToken) return false;
       if (generation !== selectionGeneration) return;
@@ -211,7 +233,6 @@
         activateDeferredMapLayers();
       }
       scheduleForecastCatalogWarmup();
-      scheduleTopTidesListWarmup();
       scheduleBackgroundDataWarmup();
     }
 

@@ -285,7 +285,11 @@
       const requestedDate = requestedEvent.dateKey || requestedEvent.entry?.observedDate || null;
 
       try {
-      if (!observedData) await warmBackgroundData();
+      if (!observedData) await warmRankedFloodArchive();
+      if (generation !== selectionGeneration) return false;
+      if (!historicTopTideEntries.length) await loadHistoricalTopTides();
+      if (generation !== selectionGeneration) return false;
+      mergeHistoricalCrestsIntoObservedIndex();
       if (generation !== selectionGeneration) return false;
       let event = topTideEvents.find(candidate => candidate?.dateKey === requestedDate) || requestedEvent;
       if (requestedDate) {
@@ -297,19 +301,9 @@
         // changes the timeline interval.
         if (archiveSource === "lewes") await ensureLewesArchiveIndex();
         if (generation !== selectionGeneration) return false;
-        const crestStage = getOverlayStage(event.peakStage);
-        // Flood Stages uses the same resolved depth raster for uncertainty.
-        const crestAssetPromise = crestStage == null
-          ? Promise.resolve(null)
-          : getOverlayRecord("depth", crestStage, "slack")
-              .then(record => record?.url ? preloadImage(record.url, "high") : null)
-              .catch(() => null);
-        await Promise.all([
-          ensureObservedArchiveForDate(requestedDate),
-          crestAssetPromise,
-        ]);
+        await ensureObservedArchiveForDate(requestedDate);
         if (generation !== selectionGeneration) return false;
-        topTideEvents = buildTopTideEvents();
+        topTideEvents = buildTopTideEvents(requestedDate);
         event = topTideEvents.find(candidate => candidate?.dateKey === requestedDate) || event;
       }
       currentDataMode = "observed";
@@ -372,6 +366,8 @@
           : getPeakHourIndex(currentSeriesHours);
       document.getElementById("hourSlider").value = String(currentHourIndex);
 
+      observedMonthKeys = buildObservedMonthKeysFromDays(getObservedDays());
+      populateCalendarSelectors();
       await renderCalendar();
       if (floodSelectionToken !== lastRenderToken || generation !== selectionGeneration) return false;
       const rendering = renderHour(currentHourIndex);
