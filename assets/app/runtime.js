@@ -9210,6 +9210,9 @@ function getEntryESTDate(entry) {
 
     function mergeObservedDayRecords(records = []) {
       if (!records.length) return null;
+      if (records.length === 1 && !records[0].hours?.length) {
+        return {...records[0], hours: [], timelineRawHours: []};
+      }
       const sortedRecords = records.slice().sort((a, b) => scoreObservedDayRecord(a) - scoreObservedDayRecord(b));
       const base = { ...sortedRecords[sortedRecords.length - 1] };
       const byHour = new Map();
@@ -9314,7 +9317,15 @@ function getEntryESTDate(entry) {
     }
 
     function getObservedDayRecord(dateStr) {
-      return getObservedDays().find(d => d.date === dateStr) || null;
+      const days = getObservedDays();
+      let lo = 0, hi = days.length - 1;
+      while (lo <= hi) {
+        const mid = Math.floor((lo + hi) / 2), day = days[mid];
+        if (day.date === dateStr) return day;
+        if (day.date < dateStr) lo = mid + 1;
+        else hi = mid - 1;
+      }
+      return null;
     }
 
     function getObservedDaysForMonth(monthKey) {
@@ -9596,7 +9607,7 @@ function formatSelectedObservedDate(dateStr) {
       }
     }
 
-    function buildModernTopTideCandidates() {
+    function buildModernTopTideCandidates(detailDate) {
       // Rank the day index before any replay year is downloaded. Detailed
       // samples enrich the selected event; they must not decide its rank.
       const daysByDate = new Map((observed15MinuteData?.days || []).map(day => [day.d, {
@@ -9627,7 +9638,10 @@ function formatSelectedObservedDate(dateStr) {
         });
         if (overlaps) continue;
 
-        const canonicalSeries = buildObservedCanonicalSeries(dayRecord, dateKey);
+        // Daily peaks suffice for ranking. Build only the selected playback timeline.
+        const canonicalSeries = dateKey === detailDate
+          ? buildObservedCanonicalSeries(dayRecord, dateKey)
+          : [{observedDate: dateKey, navd88StageFt: Number(dayRecord.peakNAVD88), isDailyPeakOnly: true}];
         const daySeries = canonicalSeries.every(entry => entry.isDailyPeakOnly)
           ? canonicalSeries
           : getTimelineIntervalMinutes() === 1440
@@ -9756,7 +9770,13 @@ function formatSelectedObservedDate(dateStr) {
       return cloned;
     }
 
-    function buildHistoricalTopTideCandidates() {
+    function buildHistoricalTopTideCandidates(detailDate) {
+      const seenDates = new Set();
+      const duplicateDates = new Set();
+      for (const entry of historicTopTideEntries) {
+        if (seenDates.has(entry.observedDate)) duplicateDates.add(entry.observedDate);
+        seenDates.add(entry.observedDate);
+      }
       return historicTopTideEntries
         .filter(entry => Number.isFinite(getStageValue(entry)))
         .map(entry => {
@@ -9768,7 +9788,7 @@ function formatSelectedObservedDate(dateStr) {
           const canUseLewesSurrogate = Boolean(
             dayRecord && dayRecord.isLewesSurrogate
           );
-          let canonicalSeries = (canUseStoneHarborArchive || canUseLewesSurrogate)
+          let canonicalSeries = (dateKey === detailDate || duplicateDates.has(dateKey)) && (canUseStoneHarborArchive || canUseLewesSurrogate)
             ? buildObservedCanonicalSeries(dayRecord, dateKey)
             : [];
           const gaugeOutageHours = getLongestGaugeOutageHours(canonicalSeries);
@@ -9817,10 +9837,10 @@ function formatSelectedObservedDate(dateStr) {
         });
     }
 
-    function buildTopTideEvents() {
+    function buildTopTideEvents(detailDate = null) {
       const combined = [
-        ...buildModernTopTideCandidates(),
-        ...buildHistoricalTopTideCandidates()
+        ...buildModernTopTideCandidates(detailDate),
+        ...buildHistoricalTopTideCandidates(detailDate)
       ].filter(event => Number.isFinite(event.peakStage)
         // User-reported invalid sensor peaks; exclude both feed paths before ranking.
         && !["2026-09-21", "2026-08-23"].includes(event.dateKey));
@@ -9866,6 +9886,8 @@ function formatSelectedObservedDate(dateStr) {
       btn.type = "button";
       btn.className = options.extraClass ? `top-tide-item ${options.extraClass}` : "top-tide-item";
       btn.dataset.floodDate = event.dateKey || "";
+      btn.addEventListener("pointerenter", () => prefetchRankedFlood(event), {once: true});
+      btn.addEventListener("focus", () => prefetchRankedFlood(event), {once: true});
       btn.dataset.sourceType = event.sourceType || "unknown";
       if (event.surrogateSource) btn.dataset.surrogateSource = event.surrogateSource;
       const selected = currentViewType === "top-tide" && event.dateKey === selectedObservedDate;
@@ -11308,7 +11330,11 @@ function formatSelectedObservedDate(dateStr) {
       const requestedDate = requestedEvent.dateKey || requestedEvent.entry?.observedDate || null;
 
       try {
-      if (!observedData) await warmBackgroundData();
+      if (!observedData) await warmRankedFloodArchive();
+      if (generation !== selectionGeneration) return false;
+      if (!historicTopTideEntries.length) await loadHistoricalTopTides();
+      if (generation !== selectionGeneration) return false;
+      mergeHistoricalCrestsIntoObservedIndex();
       if (generation !== selectionGeneration) return false;
       let event = topTideEvents.find(candidate => candidate?.dateKey === requestedDate) || requestedEvent;
       if (requestedDate) {
@@ -11320,19 +11346,9 @@ function formatSelectedObservedDate(dateStr) {
         // changes the timeline interval.
         if (archiveSource === "lewes") await ensureLewesArchiveIndex();
         if (generation !== selectionGeneration) return false;
-        const crestStage = getOverlayStage(event.peakStage);
-        // Flood Stages uses the same resolved depth raster for uncertainty.
-        const crestAssetPromise = crestStage == null
-          ? Promise.resolve(null)
-          : getOverlayRecord("depth", crestStage, "slack")
-              .then(record => record?.url ? preloadImage(record.url, "high") : null)
-              .catch(() => null);
-        await Promise.all([
-          ensureObservedArchiveForDate(requestedDate),
-          crestAssetPromise,
-        ]);
+        await ensureObservedArchiveForDate(requestedDate);
         if (generation !== selectionGeneration) return false;
-        topTideEvents = buildTopTideEvents();
+        topTideEvents = buildTopTideEvents(requestedDate);
         event = topTideEvents.find(candidate => candidate?.dateKey === requestedDate) || event;
       }
       currentDataMode = "observed";
@@ -11395,6 +11411,8 @@ function formatSelectedObservedDate(dateStr) {
           : getPeakHourIndex(currentSeriesHours);
       document.getElementById("hourSlider").value = String(currentHourIndex);
 
+      observedMonthKeys = buildObservedMonthKeysFromDays(getObservedDays());
+      populateCalendarSelectors();
       await renderCalendar();
       if (floodSelectionToken !== lastRenderToken || generation !== selectionGeneration) return false;
       const rendering = renderHour(currentHourIndex);
@@ -11675,6 +11693,8 @@ function formatSelectedObservedDate(dateStr) {
       renderCalendar().catch(error => console.warn("The archive calendar could not be displayed.", error));
     }
 
+    let warmRankedFloodArchive = warmObservedArchive;
+
     function warmObservedArchive() {
       if (observedData) return Promise.resolve(observedData);
       if (observedArchivePromise) return observedArchivePromise;
@@ -11744,27 +11764,46 @@ function formatSelectedObservedDate(dateStr) {
     function scheduleTopTidesListWarmup() {
       const generation = archiveGeneration;
       const rank = () => {
+        if (generation !== archiveGeneration) return;
         topTideEvents = buildTopTideEvents();
         renderTopTides();
       };
-      const start = async () => {
-        const crests = loadHistoricalTopTides();
-        const archive = ensureObserved15MinuteArchive().catch(() => null);
-        let summaryReady = false;
-        try {
-          await crests;
-          summaryReady = true;
-        } catch (error) {
-          if (generation !== archiveGeneration) return;
-          console.warn("Historical high-tide summary will retry when requested.", error);
-        }
+      const crests = loadHistoricalTopTides().then(rank).catch(error =>
+        console.warn("Historical crest list will retry when selected.", error));
+      Promise.all([crests, warmRankedFloodArchive()]).then(() => {
         if (generation !== archiveGeneration) return;
-        // The official crest summary can paint while the index and its larger fallback load.
-        const rankedArchive = observed15MinuteData;
-        if (summaryReady || rankedArchive) rank();
-        if (await archive && generation === archiveGeneration && observed15MinuteData !== rankedArchive) rank();
-      };
-      start().catch(error => console.warn("Historical high-tide ranking could not be displayed.", error));
+        rank();
+        if (topTideEvents.length) prefetchRankedFlood(topTideEvents[0]);
+      }).catch(error => console.warn("Flood archive will retry when selected.", error));
+    }
+
+    function prefetchRankedFlood(event) {
+      if (!event?.dateKey) return;
+      const generation = archiveGeneration;
+      const interval = getTimelineIntervalMinutes();
+      const mode = currentOverlayMode;
+      const key = [generation, event.dateKey, event.peakStage, mode, interval].join("|");
+      if (prefetchRankedFlood.key === key) return;
+      prefetchRankedFlood.key = key;
+      warmRankedFloodArchive().then(async () => {
+        if (generation !== archiveGeneration) return;
+        await ensureObservedArchiveForDate(event.dateKey);
+        if (generation !== archiveGeneration || prefetchRankedFlood.key !== key || mode !== currentOverlayMode) return;
+        // Use the same dated tide history and renderer as the selected event.
+        // A rounded, slack-stage preview would build a different raster.
+        const detailed = buildTopTideEvents(event.dateKey).find(item => item.dateKey === event.dateKey);
+        if (!detailed) return;
+        const canonical = detailed.canonicalSeries?.length ? detailed.canonicalSeries : [detailed.entry];
+        const displayed = detailed.series?.length ? detailed.series : canonical;
+        const index = getPeakHourIndex(displayed), entry = displayed[index];
+        const stage = getOverlayStage(getStageValue(entry));
+        if (stage == null) return;
+        const phase = getHydraulicPhaseForEntry(entry, index, displayed);
+        const record = await getHydraulicOverlayRecord(mode, stage, phase, entry, canonical);
+        if (record?.url) await preloadImage(record.url, "low");
+      }).catch(() => {
+        if (prefetchRankedFlood.key === key) prefetchRankedFlood.key = null;
+      });
     }
 
     function scheduleBackgroundDataWarmup() {
@@ -11862,6 +11901,7 @@ function formatSelectedObservedDate(dateStr) {
       currentViewType = "forecast";
       updateDataModeButtons();
       renderTopTides();
+      scheduleTopTidesListWarmup();
       await loadForecast(null, { selectCurrent: true, forceRefresh: true, deferPhysicsCatalog: true, generation });
       if (floodSelectionToken !== lastRenderToken) return false;
       if (generation !== selectionGeneration) return;
@@ -11873,7 +11913,6 @@ function formatSelectedObservedDate(dateStr) {
         activateDeferredMapLayers();
       }
       scheduleForecastCatalogWarmup();
-      scheduleTopTidesListWarmup();
       scheduleBackgroundDataWarmup();
     }
 
