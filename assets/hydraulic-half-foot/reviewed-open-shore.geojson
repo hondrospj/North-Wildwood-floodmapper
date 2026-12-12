@@ -1,0 +1,61 @@
+{
+  "type": "FeatureCollection",
+  "name": "North Wildwood water-side supplements to mapped marine interiors",
+  "features": [
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -74.799277,
+          39.021351
+        ]
+      },
+      "properties": {
+        "id": "tidal-slough-at-highway-bridge",
+        "seedRadiusFt": 8,
+        "role": "Water-side sample in the mapped low slough. A continuous channel leads west under the elevated highway to the main bay. The closest original candidate is about 174 ft upstream of the bridge mouth, at 39.021504, -74.799857. The intervening channel narrows below the candidate mask in the source DEM. This is a tidal-channel boundary approximation.",
+        "imagery": "New Jersey 2015, 2020 and 2025 orthophotos show a persistent tidal channel beneath the Route 147 bridge. Its bed elevation at the bridge is unmeasured.",
+        "imageryUrl": "https://www.nj.gov/njgin/edata/imagery/index.shtml",
+        "shorelineUrl": "https://nsde.ngs.noaa.gov/downloads/N35W075.zip",
+        "currentImageryUrl": "https://njogis-imagery.s3.amazonaws.com/2025/cog/F22A16_NW.tif"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -74.786525,
+          39.001476
+        ]
+      },
+      "properties": {
+        "id": "atlantic-swash-northeast",
+        "seedRadiusFt": 8,
+        "role": "Exposed Atlantic swash zone on the water side of shore protection. The tide can enter along this beach even where the municipal terrain ends on the foreshore.",
+        "imagery": "New Jersey 2020 and 2025 natural-color orthophotos; archived DEM vintage 2019",
+        "imageryUrl": "https://www.nj.gov/njgin/edata/imagery/index.shtml",
+        "currentImageryUrl": "https://njogis-imagery.s3.amazonaws.com/2025/cog/F22D1_SW.tif"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -74.787682,
+          39.000402
+        ]
+      },
+      "properties": {
+        "id": "atlantic-swash-central",
+        "seedRadiusFt": 8,
+        "role": "Exposed Atlantic swash on the water side of shore protection. The 2025 image places this point at the surf edge after the 2024 nourishment. The southern end of the old swash group had become dry beach and supplies no additional tidal source.",
+        "imagery": "New Jersey 2020 and 2025 natural-color orthophotos; archived DEM vintage 2019",
+        "imageryUrl": "https://www.nj.gov/njgin/edata/imagery/index.shtml",
+        "currentImageryUrl": "https://njogis-imagery.s3.amazonaws.com/2025/cog/F22D1_SW.tif"
+      }
+    }
+  ]
+}

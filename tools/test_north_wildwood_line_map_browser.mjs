@@ -246,7 +246,6 @@ try {
   }
   {
     const page = await newPage(), held = [];
-    const pattern = '**/NorthWildwoodHydraulicQuery5ft.png*';
     const faultNonce = `${Date.now()}-${Math.random()}`;
     let holdQuery = true;
     let signalHeld;
@@ -256,11 +255,15 @@ try {
       // Preparing the modeled frame may already decode this URL. Resetting
       // only the application promise does not guarantee a network request in
       // every engine: use an uncached URL and establish interception explicitly.
-      await page.route('**/NorthWildwoodHydraulicQuery5ft.webp*', route => {
+      const paths = await page.evaluate(() => ({
+        lossless: new URL(DEPTH_QUERY_WEBP_URL).pathname,
+        fallback: new URL(DEPTH_QUERY_PNG_URL).pathname
+      }));
+      await page.route(url => url.pathname === paths.lossless, route => {
         const nonce = new URL(route.request().url()).searchParams.get('_map_deadline_fixture');
         return nonce === faultNonce ? route.abort() : route.continue();
       });
-      await page.route(pattern,route=>{
+      await page.route(url => url.pathname === paths.fallback,route=>{
         if (!holdQuery || new URL(route.request().url()).searchParams.get('_map_deadline_fixture')!==faultNonce) return route.continue();
         held.push(route);signalHeld();
       });

@@ -772,7 +772,8 @@ if(/ensureObservedArchiveForDate/.test(historicalWarmup)) {
   assert.match(historicalWarmup,/TOP_TIDE_DISPLAY_COUNT/);
   assert.match(historicalWarmup,/preloadImage/);
 } else assert.doesNotMatch(historicalWarmup,/fetch\(|preloadImage\(/,'Historical rasters load only on selection');
-assert.match(extractFunction("loadTopTideEvent"), /Promise\.all\(\[[\s\S]+crestAssetPromise/);
+assert.match(extractFunction("loadTopTideEvent"), /ensureObservedArchiveForDate\(requestedDate\)/);
+assert.match(extractFunction("prefetchRankedFlood"), /buildRankedFloodTimeline[\s\S]+getHydraulicOverlayRecord/);
 assert.match(
   extractFunction("loadTopTideEvent"),
   /preferredEntry[\s\S]+findClosestMeasuredEntryIndex\(currentSeriesHours, preferredEntry\)/,

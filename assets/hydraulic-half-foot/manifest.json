@@ -13,6 +13,19 @@
   "validWebCells": 2469968,
   "connectedWebCells": 2469870,
   "developedWebCells": 1476530,
-  "qualifiedSourceWebCells": 729269,
-  "webCellsWithRoadCorridors": 333729
+  "qualifiedSourceWebCells": 490531,
+  "webCellsWithRoadCorridors": 333729,
+  "originalCandidateSourceWebCells": 729269,
+  "hydraulicBoundary": {
+    "waterUrl": "https://www2.census.gov/geo/tiger/TIGER2025/AREAWATER/tl_2025_34009_areawater.zip",
+    "waterSha256": "e2814ffff08d31303b548fc4c54ee0fa41db70cbc1af33c7c66542dcb0643d53",
+    "conditionedTerrainSha256": "253aae198843507d63307e591cb7df023ce6d9179a181e83a779d4835843ae12",
+    "boundaryInsetFt": 40,
+    "reviewedOpenShoreSha256": "f7db4cae0d5558d2f3fce8dd02a07d21c3e2c9a34f9a6638f4740e4aa5578b67",
+    "supplementalBoundarySamples": 21,
+    "nativeSillGeoTiff": "north-wildwood-first-tide-0p5ft.tif",
+    "nativeSillSha256": "2ffd3f81511ecdffa4d4e1b1ab7e1360ad96ad853d8f2bce345960acc01f47f9",
+    "originalFiveFootSillsVerified": 2469968,
+    "fiveFootCellsWithHigherEntryStage": 15437
+  }
 }

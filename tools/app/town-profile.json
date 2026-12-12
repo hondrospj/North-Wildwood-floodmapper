@@ -105,7 +105,7 @@
       "cacheVersions": {
         "depth": "20260822-mask-stabilizer-v40",
         "dynamic": "20260822-mask-stabilizer-v40",
-        "hydraulic": "20261211-half-foot"
+        "hydraulic": "20261211-half-foot-coastal-source"
       },
       "modelKind": "phase-aware developed-land conditional connectivity",
       "phaseInvariant": false,
@@ -116,10 +116,10 @@
         "memoryHours": 48,
         "minimumPondedDepthFt": 0.05
       },
-      "depthQueryPngPath": "./assets/hydraulic-half-foot/hydraulic-query.png?v=17988fcd57aef99d",
-      "developedQueryPngPath": "./assets/hydraulic-half-foot/developed-road.png?v=503221390e48f161",
-      "depthQueryWebpPath": "./assets/hydraulic-half-foot/hydraulic-query.webp?v=9cc9c5497e1ba5c6",
-      "developedQueryWebpPath": "./assets/hydraulic-half-foot/developed-road.webp?v=3effba16a56a3754",
+      "depthQueryPngPath": "./assets/hydraulic-half-foot/hydraulic-query.png?v=6d908354bcdb51d0",
+      "developedQueryPngPath": "./assets/hydraulic-half-foot/developed-road.png?v=8f72294a18afbea0",
+      "depthQueryWebpPath": "./assets/hydraulic-half-foot/hydraulic-query.webp?v=b3559a40165fb0f5",
+      "developedQueryWebpPath": "./assets/hydraulic-half-foot/developed-road.webp?v=a18f5b5863886311",
       "depthQueryCogPath": null,
       "physicsForecastPointerPath": null,
       "physicsForecastCyclePointerTemplatePath": null,
