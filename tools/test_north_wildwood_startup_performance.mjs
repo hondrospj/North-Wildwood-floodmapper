@@ -104,7 +104,7 @@ assert.match(observedSwitch, /await warmBackgroundData\(\{ waitForRefresh: false
 assert.doesNotMatch(observedSwitch, /await warmBackgroundData\([^)]*\);\s*await loadObserved\(\)/);
 
 const topTideLoader = extractFunction("loadTopTideEvent");
-assert.match(topTideLoader, /if \(!observedData\) await warmBackgroundData\(\)/);
+assert.match(topTideLoader, /if \(!observedData\) await warmRankedFloodArchive\(\)/);
 assert.match(topTideLoader, /archiveSource === "lewes"\) await ensureLewesArchiveIndex\(\)/);
 assert.match(topTideLoader, /ensureLewesArchiveIndex\(\);[\s\S]+ensureObservedArchiveForDate\(requestedDate\)/);
 assert.match(topTideLoader, /await renderCalendar\(\);[\s\S]+scheduleHistoricalTopTideWarmup\(\)/);
@@ -117,11 +117,11 @@ assert.match(historicalTideLoader, /fetchJson\(TOP_TIDES_URL, \{ cache: "default
 assert.doesNotMatch(historicalTideLoader, /withFreshJsonUrl/);
 
 const topTidesWarmup = extractFunction("scheduleTopTidesListWarmup");
-assert.match(topTidesWarmup, /start\(\)/);
+assert.match(topTidesWarmup, /loadHistoricalTopTides\(\)\.then\(rank\)/);
 assert.doesNotMatch(topTidesWarmup, /setTimeout|requestIdleCallback/);
 
 const reloadAll = extractFunction("reloadAll");
-assert.match(reloadAll, /waitForInitialFramePaint\(\)[\s\S]+scheduleTopTidesListWarmup\(\)[\s\S]+scheduleBackgroundDataWarmup\(\)/);
+assert.match(reloadAll, /scheduleTopTidesListWarmup\(\);[\s\S]+await loadForecast\([\s\S]+waitForInitialFramePaint\(\)[\s\S]+scheduleBackgroundDataWarmup\(\)/);
 
 const startupPreload = extractFunction("preloadNorthWildwoodExperience");
 assert.doesNotMatch(startupPreload, /warmCamera/);

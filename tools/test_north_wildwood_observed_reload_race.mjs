@@ -209,7 +209,7 @@ for (const outcome of ['success', 'failure']) {
   const c = vm.createContext({Promise, archiveGeneration: 1, topTideEvents: [],
     console: {warn() {calls.push('warn');}},
     loadHistoricalTopTides: () => held.promise,
-    ensureObserved15MinuteArchive: async () => ({}),
+    warmRankedFloodArchive: async () => ({}),
     buildTopTideEvents() {calls.push('rank'); return [];},
     renderTopTides() {calls.push('render');}
   });

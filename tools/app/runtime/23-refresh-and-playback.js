@@ -83,8 +83,14 @@
 
     function scheduleTopTidesListWarmup() {
       const generation = archiveGeneration;
+      let paintedArchive;
+      let painted = false;
       const rank = () => {
         if (generation !== archiveGeneration) return;
+        const archive = observedData || observed15MinuteData;
+        if (painted && archive === paintedArchive) return;
+        painted = true;
+        paintedArchive = archive;
         topTideEvents = buildTopTideEvents();
         renderTopTides();
       };

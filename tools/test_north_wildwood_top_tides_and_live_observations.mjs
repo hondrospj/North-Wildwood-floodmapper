@@ -68,11 +68,12 @@ run(`
   setFloodFrameStatus = () => {};
   getOverlayRecord = async () => null;
   syncSliderBounds = () => {};
+  populateCalendarSelectors = () => {};
   renderCalendar = async () => {};
   renderTopTides = () => {};
   scheduleHistoricalTopTideWarmup = () => {};
   renderHour = async index => { renderedStages.push(getStageValue(currentSeriesHours[index])); };
-  warmBackgroundData = async () => {
+  warmRankedFloodArchive = async () => {
     observedData = buildObservedIndexFromCanonical(canonical);
     mergeObservedArchiveIndex(index, "stone-harbor");
     mergeHistoricalCrestsIntoObservedIndex();
@@ -135,10 +136,10 @@ run(`
 `);
 await run('loadTopTideEvent(topTideEvents.findIndex(event => event.dateKey === "2012-10-29"))');
 assert.equal(run("currentSeriesHours.length"), 25, "Hourly replay should retain the 24 hourly samples and the off-hour crest");
-assert.equal(run("currentSeriesHours[currentHourIndex].timeUtc"), "2012-10-30T00:45:00.000Z");
+assert.equal(run("currentSeriesHours[currentHourIndex].timeUtc"), "2012-10-30T01:36:00.000Z");
 assert.equal(renderedStages.at(-1), 6.73, "Hourly replay should open at the listed Sandy crest");
-assert.equal(run("currentSeriesHours[currentHourIndex - 1].timeUtc"), "2012-10-30T00:00:00.000Z");
-assert.equal(run("currentSeriesHours[currentHourIndex + 1].timeUtc"), "2012-10-30T01:00:00.000Z");
+assert.equal(run("currentSeriesHours[currentHourIndex - 1].timeUtc"), "2012-10-30T01:00:00.000Z");
+assert.equal(run("currentSeriesHours[currentHourIndex + 1].timeUtc"), "2012-10-30T02:00:00.000Z");
 
 // A detailed archive failure retains the indexed peak without claiming that
 // the date-only value is an official, timed storm-tide crest.
@@ -216,17 +217,19 @@ assert.equal(missingSlots[0].isMissingTimelineFrame, true, "The sentinel hour mu
 assert.equal(missingSlots[0].navd88StageFt, null);
 assert.equal(missingSlots[4].navd88StageFt, 0, "The valid zero hour must remain a measured frame");
 
-// The post-paint list warmup may load the small day index, never a year shard.
+// Paint the list from available crests, then warm only the top-ranked replay.
 const refreshSource = read("tools/app/runtime/23-refresh-and-playback.js");
 const warmupSource = refreshSource.slice(refreshSource.indexOf("    function scheduleTopTidesListWarmup()"),
-  refreshSource.indexOf("    function scheduleBackgroundDataWarmup()"));
+  refreshSource.indexOf("    function prefetchRankedFlood("));
 const calls = [];
+const firstPreload = "prefetch " + freshRanking[0][0];
 let releaseIndex;
 const heldIndex = new Promise(resolve => { releaseIndex = resolve; });
 const warmup = vm.createContext({
-  console, Promise, archiveGeneration: 0, observed15MinuteData: null, topTideEvents: [],
+  console, Promise, archiveGeneration: 0, observedData: null, observed15MinuteData: null, topTideEvents: [],
   loadHistoricalTopTides: async () => { calls.push("crests"); },
-  ensureObserved15MinuteArchive: async () => {
+  prefetchRankedFlood: event => calls.push("prefetch " + event[0]),
+  warmRankedFloodArchive: async () => {
     calls.push("index");
     await heldIndex;
     warmup.observed15MinuteData = index;
@@ -243,14 +246,14 @@ await new Promise(resolve => setImmediate(resolve));
 assert.deepEqual(calls, ["crests", "index", "rank crests", "render"], "The list must paint while the replay index is still pending");
 releaseIndex();
 await new Promise(resolve => setImmediate(resolve));
-assert.deepEqual(calls, ["crests", "index", "rank crests", "render", "rank with index", "render"]);
+assert.deepEqual(calls, ["crests", "index", "rank crests", "render", "rank with index", "render", firstPreload]);
 calls.length = 0;
 warmup.scheduleTopTidesListWarmup();
 await new Promise(resolve => setImmediate(resolve));
-assert.deepEqual(calls, ["crests", "index", "rank with index", "render"], "An already-loaded index must only paint once");
+assert.deepEqual(calls, ["crests", "index", "rank with index", "render", firstPreload], "An already-loaded index must only paint once");
 calls.length = 0;
 warmup.observed15MinuteData = null;
-warmup.ensureObserved15MinuteArchive = async () => { throw new Error("Offline index"); };
+warmup.warmRankedFloodArchive = async () => { throw new Error("Offline index"); };
 warmup.scheduleTopTidesListWarmup();
 await new Promise(resolve => setImmediate(resolve));
 assert.deepEqual(calls, ["crests", "rank crests", "render"], "The existing crest list must survive index failure");

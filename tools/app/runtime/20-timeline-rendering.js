@@ -1,4 +1,5 @@
     function isCrestOnlySelection(entry) {
+      if (entry?.rankedPeakHasReplay) return false;
       if (currentViewType === "top-tide") {
         return Boolean(entry?.isHistoricalTopTide || entry?.topTideDateOnly || entry?.isDailyPeakOnly ||
           entry?.observationInterval === "crest");
@@ -99,7 +100,8 @@
     }
 
     function getSnapshotSubLabel(entry) {
-      if (entry?.rankedPeakNote) return entry.rankedPeakNote;
+      if (entry?.rankedPeakNote) return entry.isDailyMaximum && entry.rankedPeakHasReplay
+        ? "Daily Max record • " + entry.rankedPeakNote : entry.rankedPeakNote;
       if (entry?.isDailyPeakOnly) return "Daily peak only • detailed observations unavailable";
       if (currentViewType === "forecast") return getForecastScenarioPercentileLabel();
       if (currentViewType === "return-interval") return `Synthetic ${returnIntervalData?.windowHours || 84}-hour storm`;

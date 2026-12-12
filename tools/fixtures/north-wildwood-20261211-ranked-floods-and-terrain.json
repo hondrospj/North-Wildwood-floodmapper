@@ -5,7 +5,7 @@
     {
       "source": "index.html",
       "beforeSha256": "f14cfce9947f3acacd4bf40ecf614937748d9fe4d582f6b230196847bc17762e",
-      "afterSha256": "3dd93c64efeff472621237aef2ef25a81418b489a56286a9c48ed6f89c2e40b5",
+      "afterSha256": "b051c587a96e617fb2cf742f4690c271c9166aa20b9e68b5418b133cd244c0e6",
       "edits": [
         [
           248,
@@ -22,7 +22,7 @@
     {
       "source": "assets/app/runtime.js",
       "beforeSha256": "ab01f33254fc86e5f6f264179a036f7a9aec80e5cd1ac8ff787dce78b86b250a",
-      "afterSha256": "0de6789686fdfbb0e04849399fdd621e2ec2487bb27784fcb3916c89517407df",
+      "afterSha256": "60e6aa065c62b1fef39b997c73fa2561460e28f6cccae1ff7cd484ec983be230",
       "edits": [
         [
           42814,
@@ -95,73 +95,83 @@
           ""
         ],
         [
-          468055,
-          468117,
+          462701,
+          462753,
           ""
         ],
         [
-          529780,
-          533195,
+          468107,
+          468278,
           ""
         ],
         [
-          533859,
-          534158,
+          529941,
+          533980,
+          ""
+        ],
+        [
+          534644,
+          535171,
           "      if (!observedData) await warmBackgroundData();\n"
         ],
         [
-          534916,
-          534975,
+          535929,
+          535988,
           "        const crestStage = getOverlayStage(event.peakStage);\n        // Flood Stages uses the same resolved depth raster for uncertainty.\n        const crestAssetPromise = crestStage == null\n          ? Promise.resolve(null)\n          : getOverlayRecord(\"depth\", crestStage, \"slack\")\n              .then(record => record?.url ? preloadImage(record.url, \"high\") : null)\n              .catch(() => null);\n        await Promise.all([\n          ensureObservedArchiveForDate(requestedDate),\n          crestAssetPromise,\n        ]);\n"
         ],
         [
-          535037,
-          535096,
+          536050,
+          536109,
           "        topTideEvents = buildTopTideEvents();\n"
         ],
         [
-          536698,
-          536906,
+          537711,
+          537919,
           "      if (isCrestOnly) {\n        currentSeriesHours = currentRawSeriesHours.slice(0, 1);\n      } else if (getTimelineIntervalMinutes() === 1440) {\n        currentSeriesHours = [{\n          ...currentRawSeriesHours[getPeakHourIndex(currentRawSeriesHours)],\n          observationInterval: \"daily\",\n          timelineIntervalMinutes: 1440,\n          isDailyMaximum: true\n        }];\n      } else {\n        const interval = getTimelineIntervalMinutes();\n        const samples = sampleCanonicalHydraulicSeries(currentRawSeriesHours, interval);\n        if (interval === 60) {\n          const crest = currentRawSeriesHours[getPeakHourIndex(currentRawSeriesHours)];\n          const crestTime = entryTimeMs(crest);\n          // Keep the crest's actual timestamp when it falls between hourly samples.\n          if (Number.isFinite(getStageValue(crest)) && Number.isFinite(crestTime) &&\n              !samples.some(entry => entryTimeMs(entry) === crestTime)) {\n            samples.push(crest);\n            samples.sort((a, b) => entryTimeMs(a) - entryTimeMs(b));\n          }\n        }\n        currentSeriesHours = samples.map((entry, idx) => ({ ...entry, topTideHourIndex: idx }));\n      }\n\n"
         ],
         [
-          536932,
-          537092,
+          537945,
+          538105,
           "      currentHourIndex = isCrestOnly\n        ? 0\n        : preferredEntry\n          ? findClosestMeasuredEntryIndex(currentSeriesHours, preferredEntry)\n          : getPeakHourIndex(currentSeriesHours);\n"
         ],
         [
-          537171,
-          537283,
+          538184,
+          538296,
           ""
         ],
         [
-          550931,
-          550986,
+          551944,
+          551999,
           ""
         ],
         [
-          553993,
-          554047,
+          554979,
+          555032,
           ""
         ],
         [
-          554128,
-          554348,
+          555059,
+          555292,
+          ""
+        ],
+        [
+          555373,
+          555593,
           "      const start = async () => {\n        const crests = loadHistoricalTopTides();\n        const archive = ensureObserved15MinuteArchive().catch(() => null);\n        let summaryReady = false;\n        try {\n          await crests;\n          summaryReady = true;\n        } catch (error) {\n          if (generation !== archiveGeneration) return;\n          console.warn(\"Historical high-tide summary will retry when requested.\", error);\n        }\n"
         ],
         [
-          554402,
-          556267,
+          555647,
+          557512,
           "        // The official crest summary can paint while the index and its larger fallback load.\n        const rankedArchive = observed15MinuteData;\n        if (summaryReady || rankedArchive) rank();\n        if (await archive && generation === archiveGeneration && observed15MinuteData !== rankedArchive) rank();\n      };\n      start().catch(error => console.warn(\"Historical high-tide ranking could not be displayed.\", error));\n"
         ],
         [
-          559995,
-          560031,
+          561240,
+          561276,
           ""
         ],
         [
-          560564,
-          560564,
+          561809,
+          561809,
           "      scheduleTopTidesListWarmup();\n"
         ]
       ]
@@ -311,11 +321,16 @@
     {
       "source": "tools/app/runtime/20-timeline-rendering.js",
       "beforeSha256": "125ccf6b7feee36024ff2bae82623baa79b288610c137cd81bfda48430e18c28",
-      "afterSha256": "f7551c4ce0e78f5077367cdcfc6f06ebb36ba4c16daa608a7e0b68b675705418",
+      "afterSha256": "cacab05c3195660479d0c37a744d99e21d406217c0647d8eb7b7976df4f75f6c",
       "edits": [
         [
-          5397,
-          5459,
+          43,
+          95,
+          ""
+        ],
+        [
+          5449,
+          5620,
           ""
         ]
       ]
@@ -323,41 +338,41 @@
     {
       "source": "tools/app/runtime/22-calendar-and-modes.js",
       "beforeSha256": "0afc992da6fb76973f43de7524fdb8a0d43ae72baa3a38e457f3e8024a45465c",
-      "afterSha256": "7ce527f35488b3086ee0420e8cf247306b1097b4b847a1db3cd8af702e1884fe",
+      "afterSha256": "fc7514fed33465106a189e3da24af2427685039234893a32acfe78cdd6cb438f",
       "edits": [
         [
           13602,
-          17017,
+          17641,
           ""
         ],
         [
-          17681,
-          17980,
+          18305,
+          18832,
           "      if (!observedData) await warmBackgroundData();\n"
         ],
         [
-          18738,
-          18797,
+          19590,
+          19649,
           "        const crestStage = getOverlayStage(event.peakStage);\n        // Flood Stages uses the same resolved depth raster for uncertainty.\n        const crestAssetPromise = crestStage == null\n          ? Promise.resolve(null)\n          : getOverlayRecord(\"depth\", crestStage, \"slack\")\n              .then(record => record?.url ? preloadImage(record.url, \"high\") : null)\n              .catch(() => null);\n        await Promise.all([\n          ensureObservedArchiveForDate(requestedDate),\n          crestAssetPromise,\n        ]);\n"
         ],
         [
-          18859,
-          18918,
+          19711,
+          19770,
           "        topTideEvents = buildTopTideEvents();\n"
         ],
         [
-          20520,
-          20728,
+          21372,
+          21580,
           "      if (isCrestOnly) {\n        currentSeriesHours = currentRawSeriesHours.slice(0, 1);\n      } else if (getTimelineIntervalMinutes() === 1440) {\n        currentSeriesHours = [{\n          ...currentRawSeriesHours[getPeakHourIndex(currentRawSeriesHours)],\n          observationInterval: \"daily\",\n          timelineIntervalMinutes: 1440,\n          isDailyMaximum: true\n        }];\n      } else {\n        const interval = getTimelineIntervalMinutes();\n        const samples = sampleCanonicalHydraulicSeries(currentRawSeriesHours, interval);\n        if (interval === 60) {\n          const crest = currentRawSeriesHours[getPeakHourIndex(currentRawSeriesHours)];\n          const crestTime = entryTimeMs(crest);\n          // Keep the crest's actual timestamp when it falls between hourly samples.\n          if (Number.isFinite(getStageValue(crest)) && Number.isFinite(crestTime) &&\n              !samples.some(entry => entryTimeMs(entry) === crestTime)) {\n            samples.push(crest);\n            samples.sort((a, b) => entryTimeMs(a) - entryTimeMs(b));\n          }\n        }\n        currentSeriesHours = samples.map((entry, idx) => ({ ...entry, topTideHourIndex: idx }));\n      }\n\n"
         ],
         [
-          20754,
-          20914,
+          21606,
+          21766,
           "      currentHourIndex = isCrestOnly\n        ? 0\n        : preferredEntry\n          ? findClosestMeasuredEntryIndex(currentSeriesHours, preferredEntry)\n          : getPeakHourIndex(currentSeriesHours);\n"
         ],
         [
-          20993,
-          21105,
+          21845,
+          21957,
           ""
         ]
       ]
@@ -365,7 +380,7 @@
     {
       "source": "tools/app/runtime/23-refresh-and-playback.js",
       "beforeSha256": "ef29b5f7473581cc48810dd7db6ee5a5374d0fbe41bbec92aeaf4ff488cb1fb5",
-      "afterSha256": "502a870535609a83b2e54e1b1f6e2d3d1e9479c11d29857eb15cfb9475588dac",
+      "afterSha256": "f6b73f792cd7b531b6e2bd81c667525a7b6106f6d7dd6211cfbd2b17082156b8",
       "edits": [
         [
           735,
@@ -373,28 +388,33 @@
           ""
         ],
         [
-          3798,
-          3852,
+          3771,
+          3824,
           ""
         ],
         [
-          3933,
-          4153,
+          3851,
+          4084,
+          ""
+        ],
+        [
+          4165,
+          4385,
           "      const start = async () => {\n        const crests = loadHistoricalTopTides();\n        const archive = ensureObserved15MinuteArchive().catch(() => null);\n        let summaryReady = false;\n        try {\n          await crests;\n          summaryReady = true;\n        } catch (error) {\n          if (generation !== archiveGeneration) return;\n          console.warn(\"Historical high-tide summary will retry when requested.\", error);\n        }\n"
         ],
         [
-          4207,
-          6072,
+          4439,
+          6304,
           "        // The official crest summary can paint while the index and its larger fallback load.\n        const rankedArchive = observed15MinuteData;\n        if (summaryReady || rankedArchive) rank();\n        if (await archive && generation === archiveGeneration && observed15MinuteData !== rankedArchive) rank();\n      };\n      start().catch(error => console.warn(\"Historical high-tide ranking could not be displayed.\", error));\n"
         ],
         [
-          9800,
-          9836,
+          10032,
+          10068,
           ""
         ],
         [
-          10369,
-          10369,
+          10601,
+          10601,
           "      scheduleTopTidesListWarmup();\n"
         ]
       ]

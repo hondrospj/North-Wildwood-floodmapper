@@ -38,12 +38,15 @@ function setup(stage = 'archive') {
     stopPlayback() {}, cancelPendingFloodFrame(invalidate = true) {if (invalidate) c.lastRenderToken++; return c.lastRenderToken;},
     updateDataModeButtons() {}, updateModeButtons() {}, toast() {}, setFloodFrameStatus() {},
     async loadReturnInterval() {}, async loadForecast() {}, async switchDataMode() {},
-    warmBackgroundData: () => stage === 'warmup' ? hold.promise : Promise.resolve(),
+    warmRankedFloodArchive: () => stage === 'warmup' ? hold.promise : Promise.resolve(),
+    historicTopTideEntries: stage === 'crest-record' ? [] : events,
+    mergeHistoricalCrestsIntoObservedIndex() {},
+    loadHistoricalTopTides: () => stage === 'crest-record' ? hold.promise : Promise.resolve(events),
+    getObservedDays: () => [], buildObservedMonthKeysFromDays: () => [], populateCalendarSelectors() {},
+    getStageValue: entry => entry?.stageFt,
     getObservedArchiveSourceForDate: () => stage === 'lewes-index' ? 'lewes' : 'stone-harbor',
     ensureLewesArchiveIndex: () => stage === 'lewes-index' ? hold.promise : Promise.resolve(),
     getOverlayStage: value => value,
-    getOverlayRecord: async () => stage === 'crest-image' ? {url: 'crest.png'} : null,
-    preloadImage: () => stage === 'crest-image' ? hold.promise : Promise.resolve(),
     ensureObservedArchiveForDate() {calls.archive++; return stage === 'archive' ? hold.promise : Promise.resolve();},
     buildTopTideEvents: () => events, formatStageForDisplay: String,
     getTimelineIntervalMinutes: () => 60, syncSliderBounds() {}, getPeakHourIndex: () => 0,
@@ -58,7 +61,7 @@ function setup(stage = 'archive') {
       c.displayedEntry = entry;
     }
   });
-  vm.runInContext(['loadTopTideEvent', 'loadObservedDay', 'switchOverlayMode'].map(extract).join('\n'), c);
+  vm.runInContext(['buildRankedFloodTimeline', 'loadTopTideEvent', 'loadObservedDay', 'switchOverlayMode'].map(extract).join('\n'), c);
   return {c, calls, hold, oldEntry, events};
 }
 
@@ -153,13 +156,13 @@ function navigationStubs(c) {
   cases++;
 }
 
-// An obsolete presentation-specific crest prewarm is optional, including when
-// the user changes overlay before that image fails. Data ownership survives.
+// A selected indexed event still opens if supplemental crest metadata fails
+// while the user changes presentation.
 {
-  const {c, calls, hold} = setup('crest-image');
+  const {c, calls, hold} = setup('crest-record');
   const pending = c.loadTopTideEvent(0); await tick();
   await c.switchOverlayMode('dynamic');
-  hold.reject(new Error('The previous Depth prewarm failed'));
+  hold.reject(new Error('Supplemental crest metadata unavailable'));
   await pending;
   assert.equal(c.currentViewType, 'top-tide');
   assert.equal(c.currentOverlayMode, 'dynamic');
@@ -182,7 +185,7 @@ function navigationStubs(c) {
 
 // Every asynchronous boundary is guarded; a late failure from an obsolete
 // request is ignored while an active failure still reaches the caller.
-for (const stage of ['warmup', 'lewes-index', 'archive', 'crest-image', 'calendar', 'render']) {
+for (const stage of ['warmup', 'lewes-index', 'archive', 'crest-record', 'calendar', 'render']) {
   for (const outcome of ['success', 'failure']) {
     for (const cancellation of ['render-token', 'selection-generation']) {
       const {c, calls, hold} = setup(stage);
@@ -255,10 +258,10 @@ for (const outcome of ['success', 'failure']) {
 }
 
 // Before the historical selection commits, keep the real active mode, pill,
-// cards, and panel classes aligned with the map and timeline. An asset preload
+// cards, and panel classes aligned with the map and timeline. A supplemental crest lookup
 // failure is optional; other active failures leave the prior selection intact.
 for (const mode of ['forecast', 'observed', 'return-interval']) {
-  for (const stage of ['warmup', 'lewes-index', 'archive', 'crest-image']) {
+  for (const stage of ['warmup', 'lewes-index', 'archive', 'crest-record']) {
     for (const outcome of ['cancelled-success', 'cancelled-failure', 'active-failure', 'active-success']) {
       const {c, calls, hold} = setup(stage);
       const controls = attachModeControls(c, mode);
@@ -273,8 +276,8 @@ for (const mode of ['forecast', 'observed', 'return-interval']) {
       }
       if (outcome.endsWith('failure')) hold.reject(new Error(`Mode-state ${stage} failure`));
       else hold.resolve(true);
-      const commits = outcome === 'active-success' || (outcome === 'active-failure' && stage === 'crest-image');
-      if (outcome === 'active-failure' && stage !== 'crest-image') await assert.rejects(pending, /Mode-state/);
+      const commits = outcome === 'active-success' || (outcome === 'active-failure' && stage === 'crest-record');
+      if (outcome === 'active-failure' && stage !== 'crest-record') await assert.rejects(pending, /Mode-state/);
       else if (outcome.startsWith('cancelled')) assert.equal(await pending, false);
       else await pending;
       assert.equal(c.loadTopTideEvent.pendingSelectionGeneration, null);
@@ -293,7 +296,7 @@ for (const mode of ['forecast', 'observed', 'return-interval']) {
 // Explicitly reselecting the currently active mode while history waits means
 // cancel that history request. The same idle click remains a request-free no-op.
 for (const mode of ['forecast', 'observed', 'return-interval']) {
-  for (const stage of ['warmup', 'lewes-index', 'archive', 'crest-image']) {
+  for (const stage of ['warmup', 'lewes-index', 'archive', 'crest-record']) {
     for (const outcome of ['success', 'failure']) {
       const {c, calls, hold} = setup(stage);
       const controls = attachModeControls(c, mode);

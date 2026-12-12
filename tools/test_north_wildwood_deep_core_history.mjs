@@ -55,7 +55,7 @@ for(const date of ['2026-09-27','2026-09-28','2026-09-29','2026-09-30']){
  check(c.getStageValue(daily)===c.getStageValue(canonical)&&daily.timeUtc===canonical.timeUtc,`${date}: Daily Max must keep the same native peak instant and stage`);
 }
 c.historicTopTideEntries=[{...entry,observedDate:'2026-09-26',navd88StageFt:5.77,crestTimeKnown:false,sourceArea:'stone-harbor'}];
-const historical=c.buildHistoricalTopTideCandidates()[0];
+const historical=c.buildHistoricalTopTideCandidates("2026-09-26")[0];
 check(historical.canonicalSeries[1].hydraulicCrestTimeUtc===entry.hydraulicCrestTimeUtc,'Historical Top 10 crest fitting must preserve midnight history');
 function sourceDay(date,stage,station='01411360',surrogate=false){
  const start=c.parseStoredLocalNyToDate(date+'T00:00').getTime(),end=c.parseStoredLocalNyToDate(c.addDaysToDateKey(date,1)+'T00:00').getTime();

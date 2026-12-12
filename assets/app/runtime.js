@@ -10058,6 +10058,7 @@ function formatSelectedObservedDate(dateStr) {
     }
 
     function isCrestOnlySelection(entry) {
+      if (entry?.rankedPeakHasReplay) return false;
       if (currentViewType === "top-tide") {
         return Boolean(entry?.isHistoricalTopTide || entry?.topTideDateOnly || entry?.isDailyPeakOnly ||
           entry?.observationInterval === "crest");
@@ -10158,7 +10159,8 @@ function formatSelectedObservedDate(dateStr) {
     }
 
     function getSnapshotSubLabel(entry) {
-      if (entry?.rankedPeakNote) return entry.rankedPeakNote;
+      if (entry?.rankedPeakNote) return entry.isDailyMaximum && entry.rankedPeakHasReplay
+        ? "Daily Max record • " + entry.rankedPeakNote : entry.rankedPeakNote;
       if (entry?.isDailyPeakOnly) return "Daily peak only • detailed observations unavailable";
       if (currentViewType === "forecast") return getForecastScenarioPercentileLabel();
       if (currentViewType === "return-interval") return `Synthetic ${returnIntervalData?.windowHours || 84}-hour storm`;
@@ -11421,11 +11423,20 @@ function formatSelectedObservedDate(dateStr) {
           : quality === "M" || crest.isMeasuredQuarterHourArchive ? "Measured 15-minute archive peak"
           : "15-minute archive peak";
       }
+      if (recordedTime && canonical.length > 1) {
+        const time = entryTimeMs(crest);
+        const frame = canonical.find(entry => entryTimeMs(entry) === time && sameStage(entry));
+        // A documented off-cadence peak participates in the same antecedent
+        // and ebb calculation as the export of that observation.
+        crest = frame ? { ...frame, ...crest } : annotateHydraulicSeries([
+          ...canonical.filter(entry => entryTimeMs(entry) !== time), crest
+        ].sort((a, b) => entryTimeMs(a) - entryTimeMs(b))).find(entry => entryTimeMs(entry) === time);
+      }
+      const onlyCrest = event.sourceType === "historical" || canonical.length <= 1;
       const ranked = {
-        ...crest, topTideDisplayDate: event.title, topTideDateOnly: Boolean(dateOnly),
+        ...crest, rankedPeakHasReplay: !onlyCrest, topTideDisplayDate: event.title, topTideDateOnly: Boolean(dateOnly),
         observedDate: event.dateKey, rankedPeakNote: note
       };
-      const onlyCrest = event.sourceType === "historical" || canonical.length <= 1;
       if (onlyCrest || interval === 1440) {
         return { series: [{ ...ranked, ...(interval === 1440 && {isDailyMaximum: true, observationInterval: "daily", timelineIntervalMinutes: 1440}) }], peakIndex: 0 };
       }
@@ -11459,7 +11470,11 @@ function formatSelectedObservedDate(dateStr) {
       try {
       if (!observedData) await warmRankedFloodArchive();
       if (generation !== selectionGeneration) return false;
-      if (!historicTopTideEntries.length) await loadHistoricalTopTides();
+      if (!historicTopTideEntries.length) {
+        // A selected indexed peak remains available when the supplemental
+        // historical crest file is temporarily offline.
+        await loadHistoricalTopTides().catch(error => console.warn("Historical crest metadata unavailable.", error));
+      }
       if (generation !== selectionGeneration) return false;
       mergeHistoricalCrestsIntoObservedIndex();
       if (generation !== selectionGeneration) return false;
@@ -11865,8 +11880,14 @@ function formatSelectedObservedDate(dateStr) {
 
     function scheduleTopTidesListWarmup() {
       const generation = archiveGeneration;
+      let paintedArchive;
+      let painted = false;
       const rank = () => {
         if (generation !== archiveGeneration) return;
+        const archive = observedData || observed15MinuteData;
+        if (painted && archive === paintedArchive) return;
+        painted = true;
+        paintedArchive = archive;
         topTideEvents = buildTopTideEvents();
         renderTopTides();
       };
