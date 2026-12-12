@@ -4,6 +4,7 @@ import { openLayerGroup } from './browser_layers.mjs';
 // The normal cold-export context has independent caches and never installs a route.
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
+import { createHash } from 'node:crypto';
 import os from 'node:os';
 import path from 'node:path';
 
@@ -154,6 +155,8 @@ async function strictModelReadiness(){
       const sample=await samplePackedDepthGrid(location.lat,location.lng);
       return{ok:true,elapsedMs:performance.now()-started,expectedSize:getWorldFileRasterSize(),
         query:summarize(query),developed:summarize(developed),pixel,location,sample,
+        packedAssets:[DEPTH_QUERY_PNG_URL,DEPTH_QUERY_WEBP_URL,DEVELOPED_QUERY_PNG_URL,DEVELOPED_QUERY_WEBP_URL]
+          .map(value=>{const url=new URL(value);return url.pathname.split('/').slice(-2).join('/')+url.search;}),
         performanceTimeOrigin:performance.timeOrigin,performanceNow:performance.now()};
     }catch(error){return{ok:false,elapsedMs:performance.now()-started,error:{name:error.name,message:error.message}};}
   });
@@ -163,9 +166,18 @@ async function strictModelReadiness(){
     assert.equal(model[key].width,model.expectedSize.width);assert.equal(model[key].height,model.expectedSize.height);
     assert.equal(model[key].length,model[key].width*model[key].height*4);
   }
-  assert.deepEqual(model.query.rgba,[128,62,112,255]);assert.deepEqual(model.developed.rgba,[8,192,255,255]);
+  // The query's RG channels encode 6.2 ft NAVD88 here. The companion's RG
+  // channels give 1,678 ft to tidal water; its blue flag marks developed land.
+  const packedFiles=['hydraulic-query.png','hydraulic-query.webp','developed-road.png','developed-road.webp'];
+  const releasedAssets=packedFiles.map(filename=>{
+    const bytes=fs.readFileSync(new URL('../assets/hydraulic-half-foot/'+filename,import.meta.url));
+    const version=createHash('sha256').update(bytes).digest('hex').slice(0,16);
+    return 'hydraulic-half-foot/'+filename+'?v='+version;
+  });
+  assert.deepEqual(model.packedAssets,releasedAssets);
+  assert.deepEqual(model.query.rgba,[128,62,112,255]);assert.deepEqual(model.developed.rgba,[6,142,128,255]);
   assert.equal(model.sample.elevation,6.2);assert.equal(model.sample.connectionStage,6.2);
-  assert.equal(model.sample.developedFlag,true);assert.equal(model.sample.sourceDistanceFt,2240);
+  assert.equal(model.sample.developedFlag,true);assert.equal(model.sample.sourceDistanceFt,1678);
 }
 
 async function flushPreviewWarnings(){
