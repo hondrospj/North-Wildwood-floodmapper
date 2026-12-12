@@ -5,7 +5,7 @@
     {
       "source": "index.html",
       "beforeSha256": "f14cfce9947f3acacd4bf40ecf614937748d9fe4d582f6b230196847bc17762e",
-      "afterSha256": "09e281987248b956e31c521b2217b5e88f342ff2eba772321b59bcc1a4ca4e07",
+      "afterSha256": "20de966aceed4c9795110df64ad93d03d1558023cac03659b93e2d72aefa65dd",
       "edits": [
         [
           248,
@@ -27,7 +27,7 @@
     {
       "source": "assets/app/runtime.js",
       "beforeSha256": "ab01f33254fc86e5f6f264179a036f7a9aec80e5cd1ac8ff787dce78b86b250a",
-      "afterSha256": "15e2f385b9fccca51c92a5514841324528276a728e47993f65218a6818f3764d",
+      "afterSha256": "8f7ef54fdf931d2e3e1c28301ce5aad94482cb8cabcd01cf9a961ef1e6cde313",
       "edits": [
         [
           31318,
@@ -50,173 +50,183 @@
           ""
         ],
         [
-          120411,
-          120681,
+          98526,
+          98780,
+          "          mergeObservedArchiveIndex(index, \"lewes\");\n          refreshObservedArchiveUi();\n"
+        ],
+        [
+          120574,
+          120844,
           ""
         ],
         [
-          164232,
-          167352,
+          164395,
+          167515,
           ""
         ],
         [
-          167425,
-          167628,
+          167588,
+          167791,
           ""
         ],
         [
-          172347,
-          172497,
+          172510,
+          172660,
           ""
         ],
         [
-          245208,
-          245244,
+          245371,
+          245407,
           "        && typeof window.L?.esri?.Vector?.vectorTileLayer === \"function\";\n"
         ],
         [
-          427060,
-          427196,
+          427223,
+          427359,
           ""
         ],
         [
-          431106,
-          431419,
+          431269,
+          432012,
           "      return getObservedDays().find(d => d.date === dateStr) || null;\n"
         ],
         [
-          443917,
-          443973,
+          444510,
+          444566,
           "    function buildModernTopTideCandidates() {\n"
         ],
         [
-          445488,
-          445798,
+          446081,
+          446391,
           "        const canonicalSeries = buildObservedCanonicalSeries(dayRecord, dateKey);\n"
         ],
         [
-          451323,
-          451648,
+          451916,
+          452241,
           "    function buildHistoricalTopTideCandidates() {\n"
         ],
         [
-          452167,
-          452309,
+          452760,
+          452902,
           "          let canonicalSeries = (canUseStoneHarborArchive || canUseLewesSurrogate)\n"
         ],
         [
-          454853,
-          454906,
+          455446,
+          455499,
           "    function buildTopTideEvents() {\n"
         ],
         [
-          454931,
-          455040,
+          455524,
+          455633,
           "        ...buildModernTopTideCandidates(),\n        ...buildHistoricalTopTideCandidates()\n"
         ],
         [
-          457545,
-          457722,
+          458138,
+          458315,
           ""
         ],
         [
-          459332,
-          459849,
+          459925,
+          460442,
           ""
         ],
         [
-          463357,
-          463409,
+          463950,
+          464002,
           ""
         ],
         [
-          468763,
-          468934,
+          469356,
+          469527,
           ""
         ],
         [
-          530597,
-          534636,
+          531190,
+          535229,
           ""
         ],
         [
-          535300,
-          535827,
+          535893,
+          536420,
           "      if (!observedData) await warmBackgroundData();\n"
         ],
         [
-          536585,
-          536644,
+          537178,
+          537237,
           "        const crestStage = getOverlayStage(event.peakStage);\n        // Flood Stages uses the same resolved depth raster for uncertainty.\n        const crestAssetPromise = crestStage == null\n          ? Promise.resolve(null)\n          : getOverlayRecord(\"depth\", crestStage, \"slack\")\n              .then(record => record?.url ? preloadImage(record.url, \"high\") : null)\n              .catch(() => null);\n        await Promise.all([\n          ensureObservedArchiveForDate(requestedDate),\n          crestAssetPromise,\n        ]);\n"
         ],
         [
-          536706,
-          536765,
+          537299,
+          537358,
           "        topTideEvents = buildTopTideEvents();\n"
         ],
         [
-          538367,
-          538575,
+          538960,
+          539168,
           "      if (isCrestOnly) {\n        currentSeriesHours = currentRawSeriesHours.slice(0, 1);\n      } else if (getTimelineIntervalMinutes() === 1440) {\n        currentSeriesHours = [{\n          ...currentRawSeriesHours[getPeakHourIndex(currentRawSeriesHours)],\n          observationInterval: \"daily\",\n          timelineIntervalMinutes: 1440,\n          isDailyMaximum: true\n        }];\n      } else {\n        const interval = getTimelineIntervalMinutes();\n        const samples = sampleCanonicalHydraulicSeries(currentRawSeriesHours, interval);\n        if (interval === 60) {\n          const crest = currentRawSeriesHours[getPeakHourIndex(currentRawSeriesHours)];\n          const crestTime = entryTimeMs(crest);\n          // Keep the crest's actual timestamp when it falls between hourly samples.\n          if (Number.isFinite(getStageValue(crest)) && Number.isFinite(crestTime) &&\n              !samples.some(entry => entryTimeMs(entry) === crestTime)) {\n            samples.push(crest);\n            samples.sort((a, b) => entryTimeMs(a) - entryTimeMs(b));\n          }\n        }\n        currentSeriesHours = samples.map((entry, idx) => ({ ...entry, topTideHourIndex: idx }));\n      }\n\n"
         ],
         [
-          538601,
-          538761,
+          539194,
+          539354,
           "      currentHourIndex = isCrestOnly\n        ? 0\n        : preferredEntry\n          ? findClosestMeasuredEntryIndex(currentSeriesHours, preferredEntry)\n          : getPeakHourIndex(currentSeriesHours);\n"
         ],
         [
-          538840,
-          538952,
+          539433,
+          539545,
           ""
         ],
         [
-          552600,
-          552926,
+          553193,
+          553519,
           ""
         ],
         [
-          554486,
-          554601,
+          554699,
+          554809,
           ""
         ],
         [
-          554636,
-          554636,
+          555189,
+          555304,
+          ""
+        ],
+        [
+          555339,
+          555339,
           "        showObservedCalendarPreview();\n"
         ],
         [
-          555982,
-          556094,
+          556685,
+          556797,
           ""
         ],
         [
-          556121,
-          556354,
+          556824,
+          557057,
           ""
         ],
         [
-          556435,
-          557155,
+          557138,
+          557858,
           "      const start = async () => {\n        const crests = loadHistoricalTopTides();\n        const archive = ensureObserved15MinuteArchive().catch(() => null);\n        let summaryReady = false;\n        try {\n          await crests;\n          summaryReady = true;\n        } catch (error) {\n          if (generation !== archiveGeneration) return;\n          console.warn(\"Historical high-tide summary will retry when requested.\", error);\n"
         ],
         [
-          557165,
-          557708,
+          557868,
+          558411,
           ""
         ],
         [
-          557762,
-          558947,
+          558465,
+          559650,
           "        // The official crest summary can paint while the index and its larger fallback load.\n        const rankedArchive = observed15MinuteData;\n        if (summaryReady || rankedArchive) rank();\n        if (await archive && generation === archiveGeneration && observed15MinuteData !== rankedArchive) rank();\n      };\n      start().catch(error => console.warn(\"Historical high-tide ranking could not be displayed.\", error));\n"
         ],
         [
-          562675,
-          562711,
+          563378,
+          563414,
           ""
         ],
         [
-          563244,
-          563244,
+          563947,
+          563947,
           "      scheduleTopTidesListWarmup();\n"
         ]
       ]
@@ -273,11 +283,16 @@
     {
       "source": "tools/app/runtime/04-observation-archives.js",
       "beforeSha256": "65c8da1f8ecf1ef0f456fc20ab54f468ce064db31ab6efacecb3d2f47c66871a",
-      "afterSha256": "dba35425c5d225e2d34895902dbb008980c38a22629ab4f546d7e82df90eaed6",
+      "afterSha256": "135c658f7a065bb72f0f47bc6c6dac7d81cba42bc087f474d66d87940e7882a3",
       "edits": [
         [
-          34905,
-          35175,
+          13020,
+          13274,
+          "          mergeObservedArchiveIndex(index, \"lewes\");\n          refreshObservedArchiveUi();\n"
+        ],
+        [
+          35068,
+          35338,
           ""
         ]
       ]
@@ -314,7 +329,7 @@
     {
       "source": "tools/app/runtime/19-observed-history.js",
       "beforeSha256": "94cc9e6d4e1b65fd694e3e527b7c6eecde885ef51873f9beb231b1d9bf4efb0f",
-      "afterSha256": "e4484793a7726fdefbc24f8e744da054033e2a75bd055ca56f19d5bfd9b3ac04",
+      "afterSha256": "33b397f833684884c4f49bb66ccad17b88404465f9a8382c77d42b6b10005307",
       "edits": [
         [
           387,
@@ -323,47 +338,47 @@
         ],
         [
           4433,
-          4746,
+          5176,
           "      return getObservedDays().find(d => d.date === dateStr) || null;\n"
         ],
         [
-          17244,
-          17300,
+          17674,
+          17730,
           "    function buildModernTopTideCandidates() {\n"
         ],
         [
-          18815,
-          19125,
+          19245,
+          19555,
           "        const canonicalSeries = buildObservedCanonicalSeries(dayRecord, dateKey);\n"
         ],
         [
-          24650,
-          24975,
+          25080,
+          25405,
           "    function buildHistoricalTopTideCandidates() {\n"
         ],
         [
-          25494,
-          25636,
+          25924,
+          26066,
           "          let canonicalSeries = (canUseStoneHarborArchive || canUseLewesSurrogate)\n"
         ],
         [
-          28180,
-          28233,
+          28610,
+          28663,
           "    function buildTopTideEvents() {\n"
         ],
         [
-          28258,
-          28367,
+          28688,
+          28797,
           "        ...buildModernTopTideCandidates(),\n        ...buildHistoricalTopTideCandidates()\n"
         ],
         [
-          30872,
-          31049,
+          31302,
+          31479,
           ""
         ],
         [
-          32659,
-          33176,
+          33089,
+          33606,
           ""
         ]
       ]
@@ -430,7 +445,7 @@
     {
       "source": "tools/app/runtime/23-refresh-and-playback.js",
       "beforeSha256": "ef29b5f7473581cc48810dd7db6ee5a5374d0fbe41bbec92aeaf4ff488cb1fb5",
-      "afterSha256": "27da9240caaf3b400738248e58147ec392b8dfafbba126994713f68e83872003",
+      "afterSha256": "b448a4a40f5a2e81100a1ec908b497182fbe79cee45618b83203c2debb332c9c",
       "edits": [
         [
           729,
@@ -438,48 +453,53 @@
           ""
         ],
         [
-          2622,
-          2737,
+          2242,
+          2352,
           ""
         ],
         [
-          2772,
-          2772,
+          2732,
+          2847,
+          ""
+        ],
+        [
+          2882,
+          2882,
           "        showObservedCalendarPreview();\n"
         ],
         [
-          4118,
-          4230,
+          4228,
+          4340,
           ""
         ],
         [
-          4257,
-          4490,
+          4367,
+          4600,
           ""
         ],
         [
-          4571,
-          5291,
+          4681,
+          5401,
           "      const start = async () => {\n        const crests = loadHistoricalTopTides();\n        const archive = ensureObserved15MinuteArchive().catch(() => null);\n        let summaryReady = false;\n        try {\n          await crests;\n          summaryReady = true;\n        } catch (error) {\n          if (generation !== archiveGeneration) return;\n          console.warn(\"Historical high-tide summary will retry when requested.\", error);\n"
         ],
         [
-          5301,
-          5844,
+          5411,
+          5954,
           ""
         ],
         [
-          5898,
-          7083,
+          6008,
+          7193,
           "        // The official crest summary can paint while the index and its larger fallback load.\n        const rankedArchive = observed15MinuteData;\n        if (summaryReady || rankedArchive) rank();\n        if (await archive && generation === archiveGeneration && observed15MinuteData !== rankedArchive) rank();\n      };\n      start().catch(error => console.warn(\"Historical high-tide ranking could not be displayed.\", error));\n"
         ],
         [
-          10811,
-          10847,
+          10921,
+          10957,
           ""
         ],
         [
-          11380,
-          11380,
+          11490,
+          11490,
           "      scheduleTopTidesListWarmup();\n"
         ]
       ]

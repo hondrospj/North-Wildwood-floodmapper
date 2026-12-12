@@ -2202,8 +2202,11 @@ function parseStoredLocalNyToDate(timeEST) {
             stationName: index?.gaugeName || surrogateStationName(),
             stoneHarborCutoffDate: cutoff
           };
-          mergeObservedArchiveIndex(index, "lewes");
-          refreshObservedArchiveUi();
+          // Ranked replays can warm this surrogate before the primary calendar is ready.
+          if (observedData || !observedArchivePromise) {
+            mergeObservedArchiveIndex(index, "lewes");
+            refreshObservedArchiveUi();
+          }
           return index;
         })
         .catch(error => {
@@ -9385,6 +9388,12 @@ function getEntryESTDate(entry) {
     }
 
     function getObservedDayRecord(dateStr) {
+      if (!observedData) {
+        // Ranked replays can use measured days, including adjacent tide history, before the calendar loads.
+        const isLewesSurrogate = surrogateEnabled() && dateStr < primaryArchiveStartDate();
+        const measuredDays = isLewesSurrogate ? lewesHourlyDaysByDate : observed15MinuteDaysByDate;
+        if (measuredDays.has(dateStr)) return { date: dateStr, isLewesSurrogate, hours: [] };
+      }
       const days = getObservedDays();
       let lo = 0, hi = days.length - 1;
       while (lo <= hi) {
@@ -11854,6 +11863,7 @@ function formatSelectedObservedDate(dateStr) {
         observed15MinuteData = compact?.archive || null;
         observedData = canonical?.index || compact?.index || null;
         if (compact && canonical) mergeObservedArchiveIndex(compact.archive, "stone-harbor");
+        if (observedData && lewesArchiveIndexData) mergeObservedArchiveIndex(lewesArchiveIndexData, "lewes");
         observedDaysCache = null;
         return observedData;
       })().finally(() => {

@@ -42,6 +42,7 @@
         observed15MinuteData = compact?.archive || null;
         observedData = canonical?.index || compact?.index || null;
         if (compact && canonical) mergeObservedArchiveIndex(compact.archive, "stone-harbor");
+        if (observedData && lewesArchiveIndexData) mergeObservedArchiveIndex(lewesArchiveIndexData, "lewes");
         observedDaysCache = null;
         return observedData;
       })().finally(() => {

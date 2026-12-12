@@ -122,7 +122,7 @@ function warmContext(extra = {}) {
   const stats = {compact: 0, canonical: 0, loaded: 0, catalogs: 0};
   const c = create(['showObservedCalendarPreview', 'warmObservedArchive', 'warmBackgroundData'], {
     archiveGeneration: 0, backgroundDataPromise: null, observedData: null, observed15MinuteData: null,
-    observedArchivePromise: null, observedCalendarPreviewDays: null, currentDataMode: 'forecast',
+    observedArchivePromise: null, observedCalendarPreviewDays: null, currentDataMode: 'forecast', lewesArchiveIndexData: null,
     observedDaysCache: null, observedMonthKeys: [], topTideEvents: [],
     async ensureObserved15MinuteArchive() { stats.compact++; throw Error('Offline'); },
     async ensureCanonicalDailyArchive() { stats.canonical++; throw Error('Offline'); },

@@ -116,6 +116,12 @@
     }
 
     function getObservedDayRecord(dateStr) {
+      if (!observedData) {
+        // Ranked replays can use measured days, including adjacent tide history, before the calendar loads.
+        const isLewesSurrogate = surrogateEnabled() && dateStr < primaryArchiveStartDate();
+        const measuredDays = isLewesSurrogate ? lewesHourlyDaysByDate : observed15MinuteDaysByDate;
+        if (measuredDays.has(dateStr)) return { date: dateStr, isLewesSurrogate, hours: [] };
+      }
       const days = getObservedDays();
       let lo = 0, hi = days.length - 1;
       while (lo <= hi) {

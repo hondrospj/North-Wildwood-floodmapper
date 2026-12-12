@@ -152,7 +152,7 @@ for (const first of ['compact', 'canonical']) {
   const canonical = deferred();
   const {c, calls, calendarStatus} = context({
     currentDataMode: 'observed', observedData: null,
-    observedArchivePromise: null, observedCalendarPreviewDays: null,
+    observedArchivePromise: null, observedCalendarPreviewDays: null, lewesArchiveIndexData: null,
     ensureObserved15MinuteArchive: () => compact.promise,
     ensureCanonicalDailyArchive: () => canonical.promise,
     buildObservedIndexFromCanonical: payload => payload,

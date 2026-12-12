@@ -258,8 +258,11 @@
             stationName: index?.gaugeName || surrogateStationName(),
             stoneHarborCutoffDate: cutoff
           };
-          mergeObservedArchiveIndex(index, "lewes");
-          refreshObservedArchiveUi();
+          // Ranked replays can warm this surrogate before the primary calendar is ready.
+          if (observedData || !observedArchivePromise) {
+            mergeObservedArchiveIndex(index, "lewes");
+            refreshObservedArchiveUi();
+          }
           return index;
         })
         .catch(error => {

@@ -217,8 +217,8 @@ jobs:
             preview-*.log
   full-app-browser:
     runs-on: ubuntu-latest
-    # The full WebKit suite includes software rendering and the extra cross-engine checks below.
-    timeout-minutes: ${{ matrix.browser == 'webkit' && 55 || 40 }}
+    # Complete the native render, cross-engine and responsive viewport checks on slower runners.
+    timeout-minutes: 55
     strategy:
       fail-fast: false
       matrix:
