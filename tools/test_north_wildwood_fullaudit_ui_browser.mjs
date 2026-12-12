@@ -65,23 +65,40 @@ try {
   await page.keyboard.press("Escape");
 
   await page.evaluate(() => {
+    const readRange = ensureObservedArchiveRange;
     exportRangeNeedsObservedArchive = () => true;
-    ensureObservedArchiveRange = () => new Promise(resolve => { window.finishPickerArchiveRead = resolve; });
+    window.pausePickerArchiveRead = () => {
+      // Preview and picker reads can overlap. Release both before the real archive read.
+      const gate = new Promise(resolve => { window.finishPickerArchiveRead = resolve; });
+      ensureObservedArchiveRange = (...args) => gate.then(() => readRange(...args));
+    };
   });
-  await page.locator("#downloadStartTimeButton").press("Enter");
-  await popup.locator('[role="option"]:not(:disabled)').first().waitFor();
-  await page.keyboard.press("Shift+Tab");
-  const close = popup.getByRole("button", {name: "Close date and time picker"});
-  assert.ok(await close.evaluate(element => document.activeElement === element));
-  // Let the picker refresh the actual list after its archive promise resolves.
-  const retiredChoice = await popup.locator('[role="option"]').first().elementHandle();
-  await page.evaluate(() => window.finishPickerArchiveRead());
-  await retiredChoice.waitForElementState("hidden");
-  assert.ok(await close.evaluate(element => document.activeElement === element),
-    "Archive completion must preserve focus on Close");
-  assert.equal(await popup.locator('[role="option"][tabindex="0"]').count(), 1);
-  await close.press("Enter");
-  assert.equal(await popup.count(), 0);
+  for (const focus of ["close", "option"]) {
+    await page.evaluate(() => window.pausePickerArchiveRead());
+    await page.locator("#downloadStartTimeButton").press("Enter");
+    const focusedOption = popup.locator('[role="option"]:focus');
+    await focusedOption.waitFor();
+    const close = popup.getByRole("button", {name: "Close date and time picker"});
+    if (focus === "option") await page.keyboard.press("ArrowDown");
+    const retiredChoice = await focusedOption.elementHandle();
+    const value = await retiredChoice.getAttribute("data-value");
+    if (focus === "close") {
+      await page.keyboard.press("Shift+Tab");
+      assert.ok(await close.evaluate(element => document.activeElement === element));
+    }
+    await page.evaluate(() => window.finishPickerArchiveRead());
+    await page.waitForFunction(element => !element.isConnected, retiredChoice);
+    assert.equal(await popup.locator('[role="option"][tabindex="0"]').count(), 1);
+    if (focus === "close") {
+      assert.ok(await close.evaluate(element => document.activeElement === element),
+        "Archive completion must preserve focus on Close");
+    } else {
+      assert.equal(await focusedOption.getAttribute("data-value"), value,
+        "Archive completion must restore focus to the same time in the rebuilt list");
+    }
+    await close.press("Enter");
+    assert.equal(await popup.count(), 0);
+  }
   assert.deepEqual(errors, []);
   console.log(engine, "passed Export date/time geometry, archive focus, and per-month conversion checks.", cost);
 } finally {
