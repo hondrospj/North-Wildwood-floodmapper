@@ -958,6 +958,9 @@ function cloneStyleObject(value) {
     }
 
     function physicsForecastApplies() {
+      // A pre-rendered physics image from another terrain release cannot
+      // represent crest overtopping or retained water on this surface.
+      if (typeof TOWN_CONFIG !== "undefined" && TOWN_CONFIG.overlays?.halfFootHydraulics) return false;
       return Boolean(
         currentDataMode === "forecast" &&
         physicsManifestMatchesForecastCycle()
@@ -2592,6 +2595,7 @@ function setDatumHelpOpen(isOpen) {
         title: "Flood data",
         body: `
           <p><strong>Forecast</strong> shows expected tides ahead. <strong>Past</strong> shows measured tide gauge readings. <strong>Modeled Floods</strong> shows sample floods that are possible over time.</p>
+          <p>Water must reach each location across the half-foot terrain or over a mapped bulkhead. Map depths are sampled every five feet. <a href="./assets/hydraulic-half-foot/methods.md" target="_blank" rel="noopener">Terrain, bulkheads and drainage methods</a>.</p>
         `
       },
       forecastType: {
@@ -3485,7 +3489,64 @@ function setDatumHelpOpen(isOpen) {
       return null;
     }
 
+    const halfFootDepthRecordCache = new Map();
+
+    function paintHalfFootDepth(terrain, landUse, catalog, output, stage, phase) {
+      const adjustedStage = getPenalizedConnectedDepth(stage, stage - 30, true, phase).adjustedStage;
+      const releasing = normalizeHydraulicPhase(phase).startsWith("draining");
+      const green = [99, 212, 113];
+      for (let i = 0; i < terrain.length; i += 4) {
+        const encoded = terrain[i] * 256 + terrain[i + 1];
+        if (!encoded) continue;
+        const ground = (encoded - 32768) / 10;
+        const rawDepth = stage - ground;
+        if (rawDepth <= 0.005) continue;
+        const sillCode = terrain[i + 2];
+        const connected = sillCode !== 255 && (sillCode - 50) / 10 <= stage + 1e-8;
+        const developed = landUse[i + 2] >= 128;
+        const admittedDepth = (developed ? adjustedStage : stage) - ground;
+        // Preserve the established narrow public-road feeder exceptions only
+        // on their mapped corridor and only after the native path overtops.
+        const feeder = developed && (landUse[i + 2] & 64) && isWetRasterPixel(catalog, i);
+        const wet = connected && (admittedDepth > 0.005 || feeder);
+        const color = wet ? getDrainageDepthColor(releasing || (feeder && admittedDepth <= 0.005) ? rawDepth : admittedDepth) : green;
+        output[i] = color[0];
+        output[i + 1] = color[1];
+        output[i + 2] = color[2];
+        output[i + 3] = wet ? 225 : 205;
+      }
+    }
+
+    async function getHalfFootDepthRecord(stageValue, phase) {
+      const key = "half-foot:" + phase + ":" + stageToCode(stageValue);
+      return getCachedRasterComposite(halfFootDepthRecordCache, key, DRAINAGE_COMPOSITE_CACHE_LIMIT, null, async () => {
+        const [terrain, landUse, catalog] = await Promise.all([
+          getDepthQueryGrid(), getDevelopedQueryGrid(), findWorkingOverlay("depth", stageValue, phase)
+        ]);
+        if (!terrain || !landUse || !catalog?.url || terrain.width !== landUse.width || terrain.height !== landUse.height) {
+          throw new Error("North Wildwood terrain and road inputs are unavailable.");
+        }
+        const image = await getDrainageRasterImage(catalog.url);
+        if (!image || image.naturalWidth !== terrain.width || image.naturalHeight !== terrain.height) {
+          throw new Error("The North Wildwood public-road routing grid does not match the terrain.");
+        }
+        const canvas = document.createElement("canvas");
+        canvas.width = terrain.width;
+        canvas.height = terrain.height;
+        const ctx = canvas.getContext("2d", {willReadFrequently: true});
+        ctx.drawImage(image, 0, 0);
+        const input = ctx.getImageData(0, 0, canvas.width, canvas.height);
+        const output = ctx.createImageData(canvas.width, canvas.height);
+        paintHalfFootDepth(terrain.values, landUse.values, input.data, output.data, stageValue, phase);
+        ctx.putImageData(output, 0, 0);
+        return {...catalog, url: await canvasToDrainageObjectUrl(canvas), halfFootConnectivity: true};
+      }, "North Wildwood half-foot flood frame unavailable.");
+    }
+
     async function getOverlayRecord(mode, stageValue, phase = "slack") {
+      if (mode === "depth" && typeof TOWN_CONFIG !== "undefined" && TOWN_CONFIG.overlays?.halfFootHydraulics) {
+        return getHalfFootDepthRecord(stageValue, normalizeHydraulicPhase(phase));
+      }
       const normalizedPhase = normalizeHydraulicPhase(phase);
       const key = `${mode}:${normalizedPhase}:${stageToCode(stageValue)}`;
       if (exportCancelRequested) throwIfExportCancelled();
@@ -3586,6 +3647,7 @@ function setDatumHelpOpen(isOpen) {
       // its quantized connection code to the in-between gauge value or the
       // whole surface remains green until the next catalog frame.
       if (!Number.isFinite(stageFt) || connectionCode === 255) return null;
+      if (typeof TOWN_CONFIG !== "undefined" && TOWN_CONFIG.overlays?.halfFootHydraulics && (connectionCode - 50) / 10 > stageFt + 1e-8) return null;
       const surfaceFt = adjustedStageFt ?? (stageFt - (isDevelopedRasterPixel(developedPixels, offset)
         ? getVerticalBathtubPenalty(stageFt) : 0));
       if (groundFt > surfaceFt + 1e-9) return null;
@@ -10096,6 +10158,7 @@ function formatSelectedObservedDate(dateStr) {
     }
 
     function getSnapshotSubLabel(entry) {
+      if (entry?.rankedPeakNote) return entry.rankedPeakNote;
       if (entry?.isDailyPeakOnly) return "Daily peak only • detailed observations unavailable";
       if (currentViewType === "forecast") return getForecastScenarioPercentileLabel();
       if (currentViewType === "return-interval") return `Synthetic ${returnIntervalData?.windowHours || 84}-hour storm`;
@@ -11318,6 +11381,70 @@ function formatSelectedObservedDate(dateStr) {
       }
     }
 
+    function buildRankedFloodTimeline(event, canonical, interval) {
+      const sameStage = entry => {
+        const stage = getStageValue(entry);
+        return Number.isFinite(stage) && Math.abs(stage - event.peakStage) < 0.00001;
+      };
+      const official = event.entry?.topTideSource === "historical" || event.entry?.isHistoricalTopTide;
+      const recordedTime = official && event.entry.crestTimeKnown;
+      const matches = canonical.filter(entry => sameStage(entry) && !entry.isMissingObservedHour);
+      let crest = recordedTime ? event.entry
+        : matches.find(entry => entry.isMeasuredQuarterHourArchive) || matches[0];
+      if (!crest && official) crest = event.entry;
+      if (!crest) {
+        const day = getObservedDayRecord(event.dateKey);
+        if (day) crest = getObservedSourceHoursForDay(day, { includeNativeLive: true }).find(sameStage);
+      }
+      if (!crest) {
+        // A published daily maximum may be the only surviving observation.
+        crest = {
+          observedDate: event.dateKey, navd88StageFt: event.peakStage,
+          isDailyPeakOnly: true, peakTimeKnown: false
+        };
+      }
+      const dateOnly = (crest.isDailyPeakOnly && !crest.peakTimeKnown) ||
+        (crest.topTideDateOnly && !recordedTime && !crest.peakTimeKnown && !crest.isFittedCrestFrame);
+      let note;
+      if (recordedTime || (official && dateOnly)) {
+        const source = event.entry.recordType || "Published flood crest";
+        note = dateOnly ? source + " • peak time unknown" : source;
+      } else if (crest.isFittedCrestFrame || crest.stormReplay) {
+        note = "Calibrated storm replay • estimated peak time";
+      } else if (dateOnly) {
+        note = "Daily peak • peak time unknown";
+      } else if (crest.isLiveObservedBackfill) {
+        note = "Live gauge archive peak";
+      } else {
+        const quality = crest.observationQuality;
+        note = quality === "I" || crest.isInterpolatedTimelineFrame ? "Interpolated 15-minute archive peak"
+          : quality === "M" || crest.isMeasuredQuarterHourArchive ? "Measured 15-minute archive peak"
+          : "15-minute archive peak";
+      }
+      const ranked = {
+        ...crest, topTideDisplayDate: event.title, topTideDateOnly: Boolean(dateOnly),
+        observedDate: event.dateKey, rankedPeakNote: note
+      };
+      const onlyCrest = event.sourceType === "historical" || canonical.length <= 1;
+      if (onlyCrest || interval === 1440) {
+        return { series: [{ ...ranked, ...(interval === 1440 && {isDailyMaximum: true, observationInterval: "daily", timelineIntervalMinutes: 1440}) }], peakIndex: 0 };
+      }
+      const series = sampleCanonicalHydraulicSeries(canonical, interval);
+      const time = dateOnly ? null : entryTimeMs(ranked);
+      // Keep every original hourly reading, even if an official crest was
+      // reported separately at that time. Insert only the ranked observation.
+      let peakIndex = Number.isFinite(time)
+        ? series.findIndex(entry => entryTimeMs(entry) === time && sameStage(entry)) : -1;
+      if (peakIndex >= 0) {
+        series[peakIndex] = { ...series[peakIndex], ...ranked };
+      } else {
+        peakIndex = Number.isFinite(time) ? series.findIndex(entry => entryTimeMs(entry) > time) : 0;
+        if (peakIndex < 0) peakIndex = series.length;
+        series.splice(peakIndex, 0, ranked);
+      }
+      return { series, peakIndex };
+    }
+
     async function loadTopTideEvent(index, preferredEntry = null) {
       const generation = ++selectionGeneration;
       if (!topTideEvents[index]) throw new Error("Top 10 flood crest not available.");
@@ -11378,37 +11505,12 @@ function formatSelectedObservedDate(dateStr) {
         observationInterval: isCrestOnly ? "crest" : (entry.observationInterval || "1hour"),
         isHistoricalTopTide: isCrestOnly && Boolean(entry.isHistoricalTopTide || event.sourceType === "historical")
       }));
-      if (isCrestOnly) {
-        currentSeriesHours = currentRawSeriesHours.slice(0, 1);
-      } else if (getTimelineIntervalMinutes() === 1440) {
-        currentSeriesHours = [{
-          ...currentRawSeriesHours[getPeakHourIndex(currentRawSeriesHours)],
-          observationInterval: "daily",
-          timelineIntervalMinutes: 1440,
-          isDailyMaximum: true
-        }];
-      } else {
-        const interval = getTimelineIntervalMinutes();
-        const samples = sampleCanonicalHydraulicSeries(currentRawSeriesHours, interval);
-        if (interval === 60) {
-          const crest = currentRawSeriesHours[getPeakHourIndex(currentRawSeriesHours)];
-          const crestTime = entryTimeMs(crest);
-          // Keep the crest's actual timestamp when it falls between hourly samples.
-          if (Number.isFinite(getStageValue(crest)) && Number.isFinite(crestTime) &&
-              !samples.some(entry => entryTimeMs(entry) === crestTime)) {
-            samples.push(crest);
-            samples.sort((a, b) => entryTimeMs(a) - entryTimeMs(b));
-          }
-        }
-        currentSeriesHours = samples.map((entry, idx) => ({ ...entry, topTideHourIndex: idx }));
-      }
-
+      const ranked = buildRankedFloodTimeline(event, currentRawSeriesHours, getTimelineIntervalMinutes());
+      currentSeriesHours = ranked.series.map((entry, idx) => ({ ...entry, topTideHourIndex: idx }));
       syncSliderBounds();
-      currentHourIndex = isCrestOnly
-        ? 0
-        : preferredEntry
-          ? findClosestMeasuredEntryIndex(currentSeriesHours, preferredEntry)
-          : getPeakHourIndex(currentSeriesHours);
+      currentHourIndex = preferredEntry && !isCrestOnly
+        ? findClosestMeasuredEntryIndex(currentSeriesHours, preferredEntry)
+        : ranked.peakIndex;
       document.getElementById("hourSlider").value = String(currentHourIndex);
 
       observedMonthKeys = buildObservedMonthKeysFromDays(getObservedDays());
@@ -11794,8 +11896,8 @@ function formatSelectedObservedDate(dateStr) {
         const detailed = buildTopTideEvents(event.dateKey).find(item => item.dateKey === event.dateKey);
         if (!detailed) return;
         const canonical = detailed.canonicalSeries?.length ? detailed.canonicalSeries : [detailed.entry];
-        const displayed = detailed.series?.length ? detailed.series : canonical;
-        const index = getPeakHourIndex(displayed), entry = displayed[index];
+        const ranked = buildRankedFloodTimeline(detailed, canonical, interval);
+        const displayed = ranked.series, index = ranked.peakIndex, entry = displayed[index];
         const stage = getOverlayStage(getStageValue(entry));
         if (stage == null) return;
         const phase = getHydraulicPhaseForEntry(entry, index, displayed);

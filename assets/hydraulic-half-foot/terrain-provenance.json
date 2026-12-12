@@ -1,0 +1,31 @@
+{
+  "cellSizeFt": 0.5,
+  "bounds": [
+    401464.9999999895,
+    56304.999999999185,
+    412394.9999999895,
+    70424.99999999919
+  ],
+  "width": 21860,
+  "height": 28240,
+  "terrainCells": 246996800,
+  "bulkheadCells": 694168,
+  "datum": "NAVD88 ft",
+  "horizontalCrs": "EPSG:6527",
+  "sourceCellSizeFt": 5.0,
+  "elevationResampling": "bilinear",
+  "inputs": {
+    "bareEarth": {
+      "filename": "North_Wildwood_2019_South_Jersey_5ft_NAVD88.tif",
+      "sha256": "10f49388d3494d6b01687fc519e1bd9d49b11c0e8b64eeb2de2e3e0315f5fdc2"
+    },
+    "bulkhead": {
+      "filename": "bulkheads_21cell_1ft.tif",
+      "sha256": "8309fcb025360901316339ac1959eee1dd0764f8079094c33918282e2194b2e1"
+    },
+    "developed": {
+      "filename": "developed_urban_1ft.tif",
+      "sha256": "4ba6140f0b1ed98d34c54dce6e4f9e311bf4df08532ff598e21fb4c4882fffac"
+    }
+  }
+}

@@ -166,7 +166,64 @@
       return null;
     }
 
+    const halfFootDepthRecordCache = new Map();
+
+    function paintHalfFootDepth(terrain, landUse, catalog, output, stage, phase) {
+      const adjustedStage = getPenalizedConnectedDepth(stage, stage - 30, true, phase).adjustedStage;
+      const releasing = normalizeHydraulicPhase(phase).startsWith("draining");
+      const green = [99, 212, 113];
+      for (let i = 0; i < terrain.length; i += 4) {
+        const encoded = terrain[i] * 256 + terrain[i + 1];
+        if (!encoded) continue;
+        const ground = (encoded - 32768) / 10;
+        const rawDepth = stage - ground;
+        if (rawDepth <= 0.005) continue;
+        const sillCode = terrain[i + 2];
+        const connected = sillCode !== 255 && (sillCode - 50) / 10 <= stage + 1e-8;
+        const developed = landUse[i + 2] >= 128;
+        const admittedDepth = (developed ? adjustedStage : stage) - ground;
+        // Preserve the established narrow public-road feeder exceptions only
+        // on their mapped corridor and only after the native path overtops.
+        const feeder = developed && (landUse[i + 2] & 64) && isWetRasterPixel(catalog, i);
+        const wet = connected && (admittedDepth > 0.005 || feeder);
+        const color = wet ? getDrainageDepthColor(releasing || (feeder && admittedDepth <= 0.005) ? rawDepth : admittedDepth) : green;
+        output[i] = color[0];
+        output[i + 1] = color[1];
+        output[i + 2] = color[2];
+        output[i + 3] = wet ? 225 : 205;
+      }
+    }
+
+    async function getHalfFootDepthRecord(stageValue, phase) {
+      const key = "half-foot:" + phase + ":" + stageToCode(stageValue);
+      return getCachedRasterComposite(halfFootDepthRecordCache, key, DRAINAGE_COMPOSITE_CACHE_LIMIT, null, async () => {
+        const [terrain, landUse, catalog] = await Promise.all([
+          getDepthQueryGrid(), getDevelopedQueryGrid(), findWorkingOverlay("depth", stageValue, phase)
+        ]);
+        if (!terrain || !landUse || !catalog?.url || terrain.width !== landUse.width || terrain.height !== landUse.height) {
+          throw new Error("North Wildwood terrain and road inputs are unavailable.");
+        }
+        const image = await getDrainageRasterImage(catalog.url);
+        if (!image || image.naturalWidth !== terrain.width || image.naturalHeight !== terrain.height) {
+          throw new Error("The North Wildwood public-road routing grid does not match the terrain.");
+        }
+        const canvas = document.createElement("canvas");
+        canvas.width = terrain.width;
+        canvas.height = terrain.height;
+        const ctx = canvas.getContext("2d", {willReadFrequently: true});
+        ctx.drawImage(image, 0, 0);
+        const input = ctx.getImageData(0, 0, canvas.width, canvas.height);
+        const output = ctx.createImageData(canvas.width, canvas.height);
+        paintHalfFootDepth(terrain.values, landUse.values, input.data, output.data, stageValue, phase);
+        ctx.putImageData(output, 0, 0);
+        return {...catalog, url: await canvasToDrainageObjectUrl(canvas), halfFootConnectivity: true};
+      }, "North Wildwood half-foot flood frame unavailable.");
+    }
+
     async function getOverlayRecord(mode, stageValue, phase = "slack") {
+      if (mode === "depth" && typeof TOWN_CONFIG !== "undefined" && TOWN_CONFIG.overlays?.halfFootHydraulics) {
+        return getHalfFootDepthRecord(stageValue, normalizeHydraulicPhase(phase));
+      }
       const normalizedPhase = normalizeHydraulicPhase(phase);
       const key = `${mode}:${normalizedPhase}:${stageToCode(stageValue)}`;
       if (exportCancelRequested) throwIfExportCancelled();

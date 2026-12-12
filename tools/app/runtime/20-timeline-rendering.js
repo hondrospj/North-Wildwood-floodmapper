@@ -99,6 +99,7 @@
     }
 
     function getSnapshotSubLabel(entry) {
+      if (entry?.rankedPeakNote) return entry.rankedPeakNote;
       if (entry?.isDailyPeakOnly) return "Daily peak only • detailed observations unavailable";
       if (currentViewType === "forecast") return getForecastScenarioPercentileLabel();
       if (currentViewType === "return-interval") return `Synthetic ${returnIntervalData?.windowHours || 84}-hour storm`;

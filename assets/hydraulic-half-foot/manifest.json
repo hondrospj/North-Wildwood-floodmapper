@@ -1,0 +1,18 @@
+{
+  "terrainCellSizeFt": 0.5,
+  "webCellSizeFt": 5,
+  "nativeWidth": 21860,
+  "nativeHeight": 28240,
+  "nativeSampleOffset": [
+    5,
+    5
+  ],
+  "sourceModelCommit": "b453d851f091003864dcee1cb47ef234438ffae9",
+  "tileManifestSha256": "287ce1da142882f1b92d6b90e1e7fe4210400b28b351becc01486428bdf7dd16",
+  "roadMaskSha256": "3394c29acd9b269e75593053cb340e6d1244b054deca6ec9737aa1f219f8ef85",
+  "validWebCells": 2469968,
+  "connectedWebCells": 2469870,
+  "developedWebCells": 1476530,
+  "qualifiedSourceWebCells": 729269,
+  "webCellsWithRoadCorridors": 333729
+}

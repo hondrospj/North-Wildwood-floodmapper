@@ -109,6 +109,9 @@
     }
 
     function physicsForecastApplies() {
+      // A pre-rendered physics image from another terrain release cannot
+      // represent crest overtopping or retained water on this surface.
+      if (typeof TOWN_CONFIG !== "undefined" && TOWN_CONFIG.overlays?.halfFootHydraulics) return false;
       return Boolean(
         currentDataMode === "forecast" &&
         physicsManifestMatchesForecastCycle()

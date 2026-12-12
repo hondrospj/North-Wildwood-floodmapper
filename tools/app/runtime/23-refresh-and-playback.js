@@ -114,8 +114,8 @@
         const detailed = buildTopTideEvents(event.dateKey).find(item => item.dateKey === event.dateKey);
         if (!detailed) return;
         const canonical = detailed.canonicalSeries?.length ? detailed.canonicalSeries : [detailed.entry];
-        const displayed = detailed.series?.length ? detailed.series : canonical;
-        const index = getPeakHourIndex(displayed), entry = displayed[index];
+        const ranked = buildRankedFloodTimeline(detailed, canonical, interval);
+        const displayed = ranked.series, index = ranked.peakIndex, entry = displayed[index];
         const stage = getOverlayStage(getStageValue(entry));
         if (stage == null) return;
         const phase = getHydraulicPhaseForEntry(entry, index, displayed);

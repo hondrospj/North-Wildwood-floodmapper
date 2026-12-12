@@ -657,6 +657,7 @@ function setDatumHelpOpen(isOpen) {
         title: "Flood data",
         body: `
           <p><strong>Forecast</strong> shows expected tides ahead. <strong>Past</strong> shows measured tide gauge readings. <strong>Modeled Floods</strong> shows sample floods that are possible over time.</p>
+          <p>Water must reach each location across the half-foot terrain or over a mapped bulkhead. Map depths are sampled every five feet. <a href="./assets/hydraulic-half-foot/methods.md" target="_blank" rel="noopener">Terrain, bulkheads and drainage methods</a>.</p>
         `
       },
       forecastType: {

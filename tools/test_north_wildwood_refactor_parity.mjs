@@ -160,6 +160,20 @@ function restoreReleaseBytes(bytes, entry, scope) {
   return restored;
 }
 
+const RANKED_TERRAIN_PATH = "tools/fixtures/north-wildwood-20261211-ranked-floods-and-terrain.json";
+const rankedTerrainBytes = fs.readFileSync(localPath(RANKED_TERRAIN_PATH));
+assert.equal(hashReleaseBytes(rankedTerrainBytes), "a16e53b04205d57b2bd9cbe8d4700e8ecb0e093236bf2f947bf22a2feabf0435", "Retain half-foot terrain and ranked flood inverse");
+const rankedTerrain = JSON.parse(rankedTerrainBytes);
+assert.equal(rankedTerrain.baselineCommit, "f4bc5970a41b61de89e60e0fd74efdcf7cf1e1b5");
+const rankedTerrainFiles = new Map(rankedTerrain.files.map(entry => [entry.source, entry]));
+function readBeforeRankedTerrain(relative) {
+  const bytes = fs.readFileSync(localPath(relative));
+  const entry = rankedTerrainFiles.get(relative);
+  if (!entry || (process.env.NWW_PARITY_ROOT && process.argv.includes("--prior-ranked-terrain-snapshot"))) return bytes;
+  return restoreReleaseBytes(bytes, entry, "half-foot terrain and ranked flood");
+}
+for (const file of rankedTerrain.files) readBeforeRankedTerrain(file.source);
+
 const POINT_CHART_PATH = "tools/fixtures/north-wildwood-20261209-point-chart.json";
 const priorPointChartSnapshot = Boolean(process.env.NWW_PARITY_ROOT) && process.argv.includes("--prior-point-chart-snapshot");
 const pointChartText = fs.readFileSync(localPath(POINT_CHART_PATH));
@@ -169,7 +183,7 @@ assert.equal(pointChart.schemaVersion, 1);
 assert.equal(pointChart.baselineCommit, "3d2e1802903f7309b416d2341d50cbd31280a796");
 const pointChartFiles = new Map(pointChart.files.map(entry => [entry.source, entry]));
 function readBeforePointChart(relative) {
-  const bytes = fs.readFileSync(localPath(relative));
+  const bytes = readBeforeRankedTerrain(relative);
   const entry = pointChartFiles.get(relative);
   return priorPointChartSnapshot || !entry ? bytes : restoreReleaseBytes(bytes, entry, "point depth chart");
 }
@@ -3066,6 +3080,7 @@ if (process.argv.includes("--self-test")) {
       SHARED_APP_PATH, ...sharedApp.files.map(file => file.source), ...sharedApp.added.map(file => file.source),
       FIRST_MAP_PAINT_PATH, ...firstMapPaint.files.map(file => file.source), ...firstMapPaint.added.map(file => file.source),
       DATA_DELIVERY_PATH, ...dataDelivery.files.map(file => file.source), ...dataDelivery.added.map(file => file.source),
+      RANKED_TERRAIN_PATH, ...rankedTerrain.files.map(file => file.source),
       POINT_CHART_PATH, ...pointChart.files.map(file => file.source),
       POINT_FORECAST_PATH, ...pointForecast.files.map(file => file.source), ...pointForecast.added.map(file => file.source),
       EXPORT_GAUGE_AUDIT_PATH, priorStageArchive.source, ...exportGaugeAudit.files.map(file => file.source), ...exportGaugeAudit.added.map(file => file.source),
@@ -3100,7 +3115,8 @@ if (process.argv.includes("--self-test")) {
     const runRelease = (args = []) => spawnSync(process.execPath, [fileURLToPath(import.meta.url), ...args], {
       env: { ...process.env, NWW_PARITY_ROOT: scratch }, encoding: "utf8"
     });
-    const runBeforePointChart = (args = []) => runRelease(["--prior-point-chart-snapshot", ...args]);
+    const runBeforeRankedTerrain = (args = []) => runRelease(["--prior-ranked-terrain-snapshot", ...args]);
+    const runBeforePointChart = (args = []) => runBeforeRankedTerrain(["--prior-point-chart-snapshot", ...args]);
     const runBeforePointForecast = (args = []) => runBeforePointChart(["--prior-point-forecast-snapshot", ...args]);
     const runBeforeExportGauge = (args = []) => runBeforePointForecast(["--prior-export-gauge-snapshot", ...args]);
     const runBeforeSourceAudit = (args = []) => runBeforeExportGauge(["--prior-source-audit-snapshot", ...args]);
@@ -3138,13 +3154,16 @@ if (process.argv.includes("--self-test")) {
         rejectedMutations++;
       }
     };
+    for (const entry of rankedTerrain.files) {
+      fs.writeFileSync(path.join(scratch, entry.source), readBeforeRankedTerrain(entry.source));
+    }
     assertMutationsRejected([
       ["altered point chart inverse", path.join(scratch, POINT_CHART_PATH), Buffer.concat([pointChartText, Buffer.from(" ")])],
       ...pointChart.files.map(entry => {
         const target = path.join(scratch, entry.source);
         return ["unreviewed point chart change in " + entry.source, target, Buffer.concat([fs.readFileSync(target), Buffer.from("\n")])];
       })
-    ], runRelease);
+    ], runBeforeRankedTerrain);
     for (const entry of pointChart.files) fs.writeFileSync(path.join(scratch, entry.source), readBeforePointChart(entry.source));
     assert.equal(runBeforePointChart().status, 0, "The exact pre-chart application must pass");
 

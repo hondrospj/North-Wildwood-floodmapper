@@ -53,6 +53,7 @@ jobs:
             /tools/app/
             /assets/app/
             /assets/styles/
+            /assets/hydraulic-half-foot/
             /assets/**/*Query*.png
             /assets/**/*Query*.webp
             /assets/**/*DevelopedMask*.webp

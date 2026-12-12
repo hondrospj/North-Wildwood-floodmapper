@@ -54,6 +54,7 @@ jobs:
             assets/north-wildwood-startup-map.webp
             assets/roads/north-wildwood-road-centerlines.geojson
             assets/fonts/inter-4.1-*
+            assets/hydraulic-half-foot/
             assets/hydraulic-v29/
             assets/parcel-history-v2/NorthWildwoodParcelAreaStages.json
             assets/vendor/html2canvas-1.4.1.*

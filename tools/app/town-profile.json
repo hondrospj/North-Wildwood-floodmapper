@@ -105,7 +105,7 @@
       "cacheVersions": {
         "depth": "20260822-mask-stabilizer-v40",
         "dynamic": "20260822-mask-stabilizer-v40",
-        "hydraulic": "20261108-route-9a0fc2a74109"
+        "hydraulic": "20261211-half-foot"
       },
       "modelKind": "phase-aware developed-land conditional connectivity",
       "phaseInvariant": false,
@@ -116,10 +116,10 @@
         "memoryHours": 48,
         "minimumPondedDepthFt": 0.05
       },
-      "depthQueryPngPath": "./assets/hydraulic-v29/COGs/North%20Wildwood/NorthWildwoodHydraulicQuery5ft.png?v=20260822-mask-stabilizer-v40",
-      "developedQueryPngPath": "./assets/hydraulic-v29/COGs/North%20Wildwood/NorthWildwoodDevelopedMask5ft.png?v=20260822-mask-stabilizer-v40",
-      "depthQueryWebpPath": "./assets/hydraulic-v29/COGs/North%20Wildwood/NorthWildwoodHydraulicQuery5ft.webp?v=841674fb9d6b474a",
-      "developedQueryWebpPath": "./assets/hydraulic-v29/COGs/North%20Wildwood/NorthWildwoodDevelopedMask5ft.webp?v=b4f426f3ecfd195d",
+      "depthQueryPngPath": "./assets/hydraulic-half-foot/hydraulic-query.png?v=17988fcd57aef99d",
+      "developedQueryPngPath": "./assets/hydraulic-half-foot/developed-road.png?v=503221390e48f161",
+      "depthQueryWebpPath": "./assets/hydraulic-half-foot/hydraulic-query.webp?v=9cc9c5497e1ba5c6",
+      "developedQueryWebpPath": "./assets/hydraulic-half-foot/developed-road.webp?v=3effba16a56a3754",
       "depthQueryCogPath": null,
       "physicsForecastPointerPath": null,
       "physicsForecastCyclePointerTemplatePath": null,
@@ -180,7 +180,14 @@
       },
       "stageCodeScale": 100,
       "stageCodeWidth": 4,
-      "bathtubStagePngPrefix": "NorthWildwoodFloodStages"
+      "bathtubStagePngPrefix": "NorthWildwoodFloodStages",
+      "halfFootHydraulics": {
+        "nativeCellSizeFt": 0.5,
+        "reportingCellSizeFt": 5,
+        "sourceCommit": "b453d851f091003864dcee1cb47ef234438ffae9",
+        "methodsPath": "./assets/hydraulic-half-foot/methods.md",
+        "manifestPath": "./assets/hydraulic-half-foot/manifest.json"
+      }
     },
     "parcels": {
       "boundaryPngPath": "./assets/parcel-history-v2/NorthWildwoodParcelBoundaries.png?v=20260802-red-parcels-v1",
@@ -4216,7 +4223,7 @@
         "url": "https://g1.ipcamlive.com/player/player.php?alias=5d49c2c217415&autoplay=1&mute=1",
         "sourceUrl": "https://northwildwood.com/north-wildwood-surf-cams/",
         "source": "City of North Wildwood",
-        "location": "5th Avenue boat ramp \u00b7 North Wildwood \u00b7 approximate site location",
+        "location": "5th Avenue boat ramp · North Wildwood · approximate site location",
         "external": false,
         "description": "View the back bay and boat ramp for current tidal conditions.",
         "lat": 39.007333,
@@ -4231,9 +4238,9 @@
         "url": "https://streamer-1.magicbrain.io/embed/?v=lifeguard-station",
         "sourceUrl": "https://northwildwood.com/north-wildwood-surf-cams/",
         "source": "City of North Wildwood",
-        "location": "15th Avenue lifeguard station \u00b7 North Wildwood \u00b7 approximate site location",
+        "location": "15th Avenue lifeguard station · North Wildwood · approximate site location",
         "external": true,
-        "description": "View current conditions on the camera provider\u2019s website.",
+        "description": "View current conditions on the camera provider’s website.",
         "lat": 38.99462,
         "lng": -74.795285,
         "kind": "video",

@@ -65,6 +65,7 @@
       // its quantized connection code to the in-between gauge value or the
       // whole surface remains green until the next catalog frame.
       if (!Number.isFinite(stageFt) || connectionCode === 255) return null;
+      if (typeof TOWN_CONFIG !== "undefined" && TOWN_CONFIG.overlays?.halfFootHydraulics && (connectionCode - 50) / 10 > stageFt + 1e-8) return null;
       const surfaceFt = adjustedStageFt ?? (stageFt - (isDevelopedRasterPixel(developedPixels, offset)
         ? getVerticalBathtubPenalty(stageFt) : 0));
       if (groundFt > surfaceFt + 1e-9) return null;

@@ -192,3 +192,31 @@ if(process.argv.includes('--assets')){
   }
 }
 console.log(`PASS depth-query geometry, sampling, no-data, fetch recovery, configuration, ${scripts} scripts`);
+
+// A road exception may admit developed ground only after its native inlet path
+// opens. Mark disconnected low terrain separately from dry high or no-data.
+const hydraulics = vm.createContext({
+  normalizeHydraulicPhase: value => value,
+  getPenalizedConnectedDepth: stage => ({adjustedStage: stage - .5}),
+  getDrainageDepthColor: () => [0, 75, 220],
+  isWetRasterPixel: (catalog, offset) => catalog[offset + 3] === 225
+});
+vm.runInContext(extract('paintHalfFootDepth'), hydraulics);
+const terrain = new Uint8Array([128, 38, 111, 255, 128, 58, 111, 255,
+  128, 58, 111, 255, 128, 38, 255, 255, 0, 0, 0, 255, 128, 82, 132, 255]);
+const land = new Uint8Array(terrain.length);
+land[6] = 128;
+land[10] = 128 + 64;
+const roads = new Uint8Array(terrain.length);
+roads[7] = roads[11] = 225;
+const expectedAlphas = [
+  [6.0, [205, 205, 205, 205, 0, 0]],
+  [6.1, [225, 205, 225, 205, 0, 0]],
+  [6.4, [225, 225, 225, 205, 0, 0]]
+];
+for (const [stage, alphas] of expectedAlphas) {
+  const output = new Uint8Array(terrain.length);
+  hydraulics.paintHalfFootDepth(terrain, land, roads, output, stage, 'filling');
+  assert.deepEqual(Array.from(output.filter((_, i) => i % 4 === 3)), alphas);
+}
+console.log('PASS native half-foot barrier admission and routed road exception');
