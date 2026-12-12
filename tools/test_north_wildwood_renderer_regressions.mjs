@@ -143,7 +143,7 @@ function physicsFixture(pixel = [0, 0, 0, 255]) {
     sampleRenderedFloodPixel: () => null, getHydraulicPhaseForEntry: () => 'slack',
     getDepthQueryDisplayDepth: () => 3, buildDepthQueryPopupHtml: value => '<div class="depth-query-popup">' + (value == null ? 'N/A' : value) + '</div>',
   });
-  load(context, ['formatWaterDepth', 'latLngToPhysicsQueryPixel', 'samplePhysicsDepth', 'beginMapQuery', 'handleDepthQueryClick', 'updatePersistentDepthQueryPopup']);
+  load(context, ['formatWaterDepth', 'latLngToPhysicsQueryPixel', 'samplePhysicsDepth', 'buildPointDepthChartActionHtml', 'beginMapQuery', 'handleDepthQueryClick', 'updatePersistentDepthQueryPopup']);
   return { context, popups, notices, layers };
 }
 await test('A physics point outside coverage is unavailable, while a covered dry pixel remains dry', async () => {
