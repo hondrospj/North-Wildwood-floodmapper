@@ -5,7 +5,7 @@
     {
       "source": "index.html",
       "beforeSha256": "f14cfce9947f3acacd4bf40ecf614937748d9fe4d582f6b230196847bc17762e",
-      "afterSha256": "ad223c77ab1d5fd14216cae665c6fbd2d754feaa74324101faae13a7d2bd9092",
+      "afterSha256": "22c1c427ab6761329e0f9d5dfe6d678279030b5aa13ca14cd3f38c14f13e9951",
       "edits": [
         [
           248,
@@ -22,7 +22,7 @@
     {
       "source": "assets/app/runtime.js",
       "beforeSha256": "ab01f33254fc86e5f6f264179a036f7a9aec80e5cd1ac8ff787dce78b86b250a",
-      "afterSha256": "0c0e437136e0401ed31fb2cfc96076b48ecf5e090770ae04d84a80e4fc082d06",
+      "afterSha256": "e955919b31697a58bd18d6c52de79b271a9ea32f2f96a9acc1ddfd29240dbcea",
       "edits": [
         [
           31318,
@@ -165,33 +165,43 @@
           ""
         ],
         [
-          555118,
-          555171,
+          553698,
+          553813,
           ""
         ],
         [
-          555198,
-          555431,
+          553848,
+          553848,
+          "        showObservedCalendarPreview();\n"
+        ],
+        [
+          555194,
+          555247,
           ""
         ],
         [
-          555512,
-          555732,
+          555274,
+          555507,
+          ""
+        ],
+        [
+          555588,
+          555808,
           "      const start = async () => {\n        const crests = loadHistoricalTopTides();\n        const archive = ensureObserved15MinuteArchive().catch(() => null);\n        let summaryReady = false;\n        try {\n          await crests;\n          summaryReady = true;\n        } catch (error) {\n          if (generation !== archiveGeneration) return;\n          console.warn(\"Historical high-tide summary will retry when requested.\", error);\n        }\n"
         ],
         [
-          555786,
-          557651,
+          555862,
+          557727,
           "        // The official crest summary can paint while the index and its larger fallback load.\n        const rankedArchive = observed15MinuteData;\n        if (summaryReady || rankedArchive) rank();\n        if (await archive && generation === archiveGeneration && observed15MinuteData !== rankedArchive) rank();\n      };\n      start().catch(error => console.warn(\"Historical high-tide ranking could not be displayed.\", error));\n"
         ],
         [
-          561379,
-          561415,
+          561455,
+          561491,
           ""
         ],
         [
-          561948,
-          561948,
+          562024,
+          562024,
           "      scheduleTopTidesListWarmup();\n"
         ]
       ]
@@ -400,7 +410,7 @@
     {
       "source": "tools/app/runtime/23-refresh-and-playback.js",
       "beforeSha256": "ef29b5f7473581cc48810dd7db6ee5a5374d0fbe41bbec92aeaf4ff488cb1fb5",
-      "afterSha256": "f6b73f792cd7b531b6e2bd81c667525a7b6106f6d7dd6211cfbd2b17082156b8",
+      "afterSha256": "d47519108bba6fac37483847f48f9c1190b2d2c23c4109a45edbf135091fb445",
       "edits": [
         [
           735,
@@ -408,33 +418,43 @@
           ""
         ],
         [
-          3771,
-          3824,
+          2351,
+          2466,
           ""
         ],
         [
-          3851,
-          4084,
+          2501,
+          2501,
+          "        showObservedCalendarPreview();\n"
+        ],
+        [
+          3847,
+          3900,
           ""
         ],
         [
-          4165,
-          4385,
+          3927,
+          4160,
+          ""
+        ],
+        [
+          4241,
+          4461,
           "      const start = async () => {\n        const crests = loadHistoricalTopTides();\n        const archive = ensureObserved15MinuteArchive().catch(() => null);\n        let summaryReady = false;\n        try {\n          await crests;\n          summaryReady = true;\n        } catch (error) {\n          if (generation !== archiveGeneration) return;\n          console.warn(\"Historical high-tide summary will retry when requested.\", error);\n        }\n"
         ],
         [
-          4439,
-          6304,
+          4515,
+          6380,
           "        // The official crest summary can paint while the index and its larger fallback load.\n        const rankedArchive = observed15MinuteData;\n        if (summaryReady || rankedArchive) rank();\n        if (await archive && generation === archiveGeneration && observed15MinuteData !== rankedArchive) rank();\n      };\n      start().catch(error => console.warn(\"Historical high-tide ranking could not be displayed.\", error));\n"
         ],
         [
-          10032,
-          10068,
+          10108,
+          10144,
           ""
         ],
         [
-          10601,
-          10601,
+          10677,
+          10677,
           "      scheduleTopTidesListWarmup();\n"
         ]
       ]

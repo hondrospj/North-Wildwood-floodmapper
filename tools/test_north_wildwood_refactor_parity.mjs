@@ -162,7 +162,7 @@ function restoreReleaseBytes(bytes, entry, scope) {
 
 const RANKED_TERRAIN_PATH = "tools/fixtures/north-wildwood-20261211-ranked-floods-and-terrain.json";
 const rankedTerrainBytes = fs.readFileSync(localPath(RANKED_TERRAIN_PATH));
-assert.equal(hashReleaseBytes(rankedTerrainBytes), "ebbe23096e7e13a84382397d3abf350be8b24237ea3074de0a747373daebc9ab", "Retain half-foot terrain and ranked flood inverse");
+assert.equal(hashReleaseBytes(rankedTerrainBytes), "614e838b27d8c3f856d90b33c14063e821754610f534e9091bb000d82a5bb2dc", "Retain half-foot terrain and ranked flood inverse");
 const rankedTerrain = JSON.parse(rankedTerrainBytes);
 assert.equal(rankedTerrain.baselineCommit, "f4bc5970a41b61de89e60e0fd74efdcf7cf1e1b5");
 const rankedTerrainFiles = new Map(rankedTerrain.files.map(entry => [entry.source, entry]));
