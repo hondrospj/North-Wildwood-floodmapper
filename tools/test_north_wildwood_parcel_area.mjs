@@ -18,6 +18,7 @@ const ctx = vm.createContext({
   escapeTownAddressHtml: String,
 });
 vm.runInContext(source('08-filling-and-drainage'), ctx);
+vm.runInContext(source('24-alerts-and-projections'), ctx);
 vm.runInContext(source('25-structures-and-parcels'), ctx);
 const footprint = ctx.getParcelRasterRows({ geometry }, 4, 4);
 assert.equal(footprint.total, 14, 'The whole polygon includes cells outside the grid and excludes its hole');
@@ -62,7 +63,6 @@ const cdf = JSON.parse(fs.readFileSync(new URL('../assets/parcel-history-v2/Nort
 ctx.PARCEL_AREA_STAGES_URL = 'area.json';
 ctx.OVERLAY_CACHE_VERSIONS = { hydraulic: stages.catalogVersion };
 ctx.fetchJson = async () => stages;
-vm.runInContext(source('24-alerts-and-projections'), ctx);
 const options = await ctx.getParcelProjectionOptions({ id: 518840 }, cdf);
 assert.deepEqual(JSON.parse(JSON.stringify(options)), [
   { share: 0, stage: 6.7, elevationIndex: 66 },

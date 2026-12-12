@@ -93,7 +93,7 @@ try {
   await page.keyboard.press("Tab");
   await expectFocus(page, forecast);
   await page.keyboard.press("Enter");
-  await expectFocus(page, "dialog.point-forecast-dialog[open] button[aria-label='Close forecast']");
+  await expectFocus(page, "dialog.point-forecast-dialog[open] button[aria-label='Close chart']");
   await page.keyboard.press("Escape");
   await expectFocus(page, forecast);
   await page.keyboard.press("Tab");

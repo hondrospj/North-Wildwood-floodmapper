@@ -48,7 +48,7 @@ assert.ok(legend);
 assert.deepEqual(JSON.parse(JSON.stringify(vm.runInContext(legend[1], context))).slice(0, 5).map(row => row.label),
   ['< 1.2 in', '1.2–3 in', '3–6 in', '6–12 in', '1.00–1.50 ft']);
 
-for (const name of ['formatDepthQueryValue', 'getDepthQueryPopupHeading', 'buildDepthQueryValueHtml', 'buildDepthQueryPopupHtml']) load(name);
+for (const name of ['formatDepthQueryValue', 'getDepthQueryPopupHeading', 'buildDepthQueryValueHtml', 'buildPointDepthChartActionHtml', 'buildDepthQueryPopupHtml']) load(name);
 
 function displayedDepth(markup) {
   const match = markup.match(/<div class="depth-query-value">([\s\S]*?)<\/div>/);

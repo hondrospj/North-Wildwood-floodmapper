@@ -2,7 +2,7 @@
     let observedCalendarPreviewDays = null;
 
     function showObservedCalendarPreview() {
-      if (currentDataMode !== "observed" || observedData || !observedCalendarPreviewDays?.length) return;
+      if (currentDataMode !== "observed" || !observedCalendarPreviewDays?.length) return;
       observedMonthKeys = buildObservedMonthKeysFromDays(observedCalendarPreviewDays);
       if (!observedMonthKeys.includes(currentMonthKey)) currentMonthKey = observedMonthKeys.at(-1);
       const status = document.getElementById("observedCalendarFreshness");
@@ -21,8 +21,9 @@
     }
 
     function warmObservedArchive() {
-      if (observedData) return Promise.resolve(observedData);
+      // Ranked replay can seed observedData from one index while both indexes are loading.
       if (observedArchivePromise) return observedArchivePromise;
+      if (observedData) return Promise.resolve(observedData);
       const generation = archiveGeneration;
       const loadIndex = (load, buildIndex) => load().catch(() => null).then(archive => {
         if (!archive || generation !== archiveGeneration) return null;

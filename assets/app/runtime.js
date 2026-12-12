@@ -11240,7 +11240,7 @@ function formatSelectedObservedDate(dateStr) {
           button.textContent = String(day);
           button.addEventListener("click", () => {
             setObservedCalendarOpen(false);
-            const archiveReady = observedData ? null : warmObservedArchive();
+            const archiveReady = observedCalendarPreviewDays || !observedData ? warmObservedArchive() : null;
             loadObservedDay(date, null, null, { archiveReady }).catch(error => toast(error.message));
           });
           cells.append(button);
@@ -11249,7 +11249,7 @@ function formatSelectedObservedDate(dateStr) {
         grid.dataset.monthKey = currentMonthKey;
       }
 
-      const preview = !observedData;
+      const preview = Boolean(observedCalendarPreviewDays);
       const days = preview
         ? observedCalendarPreviewDays.filter(day => getMonthKeyFromDate(day.date) === currentMonthKey)
         : getObservedDaysForMonth(currentMonthKey);
@@ -11814,7 +11814,7 @@ function formatSelectedObservedDate(dateStr) {
     let observedCalendarPreviewDays = null;
 
     function showObservedCalendarPreview() {
-      if (currentDataMode !== "observed" || observedData || !observedCalendarPreviewDays?.length) return;
+      if (currentDataMode !== "observed" || !observedCalendarPreviewDays?.length) return;
       observedMonthKeys = buildObservedMonthKeysFromDays(observedCalendarPreviewDays);
       if (!observedMonthKeys.includes(currentMonthKey)) currentMonthKey = observedMonthKeys.at(-1);
       const status = document.getElementById("observedCalendarFreshness");
@@ -11833,8 +11833,9 @@ function formatSelectedObservedDate(dateStr) {
     }
 
     function warmObservedArchive() {
-      if (observedData) return Promise.resolve(observedData);
+      // Ranked replay can seed observedData from one index while both indexes are loading.
       if (observedArchivePromise) return observedArchivePromise;
+      if (observedData) return Promise.resolve(observedData);
       const generation = archiveGeneration;
       const loadIndex = (load, buildIndex) => load().catch(() => null).then(archive => {
         if (!archive || generation !== archiveGeneration) return null;
@@ -12584,6 +12585,12 @@ function formatSelectedObservedDate(dateStr) {
       }
     }
 
+    function buildPointDepthChartActionHtml() {
+      if (typeof getPointDepthChartTitle !== "function") return "";
+      return '<button class="point-forecast-action" type="button" aria-haspopup="dialog" data-focus-restore-key="point-forecast">' +
+        escapeTownAddressHtml(getPointDepthChartTitle()) + ' <span aria-hidden="true">↗</span></button>';
+    }
+
     function buildHouseAlertPopup(feature) {
       const p = feature?.properties || {};
       const address = escapeTownAddressHtml(p.address || `Selected ${TOWN_CONFIG.site.name} parcel`);
@@ -12591,7 +12598,7 @@ function formatSelectedObservedDate(dateStr) {
       return '<div class="house-alert-popup building-info-card">' +
         '<span class="house-alert-kicker">Building</span>' +
         '<h3>' + address + '</h3>' +
-        '<button class="point-forecast-action" type="button" aria-haspopup="dialog" data-focus-restore-key="point-forecast">Depth forecast <span aria-hidden="true">↗</span></button>' +
+        buildPointDepthChartActionHtml() +
         '<button class="house-alert-cta" type="button"' + focusRestoreKey + '>See Flood History &amp; Projections</button>' +
         '</div>';
     }
@@ -13050,7 +13057,7 @@ function formatSelectedObservedDate(dateStr) {
           '<span>Occupied First-Floor Elevation</span><strong>' + (Number.isFinite(firstFloor) ? firstFloor.toFixed(1) + ' ft NAVD88' : '—') + '</strong>' +
         '</div>' +
         '<div class="house-alert-note">Estimate</div>' +
-        '<button class="point-forecast-action" type="button" aria-haspopup="dialog" data-focus-restore-key="point-forecast">Depth forecast <span aria-hidden="true">↗</span></button>' +
+        buildPointDepthChartActionHtml() +
         '</div>';
     }
 
@@ -13412,7 +13419,7 @@ function formatSelectedObservedDate(dateStr) {
         : `<p class="house-alert-note" role="status">${loading ? "" : "Parcel depth and area are unavailable for this frame."}</p>`;
       return '<div class="house-alert-popup building-info-card parcel-area-popup">' +
         '<span class="house-alert-kicker">Parcel Flooding</span><h3>' + address + '</h3>' + facts +
-        '<button class="point-forecast-action" type="button" aria-haspopup="dialog" data-focus-restore-key="point-forecast">Depth forecast <span aria-hidden="true">↗</span></button>' +
+        buildPointDepthChartActionHtml() +
         '<button class="house-alert-cta" data-property-profile="parcel" type="button">See Parcel Flood Projections</button></div>';
     }
 
@@ -14004,7 +14011,7 @@ function formatSelectedObservedDate(dateStr) {
       return '<div class="depth-query-popup" role="status" aria-live="polite">' +
         '<h3>' + getDepthQueryPopupHeading() + '</h3><div class="depth-query-value">' +
         buildDepthQueryValueHtml(value) + '</div>' +
-        '<button class="point-forecast-action" type="button" aria-haspopup="dialog" data-focus-restore-key="point-forecast">Depth forecast <span aria-hidden="true">↗</span></button></div>';
+        buildPointDepthChartActionHtml() + '</div>';
     }
 
     function updatePersistentDepthQueryPopup(options = {}) {
@@ -14136,7 +14143,7 @@ function formatSelectedObservedDate(dateStr) {
             '</div><div class="house-alert-note">' +
             (result == null ? 'Outside modeled coverage' : result.wet ? 'Hydraulically connected modeled flooding' : 'Dry in this exact time step') +
             ' • cycle ' + escapeTownAddressHtml(getActivePhysicsManifest()?.cycleId || '—') +
-            '</div></div>';
+            '</div>' + buildPointDepthChartActionHtml() + '</div>';
           const popup = openPersistentFloodPopup(event.latlng, html, 330);
           persistentDepthQueryContext = { popup, kind: "physics" };
           return;
