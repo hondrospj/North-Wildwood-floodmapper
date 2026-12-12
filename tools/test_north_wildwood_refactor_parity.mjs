@@ -163,7 +163,7 @@ function restoreReleaseBytes(bytes, entry, scope) {
 const POINT_DEPTH_PLOTS_PATH = "tools/fixtures/north-wildwood-20261211-point-depth-plots.json";
 const priorPointDepthPlotsSnapshot = Boolean(process.env.NWW_PARITY_ROOT) && process.argv.includes("--prior-point-depth-plots-snapshot");
 const pointDepthPlotsText = fs.readFileSync(localPath(POINT_DEPTH_PLOTS_PATH));
-assert.equal(hashReleaseBytes(pointDepthPlotsText), "551fb1a08c809f33c2dc8d8913d4eb2eb51dc740986ce7f5baad7bf2b8b6e69e", "Retain the point depth plots inverse");
+assert.equal(hashReleaseBytes(pointDepthPlotsText), "329548893d15d15bdea8b1c5e23ffea630aaddb84016a9392ee742d5a0f7631b", "Retain the point depth plots inverse");
 const pointDepthPlots = JSON.parse(pointDepthPlotsText);
 assert.equal(pointDepthPlots.schemaVersion, 1);
 assert.equal(pointDepthPlots.baselineCommit, "1040ee1699de4e99ef902885c5543ef2f98edcb8");

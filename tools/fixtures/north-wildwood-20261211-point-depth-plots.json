@@ -17,36 +17,61 @@
     {
       "source": "assets/app/runtime.js",
       "beforeSha256": "15e2f385b9fccca51c92a5514841324528276a728e47993f65218a6818f3764d",
-      "afterSha256": "694a1039ba46a969f80030055ecf5d8e04983bdcb5084ea1682694feca35bf16",
+      "afterSha256": "01563c101fb5330d859dd848cfd2b3ed50bae1e6a1ab8cf8a8bbfa94098f7a29",
       "edits": [
         [
-          586464,
-          586828,
+          523066,
+          523176,
+          "            const archiveReady = observedData ? null : warmObservedArchive();\n"
+        ],
+        [
+          523429,
+          523489,
+          "      const preview = !observedData;\n"
+        ],
+        [
+          552048,
+          552138,
+          "      if (currentDataMode !== \"observed\" || observedData || !observedCalendarPreviewDays?.length) return;\n"
+        ],
+        [
+          553002,
+          553159,
           ""
         ],
         [
-          587326,
-          587369,
+          553221,
+          553221,
+          "      if (observedArchivePromise) return observedArchivePromise;\n"
+        ],
+        [
+          586595,
+          586959,
+          ""
+        ],
+        [
+          587457,
+          587500,
           "        '<button class=\"point-forecast-action\" type=\"button\" aria-haspopup=\"dialog\" data-focus-restore-key=\"point-forecast\">Depth forecast <span aria-hidden=\"true\">↗</span></button>' +\n"
         ],
         [
-          615198,
-          615241,
+          615329,
+          615372,
           "        '<button class=\"point-forecast-action\" type=\"button\" aria-haspopup=\"dialog\" data-focus-restore-key=\"point-forecast\">Depth forecast <span aria-hidden=\"true\">↗</span></button>' +\n"
         ],
         [
-          631677,
-          631720,
+          631808,
+          631851,
           "        '<button class=\"point-forecast-action\" type=\"button\" aria-haspopup=\"dialog\" data-focus-restore-key=\"point-forecast\">Depth forecast <span aria-hidden=\"true\">↗</span></button>' +\n"
         ],
         [
-          658514,
-          658567,
+          658645,
+          658698,
           "        '<button class=\"point-forecast-action\" type=\"button\" aria-haspopup=\"dialog\" data-focus-restore-key=\"point-forecast\">Depth forecast <span aria-hidden=\"true\">↗</span></button></div>';\n"
         ],
         [
-          665321,
-          665389,
+          665452,
+          665520,
           "            '</div></div>';\n"
         ]
       ]
@@ -171,7 +196,7 @@
     {
       "source": "index.html",
       "beforeSha256": "09e281987248b956e31c521b2217b5e88f342ff2eba772321b59bcc1a4ca4e07",
-      "afterSha256": "79908a3adc8872ab0aa42d1c9cafd64a81cf401a9daef594280410545030eb6b",
+      "afterSha256": "ef307124448e7ffc4a71385204e001879f6b7cf946b74f343c7dc2ad4faba575",
       "edits": [
         [
           118362,
@@ -182,6 +207,45 @@
           118694,
           118770,
           "<script src=\"./assets/3d/north-wildwood-3d.js?v=3370034ae21f7d04\"></script>\n"
+        ]
+      ]
+    },
+    {
+      "source": "tools/app/runtime/22-calendar-and-modes.js",
+      "beforeSha256": "fc7514fed33465106a189e3da24af2427685039234893a32acfe78cdd6cb438f",
+      "afterSha256": "b50fb3843b7dabf287d1e03276a8a53ac589c278371099ab8aafdfa31a6436d9",
+      "edits": [
+        [
+          6071,
+          6181,
+          "            const archiveReady = observedData ? null : warmObservedArchive();\n"
+        ],
+        [
+          6434,
+          6494,
+          "      const preview = !observedData;\n"
+        ]
+      ]
+    },
+    {
+      "source": "tools/app/runtime/23-refresh-and-playback.js",
+      "beforeSha256": "27da9240caaf3b400738248e58147ec392b8dfafbba126994713f68e83872003",
+      "afterSha256": "c7737933cbb4f8df75315a9b9d6984c6bc18480fc83d205e86604b35740e9093",
+      "edits": [
+        [
+          129,
+          219,
+          "      if (currentDataMode !== \"observed\" || observedData || !observedCalendarPreviewDays?.length) return;\n"
+        ],
+        [
+          1083,
+          1240,
+          ""
+        ],
+        [
+          1302,
+          1302,
+          "      if (observedArchivePromise) return observedArchivePromise;\n"
         ]
       ]
     },
