@@ -331,6 +331,36 @@ async function scenario({mobile=false,reduced=false,timeout=false,fail=false,rel
     throw error;
   } finally {releaseController();release();await context.close();}
 }
+async function partialEsriStartup() {
+  const context = await browser.newContext({ reducedMotion: 'reduce' });
+  try {
+    const page = await context.newPage();
+    const errors = [];
+    page.on('pageerror', error => errors.push(error.message));
+    await page.route(/\/esri-leaflet@[^/]+\/dist\/esri-leaflet\.js$/, route => route.abort());
+    // The real vector plugin still exports its factory without Esri Leaflet.
+    // Supply this partial namespace locally so CDN availability cannot mask the case.
+    await page.route(/\/esri-leaflet-vector@[^/]+\/dist\/esri-leaflet-vector\.js$/, route => route.fulfill({
+      contentType: 'application/javascript',
+      body: 'L.esri = { Vector: { vectorTileLayer() { throw new Error("Missing Esri request transport"); } } };'
+    }));
+    await page.goto(url, { waitUntil: 'domcontentloaded' });
+    await page.waitForFunction(() => document.body.classList.contains('nw-app-ready') &&
+      floodFrameState === 'ready' && document.getElementById('nwSiteLoader').hidden);
+    const state = await page.evaluate(() => ({
+      vectorOnly: typeof L.esri.Vector.vectorTileLayer === 'function' && !L.esri.request,
+      raster: basemapColorLayer instanceof L.TileLayer && basemapColorLayer._url === FALLBACK_BASEMAP_URL,
+      flood: map.hasLayer(currentFloodLayer) && currentFloodLayer._image.naturalWidth > 0,
+      interactive: !document.getElementById('app').inert
+    }));
+    assert.deepEqual(state, { vectorOnly: true, raster: true, flood: true, interactive: true });
+    assert.deepEqual(errors, []);
+    console.log('PASS partial Esri startup keeps the raster basemap, decoded flood frame and interactive controls');
+  } finally {
+    await context.close();
+  }
+}
+
 async function delayedLayoutScenario({timeout=false}={}) {
   const context=await browser.newContext({viewport:{width:1024,height:1000},reducedMotion:'reduce'});
   const page=await context.newPage();page.setDefaultTimeout(30000);
@@ -382,6 +412,7 @@ async function delayedLayoutScenario({timeout=false}={}) {
 }
 
 try {
+  await partialEsriStartup();
   await earlyPreviewScenario({width:1440,height:900});
   await earlyPreviewScenario({width:390,height:844});
   await scenario({reload:true});

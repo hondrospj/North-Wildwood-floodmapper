@@ -901,7 +901,7 @@ function normalizeBoundaryRingsFromArcGIS(rings, sourceWkid = 3857) {
     // Bake the label styling into canvas tiles so PNG/GIF captures preserve it.
     function hasRoadLabelRenderer() {
       return typeof window.ShorelyRoadLabels?.createLayer === "function"
-        && typeof window.L?.esri?.Vector?.vectorTileLayer === "function";
+        && hasEsriVectorRenderer();
     }
 
     // The live map keeps its soft gray style; exports can use stronger contrast.

@@ -5,7 +5,7 @@
     {
       "source": "index.html",
       "beforeSha256": "f14cfce9947f3acacd4bf40ecf614937748d9fe4d582f6b230196847bc17762e",
-      "afterSha256": "a8708dddaff103e305c09b027dbcabf873baf71537fde25049556f54cba843dd",
+      "afterSha256": "ad223c77ab1d5fd14216cae665c6fbd2d754feaa74324101faae13a7d2bd9092",
       "edits": [
         [
           248,
@@ -22,156 +22,176 @@
     {
       "source": "assets/app/runtime.js",
       "beforeSha256": "ab01f33254fc86e5f6f264179a036f7a9aec80e5cd1ac8ff787dce78b86b250a",
-      "afterSha256": "60e6aa065c62b1fef39b997c73fa2561460e28f6cccae1ff7cd484ec983be230",
+      "afterSha256": "0c0e437136e0401ed31fb2cfc96076b48ecf5e090770ae04d84a80e4fc082d06",
       "edits": [
         [
-          42814,
-          43064,
+          31318,
+          31589,
           ""
         ],
         [
-          120234,
-          120504,
+          31664,
+          31713,
+          "      if (!(window.L && L.esri && L.esri.Vector && L.esri.Vector.vectorTileLayer)) return null;\n"
+        ],
+        [
+          32095,
+          32144,
+          "      if (!(window.L && L.esri && L.esri.Vector && L.esri.Vector.vectorTileLayer)) return null;\n"
+        ],
+        [
+          42991,
+          43241,
           ""
         ],
         [
-          164055,
-          167175,
+          120411,
+          120681,
           ""
         ],
         [
-          167248,
-          167451,
+          164232,
+          167352,
           ""
         ],
         [
-          172170,
-          172320,
+          167425,
+          167628,
           ""
         ],
         [
-          426921,
-          427057,
+          172347,
+          172497,
           ""
         ],
         [
-          430967,
-          431280,
+          245208,
+          245244,
+          "        && typeof window.L?.esri?.Vector?.vectorTileLayer === \"function\";\n"
+        ],
+        [
+          427060,
+          427196,
+          ""
+        ],
+        [
+          431106,
+          431419,
           "      return getObservedDays().find(d => d.date === dateStr) || null;\n"
         ],
         [
-          443778,
-          443834,
+          443917,
+          443973,
           "    function buildModernTopTideCandidates() {\n"
         ],
         [
-          445349,
-          445659,
+          445488,
+          445798,
           "        const canonicalSeries = buildObservedCanonicalSeries(dayRecord, dateKey);\n"
         ],
         [
-          451184,
-          451509,
+          451323,
+          451648,
           "    function buildHistoricalTopTideCandidates() {\n"
         ],
         [
-          452028,
-          452170,
+          452167,
+          452309,
           "          let canonicalSeries = (canUseStoneHarborArchive || canUseLewesSurrogate)\n"
         ],
         [
-          454714,
-          454767,
+          454853,
+          454906,
           "    function buildTopTideEvents() {\n"
         ],
         [
-          454792,
-          454901,
+          454931,
+          455040,
           "        ...buildModernTopTideCandidates(),\n        ...buildHistoricalTopTideCandidates()\n"
         ],
         [
-          457406,
-          457583,
+          457545,
+          457722,
           ""
         ],
         [
-          462701,
-          462753,
+          462840,
+          462892,
           ""
         ],
         [
-          468107,
-          468278,
+          468246,
+          468417,
           ""
         ],
         [
-          529941,
-          533980,
+          530080,
+          534119,
           ""
         ],
         [
-          534644,
-          535171,
+          534783,
+          535310,
           "      if (!observedData) await warmBackgroundData();\n"
         ],
         [
-          535929,
-          535988,
+          536068,
+          536127,
           "        const crestStage = getOverlayStage(event.peakStage);\n        // Flood Stages uses the same resolved depth raster for uncertainty.\n        const crestAssetPromise = crestStage == null\n          ? Promise.resolve(null)\n          : getOverlayRecord(\"depth\", crestStage, \"slack\")\n              .then(record => record?.url ? preloadImage(record.url, \"high\") : null)\n              .catch(() => null);\n        await Promise.all([\n          ensureObservedArchiveForDate(requestedDate),\n          crestAssetPromise,\n        ]);\n"
         ],
         [
-          536050,
-          536109,
+          536189,
+          536248,
           "        topTideEvents = buildTopTideEvents();\n"
         ],
         [
-          537711,
-          537919,
+          537850,
+          538058,
           "      if (isCrestOnly) {\n        currentSeriesHours = currentRawSeriesHours.slice(0, 1);\n      } else if (getTimelineIntervalMinutes() === 1440) {\n        currentSeriesHours = [{\n          ...currentRawSeriesHours[getPeakHourIndex(currentRawSeriesHours)],\n          observationInterval: \"daily\",\n          timelineIntervalMinutes: 1440,\n          isDailyMaximum: true\n        }];\n      } else {\n        const interval = getTimelineIntervalMinutes();\n        const samples = sampleCanonicalHydraulicSeries(currentRawSeriesHours, interval);\n        if (interval === 60) {\n          const crest = currentRawSeriesHours[getPeakHourIndex(currentRawSeriesHours)];\n          const crestTime = entryTimeMs(crest);\n          // Keep the crest's actual timestamp when it falls between hourly samples.\n          if (Number.isFinite(getStageValue(crest)) && Number.isFinite(crestTime) &&\n              !samples.some(entry => entryTimeMs(entry) === crestTime)) {\n            samples.push(crest);\n            samples.sort((a, b) => entryTimeMs(a) - entryTimeMs(b));\n          }\n        }\n        currentSeriesHours = samples.map((entry, idx) => ({ ...entry, topTideHourIndex: idx }));\n      }\n\n"
         ],
         [
-          537945,
-          538105,
+          538084,
+          538244,
           "      currentHourIndex = isCrestOnly\n        ? 0\n        : preferredEntry\n          ? findClosestMeasuredEntryIndex(currentSeriesHours, preferredEntry)\n          : getPeakHourIndex(currentSeriesHours);\n"
         ],
         [
-          538184,
-          538296,
+          538323,
+          538435,
           ""
         ],
         [
-          551944,
-          551999,
+          552083,
+          552138,
           ""
         ],
         [
-          554979,
-          555032,
+          555118,
+          555171,
           ""
         ],
         [
-          555059,
-          555292,
+          555198,
+          555431,
           ""
         ],
         [
-          555373,
-          555593,
+          555512,
+          555732,
           "      const start = async () => {\n        const crests = loadHistoricalTopTides();\n        const archive = ensureObserved15MinuteArchive().catch(() => null);\n        let summaryReady = false;\n        try {\n          await crests;\n          summaryReady = true;\n        } catch (error) {\n          if (generation !== archiveGeneration) return;\n          console.warn(\"Historical high-tide summary will retry when requested.\", error);\n        }\n"
         ],
         [
-          555647,
-          557512,
+          555786,
+          557651,
           "        // The official crest summary can paint while the index and its larger fallback load.\n        const rankedArchive = observed15MinuteData;\n        if (summaryReady || rankedArchive) rank();\n        if (await archive && generation === archiveGeneration && observed15MinuteData !== rankedArchive) rank();\n      };\n      start().catch(error => console.warn(\"Historical high-tide ranking could not be displayed.\", error));\n"
         ],
         [
-          561240,
-          561276,
+          561379,
+          561415,
           ""
         ],
         [
-          561809,
-          561809,
+          561948,
+          561948,
           "      scheduleTopTidesListWarmup();\n"
         ]
       ]
@@ -416,6 +436,40 @@
           10601,
           10601,
           "      scheduleTopTidesListWarmup();\n"
+        ]
+      ]
+    },
+    {
+      "source": "tools/app/runtime/00-configuration.js",
+      "beforeSha256": "610a06f0e5dbfb20042933b3427c0c627daa8df305c9a595c0fd1a5ea49cae01",
+      "afterSha256": "058a7c6bd14e48a45a4bdb4b8c95e4b07fc3ec3de359bbdeb8239f7a975d00ab",
+      "edits": [
+        [
+          31318,
+          31589,
+          ""
+        ],
+        [
+          31664,
+          31713,
+          "      if (!(window.L && L.esri && L.esri.Vector && L.esri.Vector.vectorTileLayer)) return null;\n"
+        ],
+        [
+          32095,
+          32144,
+          "      if (!(window.L && L.esri && L.esri.Vector && L.esri.Vector.vectorTileLayer)) return null;\n"
+        ]
+      ]
+    },
+    {
+      "source": "tools/app/runtime/10-map-geometry-and-layers.js",
+      "beforeSha256": "c41f09baf51a16e19b02fa66c342edc615043b878a39c1c4e22ecfb8698efb72",
+      "afterSha256": "1bc0ff93db2a341b7dc330ae1d7b690a3d75aa37810ec34203dc704184621127",
+      "edits": [
+        [
+          37486,
+          37522,
+          "        && typeof window.L?.esri?.Vector?.vectorTileLayer === \"function\";\n"
         ]
       ]
     }

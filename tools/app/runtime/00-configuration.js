@@ -694,8 +694,14 @@ function cloneStyleObject(value) {
       return next;
     }
 
+    function hasEsriVectorRenderer() {
+      // The vector plugin can register its factory even if the base plugin failed to load.
+      return typeof window.L?.esri?.request === "function" &&
+        typeof window.L?.esri?.Vector?.vectorTileLayer === "function";
+    }
+
     function makeEsriBuildingBasemapLayer(paneName = "basemapColorPane") {
-      if (!(window.L && L.esri && L.esri.Vector && L.esri.Vector.vectorTileLayer)) return null;
+      if (!hasEsriVectorRenderer()) return null;
 
       const options = {
         pane: paneName,
@@ -708,7 +714,7 @@ function cloneStyleObject(value) {
     }
 
     function makeEsriBuildingForegroundLayer(paneName = "buildingsPane") {
-      if (!(window.L && L.esri && L.esri.Vector && L.esri.Vector.vectorTileLayer)) return null;
+      if (!hasEsriVectorRenderer()) return null;
       const options = {
         pane: paneName,
         preserveDrawingBuffer: true,

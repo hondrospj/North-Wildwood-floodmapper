@@ -57,7 +57,7 @@ const geometryRuntime = fs.readFileSync(new URL('./app/runtime/10-map-geometry-a
 const disableBuildingInfo = geometryRuntime.match(/^    function disableBuildingInfo\([\s\S]+?^    }/m)?.[0];
 assert.ok(disableBuildingInfo, 'Exercise the shared building interaction cleanup');
 const esriFactories = ['makeEsriBuildingForegroundLayer', 'makeEsriBuildingBasemapLayer'];
-const layerFactories = [...esriFactories, 'makeEsriVectorLayerRemovable'].map(name => {
+const layerFactories = ['hasEsriVectorRenderer', ...esriFactories, 'makeEsriVectorLayerRemovable'].map(name => {
   const factory = configuration.match(new RegExp(`^    function ${name}\\([\\s\\S]+?^    }`, 'm'))?.[0];
   assert.ok(factory, `Exercise ${name}`);
   return factory;
@@ -83,7 +83,7 @@ function esriLayerFixture(ready = false, factory = esriFactories[0]) {
     once(event, callback) { assert.equal(event, 'ready'); pending.add(callback); },
     off(event, callback) { assert.equal(event, 'ready'); pending.delete(callback); }
   };
-  const L = { esri: { Vector: { vectorTileLayer: () => esriLayer } } };
+  const L = { esri: { request() {}, Vector: { vectorTileLayer: () => esriLayer } } };
   const layer = vm.runInNewContext(`${layerFactories}\n${factory}()`, {
     window: { L }, L, ESRI_API_KEY: '', ESRI_OSM_VECTOR_TILE_URL: 'test',
     styleEsriBuildingForeground() {}, styleEsriBuildingBasemap() {}
@@ -102,6 +102,10 @@ function esriLayerFixture(ready = false, factory = esriFactories[0]) {
 }
 
 for (const factory of esriFactories) {
+  for (const esri of [undefined, { request() {} }, { Vector: { vectorTileLayer() { assert.fail('Missing Esri request transport'); } } }]) {
+    const L = { esri };
+    assert.equal(vm.runInNewContext(`${layerFactories}\n${factory}()`, { window: { L }, L }), null);
+  }
   for (const returnToLeaflet of ['never', 'before-ready', 'after-ready']) {
     const test = esriLayerFixture(false, factory);
     test.layer.onAdd(test.map);
