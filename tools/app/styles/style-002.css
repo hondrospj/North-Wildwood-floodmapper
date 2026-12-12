@@ -1656,7 +1656,8 @@ html body[data-floodmapper-reference] #timelineBubble :is(.timeline-bubble-start
   display:flex!important;flex-direction:column!important;gap:0!important;
   flex:none;
   block-size:calc(4 * var(--nww-layer-heading-height) + 3px);
-  overflow-y:auto;
+  overflow-x:hidden!important;
+  overflow-y:auto!important;
   overflow-anchor:none;
  }
  html body[data-floodmapper-unified] .layers-card .layer-group {flex:none;}

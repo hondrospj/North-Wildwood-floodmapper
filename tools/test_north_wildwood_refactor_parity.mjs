@@ -163,7 +163,7 @@ function restoreReleaseBytes(bytes, entry, scope) {
 const STABLE_LAYERS_PATH = "tools/fixtures/north-wildwood-20261212-stable-layers.json";
 const priorStableLayersSnapshot = Boolean(process.env.NWW_PARITY_ROOT) && process.argv.includes("--prior-stable-layers-snapshot");
 const stableLayersText = fs.readFileSync(localPath(STABLE_LAYERS_PATH));
-assert.equal(hashReleaseBytes(stableLayersText), "4aa9f53b5f25b4b6b27bd64b197eecc2cad890b7e93d6ec49308308885ee6f5c", "Retain the stable Layers layout inverse");
+assert.equal(hashReleaseBytes(stableLayersText), "4ac848a7b9c18aa67a30dd1e0b55fa96f804ee72887028be36ba76dd0e154136", "Retain the stable Layers layout inverse");
 const stableLayers = JSON.parse(stableLayersText);
 assert.equal(stableLayers.schemaVersion, 1);
 assert.equal(stableLayers.baselineCommit, "2f9de422546602702d8b7d83877b1014a011b433");

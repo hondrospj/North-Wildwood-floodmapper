@@ -106,7 +106,7 @@ async function checkStartup({width,height,dpr=1,mobile=false}) {
           titleImages:[...title?.querySelectorAll('img') || []].filter(measured).map(img=>({id:img.id,src:img.getAttribute('src'),...capture(img)})),
           left:wrapper(document.getElementById('leftPanel')),rail:wrapper(rail),cards,controls,
           layerGroups:measured(layers)?[...layers.querySelectorAll('.layer-group > summary')].map(summary=>({
-            label:text(summary),open:summary.parentElement.open,...capture(summary),
+            label:summary.innerText.trim(),open:summary.parentElement.open,...capture(summary),
           })):[],
           nav:byId('nwDefaultNavControl'),
           navParts:Object.fromEntries(['.nw-direction-wheel','.nw-simple-view','.nw-simple-zoom'].map(selector=>[selector,capture(document.querySelector('#nwDefaultNavControl '+selector))])),
