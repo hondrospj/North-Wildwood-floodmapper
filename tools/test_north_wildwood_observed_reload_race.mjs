@@ -210,6 +210,7 @@ for (const outcome of ['success', 'failure']) {
     console: {warn() {calls.push('warn');}},
     loadHistoricalTopTides: () => held.promise,
     warmRankedFloodArchive: async () => ({}),
+    warmObservedArchive: async () => ({}),
     buildTopTideEvents() {calls.push('rank'); return [];},
     renderTopTides() {calls.push('render');}
   });

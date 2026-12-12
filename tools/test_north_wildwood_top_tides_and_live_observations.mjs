@@ -219,16 +219,32 @@ assert.equal(missingSlots[4].navd88StageFt, 0, "The valid zero hour must remain 
 
 // Paint the list from available crests, then warm only the top-ranked replay.
 const refreshSource = read("tools/app/runtime/23-refresh-and-playback.js");
+const rankedReadySource = refreshSource.slice(refreshSource.indexOf("    function warmRankedFloodArchive()"),
+  refreshSource.indexOf("    function warmObservedArchive()"));
+let finishFullArchive;
+const heldFullArchive = new Promise(resolve => { finishFullArchive = resolve; });
+const readiness = vm.createContext({Promise, observedData: null, warmObservedArchive: () => heldFullArchive,
+  ensureObserved15MinuteArchive: () => Promise.resolve(index)});
+vm.runInContext(rankedReadySource, readiness);
+assert.equal(await readiness.warmRankedFloodArchive(), index, "The compact daily maxima unlock ranks and selection while the complete archive stays pending");
+readiness.ensureObserved15MinuteArchive = () => Promise.reject(new Error("Compact index offline"));
+const fallback = readiness.warmRankedFloodArchive();
+finishFullArchive(canonical);
+assert.equal(await fallback, canonical, "A complete archive remains available when the compact source is offline");
+
 const warmupSource = refreshSource.slice(refreshSource.indexOf("    function scheduleTopTidesListWarmup()"),
   refreshSource.indexOf("    function prefetchRankedFlood("));
 const calls = [];
 const firstPreload = "prefetch " + freshRanking[0][0];
 let releaseIndex;
 const heldIndex = new Promise(resolve => { releaseIndex = resolve; });
+let releaseFullRanking;
+const fullRanking = new Promise(resolve => { releaseFullRanking = resolve; });
 const warmup = vm.createContext({
   console, Promise, archiveGeneration: 0, observedData: null, observed15MinuteData: null, topTideEvents: [],
   loadHistoricalTopTides: async () => { calls.push("crests"); },
   prefetchRankedFlood: event => calls.push("prefetch " + event[0]),
+  warmObservedArchive: () => fullRanking,
   warmRankedFloodArchive: async () => {
     calls.push("index");
     await heldIndex;
@@ -257,5 +273,10 @@ warmup.warmRankedFloodArchive = async () => { throw new Error("Offline index"); 
 warmup.scheduleTopTidesListWarmup();
 await new Promise(resolve => setImmediate(resolve));
 assert.deepEqual(calls, ["crests", "rank crests", "render"], "The existing crest list must survive index failure");
+calls.length = 0;
+warmup.observedData = canonical;
+releaseFullRanking(canonical);
+await new Promise(resolve => setImmediate(resolve));
+assert.ok(calls.includes("render"), "A complete archive arriving later can update the displayed rankings");
 
 console.log("North Wildwood stable Top 10, on-demand replay, and USGS missing-value regressions passed");

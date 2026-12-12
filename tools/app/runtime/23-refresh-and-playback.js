@@ -13,7 +13,12 @@
       renderCalendar().catch(error => console.warn("The archive calendar could not be displayed.", error));
     }
 
-    let warmRankedFloodArchive = warmObservedArchive;
+    function warmRankedFloodArchive() {
+      if (observedData) return Promise.resolve(observedData);
+      // Keep the full calendar loading while the compact daily maxima unlock ranked replays.
+      const fullArchive = warmObservedArchive();
+      return Promise.any([ensureObserved15MinuteArchive(), fullArchive]);
+    }
 
     function warmObservedArchive() {
       if (observedData) return Promise.resolve(observedData);
@@ -84,6 +89,7 @@
 
     function scheduleTopTidesListWarmup() {
       const generation = archiveGeneration;
+      scheduleTopTidesListWarmup.indexUnavailable = false;
       let paintedArchive;
       let painted = false;
       const rank = () => {
@@ -102,6 +108,14 @@
         rank();
         if (topTideEvents.length) prefetchRankedFlood(topTideEvents[0]);
       }).catch(error => console.warn("Flood archive will retry when selected.", error));
+      Promise.all([crests, warmObservedArchive()]).then(([, archive]) => {
+        if (generation !== archiveGeneration) return;
+        if (archive) rank();
+        else {
+          scheduleTopTidesListWarmup.indexUnavailable = true;
+          renderTopTidesModal();
+        }
+      }).catch(error => console.warn("Full flood rankings will retry when selected.", error));
     }
 
     function prefetchRankedFlood(event) {
