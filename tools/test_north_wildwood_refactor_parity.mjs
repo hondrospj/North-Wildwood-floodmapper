@@ -160,6 +160,23 @@ function restoreReleaseBytes(bytes, entry, scope) {
   return restored;
 }
 
+const POINT_DEPTH_PLOTS_PATH = "tools/fixtures/north-wildwood-20261211-point-depth-plots.json";
+const priorPointDepthPlotsSnapshot = Boolean(process.env.NWW_PARITY_ROOT) && process.argv.includes("--prior-point-depth-plots-snapshot");
+const pointDepthPlotsText = fs.readFileSync(localPath(POINT_DEPTH_PLOTS_PATH));
+assert.equal(hashReleaseBytes(pointDepthPlotsText), "615dcb2181a0008bae1fd58f1a3e624c643f541feecba5fd719588179baa4e49", "Retain the point depth plots inverse");
+const pointDepthPlots = JSON.parse(pointDepthPlotsText);
+assert.equal(pointDepthPlots.schemaVersion, 1);
+assert.equal(pointDepthPlots.baselineCommit, "1cf6bb87a379e34b62b406d0832d10a3152a3e80");
+const pointDepthPlotFiles = new Map(pointDepthPlots.files.map(entry => [entry.source, entry]));
+function readBeforePointDepthPlots(relative) {
+  const bytes = fs.readFileSync(localPath(relative));
+  const entry = pointDepthPlotFiles.get(relative);
+  return priorPointDepthPlotsSnapshot || !entry ? bytes : restoreReleaseBytes(bytes, entry, "point depth plots");
+}
+if (!priorPointDepthPlotsSnapshot) {
+  for (const entry of pointDepthPlots.files) readBeforePointDepthPlots(entry.source);
+}
+
 const POINT_CHART_PATH = "tools/fixtures/north-wildwood-20261209-point-chart.json";
 const priorPointChartSnapshot = Boolean(process.env.NWW_PARITY_ROOT) && process.argv.includes("--prior-point-chart-snapshot");
 const pointChartText = fs.readFileSync(localPath(POINT_CHART_PATH));
@@ -169,7 +186,7 @@ assert.equal(pointChart.schemaVersion, 1);
 assert.equal(pointChart.baselineCommit, "3d2e1802903f7309b416d2341d50cbd31280a796");
 const pointChartFiles = new Map(pointChart.files.map(entry => [entry.source, entry]));
 function readBeforePointChart(relative) {
-  const bytes = fs.readFileSync(localPath(relative));
+  const bytes = readBeforePointDepthPlots(relative);
   const entry = pointChartFiles.get(relative);
   return priorPointChartSnapshot || !entry ? bytes : restoreReleaseBytes(bytes, entry, "point depth chart");
 }
@@ -3066,6 +3083,7 @@ if (process.argv.includes("--self-test")) {
       SHARED_APP_PATH, ...sharedApp.files.map(file => file.source), ...sharedApp.added.map(file => file.source),
       FIRST_MAP_PAINT_PATH, ...firstMapPaint.files.map(file => file.source), ...firstMapPaint.added.map(file => file.source),
       DATA_DELIVERY_PATH, ...dataDelivery.files.map(file => file.source), ...dataDelivery.added.map(file => file.source),
+      POINT_DEPTH_PLOTS_PATH, ...pointDepthPlots.files.map(file => file.source),
       POINT_CHART_PATH, ...pointChart.files.map(file => file.source),
       POINT_FORECAST_PATH, ...pointForecast.files.map(file => file.source), ...pointForecast.added.map(file => file.source),
       EXPORT_GAUGE_AUDIT_PATH, priorStageArchive.source, ...exportGaugeAudit.files.map(file => file.source), ...exportGaugeAudit.added.map(file => file.source),
@@ -3100,7 +3118,8 @@ if (process.argv.includes("--self-test")) {
     const runRelease = (args = []) => spawnSync(process.execPath, [fileURLToPath(import.meta.url), ...args], {
       env: { ...process.env, NWW_PARITY_ROOT: scratch }, encoding: "utf8"
     });
-    const runBeforePointChart = (args = []) => runRelease(["--prior-point-chart-snapshot", ...args]);
+    const runBeforePointDepthPlots = (args = []) => runRelease(["--prior-point-depth-plots-snapshot", ...args]);
+    const runBeforePointChart = (args = []) => runBeforePointDepthPlots(["--prior-point-chart-snapshot", ...args]);
     const runBeforePointForecast = (args = []) => runBeforePointChart(["--prior-point-forecast-snapshot", ...args]);
     const runBeforeExportGauge = (args = []) => runBeforePointForecast(["--prior-export-gauge-snapshot", ...args]);
     const runBeforeSourceAudit = (args = []) => runBeforeExportGauge(["--prior-source-audit-snapshot", ...args]);
@@ -3139,12 +3158,21 @@ if (process.argv.includes("--self-test")) {
       }
     };
     assertMutationsRejected([
+      ["altered point depth plots inverse", path.join(scratch, POINT_DEPTH_PLOTS_PATH), Buffer.concat([pointDepthPlotsText, Buffer.from(" ")])],
+      ...pointDepthPlots.files.map(entry => {
+        const target = path.join(scratch, entry.source);
+        return ["unreviewed point depth plots change in " + entry.source, target, Buffer.concat([fs.readFileSync(target), Buffer.from("\n")])];
+      })
+    ], runRelease);
+    for (const entry of pointDepthPlots.files) fs.writeFileSync(path.join(scratch, entry.source), readBeforePointDepthPlots(entry.source));
+    assert.equal(runBeforePointDepthPlots().status, 0, "The exact application before the point depth plots must pass");
+    assertMutationsRejected([
       ["altered point chart inverse", path.join(scratch, POINT_CHART_PATH), Buffer.concat([pointChartText, Buffer.from(" ")])],
       ...pointChart.files.map(entry => {
         const target = path.join(scratch, entry.source);
         return ["unreviewed point chart change in " + entry.source, target, Buffer.concat([fs.readFileSync(target), Buffer.from("\n")])];
       })
-    ], runRelease);
+    ], runBeforePointDepthPlots);
     for (const entry of pointChart.files) fs.writeFileSync(path.join(scratch, entry.source), readBeforePointChart(entry.source));
     assert.equal(runBeforePointChart().status, 0, "The exact pre-chart application must pass");
 

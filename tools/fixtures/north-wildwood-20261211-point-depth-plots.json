@@ -1,0 +1,240 @@
+{
+  "schemaVersion": 1,
+  "baselineCommit": "1cf6bb87a379e34b62b406d0832d10a3152a3e80",
+  "files": [
+    {
+      "source": "assets/3d/north-wildwood-3d.js",
+      "beforeSha256": "3370034ae21f7d0478ac1e6cbc19f3f71332e71b9b6edecdc542612e8ecfa23c",
+      "afterSha256": "fdc8713ec6cdc478a57a77106b79e40e772013462d1bfaf3ebf1ec2086c08d66",
+      "edits": [
+        [
+          86101,
+          86142,
+          "      '<button class=\"point-forecast-action\" type=\"button\" aria-haspopup=\"dialog\" data-focus-restore-key=\"point-forecast\">Depth forecast <span aria-hidden=\"true\">↗</span></button>' +\n"
+        ]
+      ]
+    },
+    {
+      "source": "assets/app/runtime.js",
+      "beforeSha256": "ab01f33254fc86e5f6f264179a036f7a9aec80e5cd1ac8ff787dce78b86b250a",
+      "afterSha256": "ad9ed350dc2f26b5f7c7493b3a4b0851ba47205694619bea1a7768735a828302",
+      "edits": [
+        [
+          574935,
+          575299,
+          ""
+        ],
+        [
+          575797,
+          575840,
+          "        '<button class=\"point-forecast-action\" type=\"button\" aria-haspopup=\"dialog\" data-focus-restore-key=\"point-forecast\">Depth forecast <span aria-hidden=\"true\">↗</span></button>' +\n"
+        ],
+        [
+          603669,
+          603712,
+          "        '<button class=\"point-forecast-action\" type=\"button\" aria-haspopup=\"dialog\" data-focus-restore-key=\"point-forecast\">Depth forecast <span aria-hidden=\"true\">↗</span></button>' +\n"
+        ],
+        [
+          620148,
+          620191,
+          "        '<button class=\"point-forecast-action\" type=\"button\" aria-haspopup=\"dialog\" data-focus-restore-key=\"point-forecast\">Depth forecast <span aria-hidden=\"true\">↗</span></button>' +\n"
+        ],
+        [
+          646985,
+          647038,
+          "        '<button class=\"point-forecast-action\" type=\"button\" aria-haspopup=\"dialog\" data-focus-restore-key=\"point-forecast\">Depth forecast <span aria-hidden=\"true\">↗</span></button></div>';\n"
+        ],
+        [
+          653792,
+          653860,
+          "            '</div></div>';\n"
+        ]
+      ]
+    },
+    {
+      "source": "assets/point-depth-forecast.js",
+      "beforeSha256": "47e404281934ea134afe98e9a168662845b081f5b1d3004c4a209fa83fa304b5",
+      "afterSha256": "ab17748cece791fff3c85138ef9d3d82e60e1b4d923993ea11f9c065f761eb91",
+      "edits": [
+        [
+          0,
+          86,
+          "// A forecast for one ground cell, independent of the frame being viewed.\n"
+        ],
+        [
+          353,
+          2961,
+          "\n  function writeReading(host, row) {\n"
+        ],
+        [
+          3178,
+          3545,
+          ""
+        ],
+        [
+          3600,
+          3678,
+          "    const label = formatFixedESTFromUtc(stamp.dateTime);\n"
+        ],
+        [
+          5943,
+          6004,
+          "  function plotPointDepths(host, rows, selectedTime) {\n"
+        ],
+        [
+          6321,
+          6645,
+          "      writeReading(host, valid[0]);\n"
+        ],
+        [
+          7566,
+          7737,
+          "      if (!previous || row.time <= previous.time || row.time - previous.time > 15 * 60000) {\n"
+        ],
+        [
+          7989,
+          8329,
+          "    const tick = time => (end - start < 86400000 ? tickTime : tickDate).format(time);\n"
+        ],
+        [
+          8481,
+          8603,
+          "      <svg viewBox=\"0 0 ${width} ${height}\" role=\"img\" aria-label=\"Estimated street-level water depth in feet over time, Eastern time\">\n"
+        ],
+        [
+          9322,
+          9433,
+          "      </svg><input type=\"range\" min=\"0\" max=\"${rows.length-1}\" step=\"any\" aria-label=\"Forecast time\"></div>`;\n"
+        ],
+        [
+          9868,
+          9944,
+          "      slider.setAttribute(\"aria-valuetext\", writeReading(host, row));\n"
+        ],
+        [
+          11713,
+          11875,
+          "    select(nearest(selectedTime));\n  }\n\n  async function openPointForecast(trigger) {\n"
+        ],
+        [
+          12250,
+          12563,
+          "    const frameTime = frame?.dataMode === \"forecast\" && frame.entry ? entryTimeMs(frame.entry) : NaN;\n    const selectedTime = Number.isFinite(frameTime) ? frameTime : Date.now();\n"
+        ],
+        [
+          12966,
+          13309,
+          "    dialog.innerHTML = '<header><h2 id=\"point-forecast-title\">Depth Forecast</h2><time></time><button class=\"centered-close-control\" type=\"button\" autofocus aria-label=\"Close forecast\">×</button></header><div class=\"point-forecast-body\" role=\"status\">Loading forecast…</div>';\n"
+        ],
+        [
+          13742,
+          13858,
+          "      let data = forecastData;\n      if (!data || getForecastFreshness(data).state || !getForecastScenarioHours(data, scenario).length) {\n        const source = globalThis.floodmapperStartupForecast;\n        data = source?.url === FORECAST_URL && typeof source.load === \"function\" ? await source.load() : await fetchJson(FORECAST_URL, {cache:\"no-cache\"});\n      }\n      if (!open()) return;\n      if (!data || getForecastFreshness(data).state) {\n        host.textContent = \"Current forecast unavailable.\";\n        return;\n      }\n      if (!isV41Forecast(data) && physicsForecastManifests[scenario]?.petssSource?.cycleUtc &&\n          Date.parse(physicsForecastManifests[scenario].petssSource.cycleUtc) === Date.parse(data.petssCycleUtc)) {\n"
+        ],
+        [
+          13963,
+          14274,
+          "      const entries = buildForecastCanonicalSeries(getForecastScenarioHours(data, scenario));\n"
+        ],
+        [
+          14303,
+          14367,
+          "        host.textContent = \"No forecast for this scenario.\";\n"
+        ],
+        [
+          14694,
+          15337,
+          "      const rows = entries.map(entry => ({ time: entryTimeMs(entry), depth: getPointDepthForHydraulicEntry(sample, entry) }));\n      const usable = rows.filter(row => Number.isFinite(row.time));\n      if (!usable.length) {\n        host.textContent = \"Forecast unavailable.\";\n        return;\n      }\n"
+        ],
+        [
+          15373,
+          15490,
+          "      plotPointDepths(host, usable, selectedTime);\n      if (!host.querySelector(\"svg\")) return;\n"
+        ],
+        [
+          15758,
+          15844,
+          "          const time = Date.parse(dialog.querySelector(\"time\").dateTime);\n          plotPointDepths(host, usable, time);\n"
+        ],
+        [
+          16199,
+          16348,
+          "      if (open()) host.textContent = \"Forecast unavailable. Close and try again.\";\n      console.warn(\"Point forecast could not be loaded.\", error);\n"
+        ],
+        [
+          16594,
+          16623,
+          "    openPointForecast(trigger);\n"
+        ]
+      ]
+    },
+    {
+      "source": "index.html",
+      "beforeSha256": "f14cfce9947f3acacd4bf40ecf614937748d9fe4d582f6b230196847bc17762e",
+      "afterSha256": "7be5fac610c56bc69471dd557e666ea4bae450c0174ac2a36377475b85ee4946",
+      "edits": [
+        [
+          118222,
+          118404,
+          "  <script data-nww-script=\"script-004\" src=\"./assets/app/runtime.js?v=ab01f33254fc86e5\"></script>\n  <script defer src=\"./assets/point-depth-forecast.js?v=47e404281934ea13\"></script>\n"
+        ],
+        [
+          118554,
+          118630,
+          "<script src=\"./assets/3d/north-wildwood-3d.js?v=3370034ae21f7d04\"></script>\n"
+        ]
+      ]
+    },
+    {
+      "source": "tools/app/runtime/24-alerts-and-projections.js",
+      "beforeSha256": "d1beea711ed079f7a98c90010ac6523da6dce0cd243749c75d0a73ef70a87f84",
+      "afterSha256": "e6b56f93321c596cad25fd110897e083353194d2edddaca5a7c8c17494eb5547",
+      "edits": [
+        [
+          15334,
+          15698,
+          ""
+        ],
+        [
+          16196,
+          16239,
+          "        '<button class=\"point-forecast-action\" type=\"button\" aria-haspopup=\"dialog\" data-focus-restore-key=\"point-forecast\">Depth forecast <span aria-hidden=\"true\">↗</span></button>' +\n"
+        ]
+      ]
+    },
+    {
+      "source": "tools/app/runtime/25-structures-and-parcels.js",
+      "beforeSha256": "14954f412870b691d4427c97db4f9c9c9e2e85309f478c2ef956b103565af521",
+      "afterSha256": "19bcefa8a6e28724a39a1e81927c866a822eb2aa96326ed2658111bf296ca607",
+      "edits": [
+        [
+          3678,
+          3721,
+          "        '<button class=\"point-forecast-action\" type=\"button\" aria-haspopup=\"dialog\" data-focus-restore-key=\"point-forecast\">Depth forecast <span aria-hidden=\"true\">↗</span></button>' +\n"
+        ],
+        [
+          20157,
+          20200,
+          "        '<button class=\"point-forecast-action\" type=\"button\" aria-haspopup=\"dialog\" data-focus-restore-key=\"point-forecast\">Depth forecast <span aria-hidden=\"true\">↗</span></button>' +\n"
+        ]
+      ]
+    },
+    {
+      "source": "tools/app/runtime/26-depth-queries.js",
+      "beforeSha256": "3cb3f837a80c49b761497207ea8bbc76c024cae09a2dc3d4c8eb3ca853599331",
+      "afterSha256": "140e34321dccd7773d0338a12ee2c5bd6fdbe2ea1eeb93a8f98ad8bffed7e665",
+      "edits": [
+        [
+          23060,
+          23113,
+          "        '<button class=\"point-forecast-action\" type=\"button\" aria-haspopup=\"dialog\" data-focus-restore-key=\"point-forecast\">Depth forecast <span aria-hidden=\"true\">↗</span></button></div>';\n"
+        ],
+        [
+          29867,
+          29935,
+          "            '</div></div>';\n"
+        ]
+      ]
+    }
+  ]
+}

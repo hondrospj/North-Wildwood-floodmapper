@@ -507,7 +507,7 @@
       return '<div class="depth-query-popup" role="status" aria-live="polite">' +
         '<h3>' + getDepthQueryPopupHeading() + '</h3><div class="depth-query-value">' +
         buildDepthQueryValueHtml(value) + '</div>' +
-        '<button class="point-forecast-action" type="button" aria-haspopup="dialog" data-focus-restore-key="point-forecast">Depth forecast <span aria-hidden="true">↗</span></button></div>';
+        buildPointDepthChartActionHtml() + '</div>';
     }
 
     function updatePersistentDepthQueryPopup(options = {}) {
@@ -639,7 +639,7 @@
             '</div><div class="house-alert-note">' +
             (result == null ? 'Outside modeled coverage' : result.wet ? 'Hydraulically connected modeled flooding' : 'Dry in this exact time step') +
             ' • cycle ' + escapeTownAddressHtml(getActivePhysicsManifest()?.cycleId || '—') +
-            '</div></div>';
+            '</div>' + buildPointDepthChartActionHtml() + '</div>';
           const popup = openPersistentFloodPopup(event.latlng, html, 330);
           persistentDepthQueryContext = { popup, kind: "physics" };
           return;
