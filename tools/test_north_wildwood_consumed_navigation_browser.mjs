@@ -36,6 +36,7 @@ async function ready(mode){
   currentSeriesHours.length>3&&floodFrameState==='ready'&&!pendingTimelineSelection&&!requestedTimelineSelection&&
   currentFloodLayer?._floodmapperFrame?.dataMode===mode,mode,{timeout:120000});
 }
+const archiveDay='2026-08-31';
 try{
  await page.goto(url,{waitUntil:'domcontentloaded'});await ready('forecast');
  // Quiet loading hides the overlay visually before controls are released.
@@ -44,6 +45,14 @@ try{
  await page.locator('#nwSiteLoader').waitFor({state:'hidden'});
  for(const[mode,button]of[['observed','#observedDataBtn'],['forecast','#forecastDataBtn'],['return-interval','#returnIntervalDataBtn']]){
   await page.locator(button).click();await ready(mode);
+  if(mode==='observed'){
+   // The initial current-day replay can move to a new gauge peak without any key event.
+   // Choose a recorded hour with neighboring frames for both arrow directions.
+   await page.evaluate(date=>loadObservedDay(date,8),archiveDay);
+   await ready(mode);
+   assert.ok(await page.evaluate(date=>selectedObservedDate===date&&currentHourIndex===8&&currentSeriesHours.length>9&&
+    currentSeriesHours.slice(7,10).every(entry=>Number.isFinite(getStageValue(entry))),archiveDay));
+  }
   for(const[overlay,control]of[['depth','#depthModeBtn'],['dynamic','#dynamicModeBtn']]){
    await page.locator(control).click();await ready(mode);
    assert.equal((await snapshot()).overlay,overlay);
@@ -74,7 +83,6 @@ try{
  result.checks.push('All four compass arrow keys preserve flood time/stage in Forecast, Past and Modeled Floods with both overlays');
  await page.locator('#observedDataBtn').click();await ready('observed');
  // Use real archived readings. The wall-clock day can still be missing the next hour.
- const archiveDay='2026-08-31';
  await page.evaluate(date=>loadObservedDay(date),archiveDay);
  await ready('observed');
  assert.equal(await page.evaluate(()=>selectedObservedDate),archiveDay);
