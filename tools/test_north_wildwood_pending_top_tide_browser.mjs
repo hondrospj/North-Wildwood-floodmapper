@@ -45,10 +45,16 @@ async function open(years=[1962], holdArchiveIndex=false){
   }
  }
  for(const year of years){let release,entered;const hold=new Promise(r=>release=r),held=new Promise(r=>entered=r);let requests=0;
-  gates.set(year,{held,release,get requests(){return requests;}});
+  gates.set(year,{hold,held,release,get requests(){return requests;}});
   await page.route(`**/observed_archive/**/${year}.json*`,async route=>{requests++;entered();await hold;await route.fulfill(fail?{status:503,body:'Archive temporarily unavailable'}:{status:200,contentType:'application/json',body:payloads[year]});});
  }
- await page.route('**/lewes_hourly.json*',route=>fail?route.fulfill({status:503,body:'Archive temporarily unavailable'}):route.continue());
+ // Automatic first-ranked prefetch can begin before the test clicks. Hold
+ // both the selected-year request and its legitimate fallback so an elapsed
+ // transport deadline on a busy runner cannot silently reopen the selection.
+ await page.route('**/lewes_hourly.json*',async route=>{
+  if(gates.has(1962)) await gates.get(1962).hold;
+  return fail?route.fulfill({status:503,body:'Archive temporarily unavailable'}):route.continue();
+ });
  await page.goto(url,{waitUntil:'domcontentloaded',timeout:90000});
  await page.waitForFunction(()=>document.body.classList.contains('nw-app-ready')&&floodFrameState==='ready',{},{timeout:120000});
  await page.waitForFunction(()=>topTideEvents[0]?.dateKey==='1962-03-07'&&topTideEvents[1]?.dateKey==='2012-10-29');
