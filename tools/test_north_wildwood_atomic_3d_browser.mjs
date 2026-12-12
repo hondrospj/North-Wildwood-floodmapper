@@ -1,4 +1,4 @@
-import { findWetHttpDepthFrame } from './browser_map_view.mjs';
+import { findWetDepthFrame } from './browser_map_view.mjs';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
@@ -69,8 +69,8 @@ try {
     return { file: path.join(output, label + '.png'), sha256: createHash('sha256').update(bytes).digest('hex') };
   };
   for (const held of ['native', 'gpu']) {
-    const target = await findWetHttpDepthFrame(page);
-    assert.ok(target?.wetPixel, 'Select a different HTTP depth raster with a real wet cell');
+    const target = await findWetDepthFrame(page);
+    assert.ok(target?.wetPixel, 'Select a different rendered depth raster with a real wet cell');
     console.log(`Starting delayed-${held}, target ${target.index}`);
     await page.evaluate(held => {
       const api = NORTH_WILDWOOD_3D, gl = api.getMap(), activeId = api.state().floodDrapeSourceId;

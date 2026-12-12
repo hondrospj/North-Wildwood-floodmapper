@@ -47,15 +47,15 @@ export async function touchMapGesture(page, { moveX = 0, moveY = 0, spread = 0, 
   }
 }
 
-// The native fault tests require a requestable image with actual water, as composite blob URLs use a different transport.
-export async function findWetHttpDepthFrame(page) {
+// Decode the actual model frame and select a wet pixel for native graphics recovery.
+export async function findWetDepthFrame(page) {
   return page.evaluate(async () => {
       for (const [index, entry] of currentSeriesHours.entries()) {
         const stage = getStageValue(entry);
         if (!Number.isFinite(stage) || stage <= 1 || index === currentHourIndex) continue;
         const asset = await getHydraulicOverlayRecord("depth", getOverlayStage(stage),
           getHydraulicPhaseForEntry(entry, index, currentSeriesHours), entry, currentRawSeriesHours);
-        if (!asset?.url || !/^https?:$/.test(new URL(asset.url, location.href).protocol) ||
+        if (!asset?.url || !/^(https?|blob):$/.test(new URL(asset.url, location.href).protocol) ||
             asset.url === currentFloodLayer._url) continue;
         const image = await getDrainageRasterImage(asset.url);
         if (!image) continue;

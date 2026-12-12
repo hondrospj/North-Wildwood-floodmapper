@@ -1,5 +1,5 @@
 import { openLayerGroup } from './browser_layers.mjs';
-import { findWetHttpDepthFrame } from './browser_map_view.mjs';
+import { findWetDepthFrame } from './browser_map_view.mjs';
 // Actual application UI and original assets in a fresh isolated headless browser.
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -127,38 +127,74 @@ try{
     return source?.loaded() && source.image && source.url === currentFloodLayer?._url;
   }, {}, {timeout:20000});
   const before=await snapshot();result.states.push({label:'storm-before',...before});
-  const target = await findWetHttpDepthFrame(page);
-  assert.ok(target?.wetPixel, 'The HTTP fault probe must use a decoded wet depth raster');
+  const target = await findWetDepthFrame(page);
+  assert.ok(target?.wetPixel, 'The native fault probe must use a decoded wet depth raster');
   result.target = target;
-  let failure=true,failedRequests=0;const failNative=route=>{if(failure&&route.request().resourceType()==='fetch'){failedRequests++;return route.abort('failed');}return route.continue();};await page.route(target.url,failNative);
-  await page.evaluate(i=>renderHour(i),target.index);const failed=await snapshot();result.states.push({label:'native-image-failed',...failed});assert.ok(failedRequests>=2,'The real renderer must retry a transient failure once');assert.equal(failed.index,before.index,'A failed native image cannot advance the selected time');assert.equal(failed.url,before.url);assert.equal(failed.sourceUrl,before.url,'The native image source rolls back to the committed frame');
-  failure=false;await page.evaluate(i=>renderHour(i),target.index);const recovered=await snapshot();result.states.push({label:'native-image-recovered',...recovered});assert.equal(recovered.index,target.index);assert.equal(recovered.url,target.url);assert.equal(recovered.sourceUrl,target.url);assert.equal(recovered.sourceLoaded,true);result.checks.push('A failed native top-down image retains the committed storm time and retries successfully without reload');
-  await page.unroute(target.url,failNative);
-  // Hold one native image request, select another real frame, then release the
-  // obsolete transport. Use a fresh MapLibre request without changing the
-  // Leaflet image, the selected URL, or the production raster bytes.
-  await page.evaluate(i=>renderHour(i),before.index);
-  const probeUrl = new URL(target.url);
-  probeUrl.searchParams.set('nwwNativeStall', '1');
-  await page.evaluate(({original, probe}) => {
+  // MapLibre fetches both network-backed and locally generated images. Intercept
+  // only the native fetch, leaving the separately decoded Leaflet/GPU image intact.
+  await page.evaluate(url => {
+    const requestImage = window.fetch;
+    const transport = window.__followupNativeTransport = { failures: 0, fail: true, hold: null };
+    window.fetch = async function(input, init) {
+      const image = typeof input === 'string' ? input : input?.url || String(input);
+      if (image === url && transport.fail) {
+        transport.failures++;
+        throw new TypeError('Native flood image unavailable');
+      }
+      if (transport.hold && image === transport.hold) {
+        await new Promise(resolve => { transport.release = resolve; });
+      }
+      return requestImage.call(this, input, init);
+    };
+    transport.restore = () => { window.fetch = requestImage; };
+  }, target.url);
+  await page.evaluate(index => renderHour(index), target.index);
+  const failed = await snapshot();
+  result.states.push({label:'native-image-failed', ...failed});
+  assert.ok(await page.evaluate(() => window.__followupNativeTransport.failures >= 2),
+    'The real renderer must retry the failed native image');
+  assert.equal(failed.index, before.index, 'A failed native image cannot advance the selected time');
+  assert.equal(failed.url, before.url);
+  assert.equal(failed.sourceUrl, before.url, 'The native image source rolls back to the committed frame');
+  await page.evaluate(() => { window.__followupNativeTransport.fail = false; });
+  await page.evaluate(index => renderHour(index), target.index);
+  const recovered = await snapshot();
+  result.states.push({label:'native-image-recovered', ...recovered});
+  assert.equal(recovered.index, target.index);
+  assert.equal(recovered.url, target.url);
+  assert.equal(recovered.sourceUrl, target.url);
+  assert.equal(recovered.sourceLoaded, true);
+  result.checks.push('A failed native top-down image retains the committed storm time and retries successfully without reload');
+  await page.evaluate(index => renderHour(index), before.index);
+  // Use a fresh object URL for the same raster bytes to exercise an uncached
+  // native transport while retaining the app's actual frame URL and identity.
+  await page.evaluate(async original => {
+    const transport = window.__followupNativeTransport;
+    const raster = await fetch(original);
+    if (!raster.ok) throw new Error('Could not open the wet flood image');
+    transport.hold = URL.createObjectURL(await raster.blob());
     NORTH_WILDWOOD_3D.getMap().setTransformRequest((url, type) => ({
-      url: type === 'Image' && url === original ? probe : url
+      url: type === 'Image' && url === original ? transport.hold : url
     }));
-  }, {original:target.url, probe:probeUrl.href});
-  const held = [];
-  const holdNative = route => { held.push(route); };
-  await page.route(probeUrl.href, holdNative);
-  await Promise.all([
-    page.waitForRequest(probeUrl.href, {timeout:20000}),
-    page.evaluate(i=>{window.__pendingNativeSelection=renderHour(i);},target.index)
-  ]);
+  }, target.url);
+  await page.evaluate(index => { window.__pendingNativeSelection = renderHour(index); }, target.index);
+  await page.waitForFunction(() => typeof window.__followupNativeTransport.release === 'function', null, {timeout:20000});
   const during = await snapshot();
   assert.equal(during.frame, 'loading');
   assert.equal(during.index, before.index);
   assert.equal(during.url, before.url);
   assert.equal(during.sourceUrl, before.url);
   const latestIndex=(target.index+1)%await page.evaluate(()=>currentSeriesHours.length);await page.evaluate(i=>renderHour(i),latestIndex);const latest=await snapshot();
-  for(const route of held)await route.continue().catch(()=>{});await page.unroute(probeUrl.href,holdNative);await page.evaluate(()=>window.__pendingNativeSelection);await page.waitForTimeout(300);const afterLate=await snapshot();result.states.push({label:'late-obsolete-native-image',...afterLate});assert.equal(afterLate.index,latest.index);assert.equal(afterLate.url,latest.url);assert.equal(afterLate.sourceUrl,latest.url);assert.equal(afterLate.sourceLoaded,true);result.checks.push('A late obsolete native image cannot overwrite a newer time selection');result.webgl='3D and native top-down cases exercised';
+  await page.evaluate(async () => {
+    const transport = window.__followupNativeTransport;
+    transport.release();
+    await window.__pendingNativeSelection;
+    transport.restore();
+    NORTH_WILDWOOD_3D.getMap().setTransformRequest(url => ({url}));
+    URL.revokeObjectURL(transport.hold);
+  });
+  await page.waitForTimeout(300);
+  const afterLate=await snapshot();result.states.push({label:'late-obsolete-native-image',...afterLate});assert.equal(afterLate.index,latest.index);assert.equal(afterLate.url,latest.url);assert.equal(afterLate.sourceUrl,latest.url);assert.equal(afterLate.sourceLoaded,true);result.checks.push('A late obsolete native image cannot overwrite a newer time selection');result.webgl='3D and native top-down cases exercised';
  }
  assert.deepEqual(result.errors,[]);await page.screenshot({path:path.join(output,`${name}-followup-3d.png`)});
 }catch(e){result.failure=e.stack;result.states.push(await snapshot().catch(()=>({label:'unavailable'})));throw e;}

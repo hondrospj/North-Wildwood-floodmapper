@@ -1,6 +1,6 @@
 // Actual WebGL loss/restoration, real storm images, and native view-button retry.
 import assert from 'node:assert/strict';
-import { findWetHttpDepthFrame, supportsNativeRenderer } from './browser_map_view.mjs';
+import { findWetDepthFrame, supportsNativeRenderer } from './browser_map_view.mjs';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -52,18 +52,33 @@ try{
    if(pitch===60){await page.locator('.nw-simple-view').click();await page.waitForFunction(()=>window.NORTH_WILDWOOD_3D.state().pitch===60&&document.querySelector('.nw-simple-view').getAttribute('aria-busy')==='false');}
    await page.locator('#observedDataBtn').click();await page.waitForFunction(()=>currentDataMode==='observed'&&floodFrameState==='ready',{},{timeout:90000});
    await page.evaluate(()=>loadObservedDay('2026-09-21'));
-   row.target = await findWetHttpDepthFrame(page);
-   assert.ok(row.target?.wetPixel, 'Use a real positive-water HTTP depth raster');
+   row.target = await findWetDepthFrame(page);
+   assert.ok(row.target?.wetPixel, 'Use a real flood frame with positive modeled depth');
    await page.evaluate(index => renderHour(index), row.target.index);
    await page.waitForFunction(()=>{const source=window.NORTH_WILDWOOD_3D.getMap().getSource(window.NORTH_WILDWOOD_3D.state().floodDrapeSourceId);return source?.loaded()&&source.image;},{},{timeout:30000});
-   row.before=await snapshot(page);let failing=failNative;
-   await page.route(row.target.url,route=>{const kind=route.request().resourceType();row.requests.push({kind,url:route.request().url()});return failing&&kind==='fetch'?route.abort('failed'):route.continue();});
+   row.before=await snapshot(page);
+   // The native MapLibre drape uses fetch for HTTP images and locally
+   // computed blob images. The independent GPU plane decodes an image element.
+   await page.evaluate(({url, failNative}) => {
+     const originalFetch = window.fetch;
+     window.__nativeRecoveryRequests = [];
+     window.__nativeRecoveryFault = failNative;
+     window.fetch = function(input, init) {
+       const target = typeof input === 'string' ? input : input?.url || String(input);
+       if (target === url) {
+         window.__nativeRecoveryRequests.push({kind:'fetch', url:target});
+         if (window.__nativeRecoveryFault) return Promise.reject(new TypeError('Native image transport unavailable'));
+       }
+       return originalFetch.call(this, input, init);
+     };
+   }, {url:row.target.url, failNative});
    const extension=await page.evaluate(()=>{const gl=window.NORTH_WILDWOOD_3D.getMap().getCanvas().getContext('webgl2');window.__nwwRecoveryTestExtension=gl?.getExtension('WEBGL_lose_context');return!!window.__nwwRecoveryTestExtension;});
    if(!extension){row.skipped='WEBGL_lose_context is unavailable in this native profile; no restoration claim.';continue;}
    await page.evaluate(()=>window.__nwwRecoveryTestExtension.loseContext());
    await page.waitForFunction(()=>document.body.dataset.map3d==='recovering',{},{timeout:5000});
    await page.waitForTimeout(100);await page.evaluate(()=>window.__nwwRecoveryTestExtension.restoreContext());
    await page.waitForFunction(()=>['ready','unavailable'].includes(document.body.dataset.map3d),{},{timeout:25000});
+   row.requests = await page.evaluate(() => window.__nativeRecoveryRequests);
    row.restored=await snapshot(page);sameSelectionAndView(row.restored,row.before);
    if(failNative){
     assert.ok(row.requests.some(request=>request.kind==='fetch'),'The actual native image transport failed');
@@ -72,7 +87,7 @@ try{
     assert.equal(row.restored.plane,'ready','The independent GPU plane uploaded its image during recovery');
     assert.equal(row.restored.nativeLoaded,true);assert.equal(row.restored.nativeImage,false);
     assert.equal(row.restored.state,'unavailable','A healthy hidden plane cannot certify a missing native image');
-    assert.match(row.restored.status,/could not recover/i);failing=false;
+    assert.match(row.restored.status,/could not recover/i);await page.evaluate(() => {window.__nativeRecoveryFault=false;});
     await page.locator('.nw-simple-view').click();
     await page.waitForFunction(()=>document.body.dataset.map3d==='ready'&&document.querySelector('.nw-simple-view').getAttribute('aria-busy')==='false',{},{timeout:25000});
     row.retried=await snapshot(page);assert.equal(row.retried.nativeImage,true);assert.equal(row.retried.nativeUrl,row.before.url);sameSelectionAndView(row.retried,row.before);
