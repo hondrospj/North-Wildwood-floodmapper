@@ -11852,8 +11852,9 @@ function formatSelectedObservedDate(dateStr) {
     }
 
     async function warmBackgroundData({ waitForRefresh = true } = {}) {
+      // Ranking may have loaded calendar dates before the user entered Past.
+      showObservedCalendarPreview();
       if (backgroundDataPromise) {
-        showObservedCalendarPreview();
         return waitForRefresh ? backgroundDataPromise : warmObservedArchive();
       }
       const generation = archiveGeneration;

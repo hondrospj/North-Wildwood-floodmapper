@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "baselineCommit": "be4353c59668b8ccb9fbd732d21696107622bccd",
+  "baselineCommit": "1f7e1a38fe3b3f0869a29ee1679555f81020521b",
   "files": [
     {
       "source": "assets/3d/north-wildwood-3d.js",
@@ -16,37 +16,37 @@
     },
     {
       "source": "assets/app/runtime.js",
-      "beforeSha256": "0c0e437136e0401ed31fb2cfc96076b48ecf5e090770ae04d84a80e4fc082d06",
-      "afterSha256": "d592d069ff4ee5f5c52dab83e1e7173cfa87088afb1cc26264e02995d9d9064a",
+      "beforeSha256": "e955919b31697a58bd18d6c52de79b271a9ea32f2f96a9acc1ddfd29240dbcea",
+      "afterSha256": "e3a75c63ed2e46f07f222b4983a1d7a323d38275595471ccd1f47f64668f5c06",
       "edits": [
         [
-          585168,
-          585532,
+          585244,
+          585608,
           ""
         ],
         [
-          586030,
-          586073,
+          586106,
+          586149,
           "        '<button class=\"point-forecast-action\" type=\"button\" aria-haspopup=\"dialog\" data-focus-restore-key=\"point-forecast\">Depth forecast <span aria-hidden=\"true\">↗</span></button>' +\n"
         ],
         [
-          613902,
-          613945,
+          613978,
+          614021,
           "        '<button class=\"point-forecast-action\" type=\"button\" aria-haspopup=\"dialog\" data-focus-restore-key=\"point-forecast\">Depth forecast <span aria-hidden=\"true\">↗</span></button>' +\n"
         ],
         [
-          630381,
-          630424,
+          630457,
+          630500,
           "        '<button class=\"point-forecast-action\" type=\"button\" aria-haspopup=\"dialog\" data-focus-restore-key=\"point-forecast\">Depth forecast <span aria-hidden=\"true\">↗</span></button>' +\n"
         ],
         [
-          657218,
-          657271,
+          657294,
+          657347,
           "        '<button class=\"point-forecast-action\" type=\"button\" aria-haspopup=\"dialog\" data-focus-restore-key=\"point-forecast\">Depth forecast <span aria-hidden=\"true\">↗</span></button></div>';\n"
         ],
         [
-          664025,
-          664093,
+          664101,
+          664169,
           "            '</div></div>';\n"
         ]
       ]
@@ -170,13 +170,13 @@
     },
     {
       "source": "index.html",
-      "beforeSha256": "ad223c77ab1d5fd14216cae665c6fbd2d754feaa74324101faae13a7d2bd9092",
-      "afterSha256": "0ebd1edd0079e020c721f4fa9de0379aa6b61b1120ba7804d73e89201c1cf07b",
+      "beforeSha256": "22c1c427ab6761329e0f9d5dfe6d678279030b5aa13ca14cd3f38c14f13e9951",
+      "afterSha256": "3aac03857a088b70d84d3bab065b1f9d5e8f338121b052b752fd0f21746f9f0e",
       "edits": [
         [
           118324,
           118506,
-          "  <script data-nww-script=\"script-004\" src=\"./assets/app/runtime.js?v=0c0e437136e0401e\"></script>\n  <script defer src=\"./assets/point-depth-forecast.js?v=47e404281934ea13\"></script>\n"
+          "  <script data-nww-script=\"script-004\" src=\"./assets/app/runtime.js?v=e955919b31697a58\"></script>\n  <script defer src=\"./assets/point-depth-forecast.js?v=47e404281934ea13\"></script>\n"
         ],
         [
           118656,

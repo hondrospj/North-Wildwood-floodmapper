@@ -76,8 +76,13 @@ try{
   await november.focus();
   h.releaseIndex();
   await h.page.waitForFunction(()=>topTideEvents[8]?.dateKey==='2026-09-26');
-  assert.equal(await november.locator('.top-tide-rank').textContent(),'#10');
-  assert.equal(await november.evaluate(button=>button===document.activeElement),true);
+  // A second archive render can replace the row between locator resolution and evaluation.
+  // Read its displayed rank and keyboard focus from the same connected row.
+  const reranked=await h.page.evaluate(()=>{
+   const row=document.querySelector('#topTidesModal [data-flood-date="2009-11-13"]');
+   return {rank:row?.querySelector('.top-tide-rank')?.textContent,focused:row===document.activeElement};
+  });
+  assert.deepEqual(reranked,{rank:'#10',focused:true});
   evidence.push({case:'preview-before-archive-and-focus-after-rerank'});
  }finally{await h.close();}}
  for(const cadence of [15,60,1440]){const h=await open();try{

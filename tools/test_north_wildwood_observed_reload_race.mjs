@@ -132,7 +132,7 @@ for (const stage of ['index', 'crests']) {
     warmObservedArchive: async () => c.observedData,
   });
   c.loadObserved = () => hold.promise;
-  vm.runInContext(extract('warmBackgroundData'), c);
+  for (const name of ['showObservedCalendarPreview', 'warmBackgroundData']) vm.runInContext(extract(name), c);
   const old = c.warmBackgroundData();
   await tick();
   c.archiveGeneration++;

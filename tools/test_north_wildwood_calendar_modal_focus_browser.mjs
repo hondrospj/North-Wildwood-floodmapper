@@ -138,6 +138,8 @@ async function testColdArchiveCalendar() {
   try {
     await page.goto(url, { waitUntil: "domcontentloaded", timeout: 90000 });
     await page.waitForFunction(() => document.body.classList.contains("nw-app-ready"), null, { timeout: 90000 });
+    // The rank list may finish its compact index while Forecast still owns the map.
+    await page.waitForFunction(() => currentDataMode === "forecast" && observedCalendarPreviewDays?.length > 0);
     await page.locator("#mobileControlsToggle").click();
     await page.locator("#observedDataBtn").click();
     await page.locator("#observedCalendarOpenBtn").click();
