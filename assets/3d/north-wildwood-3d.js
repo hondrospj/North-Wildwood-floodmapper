@@ -1843,7 +1843,7 @@
     return '<div class="nsi-structure-popup building-info-card">' +
       '<span class="house-alert-kicker">Building</span>' +
       '<h3>' + address + '</h3>' +
-      '<button class="point-forecast-action" type="button" aria-haspopup="dialog" data-focus-restore-key="point-forecast">Depth forecast <span aria-hidden="true">↗</span></button>' +
+      buildPointDepthChartActionHtml() +
       '</div>';
   }
 

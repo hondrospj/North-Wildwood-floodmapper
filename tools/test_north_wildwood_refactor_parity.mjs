@@ -160,6 +160,23 @@ function restoreReleaseBytes(bytes, entry, scope) {
   return restored;
 }
 
+const POINT_DEPTH_PLOTS_PATH = "tools/fixtures/north-wildwood-20261211-point-depth-plots.json";
+const priorPointDepthPlotsSnapshot = Boolean(process.env.NWW_PARITY_ROOT) && process.argv.includes("--prior-point-depth-plots-snapshot");
+const pointDepthPlotsText = fs.readFileSync(localPath(POINT_DEPTH_PLOTS_PATH));
+assert.equal(hashReleaseBytes(pointDepthPlotsText), "7fced36b0c5032c41c929c767c730eb6f7362b17f997c79c7bab3b171a792a71", "Retain the point depth plots inverse");
+const pointDepthPlots = JSON.parse(pointDepthPlotsText);
+assert.equal(pointDepthPlots.schemaVersion, 1);
+assert.equal(pointDepthPlots.baselineCommit, "b105b8881661760ebd33d2f3c57f0596a837c4d0");
+const pointDepthPlotFiles = new Map(pointDepthPlots.files.map(entry => [entry.source, entry]));
+function readBeforePointDepthPlots(relative) {
+  const bytes = fs.readFileSync(localPath(relative));
+  const entry = pointDepthPlotFiles.get(relative);
+  return priorPointDepthPlotsSnapshot || !entry ? bytes : restoreReleaseBytes(bytes, entry, "point depth plots");
+}
+if (!priorPointDepthPlotsSnapshot) {
+  for (const entry of pointDepthPlots.files) readBeforePointDepthPlots(entry.source);
+}
+
 const RANKED_TERRAIN_PATH = "tools/fixtures/north-wildwood-20261211-ranked-floods-and-terrain.json";
 const rankedTerrainBytes = fs.readFileSync(localPath(RANKED_TERRAIN_PATH));
 assert.equal(hashReleaseBytes(rankedTerrainBytes), "b4cfcbca8e98f41d9f5eeb9876dc07b1cc4d7bd57d3d6a4a607e321e5c8b23fc", "Retain half-foot terrain and ranked flood inverse");
@@ -167,7 +184,7 @@ const rankedTerrain = JSON.parse(rankedTerrainBytes);
 assert.equal(rankedTerrain.baselineCommit, "f4bc5970a41b61de89e60e0fd74efdcf7cf1e1b5");
 const rankedTerrainFiles = new Map(rankedTerrain.files.map(entry => [entry.source, entry]));
 function readBeforeRankedTerrain(relative) {
-  const bytes = fs.readFileSync(localPath(relative));
+  const bytes = readBeforePointDepthPlots(relative);
   const entry = rankedTerrainFiles.get(relative);
   if (!entry || (process.env.NWW_PARITY_ROOT && process.argv.includes("--prior-ranked-terrain-snapshot"))) return bytes;
   return restoreReleaseBytes(bytes, entry, "half-foot terrain and ranked flood");
@@ -3080,6 +3097,7 @@ if (process.argv.includes("--self-test")) {
       SHARED_APP_PATH, ...sharedApp.files.map(file => file.source), ...sharedApp.added.map(file => file.source),
       FIRST_MAP_PAINT_PATH, ...firstMapPaint.files.map(file => file.source), ...firstMapPaint.added.map(file => file.source),
       DATA_DELIVERY_PATH, ...dataDelivery.files.map(file => file.source), ...dataDelivery.added.map(file => file.source),
+      POINT_DEPTH_PLOTS_PATH, ...pointDepthPlots.files.map(file => file.source),
       RANKED_TERRAIN_PATH, ...rankedTerrain.files.map(file => file.source),
       POINT_CHART_PATH, ...pointChart.files.map(file => file.source),
       POINT_FORECAST_PATH, ...pointForecast.files.map(file => file.source), ...pointForecast.added.map(file => file.source),
@@ -3115,7 +3133,8 @@ if (process.argv.includes("--self-test")) {
     const runRelease = (args = []) => spawnSync(process.execPath, [fileURLToPath(import.meta.url), ...args], {
       env: { ...process.env, NWW_PARITY_ROOT: scratch }, encoding: "utf8"
     });
-    const runBeforeRankedTerrain = (args = []) => runRelease(["--prior-ranked-terrain-snapshot", ...args]);
+    const runBeforePointDepthPlots = (args = []) => runRelease(["--prior-point-depth-plots-snapshot", ...args]);
+    const runBeforeRankedTerrain = (args = []) => runBeforePointDepthPlots(["--prior-ranked-terrain-snapshot", ...args]);
     const runBeforePointChart = (args = []) => runBeforeRankedTerrain(["--prior-point-chart-snapshot", ...args]);
     const runBeforePointForecast = (args = []) => runBeforePointChart(["--prior-point-forecast-snapshot", ...args]);
     const runBeforeExportGauge = (args = []) => runBeforePointForecast(["--prior-export-gauge-snapshot", ...args]);
@@ -3154,6 +3173,15 @@ if (process.argv.includes("--self-test")) {
         rejectedMutations++;
       }
     };
+    assertMutationsRejected([
+      ["altered point depth plots inverse", path.join(scratch, POINT_DEPTH_PLOTS_PATH), Buffer.concat([pointDepthPlotsText, Buffer.from(" ")])],
+      ...pointDepthPlots.files.map(entry => {
+        const target = path.join(scratch, entry.source);
+        return ["unreviewed point depth plots change in " + entry.source, target, Buffer.concat([fs.readFileSync(target), Buffer.from("\n")])];
+      })
+    ], runRelease);
+    for (const entry of pointDepthPlots.files) fs.writeFileSync(path.join(scratch, entry.source), readBeforePointDepthPlots(entry.source));
+    assert.equal(runBeforePointDepthPlots().status, 0, "The exact application before the point depth plots must pass");
     for (const entry of rankedTerrain.files) {
       fs.writeFileSync(path.join(scratch, entry.source), readBeforeRankedTerrain(entry.source));
     }
