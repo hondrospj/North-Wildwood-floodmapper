@@ -33,6 +33,7 @@ function classList() {
 // Missing building inputs stay unknown, and the summary card omits estimates.
 const popup = load({
   getSelectedStageNavd88: () => 5,
+  buildPointDepthChartActionHtml: () => '<button class="point-forecast-action">Depth Forecast</button>',
   escapeTownAddressHtml: value => String(value).replaceAll('<', '&lt;'),
   formatWaterDepth: value => value.toFixed(1) + ' ft'
 }, ['finiteBuildingNumber', 'buildBuildingPopupHtml']);
@@ -45,6 +46,7 @@ const actualUnknown = actualBuildings.features.find(feature => feature.propertie
 assert.ok(actualUnknown, 'Exercise a real unmatched building footprint');
 for (const properties of [actualUnknown.properties, { address: '107 E 9TH AVE', modeledFirstFloorNavd88Ft: 7.6, foundationHeightFt: 2 }]) {
   const html = popup.buildBuildingPopupHtml(properties);
+  assert.ok(html.includes(popup.buildPointDepthChartActionHtml()));
   assert.match(html, /building-info-card/);
   assert.doesNotMatch(html, /Crawlspace \/ garage depth|estimated occupied floor|Choose a water level/);
 }

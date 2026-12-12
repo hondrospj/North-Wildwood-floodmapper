@@ -305,6 +305,12 @@
       }
     }
 
+    function buildPointDepthChartActionHtml() {
+      if (typeof getPointDepthChartTitle !== "function") return "";
+      return '<button class="point-forecast-action" type="button" aria-haspopup="dialog" data-focus-restore-key="point-forecast">' +
+        escapeTownAddressHtml(getPointDepthChartTitle()) + ' <span aria-hidden="true">↗</span></button>';
+    }
+
     function buildHouseAlertPopup(feature) {
       const p = feature?.properties || {};
       const address = escapeTownAddressHtml(p.address || `Selected ${TOWN_CONFIG.site.name} parcel`);
@@ -312,7 +318,7 @@
       return '<div class="house-alert-popup building-info-card">' +
         '<span class="house-alert-kicker">Building</span>' +
         '<h3>' + address + '</h3>' +
-        '<button class="point-forecast-action" type="button" aria-haspopup="dialog" data-focus-restore-key="point-forecast">Depth forecast <span aria-hidden="true">↗</span></button>' +
+        buildPointDepthChartActionHtml() +
         '<button class="house-alert-cta" type="button"' + focusRestoreKey + '>See Flood History &amp; Projections</button>' +
         '</div>';
     }

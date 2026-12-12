@@ -433,7 +433,7 @@ function nsiFixture() {
   });
   loadOptional(context, ['openNsiStructurePopup', 'openNsiStructureFloodPopup']);
   load(context, ['normalizeStageValue', 'formatWaterDepth', 'finiteStructureNumber', 'getNsiFirstOccupiedFloorNavd88', 'getSelectedStageNavd88',
-    'getNsiStructureImpactStyle', 'formatNsiImpactStatus', 'buildNsiStructurePopup', 'beginMapQuery', 'handleDepthQueryClick', 'updatePersistentDepthQueryPopup', 'updatePropertyPopup', 'deferPropertyPopupUpdate',
+    'getNsiStructureImpactStyle', 'formatNsiImpactStatus', 'buildPointDepthChartActionHtml', 'buildNsiStructurePopup', 'beginMapQuery', 'handleDepthQueryClick', 'updatePersistentDepthQueryPopup', 'updatePropertyPopup', 'deferPropertyPopupUpdate',
     'updateNsiStructureImpactLayer', 'loadNsiStructureData', 'ensureNsiStructureAssets', 'clearFloodLayer', 'renderHour']);
   return { context, feature, layers, slider, get popup() { return popup; }, get style() { return currentStyle; }, get directClick() { return directClick; } };
 }

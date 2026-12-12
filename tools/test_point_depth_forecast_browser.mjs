@@ -31,14 +31,20 @@ try {
         document.querySelector(".building-info-card h3").textContent = property.address;
       });
     }
+    const forecastEntries = [0,15,30,45,75,90].map((v,i)=>({
+      time:start+v*60000, value:[0,1,0.8,null,0.5,0][i], timelineIntervalMinutes:15
+    }));
     Object.assign(window, {
       persistentFloodPopup:{ getLatLng:()=>property, getElement:()=>document.querySelector(".leaflet-popup") },
-      currentFloodLayer:{_floodmapperFrame:{dataMode:"forecast",entry:{time:start+15*60000}}},
+      currentFloodLayer:{_floodmapperFrame:{dataMode:"forecast",entry:forecastEntries[1],series:forecastEntries}},
+      currentDataMode:"forecast",currentHourIndex:1,currentSeriesHours:forecastEntries,currentRawSeriesHours:forecastEntries,
+      selectedObservedDate:"2026-11-01",surrogateStationId:()=>"8557380",getStageValue:entry=>entry.value,
       currentForecastScenario:"mean", forecastData:{},
       getForecastFreshness:()=>({state:null}), getForecastScenarioHours:()=>[{},{}],
       isV41Forecast:()=>true, formatWaterDepth: v=>v.toFixed(2)+" ft",
+      formatSelectedObservedDate:date=>date,
       formatFixedESTFromUtc:t=>"Dec 3, 7:" + new Date(t).getUTCMinutes().toString().padStart(2,"0") + " AM EST",
-      buildForecastCanonicalSeries:()=>[0,15,30,45,75,90].map((v,i)=>({time:start+v*60000,value:[0,1,0.8,null,0.5,0][i]})),
+      buildForecastCanonicalSeries:()=>forecastEntries,
       entryTimeMs:entry=>entry.time,
       sampleDepthModel:(lat,lng,exact)=>{if(lat!==property.lat || lng!==property.lng || exact!==true) throw Error("Wrong sampling location");return {};},
       prepareStreetRetentionSample:async()=>{}, getPointDepthForHydraulicEntry:(_sample,entry)=>entry.value
@@ -46,7 +52,7 @@ try {
   });
   await page.addScriptTag({path:fileURLToPath(new URL("../assets/point-depth-forecast.js",import.meta.url))});
   const open = () => page.getByRole("button",{name:"Depth forecast"}).click();
-  const close = () => page.getByRole("button",{name:"Close forecast"}).click();
+  const close = () => page.getByRole("dialog").getByRole("button",{name:/close (forecast|chart)/i}).click();
   await open();
   const dialog = page.getByRole("dialog",{name:"Depth Forecast"});
   await dialog.locator("svg").waitFor();
@@ -137,7 +143,74 @@ try {
     document.body.append(obsolete);
     obsolete.querySelector("button").click();
   });
-  assert.equal(await dialog.count(),0,"Ignore clicks on the previous property while its popup fades");
+  assert.equal(await page.getByRole("dialog").count(),0,"Ignore clicks on the previous property while its popup fades");
+
+  // Selecting a monthly high can leave the calendar on a different date. The
+  // chart must use the committed frame's day and retain its observation gaps.
+  await page.evaluate(() => {
+    const start = Date.UTC(2026,11,3,12), day = "2026-12-03";
+    const readings = [0.7,1.2,null,0.4].map((value,index) => ({
+      value, time:start + index*15*60000, observedDate:day, timelineIntervalMinutes:15,
+      isMissingTimelineFrame:value === null
+    }));
+    window.archiveDates = [];
+    window.ensureObservedArchiveForDate = async date => {window.archiveDates.push(date);};
+    window.getObservedDayRecord = date => date === day ? {readings} : null;
+    window.buildObservedCanonicalSeries = record => record.readings;
+    window.getPointDepthForHydraulicEntry = (_sample,entry) => entry.value;
+    window.currentFloodLayer._floodmapperFrame = {dataMode:"observed",entry:readings[1],series:[readings[1]]};
+  });
+  const popupAction = page.locator(".leaflet-popup:not(.retired) .point-forecast-action");
+  await popupAction.click();
+  const observed = page.getByRole("dialog",{name:"Depth Reanalysis"});
+  await observed.locator("svg").waitFor();
+  assert.deepEqual(await page.evaluate(()=>window.archiveDates),["2026-12-03"]);
+  assert.equal(await observed.locator("strong").textContent(),"1.20 ft");
+  assert.equal((await observed.locator("path").getAttribute("d")).match(/M/g).length,2);
+  await observed.getByRole("slider").press("ArrowRight");
+  assert.equal(await observed.locator("strong").textContent(),"Unavailable");
+  assert.equal(await observed.locator(".point-forecast-marker").isVisible(),false);
+  await close();
+
+  await page.evaluate(() => {
+    const peak = {observedDate:"1962-03-06", time:Date.UTC(1962,2,6,17), value:2.3,
+      isDailyPeakOnly:true, peakTimeKnown:false, observationInterval:"crest"};
+    window.currentFloodLayer._floodmapperFrame = {dataMode:"observed",entry:peak,series:[peak]};
+  });
+  await popupAction.click();
+  await observed.locator("strong").waitFor();
+  assert.equal(await observed.locator("strong").textContent(),"2.30 ft");
+  assert.equal(await observed.locator("header time").getAttribute("datetime"),"1962-03-06");
+  assert.match(await observed.innerText(),/time unknown|time unavailable|unknown time/i);
+  assert.equal(await observed.locator("svg,input").count(),0,"No intraday chart for a date-only crest");
+  await close();
+
+  // A MapLibre popup delegates to the same chart only while its paired
+  // Leaflet popup owns the clicked location.
+  await page.evaluate(() => {
+    const entries = [-1,0,1].map((offsetHours,index)=>({
+      value:[0,1.75,0.9][index],offsetHours,timelineIntervalMinutes:60
+    }));
+    window.currentFloodLayer._floodmapperFrame = {dataMode:"return-interval",entry:entries[1],series:entries};
+    const gl = document.createElement("div");
+    gl.className = "maplibregl-popup";
+    gl.append(document.querySelector("button.point-forecast-action").cloneNode(true));
+    document.body.append(gl);
+  });
+  const glAction = page.locator(".maplibregl-popup .point-forecast-action");
+  await glAction.click();
+  assert.equal(await page.getByRole("dialog").count(),0,"Ignore MapLibre popup with no live owner");
+  await glAction.evaluate(el=>{el.closest(".maplibregl-popup")._shorelyForecastPopup=window.persistentFloodPopup;});
+  await glAction.click();
+  const storm = page.getByRole("dialog",{name:"Modeled Depth"});
+  await storm.locator("svg").waitFor();
+  assert.equal(await storm.locator("strong").textContent(),"1.75 ft");
+  assert.match(await storm.locator("header time").textContent(),/peak/i);
+  assert.equal(await storm.locator("header time").getAttribute("datetime"),null);
+  await storm.getByRole("slider").press("End");
+  assert.equal(await storm.locator("strong").textContent(),"0.90 ft");
+  assert.match(await storm.locator("header time").textContent(),/after/i);
+  await close();
   assert.deepEqual(errors,[]);
-  console.log("Point forecast popup, missing data, dry forecast, keyboard, mobile layout, and obsolete requests passed.");
+  console.log("Point charts passed for forecast, archived readings, date-only crests, storm depths, keyboard, mobile layout, and stale popup ownership.");
 } finally { await browser.close(); }

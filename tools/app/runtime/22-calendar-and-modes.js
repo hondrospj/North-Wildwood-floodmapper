@@ -115,7 +115,7 @@
           button.textContent = String(day);
           button.addEventListener("click", () => {
             setObservedCalendarOpen(false);
-            const archiveReady = observedData ? null : warmObservedArchive();
+            const archiveReady = observedCalendarPreviewDays || !observedData ? warmObservedArchive() : null;
             loadObservedDay(date, null, null, { archiveReady }).catch(error => toast(error.message));
           });
           cells.append(button);
@@ -124,7 +124,7 @@
         grid.dataset.monthKey = currentMonthKey;
       }
 
-      const preview = !observedData;
+      const preview = Boolean(observedCalendarPreviewDays);
       const days = preview
         ? observedCalendarPreviewDays.filter(day => getMonthKeyFromDate(day.date) === currentMonthKey)
         : getObservedDaysForMonth(currentMonthKey);
