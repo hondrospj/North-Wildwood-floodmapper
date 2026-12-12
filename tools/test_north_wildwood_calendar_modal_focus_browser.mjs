@@ -140,12 +140,21 @@ async function testColdArchiveCalendar() {
     await page.waitForFunction(() => document.body.classList.contains("nw-app-ready"), null, { timeout: 90000 });
     // The rank list may finish its compact index while Forecast still owns the map.
     await page.waitForFunction(() => currentDataMode === "forecast" && observedCalendarPreviewDays?.length > 0);
+    // Load the March 1962 crest data while the primary calendar is still pending.
+    await page.evaluate(() => ensureObservedArchiveForDate("1962-03-07"));
+    assert.ok(await page.evaluate(() => {
+      const replay = buildTopTideEvents("1962-03-07").find(event => event.dateKey === "1962-03-07")?.canonicalSeries;
+      return replay?.length > 1 && replay[0].hydraulicAntecedents?.length > 0 &&
+        Number.isFinite(getStageValue(replay.at(-1)));
+    }), "The 1962 crest retains its measured replay and the same-gauge samples across midnight");
     await page.locator("#mobileControlsToggle").click();
     await page.locator("#observedDataBtn").click();
     await page.locator("#observedCalendarOpenBtn").click();
     const days = page.locator("#calendarGrid button:not(:disabled)");
     await days.first().waitFor({ timeout: 10000 });
     assert.equal(archivePending, true, "The second archive request is held");
+    assert.equal(await page.evaluate(() => currentMonthKey === observed15MinuteData.archiveEndDate.slice(0, 7)), true,
+      "Past opens in the latest primary gauge month even when earlier surrogate data is ready");
     assert.match(await page.locator("#observedCalendarFreshness").textContent(), /full tide archive/);
 
     await page.locator("#calendarTitleBtn").click();

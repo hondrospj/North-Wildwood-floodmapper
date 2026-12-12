@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "baselineCommit": "1040ee1699de4e99ef902885c5543ef2f98edcb8",
+  "baselineCommit": "2d7e50b24cfa7441ff2688fe14315cbc38b4de96",
   "files": [
     {
       "source": "assets/3d/north-wildwood-3d.js",
@@ -16,62 +16,62 @@
     },
     {
       "source": "assets/app/runtime.js",
-      "beforeSha256": "15e2f385b9fccca51c92a5514841324528276a728e47993f65218a6818f3764d",
-      "afterSha256": "01563c101fb5330d859dd848cfd2b3ed50bae1e6a1ab8cf8a8bbfa94098f7a29",
+      "beforeSha256": "8f7ef54fdf931d2e3e1c28301ce5aad94482cb8cabcd01cf9a961ef1e6cde313",
+      "afterSha256": "2a65832c1bd1fc7acd0b33ddc02df2fa5b59de8d8e5d4bd7289c4ab46f0a6840",
       "edits": [
         [
-          523066,
-          523176,
+          523659,
+          523769,
           "            const archiveReady = observedData ? null : warmObservedArchive();\n"
         ],
         [
-          523429,
-          523489,
+          524022,
+          524082,
           "      const preview = !observedData;\n"
         ],
         [
-          552048,
-          552138,
+          552641,
+          552731,
           "      if (currentDataMode !== \"observed\" || observedData || !observedCalendarPreviewDays?.length) return;\n"
         ],
         [
-          553002,
-          553159,
+          553595,
+          553752,
           ""
         ],
         [
-          553221,
-          553221,
+          553814,
+          553814,
           "      if (observedArchivePromise) return observedArchivePromise;\n"
         ],
         [
-          586595,
-          586959,
+          587298,
+          587662,
           ""
         ],
         [
-          587457,
-          587500,
+          588160,
+          588203,
           "        '<button class=\"point-forecast-action\" type=\"button\" aria-haspopup=\"dialog\" data-focus-restore-key=\"point-forecast\">Depth forecast <span aria-hidden=\"true\">↗</span></button>' +\n"
         ],
         [
-          615329,
-          615372,
+          616032,
+          616075,
           "        '<button class=\"point-forecast-action\" type=\"button\" aria-haspopup=\"dialog\" data-focus-restore-key=\"point-forecast\">Depth forecast <span aria-hidden=\"true\">↗</span></button>' +\n"
         ],
         [
-          631808,
-          631851,
+          632511,
+          632554,
           "        '<button class=\"point-forecast-action\" type=\"button\" aria-haspopup=\"dialog\" data-focus-restore-key=\"point-forecast\">Depth forecast <span aria-hidden=\"true\">↗</span></button>' +\n"
         ],
         [
-          658645,
-          658698,
+          659348,
+          659401,
           "        '<button class=\"point-forecast-action\" type=\"button\" aria-haspopup=\"dialog\" data-focus-restore-key=\"point-forecast\">Depth forecast <span aria-hidden=\"true\">↗</span></button></div>';\n"
         ],
         [
-          665452,
-          665520,
+          666155,
+          666223,
           "            '</div></div>';\n"
         ]
       ]
@@ -195,13 +195,13 @@
     },
     {
       "source": "index.html",
-      "beforeSha256": "09e281987248b956e31c521b2217b5e88f342ff2eba772321b59bcc1a4ca4e07",
-      "afterSha256": "ef307124448e7ffc4a71385204e001879f6b7cf946b74f343c7dc2ad4faba575",
+      "beforeSha256": "20de966aceed4c9795110df64ad93d03d1558023cac03659b93e2d72aefa65dd",
+      "afterSha256": "7a331da2754251d1c3b339aa8e2af6b3c864fa30266487d5f5f199d180a90999",
       "edits": [
         [
           118362,
           118544,
-          "  <script data-nww-script=\"script-004\" src=\"./assets/app/runtime.js?v=15e2f385b9fccca5\"></script>\n  <script defer src=\"./assets/point-depth-forecast.js?v=47e404281934ea13\"></script>\n"
+          "  <script data-nww-script=\"script-004\" src=\"./assets/app/runtime.js?v=8f7ef54fdf931d2e\"></script>\n  <script defer src=\"./assets/point-depth-forecast.js?v=47e404281934ea13\"></script>\n"
         ],
         [
           118694,
@@ -229,8 +229,8 @@
     },
     {
       "source": "tools/app/runtime/23-refresh-and-playback.js",
-      "beforeSha256": "27da9240caaf3b400738248e58147ec392b8dfafbba126994713f68e83872003",
-      "afterSha256": "c7737933cbb4f8df75315a9b9d6984c6bc18480fc83d205e86604b35740e9093",
+      "beforeSha256": "b448a4a40f5a2e81100a1ec908b497182fbe79cee45618b83203c2debb332c9c",
+      "afterSha256": "e57513880c665ee0ebfa12ea9828da78f3ab6cff138569a40864864567c9e048",
       "edits": [
         [
           129,

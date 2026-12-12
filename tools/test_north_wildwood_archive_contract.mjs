@@ -65,7 +65,7 @@ const lewes=context(['validateArchiveDays','ensureLewesArchiveIndex'],{
   surrogateEnabled:()=>true,surrogateStationId:()=> '8557380',surrogateStationName:()=> 'Lewes',surrogateStationShort:()=> 'Lewes',
   primaryArchiveStartDate:()=> '2007-10-01',LEWES_ARCHIVE_INDEX_URL:'lewes-index',
   canonicalDailyData:{days:[['1962-03-07',500,'N'],['1962-03-08',null,'-'],['2009-11-13',544,'N']]},
-  lewesArchiveIndexData:null,lewesArchiveIndexPromise:null,lewesHourlyData:null,
+  lewesArchiveIndexData:null,lewesArchiveIndexPromise:null,lewesHourlyData:null, observedData:null,observedArchivePromise:null,
   mergeObservedArchiveIndex() {},refreshObservedArchiveUi() {},
 });
 lewes.fetchJson=async()=>({...lewesSummary,stationId:'99999999'});
