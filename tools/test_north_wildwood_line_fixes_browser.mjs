@@ -211,10 +211,15 @@ try {
     if(mobile)await page.getByRole('tab',{name:'Map layers',exact:true}).click();
     const mapChoices=await choiceText(page,'.overlay-card .button-grid-2 button,.datum-card .segmented-control button',
       ['depthModeBtn','dynamicModeBtn','datumMllwBtn','datumNavd88Btn']);
-    const groupLabels=await page.locator('.layers-card .layer-group > summary').allTextContents();
+    const groupLabels=await page.locator('.layers-card .layer-group > summary').allInnerTexts();
     assert.deepEqual(groupLabels,['Buildings & Property','Transportation','Base Map','Live Conditions']);
-    for(const name of groupLabels)await openLayerGroup(page,name);
-    const sidebarLabels=await sidebarLabelText(page);
+    const sidebarLabels={layers:[],sections:[]};
+    for(const group of ['Buildings & Property','Transportation','Live Conditions']){
+      await openLayerGroup(page,group);
+      const inspected=await sidebarLabelText(page);
+      sidebarLabels.layers.push(...inspected.layers);
+      sidebarLabels.sections=inspected.sections;
+    }
     if (output) await page.screenshot({path:path.join(output,`${name}-text-${viewport.width}-map.png`)});
     if(mobile)await page.getByRole('tab',{name:'Flood data',exact:true}).click();
     await page.locator('#returnIntervalDataBtn').click();

@@ -46,7 +46,8 @@ try {
       });
     }
     await page.goto(url, { waitUntil: 'domcontentloaded', timeout: 90000 });
-    await page.waitForFunction(() => document.body.dataset.siteLoader === 'complete' && floodFrameState === 'ready', null, { timeout: 90000 });
+    await page.waitForFunction(() => document.body.classList.contains('nw-app-ready')
+      && !document.body.classList.contains('nw-app-loading') && floodFrameState === 'ready', null, { timeout: 90000 });
     const closeSize = isMobile ? 44 : 36;
     assert.equal(await page.locator('#mobileControlsClose').isVisible(), false);
     if (isMobile) {
@@ -98,24 +99,59 @@ try {
     const groups = layers.locator('.layer-group');
     const groupStates = () => groups.evaluateAll(rows => rows.map(row => row.open));
     const groupHeadings = layers.locator('.layer-group > summary');
-    assert.deepEqual(await groupHeadings.allTextContents(), [
+    assert.deepEqual(await groupHeadings.allInnerTexts(), [
       'Buildings & Property', 'Transportation', 'Base Map', 'Live Conditions',
     ]);
     assert.deepEqual(await groupStates(), [false, false, false, false]);
     const transportation = groupHeadings.filter({ hasText: 'Transportation' });
     const icon = transportation.locator('.layer-group-icon');
     const glyph = () => icon.evaluate(element => getComputedStyle(element, '::before').content);
+    async function expectStableSidebars(control, activate) {
+      await control.scrollIntoViewIfNeeded();
+      await page.evaluate(() => {
+        const selectors = ['#leftPanel', '#leftPanel .overlay-card', '#rightRail', '#legendDock',
+          '.layers-card', '.layers-card .layer-list', '#townAddressCard', '#downloadCard', '#timelineDock'];
+        const measure = () => selectors.map(selector => {
+          const element = document.querySelector(selector);
+          const { x, y, width, height } = element.getBoundingClientRect();
+          return [x, y, width, height, element.scrollTop];
+        });
+        const trace = { baseline: JSON.stringify(measure()), moved: false, running: true };
+        window.layerLayoutTrace = trace;
+        function checkFrame() {
+          if (!trace.running) return;
+          trace.moved ||= JSON.stringify(measure()) !== trace.baseline;
+          requestAnimationFrame(checkFrame);
+        }
+        requestAnimationFrame(checkFrame);
+      });
+      await activate();
+      const moved = await page.evaluate(async () => {
+        for (let frame = 0; frame < 5; frame++) await new Promise(requestAnimationFrame);
+        window.layerLayoutTrace.running = false;
+        return window.layerLayoutTrace.moved;
+      });
+      assert.equal(moved, false, 'The sidebars, address search, export and timeline should stay in place on every frame');
+    }
+    for (const summary of await groupHeadings.all()) {
+      await expectStableSidebars(summary, () => summary.click());
+      assert.equal(await groupHeadings.filter({ visible: true }).count(), 1);
+      const back = summary.getByText('All layers', { exact: true });
+      await expectStableSidebars(back, () => back.click());
+      assert.equal(await groupHeadings.filter({ visible: true }).count(), 4);
+    }
     assert.equal(await glyph(), '"+"');
     await icon.click();
-    assert.equal(await glyph(), '"−"');
+    assert.equal(await glyph(), '"‹"');
     await layers.getByRole('switch', { name: 'Flooded Roads', exact: true }).waitFor();
     assert.equal(await page.locator('#roadsToggle').getAttribute('aria-checked'), 'true');
+    await icon.click();
     const baseMap = groupHeadings.filter({ hasText: 'Base Map' });
     await baseMap.press('Enter');
     const street = layers.getByRole('button', { name: 'Street Map', exact: true });
     const satellite = layers.locator('#satelliteToggle');
     assert.equal(await street.getAttribute('aria-pressed'), 'true');
-    assert.deepEqual(await groupStates(), [false, true, true, false]);
+    assert.deepEqual(await groupStates(), [false, false, true, false]);
     await satellite.press('Space');
     assert.equal(await street.getAttribute('aria-pressed'), 'false');
     assert.equal(await page.evaluate(() => map.hasLayer(satelliteLayer)), true);
@@ -135,6 +171,7 @@ try {
       const heading = help.closest('.rail-head');
       return Math.abs(heading.getBoundingClientRect().right - help.getBoundingClientRect().right) <= 1;
     }), 'Layers help aligns with the right edge of the heading');
+    await icon.click();
     if (isMobile) {
       const roadNames = layers.locator('.layer-item').filter({ hasText: 'Road Names' });
       const toggle = roadNames.locator('#roadsToggle');

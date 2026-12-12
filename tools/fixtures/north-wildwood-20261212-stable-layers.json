@@ -1,0 +1,154 @@
+{
+  "schemaVersion": 1,
+  "baselineCommit": "2f9de422546602702d8b7d83877b1014a011b433",
+  "files": [
+    {
+      "source": "assets/styles/app-01.css",
+      "beforeSha256": "4cd226654ea47a3a4a3811b049b5db3494ceee855f175f77925f3590a66b4e3b",
+      "afterSha256": "7a8f458b4d3e6dba0329d07c97b08bf0d29bee00f023e23310277ba044ad72a4",
+      "edits": [
+        [
+          125755,
+          126694,
+          " html body[data-floodmapper-unified] :is(#leftPanel,#rightRail,#mobileRailMount) .layers-card .layer-list {display:flex!important;flex-direction:column!important;gap:0!important;}\n"
+        ],
+        [
+          126778,
+          127004,
+          ""
+        ],
+        [
+          127136,
+          127187,
+          "  min-height:42px;\n"
+        ],
+        [
+          127591,
+          127721,
+          ""
+        ],
+        [
+          128030,
+          128468,
+          " .layers-card .layer-group[open] .layer-group-icon {color:var(--fleet-accent);border-color:#507caf;}\n .layers-card .layer-group[open] .layer-group-icon::before {content:\"−\";}\n"
+        ],
+        [
+          128731,
+          128810,
+          " html.county-compact .layers-card .layer-group > summary {min-height:48px;padding-inline:6px;}\n"
+        ],
+        [
+          128985,
+          129475,
+          " body[data-sidebar-density=\"compact\"]:not(.mobile-optimized) #rightRail .layer-group > summary {min-height:34px;padding-block:3px;}\n body[data-sidebar-density=\"tight\"]:not(.mobile-optimized) #rightRail .layer-group > summary {min-height:28px;padding-block:2px;font-size:12px;}\n body[data-sidebar-density=\"tight\"]:not(.mobile-optimized) #rightRail .layer-group-icon {width:22px;height:22px;font-size:16px;}\n"
+        ]
+      ]
+    },
+    {
+      "source": "index.html",
+      "beforeSha256": "7a331da2754251d1c3b339aa8e2af6b3c864fa30266487d5f5f199d180a90999",
+      "afterSha256": "0f64bf4b3980fc88dcb3726037c039c7d302f0921644bfd5c6c49700800822c3",
+      "edits": [
+        [
+          40010,
+          40095,
+          "<link rel=\"preload\" as=\"style\" href=\"./assets/styles/app-01.css?v=4cd226654ea47a3a\">\n"
+        ],
+        [
+          71202,
+          71333,
+          "<link data-nww-startup-style rel=\"stylesheet\" data-nww-style-bundle=\"app-01\" href=\"./assets/styles/app-01.css?v=4cd226654ea47a3a\">\n"
+        ],
+        [
+          88412,
+          88615,
+          "            <details class=\"layer-group\">\n              <summary>Buildings &amp; Property<span class=\"layer-group-icon\" aria-hidden=\"true\"></span></summary>\n"
+        ],
+        [
+          89831,
+          90024,
+          "            <details class=\"layer-group\">\n              <summary>Transportation<span class=\"layer-group-icon\" aria-hidden=\"true\"></span></summary>\n"
+        ],
+        [
+          90940,
+          91127,
+          "            <details class=\"layer-group\">\n              <summary>Base Map<span class=\"layer-group-icon\" aria-hidden=\"true\"></span></summary>\n"
+        ],
+        [
+          91486,
+          91680,
+          "            <details class=\"layer-group\">\n              <summary>Live Conditions<span class=\"layer-group-icon\" aria-hidden=\"true\"></span></summary>\n"
+        ]
+      ]
+    },
+    {
+      "source": "tools/app/index.template.html",
+      "beforeSha256": "2e14f59fa52c22d38ec54847c09ebca40b28d1a9ad3783c0d98fcb51c1939220",
+      "afterSha256": "4a0174a6f01ab9f0a1d37840209d966dead6560bd2c014839e6e09f28ca747a9",
+      "edits": [
+        [
+          29426,
+          29629,
+          "            <details class=\"layer-group\">\n              <summary>Buildings &amp; Property<span class=\"layer-group-icon\" aria-hidden=\"true\"></span></summary>\n"
+        ],
+        [
+          30864,
+          31057,
+          "            <details class=\"layer-group\">\n              <summary>Transportation<span class=\"layer-group-icon\" aria-hidden=\"true\"></span></summary>\n"
+        ],
+        [
+          31973,
+          32160,
+          "            <details class=\"layer-group\">\n              <summary>Base Map<span class=\"layer-group-icon\" aria-hidden=\"true\"></span></summary>\n"
+        ],
+        [
+          32519,
+          32713,
+          "            <details class=\"layer-group\">\n              <summary>Live Conditions<span class=\"layer-group-icon\" aria-hidden=\"true\"></span></summary>\n"
+        ]
+      ]
+    },
+    {
+      "source": "tools/app/styles/style-002.css",
+      "beforeSha256": "fa484c3aded50673a1805cba17c117289288219bc7733a7e000cf105f75eec9b",
+      "afterSha256": "dd90661717beda58f38ae1e653b11bc8df9ee22bbe81d8899f0de64b343a9d72",
+      "edits": [
+        [
+          117276,
+          118215,
+          " html body[data-floodmapper-unified] :is(#leftPanel,#rightRail,#mobileRailMount) .layers-card .layer-list {display:flex!important;flex-direction:column!important;gap:0!important;}\n"
+        ],
+        [
+          118299,
+          118525,
+          ""
+        ],
+        [
+          118657,
+          118708,
+          "  min-height:42px;\n"
+        ],
+        [
+          119112,
+          119242,
+          ""
+        ],
+        [
+          119551,
+          119989,
+          " .layers-card .layer-group[open] .layer-group-icon {color:var(--fleet-accent);border-color:#507caf;}\n .layers-card .layer-group[open] .layer-group-icon::before {content:\"−\";}\n"
+        ],
+        [
+          120252,
+          120331,
+          " html.county-compact .layers-card .layer-group > summary {min-height:48px;padding-inline:6px;}\n"
+        ],
+        [
+          120506,
+          120996,
+          " body[data-sidebar-density=\"compact\"]:not(.mobile-optimized) #rightRail .layer-group > summary {min-height:34px;padding-block:3px;}\n body[data-sidebar-density=\"tight\"]:not(.mobile-optimized) #rightRail .layer-group > summary {min-height:28px;padding-block:2px;font-size:12px;}\n body[data-sidebar-density=\"tight\"]:not(.mobile-optimized) #rightRail .layer-group-icon {width:22px;height:22px;font-size:16px;}\n"
+        ]
+      ]
+    }
+  ]
+}
