@@ -109,8 +109,8 @@ async function setLayerPreferences(page) {
     await page.getByRole('tab', { name: 'Map layers', exact: true }).click();
   }
   await openLayerGroup(page, 'Base Map');
-  await openLayerGroup(page, 'Buildings & Property');
   await page.locator('#satelliteToggle').click();
+  await openLayerGroup(page, 'Buildings & Property');
   for (const id of ['parcelsToggle', 'nsiStructuresToggle']) {
     const toggle = page.locator('#' + id);
     if (await toggle.getAttribute('aria-checked') !== 'true') await toggle.click();
