@@ -21,6 +21,14 @@ const styles = (locator, properties, pseudo) => locator.evaluate((el, { properti
   return properties.map(property => style[property]);
 }, { properties, pseudo });
 const isGradient = value => value.startsWith("linear-gradient(");
+const assertKeyboardFocus = async (target, description) => {
+  assert.ok(await target.evaluate(element => {
+    const style = getComputedStyle(element);
+    const outline = !["none", "hidden"].includes(style.outlineStyle) && parseFloat(style.outlineWidth) > 0 &&
+      style.outlineColor !== "transparent" && style.outlineColor !== "rgba(0, 0, 0, 0)";
+    return element === document.activeElement && element.matches(":focus-visible") && (outline || style.boxShadow !== "none");
+  }), description);
+};
 
 try {
   for (const { name, ...profile } of viewports) {
@@ -120,8 +128,18 @@ try {
               "Help close glyph uses the forced palette");
           }
         }
-        await page.keyboard.press("Tab");
-        assert.equal(await close.evaluate(el => el.matches(":focus-visible")), true);
+        const methods = page.locator("#infoModal").getByRole("link", { name: "Terrain, bulkheads and drainage methods" });
+        assert.equal(await methods.getAttribute("href"), "./assets/hydraulic-half-foot/methods.md");
+        await assertKeyboardFocus(close, "Help initially focuses its close button");
+        for (const [key, target, label] of [
+          ["Tab", methods, "Tab reaches the methods link"],
+          ["Tab", close, "Tab wraps from the link to Close"],
+          ["Shift+Tab", methods, "Shift+Tab wraps from Close to the link"],
+          ["Shift+Tab", close, "Shift+Tab returns from the link to Close"]
+        ]) {
+          await page.keyboard.press(key);
+          await assertKeyboardFocus(target, label);
+        }
         await page.keyboard.press("Escape");
         await page.locator("#infoModal").waitFor({ state: "hidden" });
         assert.equal(await help.evaluate(el => el === document.activeElement), true, "Help restores its opener");
