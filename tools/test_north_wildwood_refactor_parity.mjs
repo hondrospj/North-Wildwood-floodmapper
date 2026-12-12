@@ -163,10 +163,10 @@ function restoreReleaseBytes(bytes, entry, scope) {
 const POINT_DEPTH_PLOTS_PATH = "tools/fixtures/north-wildwood-20261211-point-depth-plots.json";
 const priorPointDepthPlotsSnapshot = Boolean(process.env.NWW_PARITY_ROOT) && process.argv.includes("--prior-point-depth-plots-snapshot");
 const pointDepthPlotsText = fs.readFileSync(localPath(POINT_DEPTH_PLOTS_PATH));
-assert.equal(hashReleaseBytes(pointDepthPlotsText), "ea6c30792df5d7e9fae1e34a1d512d3937296ed6d8a7578ace72551dbc63ec94", "Retain the point depth plots inverse");
+assert.equal(hashReleaseBytes(pointDepthPlotsText), "551fb1a08c809f33c2dc8d8913d4eb2eb51dc740986ce7f5baad7bf2b8b6e69e", "Retain the point depth plots inverse");
 const pointDepthPlots = JSON.parse(pointDepthPlotsText);
 assert.equal(pointDepthPlots.schemaVersion, 1);
-assert.equal(pointDepthPlots.baselineCommit, "1f7e1a38fe3b3f0869a29ee1679555f81020521b");
+assert.equal(pointDepthPlots.baselineCommit, "1040ee1699de4e99ef902885c5543ef2f98edcb8");
 const pointDepthPlotFiles = new Map(pointDepthPlots.files.map(entry => [entry.source, entry]));
 function readBeforePointDepthPlots(relative) {
   const bytes = fs.readFileSync(localPath(relative));
@@ -179,7 +179,7 @@ if (!priorPointDepthPlotsSnapshot) {
 
 const RANKED_TERRAIN_PATH = "tools/fixtures/north-wildwood-20261211-ranked-floods-and-terrain.json";
 const rankedTerrainBytes = fs.readFileSync(localPath(RANKED_TERRAIN_PATH));
-assert.equal(hashReleaseBytes(rankedTerrainBytes), "614e838b27d8c3f856d90b33c14063e821754610f534e9091bb000d82a5bb2dc", "Retain half-foot terrain and ranked flood inverse");
+assert.equal(hashReleaseBytes(rankedTerrainBytes), "6e53c25bffe174f6bb734c83ddc251d847e9b35f7dbe464957b2e59896c5135b", "Retain half-foot terrain and ranked flood inverse");
 const rankedTerrain = JSON.parse(rankedTerrainBytes);
 assert.equal(rankedTerrain.baselineCommit, "f4bc5970a41b61de89e60e0fd74efdcf7cf1e1b5");
 const rankedTerrainFiles = new Map(rankedTerrain.files.map(entry => [entry.source, entry]));

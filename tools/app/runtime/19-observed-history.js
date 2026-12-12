@@ -719,6 +719,15 @@ function formatSelectedObservedDate(dateStr) {
     function renderTopTidesModal() {
       const list = document.getElementById("topTidesModalList");
       if (!list) return;
+      const status = document.getElementById("topTidesRankStatus");
+      if (status) {
+        const message = observed15MinuteData || observedData
+          ? "Select a flood to replay its observed record when available."
+          : scheduleTopTidesListWarmup.indexUnavailable
+            ? "Documented crests shown. Recent gauge records are unavailable."
+            : "Documented crests shown while recent gauge records load…";
+        if (status.textContent !== message) status.textContent = message;
+      }
       const focusedDate = list.contains(document.activeElement) ? document.activeElement.dataset.floodDate : "";
       list.innerHTML = "";
       const modalEvents = topTideEvents.slice(0, TOP_TIDE_SELECT_COUNT);
