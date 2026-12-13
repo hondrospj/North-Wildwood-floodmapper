@@ -1,0 +1,9 @@
+{
+  "name": "highlands-offline-rasters",
+  "private": true,
+  "version": "1.0.0",
+  "dependencies": {
+    "pngjs": "7.0.0",
+    "sharp": "0.34.3"
+  }
+}

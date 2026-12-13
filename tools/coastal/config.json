@@ -1,0 +1,38 @@
+{
+  "site": {
+    "name": "North Wildwood",
+    "municipalityName": "North Wildwood",
+    "county": "CAPE MAY",
+    "usgsGaugeId": "01411360",
+    "noaaGaugeId": "8557380",
+    "petssGaugeId": "8535581",
+    "gaugeName": "Stone Harbor"
+  },
+  "thresholds": {
+    "navd88": {
+      "minor": 3.25,
+      "moderate": 4.25,
+      "major": 5.25
+    },
+    "mllw": {
+      "minor": 6,
+      "moderate": 7,
+      "major": 8
+    }
+  },
+  "datums": {
+    "helpText": "Changing the reference changes the number shown, not the mapped flood area.",
+    "navd88OffsetFromMllwFt": -2.75,
+    "offsets": {
+      "navd88": 0,
+      "mllw": 2.75
+    }
+  },
+  "overlays": {
+    "worldFileRasterSize": {
+      "width": 2186,
+      "height": 2824
+    }
+  },
+  "town": "north"
+}

@@ -58,6 +58,10 @@ jobs:
       - name: Browser logic and committed asset contracts
         run: |
           node tools/build_north_wildwood_app.mjs --check
+          node --check tools/coastal/reader.js
+          node tools/coastal/test.cjs
+          cp index.html "$RUNNER_TEMP/coastal-index.html"
+          python3 tools/coastal/assemble.py "$RUNNER_TEMP/coastal-index.html"
           node tools/test_north_wildwood_refactor_parity.mjs --self-test
           python3 tools/test_release_gate.py
           python3 tools/test_release_data.py

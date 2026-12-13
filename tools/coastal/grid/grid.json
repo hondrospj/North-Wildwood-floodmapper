@@ -1,0 +1,13 @@
+{
+  "town": "north",
+  "width": 2186,
+  "height": 2824,
+  "subdivision": 5,
+  "valid": 2469968,
+  "reachable": 2469870,
+  "isolated": 0,
+  "hashes": {
+    "routes.gz": "682566c588dbd817874e6dd8de6c95ced1a32cf79ec23a2fb30bf2c4758372f1",
+    "masks.gz": "6296f42b99efaaa99d1d29d598460d731ab6e8b52af8e1f59cb9c5bf11bf2866"
+  }
+}

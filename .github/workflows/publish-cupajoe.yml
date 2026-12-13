@@ -40,6 +40,8 @@ jobs:
           SHORELYSAFE_SITE: https://cupajoe.live
           SHORELYSAFE_APP: floodmapper--north-wildwood
         run: |
+          python3 tools/coastal/verify_remote.py
+          python3 tools/coastal/assemble.py index.html
           python3 - <<'PY'
           import json, os, sys
           from pathlib import Path
