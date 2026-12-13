@@ -1,0 +1,29 @@
+<style id="flat-layer-sizing">
+  /* Remove the four-heading scroll area from the pinned shell. */
+  html body[data-floodmapper-unified] :is(#leftPanel,#rightRail,#mobileRailMount) .layers-card .layer-list {
+    block-size: auto;
+    overflow: visible !important;
+    flex: 0 1 auto;
+  }
+</style>
+<script id="flat-layer-controls">
+(() => {
+  // The bundled runtime still treats Satellite as one of two base-map buttons.
+  const satellite = document.getElementById('satelliteToggle');
+  function toggleSatellite(event) {
+    if (event.type === 'keydown' && event.key !== 'Enter' && event.key !== ' ') return;
+    event.preventDefault();
+    event.stopImmediatePropagation();
+    if (event.repeat) return;
+    const enabled = !satellite.classList.contains('on');
+    setSatelliteEnabled(enabled);
+    satellite.setAttribute('aria-checked', String(enabled));
+    satellite.removeAttribute('aria-pressed');
+  }
+  satellite.addEventListener('click', toggleSatellite, true);
+  satellite.addEventListener('keydown', toggleSatellite, true);
+  const layersStep = MAPPER_TUTORIAL_STEPS.find(step => step.practice === 'layers');
+  if (layersStep) layersStep.body = '<p>Try toggling <strong>Road Names</strong>. Use the <strong>?</strong> at the top right of Layers to see what every switch does.</p>';
+  HELP_COPY.layers.body = HELP_COPY.layers.body.replace('Street Map and Satellite', 'Satellite');
+})();
+</script>
