@@ -160,6 +160,23 @@ function restoreReleaseBytes(bytes, entry, scope) {
   return restored;
 }
 
+const STABLE_LAYERS_PATH = "tools/fixtures/north-wildwood-20261212-stable-layers.json";
+const priorStableLayersSnapshot = Boolean(process.env.NWW_PARITY_ROOT) && process.argv.includes("--prior-stable-layers-snapshot");
+const stableLayersText = fs.readFileSync(localPath(STABLE_LAYERS_PATH));
+assert.equal(hashReleaseBytes(stableLayersText), "4ac848a7b9c18aa67a30dd1e0b55fa96f804ee72887028be36ba76dd0e154136", "Retain the stable Layers layout inverse");
+const stableLayers = JSON.parse(stableLayersText);
+assert.equal(stableLayers.schemaVersion, 1);
+assert.equal(stableLayers.baselineCommit, "2f9de422546602702d8b7d83877b1014a011b433");
+const stableLayersFiles = new Map(stableLayers.files.map(entry => [entry.source, entry]));
+function readBeforeStableLayers(relative) {
+  const bytes = fs.readFileSync(localPath(relative));
+  const entry = stableLayersFiles.get(relative);
+  return priorStableLayersSnapshot || !entry ? bytes : restoreReleaseBytes(bytes, entry, "stable Layers layout");
+}
+if (!priorStableLayersSnapshot) {
+  for (const entry of stableLayers.files) readBeforeStableLayers(entry.source);
+}
+
 const POINT_DEPTH_PLOTS_PATH = "tools/fixtures/north-wildwood-20261211-point-depth-plots.json";
 const priorPointDepthPlotsSnapshot = Boolean(process.env.NWW_PARITY_ROOT) && process.argv.includes("--prior-point-depth-plots-snapshot");
 const pointDepthPlotsText = fs.readFileSync(localPath(POINT_DEPTH_PLOTS_PATH));
@@ -169,7 +186,7 @@ assert.equal(pointDepthPlots.schemaVersion, 1);
 assert.equal(pointDepthPlots.baselineCommit, "2d7e50b24cfa7441ff2688fe14315cbc38b4de96");
 const pointDepthPlotFiles = new Map(pointDepthPlots.files.map(entry => [entry.source, entry]));
 function readBeforePointDepthPlots(relative) {
-  const bytes = fs.readFileSync(localPath(relative));
+  const bytes = readBeforeStableLayers(relative);
   const entry = pointDepthPlotFiles.get(relative);
   return priorPointDepthPlotsSnapshot || !entry ? bytes : restoreReleaseBytes(bytes, entry, "point depth plots");
 }
@@ -3097,6 +3114,7 @@ if (process.argv.includes("--self-test")) {
       SHARED_APP_PATH, ...sharedApp.files.map(file => file.source), ...sharedApp.added.map(file => file.source),
       FIRST_MAP_PAINT_PATH, ...firstMapPaint.files.map(file => file.source), ...firstMapPaint.added.map(file => file.source),
       DATA_DELIVERY_PATH, ...dataDelivery.files.map(file => file.source), ...dataDelivery.added.map(file => file.source),
+      STABLE_LAYERS_PATH, ...stableLayers.files.map(file => file.source),
       POINT_DEPTH_PLOTS_PATH, ...pointDepthPlots.files.map(file => file.source),
       RANKED_TERRAIN_PATH, ...rankedTerrain.files.map(file => file.source),
       POINT_CHART_PATH, ...pointChart.files.map(file => file.source),
@@ -3133,7 +3151,8 @@ if (process.argv.includes("--self-test")) {
     const runRelease = (args = []) => spawnSync(process.execPath, [fileURLToPath(import.meta.url), ...args], {
       env: { ...process.env, NWW_PARITY_ROOT: scratch }, encoding: "utf8"
     });
-    const runBeforePointDepthPlots = (args = []) => runRelease(["--prior-point-depth-plots-snapshot", ...args]);
+    const runBeforeStableLayers = (args = []) => runRelease(["--prior-stable-layers-snapshot", ...args]);
+    const runBeforePointDepthPlots = (args = []) => runBeforeStableLayers(["--prior-point-depth-plots-snapshot", ...args]);
     const runBeforeRankedTerrain = (args = []) => runBeforePointDepthPlots(["--prior-ranked-terrain-snapshot", ...args]);
     const runBeforePointChart = (args = []) => runBeforeRankedTerrain(["--prior-point-chart-snapshot", ...args]);
     const runBeforePointForecast = (args = []) => runBeforePointChart(["--prior-point-forecast-snapshot", ...args]);
@@ -3174,12 +3193,21 @@ if (process.argv.includes("--self-test")) {
       }
     };
     assertMutationsRejected([
+      ["altered stable Layers inverse", path.join(scratch, STABLE_LAYERS_PATH), Buffer.concat([stableLayersText, Buffer.from(" ")])],
+      ...stableLayers.files.map(entry => {
+        const target = path.join(scratch, entry.source);
+        return ["unreviewed Layers layout change in " + entry.source, target, Buffer.concat([fs.readFileSync(target), Buffer.from("\n")])];
+      })
+    ], runRelease);
+    for (const entry of stableLayers.files) fs.writeFileSync(path.join(scratch, entry.source), readBeforeStableLayers(entry.source));
+    assert.equal(runBeforeStableLayers().status, 0, "The exact application before the Layers layout change must pass");
+    assertMutationsRejected([
       ["altered point depth plots inverse", path.join(scratch, POINT_DEPTH_PLOTS_PATH), Buffer.concat([pointDepthPlotsText, Buffer.from(" ")])],
       ...pointDepthPlots.files.map(entry => {
         const target = path.join(scratch, entry.source);
         return ["unreviewed point depth plots change in " + entry.source, target, Buffer.concat([fs.readFileSync(target), Buffer.from("\n")])];
       })
-    ], runRelease);
+    ], runBeforeStableLayers);
     for (const entry of pointDepthPlots.files) fs.writeFileSync(path.join(scratch, entry.source), readBeforePointDepthPlots(entry.source));
     assert.equal(runBeforePointDepthPlots().status, 0, "The exact application before the point depth plots must pass");
     for (const entry of rankedTerrain.files) {

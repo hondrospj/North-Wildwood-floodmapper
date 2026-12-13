@@ -130,7 +130,7 @@
 <link rel="preload" as="style" href="./assets/north-wildwood-phone.css?v=50779eb3157bb167">
 <link rel="preload" as="style" href="./assets/north-wildwood-font.css?v=5366c4cea7e194e2">
 <link rel="preconnect" href="https://hondrospj.github.io" crossorigin>
-<link rel="preload" as="style" href="./assets/styles/app-01.css?v=4cd226654ea47a3a">
+<link rel="preload" as="style" href="./assets/styles/app-01.css?v=29b2fdcb1f72d799">
 <!-- nww:style:style-002 -->
 
 
@@ -330,7 +330,7 @@ body:has(#contoursToggle[aria-busy="true"]) #contoursStatus{display:none!importa
   <style data-nww-startup-style>@layer north-wildwood-font, north-wildwood-control-layout, north-wildwood-phone;</style>
 <link data-nww-startup-style rel="stylesheet" href="./assets/north-wildwood-phone.css?v=50779eb3157bb167">
 <link data-nww-startup-style rel="stylesheet" href="./assets/north-wildwood-font.css?v=5366c4cea7e194e2">
-<link data-nww-startup-style rel="stylesheet" data-nww-style-bundle="app-01" href="./assets/styles/app-01.css?v=4cd226654ea47a3a">
+<link data-nww-startup-style rel="stylesheet" data-nww-style-bundle="app-01" href="./assets/styles/app-01.css?v=29b2fdcb1f72d799">
 <script id="floodmapper-startup-20261002" data-nww-script="script-001" src="./assets/app/startup.js?v=072a3f119d4ffec8"></script>
 <link data-nww-startup-style rel="stylesheet" data-nww-style-bundle="app-02" href="./assets/styles/app-02.css?v=4b27d8307ccfb3d1">
 <link data-nww-startup-style rel="stylesheet" href="assets/avalon-mobile.css?v=1e81ac5dfc4c8445">
@@ -599,8 +599,8 @@ body:has(#contoursToggle[aria-busy="true"]) #contoursStatus{display:none!importa
             <button id="layersHelpBtn" class="help-btn" type="button" data-layer-help="layers" aria-label="About map layers" aria-haspopup="dialog" aria-controls="infoModal"><span class="help-glyph" aria-hidden="true"></span></button>
           </div>
           <div class="layer-list">
-            <details class="layer-group">
-              <summary>Buildings &amp; Property<span class="layer-group-icon" aria-hidden="true"></span></summary>
+            <details class="layer-group" name="nww-layer-group">
+              <summary>Buildings &amp; Property<span class="layer-group-icon" aria-hidden="true"><span>All layers</span></span></summary>
               <div class="layer-group-options">
                 <div class="layer-item">
                   <div id="nsiStructuresToggle" class="toggle" role="switch" tabindex="0" aria-checked="false" aria-label="Structural Impacts"></div>
@@ -622,8 +622,8 @@ body:has(#contoursToggle[aria-busy="true"]) #contoursStatus{display:none!importa
                 </div>
               </div>
             </details>
-            <details class="layer-group">
-              <summary>Transportation<span class="layer-group-icon" aria-hidden="true"></span></summary>
+            <details class="layer-group" name="nww-layer-group">
+              <summary>Transportation<span class="layer-group-icon" aria-hidden="true"><span>All layers</span></span></summary>
               <div class="layer-group-options">
                 <div class="layer-item">
                   <div id="roadImpactsToggle" class="toggle" role="switch" tabindex="0" aria-checked="false" aria-label="Flooded Roads" aria-describedby="roadImpactsLayerNote"></div>
@@ -640,15 +640,15 @@ body:has(#contoursToggle[aria-busy="true"]) #contoursStatus{display:none!importa
                 </div>
               </div>
             </details>
-            <details class="layer-group">
-              <summary>Base Map<span class="layer-group-icon" aria-hidden="true"></span></summary>
+            <details class="layer-group" name="nww-layer-group">
+              <summary>Base Map<span class="layer-group-icon" aria-hidden="true"><span>All layers</span></span></summary>
               <div class="layer-group-options button-grid-2" role="group" aria-label="Base map choices">
                 <button id="streetMapBtn" type="button" class="active" aria-pressed="true">Street Map</button>
                 <button id="satelliteToggle" type="button" aria-pressed="false">Satellite</button>
               </div>
             </details>
-            <details class="layer-group">
-              <summary>Live Conditions<span class="layer-group-icon" aria-hidden="true"></span></summary>
+            <details class="layer-group" name="nww-layer-group">
+              <summary>Live Conditions<span class="layer-group-icon" aria-hidden="true"><span>All layers</span></span></summary>
               <div class="layer-group-options">
                 <div class="layer-item shorelysafe-camera-item" data-html2canvas-ignore="true">
                   <div id="webcamsToggle" class="toggle" role="switch" tabindex="0" aria-checked="false" aria-label="Show cameras"></div>
