@@ -37,6 +37,10 @@ def rewrite_publish_urls(text, replacements, *, north_wildwood_index=False):
 
 def prepare(app, source, apps):
     names = subprocess.check_output(['git','ls-files','-z'], cwd=source).decode().split('\0')
+    # Assembly creates these two public assets in the clean release checkout.
+    if app['id'] == 'floodmapper--north-wildwood' and b'id="nw-building-history"' in (source/'index.html').read_bytes():
+        for generated in ('building-history-v1.json', 'assets/3d/north-wildwood-profile-3d.js'):
+            if generated not in names: names.append(generated)
     replacements = [('https://hondrospj.github.io/' + a['repository'].split('/')[1] + '/', a['path']) for a in apps]
     files, payloads = [], {}
     for name in sorted(filter(None, names)):

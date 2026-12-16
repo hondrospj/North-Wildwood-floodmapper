@@ -2,6 +2,15 @@
 from pathlib import Path
 import hashlib,json,re,sys
 def digest(b):return hashlib.sha256(b).hexdigest()
+def extend_buildings():
+ src=Path(__file__).resolve().parents[2]/'assets/3d/north-wildwood-3d.js'
+ raw=src.read_bytes()
+ if digest(raw)!='fdc8713ec6cdc478a57a77106b79e40e772013462d1bfaf3ebf1ec2086c08d66':
+  raise ValueError('Review the new 3D popup routing')
+ anchor=b'var popup = openPersistentFloodPopup(latlng, buildBuildingPopupHtml(properties), 380);'
+ if raw.count(anchor)!=1:raise ValueError('Unexpected building popup')
+ return raw.replace(anchor,b'var popup = window.openRoofHistoryPrompt(latlng, properties);')
+
 def compose(base):
  here=Path(__file__).resolve().parent
  ids=json.loads((here/'reader.json').read_bytes())
@@ -15,9 +24,24 @@ def compose(base):
  anchor='<script data-nww-script="script-007"'
  if text.count(anchor)!=1 or 'coastal-raster-reader' in text:raise ValueError('Unrecognized runtime order')
  controls=(here/'layer-controls.html').read_text()
+ css=(here/'history/profile.css').read_text()
+ feature=(here/'history/profile.js').read_text()
+ module='./assets/3d/north-wildwood-3d.js?v=fdc8713ec6cdc478'
+ if text.count(module)!=1 or text.count('<head>')!=1:raise ValueError('Unexpected 3D entry point')
+ text=text.replace(module,'./assets/3d/north-wildwood-profile-3d.js?v='+digest(extend_buildings())[:16])
+ text=text.replace('<head>','<head>\n<style id="nw-profile">'+css+'</style>')
+ controls+='<script id="nw-building-history">\n'+feature+'</script>\n'
  result=text.replace(anchor,controls+'<script id="coastal-raster-reader">\n'+reader+'</script>\n'+anchor).encode()
  if digest(result)!=ids[digest(base)]:raise ValueError('Composed map failed its review digest')
  return result
 if __name__=='__main__':
  p=Path(sys.argv[1])
- p.write_bytes(compose(p.read_bytes()))
+ from history.timeline import stage
+ result=compose(p.read_bytes())
+ # The reliability suite assembles a standalone HTML copy in a temporary directory.
+ # Pages and production assemble beside the selected observation snapshot.
+ source=p.parent if p.name=='index.html' else Path(__file__).resolve().parents[2]
+ stage(source,p.parent)
+ (p.parent/'assets/3d').mkdir(exist_ok=True,parents=True)
+ (p.parent/'assets/3d/north-wildwood-profile-3d.js').write_bytes(extend_buildings())
+ p.write_bytes(result)
