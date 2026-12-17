@@ -48,10 +48,10 @@
   .nw-history button:hover:not(:disabled) {background:#294764!important}
   .nw-history button:disabled {opacity:.42; cursor:default}
   .nw-history :focus-visible {outline:2px solid #72ccff!important;outline-offset:2px}
-  .nh-summary,.nh-fields {display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:12px}
-  .nh-summary>div,.nh-fields label {min-width:0}
-  .nh-summary strong {font-size:clamp(15px,2.4vw,20px)!important;letter-spacing:-.03em;color:#f4f9ff}
-  .nh-summary>div:first-child strong {color:#74e3ff}
+  .nh-summary {display:flex;align-items:baseline;flex-wrap:wrap;gap:2px 10px;margin-bottom:10px}
+  .nh-fields {display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:12px}
+  .nh-fields label {min-width:0}
+  .nh-summary strong {font-size:clamp(15px,2.4vw,20px)!important;letter-spacing:-.03em;color:#74e3ff}
   .nw-history small,.nh-fields label,.nh-source {font-size:12px!important;line-height:1.42!important;color:#b0c3da}
   .nw-history small {display:block}
   .nh-fields select {display:block!important;appearance:auto!important;width:100%!important;max-width:100%!important;height:38px!important;margin-top:4px!important}
@@ -63,7 +63,8 @@
   #floodProjectionChart svg {display:block;width:100%!important;height:100%!important;pointer-events:none}
   #floodProjectionChart text {fill:#b7cbe1!important;font-size:11px!important;font-weight:500!important}
   .nh-key {margin:8px 0;gap:12px;flex-wrap:wrap;font-size:12px;font-weight:550}
-  .nh-key small {margin-left:auto}
+  .nh-key small {display:none}
+  .no-curve[data-mode="all"] .nh-key small {display:block}
   .nh-key span::before {content:"";display:inline-block;width:13px;height:9px;margin-right:5px;border-radius:2px;background:#62ddff}
   .nh-key span:nth-child(2)::before {height:3px;vertical-align:middle;background:var(--nh-curve)}
   .nh-key span:nth-child(3)::before {background:var(--nh-curve);opacity:.48}
@@ -78,12 +79,11 @@
   .nh-source {margin-top:5px}
   @media(max-width:560px) {
     #floodHistoryBody,#floodHistoryPane .flood-history-head {padding:10px 12px!important}
-    .nh-summary,.nh-fields {gap:6px;margin-bottom:9px}
+    .nh-fields {gap:6px;margin-bottom:9px}
     .nh-fields {grid-template-columns:1fr}
     .nh-tools {font-size:12px}
     .nh-tools button {padding:0 7px!important}
     .nh-key {gap:7px;font-size:11px}
-    .nh-key small {display:none}
     .nh-seek button,.nh-tools button,.nh-fields select {min-height:40px!important}
   }
 }

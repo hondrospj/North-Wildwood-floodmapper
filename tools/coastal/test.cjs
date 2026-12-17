@@ -34,3 +34,34 @@ for(const c of Object.values(curves)){
 assert.ok(curves.highEnd[48]>curves.lowEnd[48]);
 scenarios.highEnd.hours.pop();assert.throws(()=>validateForecastWindow(f));
 console.log(cfg.site.name,seen.size,"clock, grid integrity, travel, recession and incomplete-run checks passed");
+
+// The visible color and transparency do not encode hydraulic coverage or depth.
+// Exercise the same packed group and depth bytes used by the production reader.
+async function testParcelCoverage() {
+  const reader = fs.readFileSync(path.join(__dirname,"reader.js"),"utf8");
+  const measure = /  function groupAt[\s\S]+?(?=  async function sample)/.exec(reader)[0];
+  const groups = Uint8Array.from([1,0,1,255, 0,0,1,255, 0,0,0,255, 0,0,2,255]);
+  const table = new Uint8Array(4*65538);
+  table.set([0,1,0,255],4*2);
+  table.set([5,220,0,255],4*65537);
+  const entry = {coastalRun:"run",coastalScenario:"highEnd"};
+  const depthTable = async (...args) => {
+    assert.deepEqual(args,[entry,"draining",3.5]);
+    return table;
+  };
+  const measureParcel = new Function("terrain","depthTable",measure+"return measureParcel;")(
+    async () => ({groups,width:4}),depthTable
+  );
+  const frame = {entry,phase:"draining",stage:3.5};
+  const acrossParcel = await measureParcel({rows:new Map([[0,[[0,4]]]]),total:5},frame);
+  assert.deepEqual(acrossParcel,{total:5,covered:3,wet:2,maxDepth:1.5});
+  const dry = await measureParcel({rows:new Map([[0,[[1,2]]]]),total:1},frame);
+  assert.deepEqual(dry,{total:1,covered:1,wet:0,maxDepth:0});
+  const missing = await measureParcel({rows:new Map([[0,[[2,3]]]]),total:1},frame);
+  assert.deepEqual(missing,{total:1,covered:0,wet:0,maxDepth:0});
+  console.log("Coastal parcel coverage, dry cells, flooded cells, and maximum depth checks passed");
+}
+testParcelCoverage().catch(error=>{
+  console.error(error);
+  process.exitCode=1;
+});

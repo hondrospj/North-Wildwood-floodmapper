@@ -24,6 +24,8 @@
   satellite.addEventListener('keydown', toggleSatellite, true);
   const layersStep = MAPPER_TUTORIAL_STEPS.find(step => step.practice === 'layers');
   if (layersStep) layersStep.body = '<p>Try toggling <strong>Road Names</strong>. Use the <strong>?</strong> at the top right of Layers to see what every switch does.</p>';
-  HELP_COPY.layers.body = HELP_COPY.layers.body.replace('Street Map and Satellite', 'Satellite');
+  HELP_COPY.layers.body = HELP_COPY.layers.body
+    .replace('Street Map and Satellite', 'Satellite')
+    .replace('Parcel Boundaries', 'Parcels &amp; Property');
 })();
 </script>

@@ -111,21 +111,48 @@
     return gridPromise;
   }
   const tables=new Map();
-  async function read(point,entry,phase,stage){
-    const key=keyFor(entry,phase,(entry&&getStageValue(entry))??stage);
-    const cacheKey=(entry?.coastalRun||"past")+"/"+key;
-    if(point.cache.has(cacheKey))return point.cache.get(cacheKey);
+  async function depthTable(entry,phase,stage){
     const {pack,row}=await lookup(entry,phase,stage);
     const url=base+pack.folder+row.query+".png";
     if(!tables.has(url)){
       tables.set(url,pixels(url,pack.queryWidth,pack.queryHeight).catch(e=>{tables.delete(url);throw e;}));
       if(tables.size>5)tables.delete(tables.keys().next().value);
     }
-    const b=await tables.get(url),i=4*point.group;
-    if(i+1>=b.length)throw Error("Invalid depth index");
-    const depth=(b[i]*256+b[i+1])/1000;
+    return tables.get(url);
+  }
+  function groupAt(groups,index){
+    return (groups[index]*256+groups[index+1])*256+groups[index+2];
+  }
+  function groupDepth(table,group){
+    const index=4*group;
+    if(index+1>=table.length)throw Error("Invalid depth index");
+    return (table[index]*256+table[index+1])/1000;
+  }
+  async function read(point,entry,phase,stage){
+    const key=keyFor(entry,phase,(entry&&getStageValue(entry))??stage);
+    const cacheKey=(entry?.coastalRun||"past")+"/"+key;
+    if(point.cache.has(cacheKey))return point.cache.get(cacheKey);
+    const depth=groupDepth(await depthTable(entry,phase,stage),point.group);
     point.cache.set(cacheKey,depth);
     return depth;
+  }
+  async function measureParcel(footprint,frame){
+    if(!footprint.rows.size)return {total:footprint.total,covered:0,wet:0,maxDepth:0};
+    const [{groups,width},table]=await Promise.all([terrain(),depthTable(frame.entry,frame.phase,frame.stage)]);
+    let covered=0,wet=0,maxDepth=0;
+    for(const [y,spans] of footprint.rows){
+      for(const [start,end] of spans){
+        for(let x=start;x<end;x++){
+          const group=groupAt(groups,(y*width+x)*4);
+          if(!group)continue;
+          covered++;
+          const depth=groupDepth(table,group);
+          if(depth>0)wet++;
+          maxDepth=Math.max(maxDepth,depth);
+        }
+      }
+    }
+    return {total:footprint.total,covered,wet,maxDepth};
   }
   async function sample(lat,lon){
     const f=display(); if(!f)return null;
@@ -133,7 +160,7 @@
     const xy=project(lat,lon,width,height);
     if(!xy||xy.x<0||xy.x>=width||xy.y<0||xy.y>=height)return null;
     const g=await terrain(),i=(xy.y*width+xy.x)*4;
-    const group=(g.groups[i]*256+g.groups[i+1])*256+g.groups[i+2];
+    const group=groupAt(g.groups,i);
     if(!group)return null;
     const point={group,cache:new Map(),elevation:(g.values[i]*256+g.values[i+1]-32768)/10};
     await read(point,f.entry,f.phase,f.stage);
@@ -186,7 +213,7 @@
       e===display()?.entry?shown(p):depth(p,e,e?.hydraulicPhase,getStageValue(e));
     if(window.floodmapperHydraulicCatalog) Object.assign(window.floodmapperHydraulicCatalog,{
       getHydraulicOverlayRecord:overlay,getOverlayStage,sample,townDepth:shown});
-    window.coastalRasterMap={town,gridId,forecast,past,keyFor,lookup,overlay,sample,shown,prepare};
+    window.coastalRasterMap={town,gridId,width,height,forecast,past,keyFor,lookup,overlay,sample,shown,prepare,measureParcel};
     return result;
   };
 })();
