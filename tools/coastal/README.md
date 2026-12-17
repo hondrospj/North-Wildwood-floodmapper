@@ -47,3 +47,18 @@ NAVD88 by tenths for rising, crest, four ebb amounts and peak-only records.
 Past measurements select representative images. The retired forecast is never
 substituted for measured history. Run python3 verify_remote.py to test the live
 CDN manifests, scenario clock, terrain identity, PNG checksums and WebP headers.
+
+## Point forecasts
+
+For each North Wildwood cycle, `clock.py` runs `node point_series.cjs DIRECTORY`
+on the verified query PNGs. It copies the same depth bytes into 2,048-column
+PNGs with one row per quarter hour and one column per group. Each scenario
+has 337 rows. The cycle's `points-v1.json` lists these images by SHA-256 prefix.
+The publisher uploads and verifies the images before publishing their index.
+This step does not change the water model, clock, forecast or original images.
+
+The chart checks the run, grid, group map, start time, dimensions and file
+digest. It uses the existing query tables if the optional files are unavailable
+or fail validation. The map and parcel calculations keep using their original
+tables. Run `node test.cjs` for reader tests and `node test_point_series_builder.cjs`
+with the renderer's dependencies installed for the byte comparison.

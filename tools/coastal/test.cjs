@@ -2,6 +2,7 @@
 const assert=require("node:assert/strict"),fs=require("node:fs"),path=require("node:path"),crypto=require("node:crypto");
 const model=require("./model.cjs"),cfg=require("./config.json"),grid=require("./grid/grid.json");
 const {forecastFrames}=require("./forecast_frames.cjs"),{validateForecastWindow}=require("./forecast_source.cjs");
+require("./test_point_series.cjs");
 const root=path.resolve(__dirname,"../..");
 assert.equal(grid.town,cfg.town);
 for (const [name,checksum] of Object.entries(grid.hashes)) {

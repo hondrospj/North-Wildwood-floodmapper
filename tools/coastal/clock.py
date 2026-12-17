@@ -2,7 +2,7 @@
 from pathlib import Path
 import json,os,sys,subprocess,tempfile,shutil,time
 from datetime import datetime,timezone,timedelta
-from publish import Zone,stage,release,complete
+from publish import Zone,stage,stage_points,release,complete
 from urllib.request import urlopen
 HERE=Path(__file__).resolve().parent
 def produce(zone,node='node',scratch=None,modules=None):
@@ -34,6 +34,13 @@ def produce(zone,node='node',scratch=None,modules=None):
   run(node,HERE/'verify_forecast.cjs',out)
   complete(json.loads((out/'current.json').read_bytes()))
   pack=stage(zone,out,'current',town)
+  if town=='north':
+   try:
+    run(node,HERE/'point_series.cjs',out)
+    stage_points(zone,out,pack)
+   except Exception as exc:
+    # A failed optional optimization must not leave the forecast out of date.
+    print('Point series unavailable, retaining individual tables:',type(exc).__name__,flush=True)
   release(zone,pack)
 if __name__=='__main__':
  town=json.loads((HERE/'config.json').read_bytes())['town']

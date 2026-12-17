@@ -6,8 +6,8 @@
   const runs = new Map(), labels = ["mean","lowEnd","highEnd"];
   const id = v => typeof v==="string" && /^[a-f0-9]{24}$/.test(v);
   let current, pending, catalog, gridPromise;
-  async function json(path) {
-    const res = await fetch(base+path,{cache:"no-cache",signal:AbortSignal.timeout(20000)});
+  async function json(path,timeout=20000) {
+    const res = await fetch(base+path,{cache:"no-cache",signal:AbortSignal.timeout(timeout)});
     if(!res.ok) throw Error("Flood image manifest unavailable");
     return res.json();
   }
@@ -88,10 +88,16 @@
     }
     throw Error("No verified image for "+key);
   }
-  async function pixels(url,w,h){
-    const response=await fetch(url,{signal:AbortSignal.timeout(30000)});
+  async function pixels(url,w,h,digest){
+    const response=await fetch(url,{signal:AbortSignal.timeout(digest?5000:30000)});
     if(!response.ok)throw Error("Depth raster missing");
-    const bi=await createImageBitmap(await response.blob(),{colorSpaceConversion:"none",premultiplyAlpha:"none"});
+    const blob=await response.blob();
+    if(digest){
+      const bytes=new Uint8Array(await crypto.subtle.digest("SHA-256",await blob.arrayBuffer()));
+      const actual=Array.from(bytes.subarray(0,12),x=>x.toString(16).padStart(2,"0")).join("");
+      if(actual!==digest)throw Error("Point forecast checksum mismatch");
+    }
+    const bi=await createImageBitmap(blob,{colorSpaceConversion:"none",premultiplyAlpha:"none"});
     const canvas=document.createElement("canvas");
     try{
       if(bi.width!==w||bi.height!==h)throw Error("Depth grid dimensions differ");
@@ -104,8 +110,9 @@
   function terrain() {
     if(!gridPromise)gridPromise=Promise.resolve(current||past()).then(async p=>{
       const root=base+p.folder;
-      const groups=await pixels(root+p.groupId+".png",width,height);
-      const values=await pixels(root+p.groundId+".png",width,height);
+      const [groups,values]=await Promise.all([
+        pixels(root+p.groupId+".png",width,height),pixels(root+p.groundId+".png",width,height)
+      ]);
       return {width,height,values,groups};
     }).catch(err=>{gridPromise=null;throw err;});
     return gridPromise;
@@ -178,13 +185,71 @@
     const f=display();
     return f?depth(point,f.entry,f.phase,f.stage):null;
   }
+  // Each column holds a group's original depth bytes for the entire 84 hours.
+  // Keep just two decoded blocks (~5.3 MiB), including in-flight requests.
+  const indexes=new WeakMap(), blocks=new Map();
+  function pointIndex(pack){
+    if(!indexes.has(pack)){
+      const request=json(pack.folder+"points-v1.json",3000).then(index=>{
+        const count=Math.ceil(pack.queryWidth*pack.queryHeight/2048);
+        if(index.version!==1||index.run!==pack.run||index.gridId!==pack.gridId||
+           index.groupId!==pack.groupId||index.forecastStartUtc!==pack.forecast.forecastStartUtc||
+           index.steps!==337||index.blockSize!==2048||!labels.every(name=>{
+             const list=index.scenarios?.[name];
+             return Array.isArray(list)&&list.length===count&&list.every(id);
+           }))throw Error("Incompatible point forecast");
+        return index;
+      }).catch(error=>{indexes.delete(pack);throw error;});
+      indexes.set(pack,request);
+    }
+    return indexes.get(pack);
+  }
+  async function prepareForecast(point,entries){
+    const {coastalRun:run,coastalScenario:scenario}=entries[0];
+    const pack=runs.get(run);
+    if(!pack||!labels.includes(scenario)||!Number.isInteger(point.group)||point.group<=0||
+       point.group>=pack.queryWidth*pack.queryHeight)return false;
+    const start=Date.parse(pack.forecast.forecastStartUtc);
+    const slots=[];
+    for(const e of entries){
+      const t=(entryTimeMs(e)-start)/900000;
+      if(e.coastalRun!==run||e.coastalScenario!==scenario||!Number.isInteger(t)||t<0||t>336)return false;
+      slots.push([run+"/"+keyFor(e),t]);
+    }
+    const index=await pointIndex(pack);
+    const hash=index.scenarios[scenario][Math.floor(point.group/index.blockSize)];
+    const url=base+pack.folder+hash+".png";
+    if(!blocks.has(url)){
+      const request=pixels(url,index.blockSize,index.steps,hash).catch(error=>{
+        if(blocks.get(url)===request)blocks.delete(url);
+        throw error;
+      });
+      blocks.set(url,request);
+      if(blocks.size>2)blocks.delete(blocks.keys().next().value);
+    }
+    const table=await blocks.get(url);
+    const column=point.group%index.blockSize;
+    const readings=slots.map(([key,t])=>[key,groupDepth(table,t*index.blockSize+column)]);
+    // Reject the entire block if a value disagrees with a prior popup reading.
+    if(readings.some(([key,d])=>point.cache.has(key)&&point.cache.get(key)!==d))return false;
+    for(const [key,d] of readings)point.cache.set(key,d);
+    return true;
+  }
   async function prepare(point,location,entries){
     if(!point?.cache)return;
+    const valid=entries.filter(e=>e&&!e.isMissingObservedHour&&!e.isMissingTimelineFrame&&Number.isFinite(getStageValue(e)));
+    if(valid.length>1&&valid[0].coastalRun){
+      try{
+        if(await prepareForecast(point,valid))return;
+      }catch(error){
+        // Older runs and a failed optional download retain the original query path.
+        console.warn("Using individual depth tables for this forecast.",error);
+      }
+    }
     let i=0;
     async function worker(){
-      while(i<entries.length){
-        const e=entries[i++];
-        if(!e||e.isMissingObservedHour||e.isMissingTimelineFrame||!Number.isFinite(getStageValue(e)))continue;
+      while(i<valid.length){
+        const e=valid[i++];
         const f=display();
         await read(point,e,e===f?.entry?f.phase:e.hydraulicPhase,getStageValue(e));
       }
