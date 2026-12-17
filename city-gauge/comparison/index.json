@@ -1,6 +1,6 @@
 {
   "schema": "north-wildwood-stone-harbor-comparison-index-v2",
-  "generatedAt": "2026-12-16T14:48:26.050Z",
+  "generatedAt": "2026-12-17T14:48:28.504Z",
   "datum": "NAVD88",
   "differenceDefinition": "North Wildwood minus Stone Harbor",
   "sources": {
@@ -26,18 +26,18 @@
   },
   "stats": {
     "pairCount": 294958,
-    "meanDifferenceFt": -0.255,
+    "meanDifferenceFt": -0.256,
     "medianDifferenceFt": -0.19,
     "meanAbsoluteDifferenceFt": 0.322,
-    "rmseFt": 0.678,
+    "rmseFt": 0.68,
     "p05DifferenceFt": -0.54,
     "p95DifferenceFt": 0.01,
-    "correlation": 0.9288
+    "correlation": 0.9284
   },
   "peaks": {
     "matchedPeakCount": 5954,
     "medianPeakHeightDifferenceFt": -0.22,
-    "meanPeakHeightDifferenceFt": -0.275,
+    "meanPeakHeightDifferenceFt": -0.276,
     "medianStoneHarborLagMinutes": 0,
     "meanStoneHarborLagMinutes": 0.5
   },
@@ -345,23 +345,23 @@
       "status": "review",
       "stats": {
         "pairCount": 14555,
-        "meanDifferenceFt": -2.024,
-        "medianDifferenceFt": -3.098,
-        "meanAbsoluteDifferenceFt": 2.202,
-        "rmseFt": 2.56,
-        "p05DifferenceFt": -3.319,
-        "p95DifferenceFt": -0.096,
-        "correlation": 0.6457
+        "meanDifferenceFt": -2.042,
+        "medianDifferenceFt": -3.112,
+        "meanAbsoluteDifferenceFt": 2.218,
+        "rmseFt": 2.57,
+        "p05DifferenceFt": -3.33,
+        "p95DifferenceFt": -0.125,
+        "correlation": 0.6488
       },
       "lag": {
         "stoneHarborLagMinutes": 0,
-        "correlation": 0.6457,
+        "correlation": 0.6488,
         "pairCount": 14555
       },
       "peaks": {
         "matchedPeakCount": 290,
-        "medianPeakHeightDifferenceFt": -3.14,
-        "meanPeakHeightDifferenceFt": -2.19,
+        "medianPeakHeightDifferenceFt": -3.16,
+        "meanPeakHeightDifferenceFt": -2.208,
         "medianStoneHarborLagMinutes": 0,
         "meanStoneHarborLagMinutes": -2.1
       },
