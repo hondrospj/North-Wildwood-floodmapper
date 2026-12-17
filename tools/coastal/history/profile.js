@@ -255,7 +255,7 @@
       let svg=`<svg width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" role="img" aria-label="High tides per year, ${years}">
         <defs><clipPath id="nhPlotClip"><rect x="${x0}" y="${y0}" width="${x1-x0}" height="${y1-y0}"/></clipPath></defs>`;
       const step=niceStep((high-low)/4);
-      for(let i=Math.ceil(low/step-1e-8);i<=Math.floor(high/step+1e-8);i++) {
+      for(let i=Math.max(0,Math.ceil(low/step-1e-8));i<=Math.floor(high/step+1e-8);i++) {
         const value=i*step;
         svg+=`<path class="nh-grid" d="M${x0} ${y(value)}H${x1}"/>
           <text x="${x0-8}" y="${y(value)}" dominant-baseline="middle" text-anchor="end">${fmt(value)}</text>`;
