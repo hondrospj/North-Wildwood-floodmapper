@@ -31,74 +31,167 @@
     :is(.centered-close-control,.leaflet-popup-close-button,.maplibregl-popup-close-button,#webcamClose)::after {background-color:ButtonText!important;forced-color-adjust:none!important}
   }
   #floodHistoryBackdrop {padding:8px!important}
-  #floodHistoryPane {width:min(814px,100%)!important;max-width:calc(100vw - 16px)!important;max-height:94dvh!important;height:auto!important}
-  #floodHistoryPane .flood-history-head {align-items:center!important;padding:14px 18px!important;gap:6px!important;position:relative!important;z-index:2}
+  #floodHistoryPane {
+    width:min(1220px,calc(100vw - 32px))!important;
+    max-width:calc(100vw - 16px)!important;
+    max-height:calc(100dvh - 24px)!important;
+    height:auto!important;
+    background:var(--fleet-panel,#111826)!important;
+    color:var(--fleet-text,var(--text))!important;
+    border-color:var(--fleet-line,rgba(191,219,254,.22))!important;
+  }
+  #floodHistoryPane .flood-history-head {
+    align-items:center!important;
+    padding:clamp(14px,2vw,24px)!important;
+    gap:10px!important;
+    position:relative!important;
+    z-index:2;
+    background:transparent!important;
+    border-color:var(--fleet-line,rgba(191,219,254,.22))!important;
+  }
   #floodHistoryPane .flood-history-head>div:first-child {min-width:0}
-  #floodHistoryTitle {font-size:clamp(16px,3.6vw,22px)!important}
-  #floodHistoryAddress {color:#b9cbe0!important;font-size:13px!important}
-  #floodHistoryHelpText {right:-36px!important;width:min(368px,calc(100vw - 68px))!important;overflow:auto!important;max-height:54dvh!important}
-  #floodHistoryBody {padding:14px 18px 18px!important;overflow:auto!important;overscroll-behavior:contain}
-  .nw-history {font-size:14px!important;line-height:1.4!important;color:#eff6ff}
+  #floodHistoryTitle {font-size:clamp(23px,3vw,38px)!important;line-height:1.14!important}
+  #floodHistoryAddress {color:var(--muted)!important;font-size:clamp(16px,2vw,20px)!important;max-width:none}
+  #floodHistoryHelpText {
+    right:-42px!important;
+    width:min(390px,calc(100vw - 78px))!important;
+    overflow:auto!important;
+    max-height:54dvh!important;
+    font-size:16px!important;
+  }
+  #floodHistoryPane :is(.centered-close-control,.property-help>summary) {
+    width:42px!important;
+    height:42px!important;
+    background:var(--panel)!important;
+    border-color:var(--fleet-line,rgba(191,219,254,.22))!important;
+  }
+  #floodHistoryBody {
+    padding:clamp(12px,2vw,24px)!important;
+    overflow:auto!important;
+    overscroll-behavior:contain;
+    font-size:18px!important;
+  }
+  .nw-history {font-size:clamp(16px,1.55vw,19px)!important;line-height:1.35!important}
   .nw-history * {box-sizing:border-box;font-variant-numeric:tabular-nums}
+  .nw-history [hidden] {display:none!important}
   .nw-history :is(button,select) {
-    font:inherit!important; font-size:13px!important; font-weight:650!important; color:#e7f2ff!important;
-    background:#1b2b42!important; border:1px solid #40546f!important; border-radius:9px!important;
-    padding:0 10px!important; cursor:pointer; min-height:34px!important; line-height:1.25!important; letter-spacing:0!important;
+    font:inherit!important;
+    font-size:clamp(16px,1.5vw,18px)!important;
+    font-weight:650!important;
+    color:var(--fleet-text,var(--text))!important;
+    background:var(--panel)!important;
+    border:1px solid var(--fleet-line,rgba(191,219,254,.22))!important;
+    border-radius:10px!important;
+    padding:0 12px!important;
+    cursor:pointer;
+    min-height:44px!important;
+    letter-spacing:0!important;
+    color-scheme:dark;
   }
-  .nw-history button:hover:not(:disabled) {background:#294764!important}
-  .nw-history button:disabled {opacity:.42; cursor:default}
-  .nw-history :focus-visible {outline:2px solid #72ccff!important;outline-offset:2px}
-  .nh-summary {display:flex;align-items:baseline;flex-wrap:wrap;gap:2px 10px;margin-bottom:10px}
-  .nh-fields {display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:12px}
-  .nh-fields label {min-width:0}
-  .nh-summary strong {font-size:clamp(15px,2.4vw,20px)!important;letter-spacing:-.03em;color:#74e3ff}
-  .nw-history small,.nh-fields label,.nh-source {font-size:12px!important;line-height:1.42!important;color:#b0c3da}
-  .nw-history small {display:block}
-  .nh-fields select {display:block!important;appearance:auto!important;width:100%!important;max-width:100%!important;height:38px!important;margin-top:4px!important}
-  .nh-tools,.nh-tools>div,.nh-key,.nh-seek,#floodProjectionYearReadout {display:flex;align-items:center;gap:6px}
-  .nh-tools {justify-content:space-between;font-weight:700;flex-wrap:wrap;margin:6px 0}
-  .nh-tools button:is(#nhIn,#nhOut),.nh-seek button {font-size:19px!important;width:36px!important}
-  #floodProjectionChart {display:block!important;width:100%!important;height:clamp(162px,26dvh,265px)!important;max-height:none!important;padding:0!important;
-    touch-action:pan-y;user-select:none;background:#0b1627;border-radius:10px;cursor:crosshair;overflow:hidden}
-  #floodProjectionChart svg {display:block;width:100%!important;height:100%!important;pointer-events:none}
-  #floodProjectionChart text {fill:#b7cbe1!important;font-size:11px!important;font-weight:500!important}
-  .nh-key {margin:8px 0;gap:12px;flex-wrap:wrap;font-size:12px;font-weight:550}
-  .nh-key small {display:none}
-  .no-curve[data-mode="all"] .nh-key small {display:block}
-  .nh-key span::before {content:"";display:inline-block;width:13px;height:9px;margin-right:5px;border-radius:2px;background:#62ddff}
-  .nh-key span:nth-child(2)::before {height:3px;vertical-align:middle;background:var(--nh-curve)}
-  .nh-key span:nth-child(3)::before {background:var(--nh-curve);opacity:.48}
-  .no-curve .nh-key span:not(:first-child) {display:none}
-  #floodProjectionYearSlider {width:100%!important;position:static!important;flex:1 1 auto!important;min-width:0;margin:0 6px;accent-color:#59bbff;cursor:pointer}
-  #floodProjectionYearReadout {flex-wrap:wrap;margin-top:8px;color:#d5e6fc!important;font-size:14px!important;gap:10px;text-align:left!important}
-  #floodProjectionYearReadout strong {font-size:21px!important;color:white}
-  #nhPeaks {margin:3px 0 9px}
-  .nw-history summary {cursor:pointer;color:#aed8ff;font-weight:650;padding:4px 0}
-  #nhPeaks ul {padding:0;margin:0;max-height:129px;overflow:auto;overscroll-behavior:contain}
-  #nhPeaks li {display:grid;grid-template-columns:64px 80px 1fr;padding:5px 2px;border-top:1px solid #283a50;font-size:13px;color:#c5d5e9}
-  .nh-source {margin-top:5px}
-  @media(max-width:560px) {
-    #floodHistoryBody,#floodHistoryPane .flood-history-head {padding:10px 12px!important}
-    .nh-fields {gap:6px;margin-bottom:9px}
-    .nh-fields {grid-template-columns:1fr}
-    .nh-tools {font-size:12px}
-    .nh-tools button {padding:0 7px!important}
-    .nh-key {gap:7px;font-size:11px}
-    .nh-seek button,.nh-tools button,.nh-fields select {min-height:40px!important}
+  .nw-history button:hover:not(:disabled) {background:var(--accent-soft)!important}
+  .nw-history button[aria-pressed=true] {
+    border-color:var(--accent)!important;
+    background:var(--accent-soft)!important;
+    color:var(--accent)!important;
   }
-}
-@layer nw-profile {
-  .nw-history[data-mode="past"] .nh-key span:not(:first-child),
-  .nw-history[data-mode="heights"] .nh-key span:nth-child(3) {display:none}
-  .nw-history[data-mode="heights"] .nh-key span:nth-child(2) {display:inline;background:none}
-  .nw-history[data-mode="heights"] .nh-key span:nth-child(2)::before {background:#ffcf67}
-  .nh-tools [aria-pressed=true] {border-color:#64b8fb!important;background:#203e5b!important;color:#9dd8ff!important}
-  .nh-tools>div {flex-wrap:wrap}
+  .nw-history button:disabled {opacity:.45;cursor:default}
+  .nw-history :focus-visible {outline:2px solid var(--accent)!important;outline-offset:2px}
+  .nh-toolbar,.nh-fields,.nh-views,.nh-chart-bar,.nh-key,.nh-zoom,.nh-summary {
+    display:flex;
+    flex-wrap:wrap;
+    align-items:center;
+    gap:8px;
+  }
+  .nh-toolbar {justify-content:space-between;align-items:end;gap:12px 20px}
+  .nh-views {gap:6px}
+  .nh-fields {gap:10px 14px}
+  .nh-fields label {display:grid;gap:4px;min-width:0;color:var(--muted);font-size:16px}
+  .nh-fields select {appearance:auto!important;max-width:100%!important}
+  .nh-summary {margin-top:14px;color:var(--muted)}
+  .nh-summary strong {font-size:clamp(19px,2vw,25px)!important;color:var(--fleet-text,var(--text))}
+  .nh-chart-bar {justify-content:space-between;margin:14px 0 8px;gap:8px 16px}
+  .nh-key,.nh-zoom {font-size:16px;color:var(--muted)}
+  .nh-key {gap:8px 14px}
+  .nh-key span::before {
+    display:inline-block;
+    width:15px;
+    height:10px;
+    margin-right:6px;
+    border-radius:2px;
+    background:var(--accent);
+  }
+  .nh-key .nh-history-key::before {content:"";opacity:.7}
+  .nh-key .nh-projection-key::before {content:"";height:3px;vertical-align:middle;background:var(--fleet-text,var(--text))}
+  .nh-key .nh-band-key::before {content:"";opacity:.32}
+  .nh-zoom button:is(#nhIn,#nhOut) {font-size:24px!important;width:44px;padding:0!important}
+  #floodProjectionChart {
+    display:block!important;
+    position:relative;
+    width:100%!important;
+    height:clamp(310px,54dvh,640px)!important;
+    max-height:none!important;
+    padding:0!important;
+    border-radius:12px;
+    background:var(--panel-soft);
+    box-shadow:inset 0 0 0 1px var(--fleet-line,rgba(191,219,254,.22));
+    touch-action:none;
+    user-select:none;
+    cursor:crosshair;
+    overflow:hidden;
+  }
+  #nhPlot {position:absolute;inset:0;pointer-events:none}
+  #nhPlot svg {display:block;width:100%!important;height:100%!important}
+  #nhPlot text {fill:var(--fleet-text,var(--text));font-size:clamp(15px,1.6vw,19px);font-weight:550}
+  .nh-grid {stroke:var(--fleet-line,rgba(191,219,254,.22))}
+  .nh-bar {fill:var(--accent);fill-opacity:.7}
+  .nh-band {fill:var(--accent);fill-opacity:.32}
+  .nh-curve {fill:none;stroke:var(--fleet-text,var(--text));stroke-width:2.5;stroke-linejoin:round}
+  #nhGuide {stroke:var(--fleet-text,var(--text));stroke-opacity:.72;stroke-dasharray:4 4}
+  #nhSelection {
+    position:absolute;
+    pointer-events:none;
+    border:2px solid var(--accent);
+    background:var(--accent-soft);
+  }
+  #nhTooltip {
+    position:absolute;
+    top:14px;
+    display:grid;
+    gap:2px;
+    max-width:calc(100% - 8px);
+    padding:8px 12px;
+    border:1px solid var(--fleet-line,rgba(191,219,254,.22));
+    border-radius:10px;
+    background:var(--fleet-panel,#111826);
+    color:var(--fleet-text,var(--text));
+    font-size:16px;
+    pointer-events:none;
+  }
+  #nhTooltip strong {font-size:20px}
+  .nh-visually-hidden {
+    position:absolute;
+    width:1px;
+    height:1px;
+    padding:0;
+    overflow:hidden;
+    clip-path:inset(50%);
+    white-space:nowrap;
+  }
+  @media (max-width:620px) {
+    #floodHistoryPane {width:calc(100vw - 16px)!important;max-height:calc(100dvh - 16px)!important}
+    #floodHistoryPane .flood-history-head {padding:12px!important}
+    #floodHistoryPane .flood-history-head-actions {gap:4px}
+    .nh-summary {gap:4px 8px}
+    .nh-fields {width:100%}
+    .nh-fields label {flex:1 1 150px}
+    .nh-zoom {gap:6px}
+    #floodProjectionChart {height:clamp(235px,47dvh,440px)!important}
+  }
+  @media (max-width:390px) {
+    .nh-views button {padding:0 9px!important}
+    #floodHistoryPane :is(.centered-close-control,.property-help>summary) {width:40px!important;height:40px!important}
+  }
+
   .nsi-structure-popup .house-alert-cta {margin-top:7px!important;width:100%!important}
   .nww-mobile-icon--tour::before {content:""!important; width:6.5px;height:10px; background:currentColor; mask:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 6.49 10%22%3E%3Cpath d=%22M2.05 6.86V6.69Q2.05 5.87 2.19 5.39Q2.33 4.92 2.6 4.64Q2.87 4.36 3.26 4.11Q3.7 3.83 4.01 3.51Q4.31 3.18 4.31 2.73Q4.31 2.41 4.16 2.18Q4.01 1.95 3.76 1.82Q3.51 1.69 3.2 1.69Q2.9 1.69 2.63 1.82Q2.36 1.95 2.2 2.21Q2.03 2.46 2.01 2.83H0Q0.01 1.86 0.45 1.24Q0.89 0.61 1.61 0.31Q2.34 0 3.21 0Q4.17 0 4.91 0.31Q5.64 0.62 6.06 1.21Q6.49 1.8 6.49 2.64Q6.49 3.48 6.08 4.04Q5.68 4.59 5 4.99Q4.63 5.21 4.39 5.43Q4.15 5.66 4.03 5.95Q3.91 6.24 3.91 6.69V6.86ZM2.99 10Q2.45 10 2.11 9.68Q1.77 9.36 1.77 8.85Q1.77 8.33 2.11 8.01Q2.45 7.69 2.99 7.69Q3.53 7.69 3.87 8.01Q4.2 8.33 4.2 8.85Q4.2 9.36 3.87 9.68Q3.53 10 2.99 10Z%22/%3E%3C/svg%3E") center / contain no-repeat;}
-  @media(max-width:430px) {
-    .nh-tools>div {gap:4px}
-    .nh-tools button {padding:0 6px!important;font-size:12px!important}
-    .nh-summary strong {font-size:14px!important}
-  }
 }
