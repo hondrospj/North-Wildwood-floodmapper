@@ -36,6 +36,57 @@
     ...p, roofOnly:true, address:p.address || "Selected building"
   }}, latlng);
 
+  function percent(part,total) {
+    if (!part || part===total) return (part ? 100 : 0)+"%";
+    const share=100*part/total;
+    if (share<0.1) return "&lt;0.1%";
+    if (share>99.9) return "&gt;99.9%";
+    return fmt(Math.round(share*10)/10)+"%";
+  }
+
+  buildParcelAreaPopup = (feature,metrics,loading) => {
+    const address=encode(feature.properties?.address || "Selected parcel");
+    const partial=metrics?.covered && metrics.covered<metrics.total;
+    const facts=metrics?.covered
+      ? `<div class="parcel-flood-facts" role="status">
+          <div><span>${partial?"Flooded share of modeled area":"Modeled share flooded"}</span><strong>${percent(metrics.wet,metrics.covered)}</strong></div>
+          <div><span>Max depth</span><strong>${metrics.wet?formatDepthQueryValue(metrics.maxDepth):"Dry"}</strong></div>
+        </div>${partial?`<p class="house-alert-note">Model covers ${percent(metrics.covered,metrics.total)} of this parcel.</p>`:""}`
+      : `<p class="house-alert-note" role="status">${loading?"Calculating flooded area…":"Flooded area unavailable for this map frame."}</p>`;
+    return `<div class="house-alert-popup building-info-card parcel-area-popup">
+      <span class="house-alert-kicker">Parcel Flooding</span><h3>${address}</h3>${facts}
+      ${buildPointDepthChartActionHtml()}
+      <button class="house-alert-cta" data-property-profile="parcel" aria-haspopup="dialog" type="button">See Flood History &amp; Projections</button>
+    </div>`;
+  };
+
+  refreshParcelFloodPopup = async context => {
+    const layer=currentFloodLayer;
+    const frame=layer?._floodmapperFrame;
+    if (context.frame===frame && context.html) {
+      updatePropertyPopup(context.popup,context.html);
+      return;
+    }
+    context.frame=frame;
+    const show = (metrics,loading=false) => {
+      context.html=buildParcelAreaPopup(context.feature,metrics,loading);
+      updatePropertyPopup(context.popup,context.html);
+    };
+    if (!frame || !layer._worldFileAffine) {
+      show(null);
+      return;
+    }
+    const reader=window.coastalRasterMap;
+    context.footprint ??= getParcelRasterRows(context.feature,reader.width,reader.height);
+    show(null,true);
+    const metrics=await reader.measureParcel(context.footprint,frame).catch(error=>{
+      console.warn("Parcel flooded area unavailable",error);
+      return null;
+    });
+    if (persistentDepthQueryContext===context && currentFloodLayer?._floodmapperFrame===frame &&
+        map?.hasLayer(context.popup)) show(metrics);
+  };
+
   function levels(p,parcel,db) {
     const id = p.footprintId || p.nsi2026FootprintId;
     const row = id && db.structures[id];
@@ -44,7 +95,7 @@
     const [year,tag] = row && !parcel ? row.slice(1,3) : db.parcels[key] || [0,"unknown"];
     const options = [];
     const add = (name,level,stage=null) => {
-      if (Number.isFinite(level)) options.push({name,level,stage:stage ?? level+0.1});
+      if (Number.isFinite(level)) options.push({name,level,stage:stage ?? level+0.1,share:stage!==null});
     };
     if (parcel) {
       db.shares[key]?.forEach((v,i) => {
@@ -58,10 +109,11 @@
       add(roof ? "Ground at roof" : "Ground level",row?.[3] ?? roof?.[1] ?? p.nsi2026LocalGroundNavd88Ft ?? p.elevationNavd88Ft);
     }
     const linked = {units:"condo records",tax:"NJ tax roll",prior:"prior tax roll",split:"subdivided lot",overlap:"overlapping parcels",address:"address match"};
-    const age = parcel ? "Parcel history" : year
-      ? "Year built "+year+" · "+(roof ? "parcel only, " : "")+(linked[tag] || "tax record")
-      : (tag==="conflict" ? "Years conflict" : "Year built unknown")+" · Site history";
-    return {age,options,first:parcel ? 1920 : Math.max(year,1920),site:!!roof || !year || parcel};
+    const age = parcel ? "" : year ? (roof ? "Parcel year " : "Built ")+year : "Site history";
+    const ageNote = parcel ? "" : year
+      ? "Year source: "+(linked[tag] || "tax record")+". "+(roof?"Year applies to the parcel. ":"The construction year is included. ")
+      : (tag==="conflict" ? "Conflicting construction years. " : "Year built unknown. ");
+    return {age,ageNote,options,first:parcel ? 1920 : Math.max(year,1920)};
   }
 
   const close = closeFloodHistoryPane;
@@ -71,10 +123,12 @@
     disconnect?.();
     const request=++floodHistoryRequest;
     selectedParcelFeature=feature;
-    const p=feature.properties, parcel=kind==="parcel", body=get("floodHistoryBody"), backdrop=get("floodHistoryBackdrop");
+    const p=feature.properties || {}, parcel=kind==="parcel", body=get("floodHistoryBody"), backdrop=get("floodHistoryBackdrop");
     get("floodHistoryAddress").textContent=p.address || (p.parcelId ? "Tax lot "+p.parcelId.split("_").slice(1).join(" / ") : "Selected site");
-    get("floodHistoryTitle").textContent=(parcel?"Parcel ":"")+"Flood History & Projections";
-    get("floodHistoryHelpText").textContent="Each event is a distinct high tide over the selected threshold. Past estimates compare gauge heights with today’s elevations. They cannot confirm water entered a building. Years come from NJ tax records and may describe the parcel. Unknown dates show site history. The modeled 95% range uses whole historical years, a normal approximation to NOAA scenario spreads and the original estimate interval. It is conditional on the selected scenario.";
+    get("floodHistoryTitle").textContent="Flood History & Projections";
+    get("floodHistoryHelpText").textContent=parcel
+      ? "Past and projected high tides that could flood the selected share of this parcel."
+      : "Past and projected high tides at the selected elevation. Indoor flooding is unverified.";
     body.scrollTop=0;
     body.textContent="Loading tide history…";
     backdrop.hidden=false;
@@ -104,41 +158,38 @@
     const end=model?.years.at(-1) ?? last;
     const labels=FLOOD_PROJECTION_SCENARIOS;
     const keys=model?.scenarioOrder || [];
-    const options = profile.options.map((o,i)=>'<option value="'+i+'">'+o.name+' · '+(parcel?o.stage:o.level).toFixed(2)+' ft</option>').join("");
+    const options=profile.options.map((o,i)=>'<option value="'+i+'">'+o.name+'</option>').join("");
     const scenarios=keys.map(k=>'<option value="'+encode(k)+'">'+encode(labels[k].label)+'</option>').join("");
     body.innerHTML=`<div class="nw-history">
-      <div class="nh-summary"><div><strong id="nhTotal"></strong><small id="nhRecord"></small></div>
-        <div><strong id="nhHighest"></strong><small id="nhTop"></small></div></div>
+      <div class="nh-summary"><strong id="nhTotal"></strong><small id="nhRecord"></small></div>
       <div class="nh-fields">
-        <label>${parcel?"Area threshold":"Reference elevation"} · NAVD88<select id="floodProjectionAreaSelect">${options}</select></label>
+        <label>${parcel?"Parcel flood threshold":"Reference elevation"}<select id="floodProjectionAreaSelect">${options}</select></label>
         <label>Sea level scenario<select id="floodProjectionScenarioSelect" ${keys.length?"":"disabled"}>${scenarios||"<option>Unavailable</option>"}</select></label>
       </div>
-      <div class="nh-tools"><span id="nhTitle">Tides above threshold per year</span>
-        <div><button type="button" id="nhHeights">Peak heights</button><button type="button" id="nhPast">Past</button><button type="button" id="nhAll">All years</button>
+      <div class="nh-tools"><span id="nhTitle">Tides per year</span>
+        <div><button type="button" id="nhAll">All years</button><button type="button" id="nhPast">Past</button><button type="button" id="nhHeights">Peaks</button>
         <button type="button" id="nhOut" aria-label="Zoom out">−</button><button type="button" id="nhIn" aria-label="Zoom in">+</button></div>
       </div>
       <div id="floodProjectionChart" tabindex="0" role="group" aria-label="Annual high tides. Use plus and minus to zoom, left and right to select a year."></div>
-      <div class="nh-key"><span>Historical</span><span>Projected</span><span>95% range</span><small>Scroll to zoom · Drag to pan</small></div>
+      <div class="nh-key"><span>Historical</span><span>Projected</span><span>95% range</span><small>Projection unavailable</small></div>
       <div class="nh-seek"><button type="button" aria-label="Previous year" id="nhPrev">‹</button>
         <input type="range" id="floodProjectionYearSlider" aria-label="Selected year" step="1" min="${start}" max="${end}">
         <button type="button" aria-label="Next year" id="nhNext">›</button></div>
       <div id="floodProjectionYearReadout" aria-live="polite"></div>
-      <div id="nhPeaks"></div>
-      <div class="nh-source" id="nhThreshold"></div>
-      <details class="nh-source"><summary>Sources and limits</summary><div id="nhNotes"></div></details>
+      <details class="nh-source" id="nhPeaks"><summary>Tide records</summary><div></div></details>
+      <details class="nh-source"><summary>Sources and limits</summary><div id="nhThreshold"></div><div id="nhNotes"></div></details>
     </div>`;
     const area=get("floodProjectionAreaSelect"),scenario=get("floodProjectionScenarioSelect");
     const chart=get("floodProjectionChart"),slider=get("floodProjectionYearSlider"),wrap=body.firstElementChild;
+    const peaks=get("nhPeaks"),peakList=peaks.lastElementChild;
     if (keys.length) scenario.value=selectedFloodProjectionScenario;
     const yearRows=Array.from({length:end-start+1},(_,i)=>start+i);
     const recorded=last-start+1;
     let mode="all", full=yearRows.length;
-    let selected=last,left=start,span=full,rows,valid,label,drag;
+    let selected=last,left=start,span=full,rows,valid,drag;
     const ordered = yearRows.slice(0,recorded).map(y=>[y,db.years[y].events[0]]).filter(r=>r[1]).sort((a,b)=>b[1][0]-a[1][0]);
     const top=ordered[0];
-    get("nhHighest").textContent=top ? fmt(top[1][0]/1000)+" ft NAVD88" : "—";
-    get("nhTop").textContent=top ? "Highest tide · "+labelDate(top[1][1])+", "+top[0] : "No high tides recorded";
-    get("nhRecord").textContent=profile.age;
+    get("nhRecord").textContent=[start===last?String(last):start+"–"+last,profile.age].filter(Boolean).join(" · ");
     function update(init=false) {
       const ref=profile.options[Number(area.value)], key=scenario.value;
       const cutoff=Math.round(ref.stage*1000);
@@ -147,48 +198,49 @@
       const pair=db.bands.curves[key];
       valid=!!estimate && !!pair && db.bands.grid[idx]===model.elevationGridFtNavd88[idx] &&
         db.bands.years.join()===model.years.join();
-      label=labels[key]?.label || "";
       wrap.style.setProperty("--nh-curve",labels[key]?.color || "#e2e8f0");
       wrap.classList.toggle("no-curve",!valid);
       let total=0;
       rows=yearRows.map(y=>{
         const record=db.years[y],j=valid?model.years.indexOf(y):-1;
-        const events=record?.events.filter(x=>x[0]>cutoff);
+        const events=record?.events.filter(x=>ref.share?x[0]>=cutoff:x[0]>cutoff);
         const count=record?.events.length ? events.length : null;
         total+=count||0;
         return {y,record,count,events,peak:record?.events[0]?.[0]/1000,mean:j<0?null:estimate[j],low:j<0?null:pair[0][idx][j],high:j<0?null:pair[1][idx][j]};
       });
-      get("nhTotal").textContent=fmt(total)+(total===1?" exceedance":" exceedances")+" · "+(start===last?last:start+"–"+last);
-      get("nhThreshold").textContent="Gauge peaks above "+ref.stage.toFixed(2)+" ft NAVD88"+(parcel?"":" (0.10 ft over "+ref.name.toLowerCase()+")")+
-        ". These are estimates at today’s elevation. Flooding inside a building cannot be confirmed from tide heights."+
-        (valid?"":model?" Projection unavailable at this elevation.":" Projection data unavailable.");
-      get("nhNotes").textContent="History through "+db.end+". "+(profile.site?"Site estimates do not establish when this structure existed. ":"The entire recorded construction year is included. ")+
-        "Earlier years use NOAA Lewes adjusted by "+db.lewesOffset+" ft, with Atlantic City filling missing days. Since October 2007 the map uses Stone Harbor and available local data, including interpolated values, replays and published crests. Gaps can undercount events. "+
-        (parcel?"Parcel shares use the current terrain and tidal entry thresholds. ":"")+
-        (valid?"Projections use the nearest 0.1 ft. We sample "+db.bands.blocks.length+" whole tide years. NOAA scenarios include additional sea level uncertainty. The 95% band is a model estimate, not a guarantee.":"");
+      get("nhTotal").textContent=fmt(total)+(total===1?" historical tide":" historical tides");
+      get("nhThreshold").textContent="Threshold "+ref.stage.toFixed(2)+" ft NAVD88. "+(ref.share
+        ?"Parcel shares use current terrain and modeled tidal access."
+        :"Counts use today’s elevation"+(parcel?".":". Indoor flooding is unverified."));
+      get("nhNotes").textContent="Records through "+db.end+". "+profile.ageNote+
+        "Earlier tides use NOAA Lewes (adjusted "+db.lewesOffset+" ft) and Atlantic City. Since October 2007 records use Stone Harbor and local data. Gaps may undercount tides. "+
+        (valid?"The 95% range combines historical tide variability with uncertainty in the selected NOAA scenario.":"");
       if (init) selected=top?.[0] ?? last;
       draw();
     }
     function info() {
       const {record,events,count,mean,low,high}=rows[selected-start];
-      const history=mode==="heights" && record?.events.length ? fmt(record.events[0][0]/1000)+" ft NAVD88 · "+labelDate(record.events[0][1])+" · "+count+" over threshold" : count==null ? (record?"No coverage":"") : fmt(count)+(count===1?" tide over threshold":" tides over threshold")+(selected===last?" so far":"");
+      const history=mode==="heights" && record?.events.length
+        ? fmt(record.events[0][0]/1000)+" ft · "+labelDate(record.events[0][1])
+        : count==null ? (record?"No tide records":"") : fmt(count)+(count===1?" tide":" tides")+(selected===last?" so far":"");
       const future=mode!=="all" || mean==null ? "" : fmt(mean)+" projected · 95% range "+fmt(low)+"–"+fmt(high);
       get("floodProjectionYearReadout").innerHTML='<strong>'+selected+'</strong> <span>'+([history,future].filter(Boolean).join(" · ")||"No projection")+'</span>';
       slider.value=selected;
       get("nhPrev").disabled=selected===start;
       get("nhNext").disabled=selected===start+full-1;
-      const panel=get("nhPeaks");
-      if (!record) {
-        panel.textContent=valid?label+" · Expected annual count and modeled range":"Projection unavailable.";
-        return;
-      }
+      peaks.hidden=!record;
+      renderPeakList();
+    }
+    function renderPeakList() {
+      const {record,events}=rows[selected-start];
+      if (!record || !peaks.open) return;
       const hours=Object.values(record.hours).reduce((s,h)=>s+h,0);
       const fraction=hours/((new Date(Date.UTC(selected+1,0,1))-Date.UTC(selected,0,1))/3600000);
       const src=Object.keys(record.hours).map(c=>names[c]).join(", ");
       const items=events.length?events:record.events.slice(0,1);
       const html=items.map(([h,d,s])=>'<li><span>'+labelDate(d)+'</span><b>'+fmt(h/1000)+' ft</b><span>'+encode(names[s[0]]||"Gauge")+(quality[s[1]]?" · "+quality[s[1]]:"")+'</span></li>').join("");
-      panel.innerHTML='<small>'+fmt(Math.min(100,Math.floor(fraction*1000)/10))+'% of year covered · '+encode(src)+'</small>'+
-        (items.length?'<details open><summary>'+(events.length?"Tides over threshold":"Highest tide · Below or at threshold")+'</summary><ul>'+html+'</ul></details>':"");
+      peakList.innerHTML='<small>'+fmt(Math.min(100,Math.floor(fraction*1000)/10))+'% of year covered · '+encode(src)+'</small>'+
+        (items.length?(events.length?"":'<small>Highest tide did not meet the threshold</small>')+'<ul>'+html+'</ul>':"");
     }
 
     const margin=41, right=14;
@@ -295,7 +347,7 @@
       full=mode==="all"?yearRows.length:recorded;
       slider.max=start+full-1;
       wrap.dataset.mode=mode;
-      get("nhTitle").textContent=mode==="heights"?"Annual peak · ft NAVD88":"Tides above threshold per year";
+      get("nhTitle").textContent=mode==="heights"?"Annual peak · ft NAVD88":"Tides per year";
       const key=wrap.querySelectorAll(".nh-key span");
       key[0].textContent=mode==="heights"?"Highest tide":"Historical";
       key[1].textContent=mode==="heights"?"Threshold":"Projected";
@@ -307,6 +359,7 @@
     get("nhNext").onclick=()=>select(selected+1);
     get("nhIn").onclick=()=>zoom(true);
     get("nhOut").onclick=()=>zoom(false);
+    peaks.ontoggle=renderPeakList;
     area.onchange=()=>update();
     scenario.onchange=()=>{selectedFloodProjectionScenario=scenario.value;update();if(mode!=="all")setMode("all");};
     update(true);
