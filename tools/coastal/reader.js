@@ -303,7 +303,6 @@
     if(town==="north")window.floodmapperStartupForecast={url:FORECAST_URL,load:forecast};
     if(typeof physicsForecastApplies==="function")physicsForecastApplies=()=>false;
     if(typeof physicsManifestMatchesForecastCycle==="function")physicsManifestMatchesForecastCycle=()=>false;
-    if(water)water.installPopup();
     getHydraulicOverlayRecord=overlay;
     getOverlayStage=value=>Number.isFinite(value)?Math.max(-5,Math.min(20,value)):null;
     sampleDepthModel=sample;

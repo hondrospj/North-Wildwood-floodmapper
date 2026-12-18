@@ -80,27 +80,5 @@ const northWildwoodWater = (() => {
     if(!result)throw Error("Open-water raster unavailable");
     return result;
   }
-  function installPopup(){
-    // The initial popup is built synchronously before the base app stores the
-    // persistent context. Later frame refreshes use that persistent sample.
-    const originalOpen=openDepthQueryPopup,originalHtml=buildDepthQueryPopupHtml;
-    let opening;
-    openDepthQueryPopup=function(location,point){
-      opening={point};
-      try{return originalOpen.apply(this,arguments);}
-      finally{opening=null;}
-    };
-    buildDepthQueryPopupHtml=function(value){
-      const point=opening?opening.point:persistentDepthQueryContext?.sample;
-      if(!point?.bedMillift)return originalHtml.apply(this,arguments);
-      const heading=currentFloodLayer?._floodmapperFrame?.dataMode==="forecast"?
-        "Forecast Water Depth":getDepthQueryPopupHeading();
-      const bed=(point.bedMillift/1000).toFixed(2);
-      return '<div class="depth-query-popup" role="status" aria-live="polite">'+
-        '<h3>'+heading+'</h3><div class="depth-query-value">'+buildDepthQueryValueHtml(formatDepthQueryValue(value))+'</div>'+
-        '<div style="font-size:12px;line-height:1.45;margin:5px 0 9px;color:#c9d8ee">Open water · Bed −'+bed+' ft NAVD88<br>'+
-        'NOAA CUDEM 2018 · Estimate only<br>Not for navigation</div>'+buildPointDepthChartActionHtml()+'</div>';
-    };
-  }
-  return {grid,compatible,depth,routedDepth,overlay,paint,installPopup};
+  return {grid,compatible,depth,routedDepth,overlay,paint};
 })();
