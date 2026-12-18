@@ -1,6 +1,6 @@
 """Combine the pinned and tested base map with the reviewed coastal reader."""
 from pathlib import Path
-import hashlib,json,re,sys
+import base64,gzip,hashlib,json,re,sys
 def digest(b):return hashlib.sha256(b).hexdigest()
 def extend_buildings():
  src=Path(__file__).resolve().parents[2]/'assets/3d/north-wildwood-3d.js'
@@ -19,7 +19,12 @@ def compose(base):
  text,count=re.subn(r'        <section class="rail-card layers-card nww-layers-card">.*?</section>',
                     (here/'layers.html').read_text().rstrip(),text,flags=re.S)
  if count!=1:raise ValueError('Expected one Layers card')
- reader=(here/'reader.js').read_text()
+ bed=(here/'grid/open-water.gz').read_bytes()
+ if digest(gzip.decompress(bed))!='c49b0ba6465daf0e2b46cef5c6a3d86c95268e387d5ce73cb289d464517d10b7':
+  raise ValueError('Unexpected open-water depth grid')
+ loader=(here/'open_water.js').read_text()
+ if loader.count('__OPEN_WATER_GZIP__')!=1:raise ValueError('Missing open-water asset slot')
+ reader=loader.replace('__OPEN_WATER_GZIP__',base64.b64encode(bed).decode('ascii'))+(here/'reader.js').read_text()
  text=re.sub('<script id="floodmapper-early-forecast">.*?</script>','',text,count=1,flags=re.S)
  anchor='<script data-nww-script="script-007"'
  if text.count(anchor)!=1 or 'coastal-raster-reader' in text:raise ValueError('Unrecognized runtime order')

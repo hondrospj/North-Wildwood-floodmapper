@@ -66,3 +66,5 @@ testParcelCoverage().catch(error=>{
   console.error(error);
   process.exitCode=1;
 });
+
+require("./test_open_water.cjs");

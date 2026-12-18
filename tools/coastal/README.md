@@ -62,3 +62,29 @@ digest. It uses the existing query tables if the optional files are unavailable
 or fail validation. The map and parcel calculations keep using their original
 tables. Run `node test.cjs` for reader tests and `node test_point_series_builder.cjs`
 with the renderer's dependencies installed for the byte comparison.
+
+## Open-water depths
+
+The assembled mapper embeds grid/open-water.gz, an aligned 2,186 × 2,824
+little-endian uint16 grid of thousandths of a foot below NAVD88 zero.
+Zero retains the municipal query. The positive cells are a nearest-cell
+sample of the saved 3 m NOAA NCEI CUDEM 2018 v2 Wildwoods grid, using
+ncei19_n39x00_w075x00_2018v2 and ncei19_n39x25_w075x00_2018v2. The input
+surveys can be older than the tile release. This is an estimate for
+visualization only, unsuitable for navigation or emergency decisions.
+
+Run build_open_water.py with the positive-down Wildwoods-Depth-ft-NAVD88.tif
+to reproduce the bed. The assembler checks the decompressed digest and the
+reader requires the matching grid, ground and group IDs. Only zero-delay
+tidal source cells with a nonpositive entry sill, no land, development or
+road flags, and valid bathymetry are included. All remaining cells retain
+the published coastal model. No routing sills or parcel and road impact
+computations are changed.
+
+For these source cells the browser uses the published NAVD88 surface minus
+the historical bed, clamped at zero, for the layer, export, click and time
+series. Observed and modeled views use the selected catalog stage. The
+display datum is applied only to the tide label. The depth gradient in open
+water extends through 50 ft. The public chart bypasses grouped numeric
+blocks in these cells because a group can span a channel with varying bed
+heights. A missing frame does not become a zero-depth reading.

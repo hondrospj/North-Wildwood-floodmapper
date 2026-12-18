@@ -3,6 +3,8 @@
 (() => {
   "use strict";
   const {town,base,gridId,width,height,gauge,station,offset} = {"town":"north","base":"https://floodmapperv1.b-cdn.net/ShorelySafe/NorthWildwood/coastal-v1/","gridId":"c1d814f426aaeb93c361177f","width":2186,"height":2824,"gauge":"01411360","station":"8535581","offset":-2.75};
+  // The assembled North Wildwood map embeds the reviewed local bed grid.
+  const water=typeof northWildwoodWater==="undefined"?null:northWildwoodWater;
   const runs = new Map(), labels = ["mean","lowEnd","highEnd"];
   const id = v => typeof v==="string" && /^[a-f0-9]{24}$/.test(v);
   let current, pending, catalog, gridPromise;
@@ -17,6 +19,7 @@
        m.folder!==(past?"past/"+gridId+"/":"cycles/"+m.run+"/")||
        Object.keys(m.frames).length!==(past?1757:1011) ||
        !Object.values(m.frames).every(f=>id(f.depth)&&id(f.dynamic)&&id(f.query))) throw Error("Incompatible flood grid");
+    if(water&&!water.compatible(m))throw Error("Open-water and municipal grids differ");
     if (current && m.groupId!==current.groupId) throw Error("Grid revision changed");
     if(past) return m;
     const f=m.forecast, t=Date.parse(f.forecastStartUtc);
@@ -74,6 +77,16 @@
     if(!row)throw Error("No published raster for "+key);
     return {pack,row,key};
   }
+  function frameLevel(entry,key){
+    return entry?.coastalRun?getStageValue(entry):Number(key.split("/")[1])/10;
+  }
+  function tidalDepth(point,entry,phase,stage){
+    const level=(entry&&getStageValue(entry))??stage;
+    if(!Number.isFinite(level)||entry?.isMissingObservedHour||entry?.isMissingTimelineFrame)return null;
+    const key=keyFor(entry,phase,level);
+    if(entry?.coastalRun&&!runs.get(entry.coastalRun)?.frames[key])return null;
+    return water.depth(point.bedMillift,frameLevel(entry,key));
+  }
   function display(){return currentFloodLayer?._floodmapperFrame;}
   async function overlay(mode,stage,phase,entry,series,isCurrent){
     const {pack,row,key}=await lookup(entry,phase,stage);
@@ -83,8 +96,12 @@
       const filename=row[mode]+ext,url=base+pack.folder+filename;
       const image=await getDrainageRasterImage(url);
       if(typeof isCurrent==="function"&&!isCurrent())return null;
-      if(image?.naturalWidth===width && image.naturalHeight===height)
-        return {url,image,filename,modelStageFt:entry?.coastalRun?getStageValue(entry):Number(key.split("/")[1])/10};
+      if(image?.naturalWidth===width && image.naturalHeight===height){
+        const level=frameLevel(entry,key);
+        if(!water)return {url,image,filename,modelStageFt:level};
+        const result=await water.overlay(image,url,level,mode);
+        return typeof isCurrent==="function"&&!isCurrent()?null:result;
+      }
     }
     throw Error("No verified image for "+key);
   }
@@ -166,7 +183,10 @@
     const project=currentFloodLayer?._worldFileAffine?latLngToWorldFilePixel:latLngToDepthQueryPixel;
     const xy=project(lat,lon,width,height);
     if(!xy||xy.x<0||xy.x>=width||xy.y<0||xy.y>=height)return null;
-    const g=await terrain(),i=(xy.y*width+xy.x)*4;
+    const index=xy.y*width+xy.x;
+    const bedMillift=water?(await water.grid()).bed[index]:0;
+    if(bedMillift)return {bedMillift,elevation:-bedMillift/1000};
+    const g=await terrain(),i=index*4;
     const group=groupAt(g.groups,i);
     if(!group)return null;
     const point={group,cache:new Map(),elevation:(g.values[i]*256+g.values[i+1]-32768)/10};
@@ -174,6 +194,7 @@
     return point;
   }
   function depth(point,entry,phase,stage){
+    if(point?.bedMillift)return tidalDepth(point,entry,phase,stage);
     if(!point?.cache)return null;
     const key=(entry?.coastalRun||"past")+"/"+keyFor(entry,phase,(entry&&getStageValue(entry))??stage);
     if(point.cache.has(key))return point.cache.get(key);
@@ -236,7 +257,8 @@
     return true;
   }
   async function prepare(point,location,entries){
-    if(!point?.cache)return;
+    // No grouped query can represent spatially distinct beds in one tidal group.
+    if(point?.bedMillift||!point?.cache)return;
     const valid=entries.filter(e=>e&&!e.isMissingObservedHour&&!e.isMissingTimelineFrame&&Number.isFinite(getStageValue(e)));
     if(valid.length>1&&valid[0].coastalRun){
       try{
@@ -267,6 +289,7 @@
     if(town==="north")window.floodmapperStartupForecast={url:FORECAST_URL,load:forecast};
     if(typeof physicsForecastApplies==="function")physicsForecastApplies=()=>false;
     if(typeof physicsManifestMatchesForecastCycle==="function")physicsManifestMatchesForecastCycle=()=>false;
+    if(water)water.installPopup();
     getHydraulicOverlayRecord=overlay;
     getOverlayStage=value=>Number.isFinite(value)?Math.max(-5,Math.min(20,value)):null;
     sampleDepthModel=sample;
