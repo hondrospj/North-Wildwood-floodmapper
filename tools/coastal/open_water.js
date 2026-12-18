@@ -1,9 +1,9 @@
-// A display correction for direct tidal sources only. In model.depthAt these
-// cells have no routing delay. Both the bed and the tide use NAVD88 feet.
+// Replace the floor only in verified tidal water. Direct cells use the
+// published tide, other channels keep the routed surface from their group.
 // The 5 ft display grid samples the historical 3 m CUDEM without interpolation.
 const northWildwoodWater = (() => {
   "use strict";
-  const width=2186,height=2824, count=440618;
+  const width=2186,height=2824, count=486084;
   const data="__OPEN_WATER_GZIP__";
   const frames=new Map();
   let decoded;
@@ -11,7 +11,7 @@ const northWildwoodWater = (() => {
     if(!decoded)decoded=(async()=>{
       const bytes=Uint8Array.from(atob(data),ch=>ch.charCodeAt(0));
       const stream=new Blob([bytes]).stream().pipeThrough(new DecompressionStream("gzip"));
-      const bed=new Uint16Array(await new Response(stream).arrayBuffer());
+      const bed=new Uint32Array(await new Response(stream).arrayBuffer());
       if(bed.length!==width*height)throw Error("Wrong open-water grid dimensions");
       const cells=new Uint32Array(count);
       let n=0;
@@ -40,11 +40,18 @@ const northWildwoodWater = (() => {
     const t=(d-stops[j-1])/(stops[j]-stops[j-1]);
     return ramp[j].map((c,i)=>Math.round(c*t+ramp[j-1][i]*(1-t)));
   });
-  function paint(pixels,bed,cells,level,mode){
+  function routedDepth(bed,originalDepth){
+    // The routed model measures water above a -3.5 ft placeholder at these
+    // cells only. Keep zero dry, including when there is no admitted flow.
+    if(!Number.isFinite(originalDepth))return null;
+    return originalDepth>0?depth(bed,originalDepth-3.5):0;
+  }
+  function paint(pixels,bed,cells,level,mode,table){
     if(!Number.isFinite(level))throw Error("Missing NAVD88 water level");
     for(let k=0;k<cells.length;k++){
       const i=cells[k],p=i*4;
-      const feet=depth(bed[i],level);
+      const code=bed[i],group=code>>>16;
+      const feet=group?routedDepth(code&65535,table(group)):depth(code&65535,level);
       if(!feet){
         pixels[p]=pixels[p+1]=pixels[p+2]=pixels[p+3]=0;
         continue;
@@ -54,8 +61,8 @@ const northWildwoodWater = (() => {
       pixels[p]=color[0];pixels[p+1]=color[1];pixels[p+2]=color[2];pixels[p+3]=225;
     }
   }
-  async function overlay(image,url,level,mode){
-    const key=JSON.stringify([mode,url,level]);
+  async function overlay(image,url,level,mode,query,table){
+    const key=JSON.stringify([mode,url,level,query]);
     const result=await getCachedRasterComposite(frames,key,12,null,async()=>{
       const {bed,cells}=await grid();
       const canvas=document.createElement("canvas");
@@ -64,7 +71,7 @@ const northWildwoodWater = (() => {
         const ctx=canvas.getContext("2d",{willReadFrequently:true});
         ctx.drawImage(image,0,0);
         const rgba=ctx.getImageData(0,0,width,height);
-        paint(rgba.data,bed,cells,level,mode);
+        paint(rgba.data,bed,cells,level,mode,table);
         ctx.putImageData(rgba,0,0);
         return {url:await canvasToDrainageObjectUrl(canvas),modelStageFt:level,
           filename:"north-wildwood-"+mode+"-"+level+".png",openWater:true};
@@ -95,5 +102,5 @@ const northWildwoodWater = (() => {
         'NOAA CUDEM 2018 · Estimate only<br>Not for navigation</div>'+buildPointDepthChartActionHtml()+'</div>';
     };
   }
-  return {grid,compatible,depth,overlay,paint,installPopup};
+  return {grid,compatible,depth,routedDepth,overlay,paint,installPopup};
 })();

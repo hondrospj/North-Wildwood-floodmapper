@@ -9,6 +9,7 @@ import json
 from pathlib import Path
 import sys
 
+from PIL import Image
 import numpy as np
 from rasterio import Affine, open as open_raster
 from rasterio.warp import reproject, Resampling
@@ -25,7 +26,7 @@ def grid(name, dtype):
     return np.frombuffer(gzip.decompress(raw), dtype=dtype)
 
 
-def build(path):
+def build(path, group_path):
     # Same 5-US-survey-foot grid as the municipal master and its published PNGs.
     depths = np.zeros(SHAPE, dtype='float32')
     with open_raster(path) as src:
@@ -39,22 +40,36 @@ def build(path):
                   dst_transform=Affine(5, 0, 401465, 0, -5, 70425),
                   dst_crs='EPSG:6527', resampling=Resampling.nearest)
     flags = grid('masks.gz', 'u1').reshape(SHAPE)
-    ground, entry, _, seconds = grid('routes.gz', '<i2').reshape(*SHAPE, 4).transpose(2, 0, 1)
+    ground, entry, outlet, seconds = grid('routes.gz', '<i2').reshape(*SHAPE, 4).transpose(2, 0, 1)
     # Model.depthAt uses the unattenuated tide here. Never open a routed basin,
     # change a sill, or use submerged historical terrain underneath developed land.
     source = ((flags == 0) & (ground != -32768) & (entry <= 0) & (seconds == 0))
-    eligible = source & (depths > 0)
-    if np.count_nonzero(eligible) != 440618 or depths[eligible].max() > 55:
+    # Segments between source polygons have a short but nonzero travel time.
+    # Only adjust the unimpeded, flat -3.5 ft channel there. Carry the real
+    # routing group so a delayed water level never becomes an undelayed tide.
+    routed = ((flags == 0) & (ground == -35) & (entry == -35) & (seconds > 0)
+              & (seconds < 32767) & (outlet == -35) & (depths > 0))
+    with Image.open(group_path) as img:
+        rgb = np.asarray(img.convert('RGB'))
+    if (rgb.shape != (*SHAPE, 3) or hashlib.sha256(rgb.tobytes()).hexdigest()[:24]
+            != '91227de34be172960c158e3e'):
+        raise ValueError('Unknown coastal routing groups')
+    group = rgb[routed].astype('uint32') @ [65536, 256, 1]
+    if np.any((group <= 0) | (group > 65535)) or np.count_nonzero(routed) != 45466:
+        raise ValueError('Unexpected routed channel groups')
+    eligible = (source | routed) & (depths > 0)
+    if np.count_nonzero(eligible) != 486084 or depths[eligible].max() > 55:
         raise ValueError('Unexpected CUDEM coverage or vertical scale')
     # Zero means keep the original model. Store only the static bed, never
     # pre-encode stage + depth into the 65.535 ft limit of old query tables.
-    result = np.zeros(SHAPE, dtype='<u2')
+    result = np.zeros(SHAPE, dtype='<u4')
     result[eligible] = np.maximum(1, np.rint(depths[eligible].astype(float) * 1000))
+    result[routed] |= group.astype('uint32') << 16
     data = result.tobytes()
     print('count', np.count_nonzero(result), 'sample', result[523,1443],
-          'maximum', result.max(), 'sha256', hashlib.sha256(data).hexdigest())
+          'maximum', (result & 65535).max(), 'sha256', hashlib.sha256(data).hexdigest())
     (GRID / 'open-water.gz').write_bytes(gzip.compress(data, compresslevel=9, mtime=0))
 
 
 if __name__ == '__main__':
-    build(sys.argv[1])
+    build(sys.argv[1], sys.argv[2])

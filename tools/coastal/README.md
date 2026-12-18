@@ -66,7 +66,9 @@ with the renderer's dependencies installed for the byte comparison.
 ## Open-water depths
 
 The assembled mapper embeds grid/open-water.gz, an aligned 2,186 × 2,824
-little-endian uint16 grid of thousandths of a foot below NAVD88 zero.
+little-endian uint32 grid. The lower 16 bits store thousandths of a foot
+below NAVD88 zero. The upper 16 bits are zero for direct sources or give
+the verified water routing group in delayed channel segments.
 Zero retains the municipal query. The positive cells are a nearest-cell
 sample of the saved 3 m NOAA NCEI CUDEM 2018 v2 Wildwoods grid, using
 ncei19_n39x00_w075x00_2018v2 and ncei19_n39x25_w075x00_2018v2. The input
@@ -74,10 +76,14 @@ surveys can be older than the tile release. This is an estimate for
 visualization only, unsuitable for navigation or emergency decisions.
 
 Run build_open_water.py with the positive-down Wildwoods-Depth-ft-NAVD88.tif
+and 91227de34be172960c158e3e.png from a published North Wildwood cycle
 to reproduce the bed. The assembler checks the decompressed digest and the
-reader requires the matching grid, ground and group IDs. Only zero-delay
-tidal source cells with a nonpositive entry sill, no land, development or
-road flags, and valid bathymetry are included. All remaining cells retain
+reader requires the matching grid, ground and group IDs. The included cells have no land, development or
+road flags and have valid bathymetry. They are either direct tidal sources
+with a nonpositive sill or open-water segments with a finite travel time
+and identical −3.5 ft placeholder ground, entry and outlet levels. For the
+latter the reader recovers the routed surface from the published group
+depth plus the original ground. A dry routed cell stays dry. All remaining cells retain
 the published coastal model. No routing sills or parcel and road impact
 computations are changed.
 
@@ -86,5 +92,5 @@ the historical bed, clamped at zero, for the layer, export, click and time
 series. Observed and modeled views use the selected catalog stage. The
 display datum is applied only to the tide label. The depth gradient in open
 water extends through 50 ft. The public chart bypasses grouped numeric
-blocks in these cells because a group can span a channel with varying bed
-heights. A missing frame does not become a zero-depth reading.
+blocks for direct tidal sources. For delayed segments, it keeps the original
+bytes in cache and applies the bed once when reading each depth. A missing frame does not become a zero-depth reading.

@@ -94,12 +94,14 @@
     if(!["depth","dynamic"].includes(mode))throw Error("Unrecognized overlay mode");
     for(const ext of [".webp",".png"]){
       const filename=row[mode]+ext,url=base+pack.folder+filename;
-      const image=await getDrainageRasterImage(url);
+      const [image,table]=await Promise.all([
+        getDrainageRasterImage(url),water?depthTable(entry,phase,stage):null
+      ]);
       if(typeof isCurrent==="function"&&!isCurrent())return null;
       if(image?.naturalWidth===width && image.naturalHeight===height){
         const level=frameLevel(entry,key);
         if(!water)return {url,image,filename,modelStageFt:level};
-        const result=await water.overlay(image,url,level,mode);
+        const result=await water.overlay(image,url,level,mode,row.query,group=>groupDepth(table,group));
         return typeof isCurrent==="function"&&!isCurrent()?null:result;
       }
     }
@@ -184,8 +186,16 @@
     const xy=project(lat,lon,width,height);
     if(!xy||xy.x<0||xy.x>=width||xy.y<0||xy.y>=height)return null;
     const index=xy.y*width+xy.x;
-    const bedMillift=water?(await water.grid()).bed[index]:0;
-    if(bedMillift)return {bedMillift,elevation:-bedMillift/1000};
+    const code=water?(await water.grid()).bed[index]:0;
+    if(code){
+      const bedMillift=code&65535;
+      const point={bedMillift,elevation:-bedMillift/1000,group:code>>>16};
+      if(point.group){
+        point.cache=new Map();
+        await read(point,f.entry,f.phase,f.stage);
+      }
+      return point;
+    }
     const g=await terrain(),i=index*4;
     const group=groupAt(g.groups,i);
     if(!group)return null;
@@ -194,10 +204,13 @@
     return point;
   }
   function depth(point,entry,phase,stage){
-    if(point?.bedMillift)return tidalDepth(point,entry,phase,stage);
+    if(point?.bedMillift&&!point.group)return tidalDepth(point,entry,phase,stage);
     if(!point?.cache)return null;
     const key=(entry?.coastalRun||"past")+"/"+keyFor(entry,phase,(entry&&getStageValue(entry))??stage);
-    if(point.cache.has(key))return point.cache.get(key);
+    if(point.cache.has(key)){
+      const raw=point.cache.get(key);
+      return point.bedMillift?water.routedDepth(point.bedMillift,raw):raw;
+    }
     const f=display();
     read(point,entry,phase,stage).then(()=>{if(f===display()&&f?.entry===entry)updatePersistentDepthQueryPopup();}).catch(()=>{});
     return null;
@@ -257,8 +270,9 @@
     return true;
   }
   async function prepare(point,location,entries){
-    // No grouped query can represent spatially distinct beds in one tidal group.
-    if(point?.bedMillift||!point?.cache)return;
+    // Direct tidal points need no query. Delayed cells cache the original
+    // depth bytes, then depth() applies each pixel's bed exactly once.
+    if(!point?.cache)return;
     const valid=entries.filter(e=>e&&!e.isMissingObservedHour&&!e.isMissingTimelineFrame&&Number.isFinite(getStageValue(e)));
     if(valid.length>1&&valid[0].coastalRun){
       try{
