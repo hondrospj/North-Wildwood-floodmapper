@@ -160,6 +160,23 @@ function restoreReleaseBytes(bytes, entry, scope) {
   return restored;
 }
 
+const MAP_RELIABILITY_PATH = "tools/fixtures/north-wildwood-20261219-map-reliability.json";
+const priorMapReliabilitySnapshot = Boolean(process.env.NWW_PARITY_ROOT) && process.argv.includes("--prior-map-reliability-snapshot");
+const mapReliabilityText = fs.readFileSync(localPath(MAP_RELIABILITY_PATH));
+assert.equal(hashReleaseBytes(mapReliabilityText), "96d8f32a4e7df2c4fff8eccce58d6b7836fbad77f901069ad3c3ae292e9ddd85", "Retain the map reliability inverse");
+const mapReliability = JSON.parse(mapReliabilityText);
+assert.equal(mapReliability.schemaVersion, 1);
+assert.equal(mapReliability.baselineCommit, "c6eac4aad135c1fe0df07edd0c94d9b49feedf74");
+const mapReliabilityFiles = new Map(mapReliability.files.map(entry => [entry.source, entry]));
+function readBeforeMapReliability(relative) {
+  const bytes = fs.readFileSync(localPath(relative));
+  const entry = mapReliabilityFiles.get(relative);
+  return priorMapReliabilitySnapshot || !entry ? bytes : restoreReleaseBytes(bytes, entry, "map reliability");
+}
+if (!priorMapReliabilitySnapshot) {
+  for (const entry of mapReliability.files) readBeforeMapReliability(entry.source);
+}
+
 const STABLE_LAYERS_PATH = "tools/fixtures/north-wildwood-20261212-stable-layers.json";
 const priorStableLayersSnapshot = Boolean(process.env.NWW_PARITY_ROOT) && process.argv.includes("--prior-stable-layers-snapshot");
 const stableLayersText = fs.readFileSync(localPath(STABLE_LAYERS_PATH));
@@ -169,7 +186,7 @@ assert.equal(stableLayers.schemaVersion, 1);
 assert.equal(stableLayers.baselineCommit, "2f9de422546602702d8b7d83877b1014a011b433");
 const stableLayersFiles = new Map(stableLayers.files.map(entry => [entry.source, entry]));
 function readBeforeStableLayers(relative) {
-  const bytes = fs.readFileSync(localPath(relative));
+  const bytes = readBeforeMapReliability(relative);
   const entry = stableLayersFiles.get(relative);
   return priorStableLayersSnapshot || !entry ? bytes : restoreReleaseBytes(bytes, entry, "stable Layers layout");
 }
@@ -3114,6 +3131,7 @@ if (process.argv.includes("--self-test")) {
       SHARED_APP_PATH, ...sharedApp.files.map(file => file.source), ...sharedApp.added.map(file => file.source),
       FIRST_MAP_PAINT_PATH, ...firstMapPaint.files.map(file => file.source), ...firstMapPaint.added.map(file => file.source),
       DATA_DELIVERY_PATH, ...dataDelivery.files.map(file => file.source), ...dataDelivery.added.map(file => file.source),
+      MAP_RELIABILITY_PATH, ...mapReliability.files.map(file => file.source),
       STABLE_LAYERS_PATH, ...stableLayers.files.map(file => file.source),
       POINT_DEPTH_PLOTS_PATH, ...pointDepthPlots.files.map(file => file.source),
       RANKED_TERRAIN_PATH, ...rankedTerrain.files.map(file => file.source),
@@ -3151,7 +3169,8 @@ if (process.argv.includes("--self-test")) {
     const runRelease = (args = []) => spawnSync(process.execPath, [fileURLToPath(import.meta.url), ...args], {
       env: { ...process.env, NWW_PARITY_ROOT: scratch }, encoding: "utf8"
     });
-    const runBeforeStableLayers = (args = []) => runRelease(["--prior-stable-layers-snapshot", ...args]);
+    const runBeforeMapReliability = (args = []) => runRelease(["--prior-map-reliability-snapshot", ...args]);
+    const runBeforeStableLayers = (args = []) => runBeforeMapReliability(["--prior-stable-layers-snapshot", ...args]);
     const runBeforePointDepthPlots = (args = []) => runBeforeStableLayers(["--prior-point-depth-plots-snapshot", ...args]);
     const runBeforeRankedTerrain = (args = []) => runBeforePointDepthPlots(["--prior-ranked-terrain-snapshot", ...args]);
     const runBeforePointChart = (args = []) => runBeforeRankedTerrain(["--prior-point-chart-snapshot", ...args]);
@@ -3193,12 +3212,21 @@ if (process.argv.includes("--self-test")) {
       }
     };
     assertMutationsRejected([
+      ["altered map reliability inverse", path.join(scratch, MAP_RELIABILITY_PATH), Buffer.concat([mapReliabilityText, Buffer.from(" ")])],
+      ...mapReliability.files.map(entry => {
+        const target = path.join(scratch, entry.source);
+        return ["unreviewed map reliability change in " + entry.source, target, Buffer.concat([fs.readFileSync(target), Buffer.from("\n")])];
+      })
+    ], runRelease);
+    for (const entry of mapReliability.files) fs.writeFileSync(path.join(scratch, entry.source), readBeforeMapReliability(entry.source));
+    assert.equal(runBeforeMapReliability().status, 0, "The exact application before the map reliability change must pass");
+    assertMutationsRejected([
       ["altered stable Layers inverse", path.join(scratch, STABLE_LAYERS_PATH), Buffer.concat([stableLayersText, Buffer.from(" ")])],
       ...stableLayers.files.map(entry => {
         const target = path.join(scratch, entry.source);
         return ["unreviewed Layers layout change in " + entry.source, target, Buffer.concat([fs.readFileSync(target), Buffer.from("\n")])];
       })
-    ], runRelease);
+    ], runBeforeMapReliability);
     for (const entry of stableLayers.files) fs.writeFileSync(path.join(scratch, entry.source), readBeforeStableLayers(entry.source));
     assert.equal(runBeforeStableLayers().status, 0, "The exact application before the Layers layout change must pass");
     assertMutationsRejected([

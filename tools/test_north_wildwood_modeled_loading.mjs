@@ -68,7 +68,7 @@ function setup() {
     }
   });
   for (const name of ['getTimelineIntervalMinutes','getReturnIntervalRecord','getReturnIntervalLabel',
-    'updateReturnIntervalButtons','buildReturnIntervalDailyMaximumSeries','buildReturnIntervalDisplaySeries',
+    'updateReturnIntervalButtons','getReturnIntervalStormDay','buildReturnIntervalDailyMaximumSeries','buildReturnIntervalDisplaySeries',
     'loadReturnInterval','switchReturnInterval','setTimelineIntervalMinutes','switchOverlayMode','switchDataMode']) {
     vm.runInContext(extract(name), c);
   }
@@ -79,6 +79,7 @@ function assertModeled(h, years=10, cadence=60) {
   assert.equal(c.currentDataMode,'return-interval'); assert.equal(c.currentViewType,'return-interval');
   assert.equal(c.currentTimelineIntervalMinutes,cadence); assert.equal(c.currentReturnIntervalYears,years);
   assert.ok(c.currentSeriesHours.length); assert.ok(c.currentSeriesHours.every(entry => Number.isFinite(entry.offsetHours)));
+  if (cadence===1440) assert.equal(c.currentSeriesHours.length,1,'A 24-hour storm has one daily maximum.');
   assert.equal(c.currentSelectedLabel,`${c.getReturnIntervalLabel(years)} Flood`);
   assert.equal(c.currentSeriesHours[c.currentHourIndex].offsetHours,0,'A new modeled choice must start at its peak.');
   assert.equal(c.currentSeriesHours[c.currentHourIndex].navd88StageFt,record.targetNavd88Ft);

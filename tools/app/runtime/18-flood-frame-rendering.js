@@ -12,7 +12,9 @@
       const status = document.getElementById("floodFrameStatus");
       if (!status) return;
       const freshness = currentDataMode === "forecast" ? getForecastFreshness(getForecastSourceForNotice()) : null;
-      const forecastNotice = freshness?.state === "stale"
+      const forecastNotice = freshness?.state === "expired"
+        ? `Forecast expired ${formatFixedESTFromUtc(freshness.timestamp, true)}. Select Forecast to refresh.`
+        : freshness?.state === "stale"
         ? `Forecast from ${formatFixedESTFromUtc(freshness.timestamp, true)} is over 72 hours old. Select Forecast to check for an update.`
         : "";
       const message = [forecastNotice, status.dataset.frameMessage].filter(Boolean).join(" ");
@@ -20,7 +22,7 @@
       const top = timeline?.getBoundingClientRect().top;
       if (Number.isFinite(top)) status.style.setProperty("--flood-status-bottom", `${Math.max(24, window.innerHeight - top + 70)}px`);
       if (status.textContent !== message) status.textContent = message;
-      status.dataset.state = status.dataset.frameState || "info";
+      status.dataset.state = freshness?.state === "expired" ? "error" : status.dataset.frameState || "info";
       status.hidden = !message;
     }
 
@@ -51,11 +53,20 @@
     }
 
     function reportFloodFrameFailure() {
+      // A previous time is safe to keep only if it still matches the controls
+      // and the committed selection. Mode changes can replace the entire series.
+      const shown = currentFloodLayer?._floodmapperFrame;
+      if (shown && (shown.dataMode !== currentDataMode || shown.overlayMode !== currentOverlayMode ||
+          shown.entry !== currentSeriesHours[currentHourIndex])) {
+        clearFloodLayer();
+      }
       const retained = Boolean(currentFloodLayer && map?.hasLayer(currentFloodLayer));
       if (typeof floodFrameState !== "undefined") floodFrameState = "failed";
       document.body.dataset.floodFrame = "failed";
       document.body.dataset.floodFrameRecovery = "failed";
-      setFloodFrameStatus(retained ? "" : "Flood layer unavailable.", "error");
+      setFloodFrameStatus(retained
+        ? "Selected time unavailable. Showing the previous time. Select a time to retry."
+        : "Flood layer unavailable. Select the map or time again to retry.", "error");
       if (!retained && typeof markInitialFloodFrameFailed === "function") markInitialFloodFrameFailed();
       if (typeof stopPlayback === "function") stopPlayback();
     }
@@ -229,9 +240,7 @@ function getEntryESTDate(entry) {
     function formatTimelineDayLabel(entry) {
       if (entry?.topTideDateOnly) return formatTopTideDateLabelFromEntry(entry);
       if (entry?.returnIntervalYears) {
-        const halfWindow = Number(returnIntervalData?.windowHours || 84) / 2;
-        const dayNumber = Math.max(1, Math.floor((Number(entry.offsetHours) + halfWindow) / 24) + 1);
-        return `Day ${dayNumber}`;
+        return `Day ${getReturnIntervalStormDay(Number(entry.offsetHours))}`;
       }
       const est = getEntryESTDate(entry);
       if (!est) return "--";
@@ -243,9 +252,7 @@ function getEntryESTDate(entry) {
     function sameEntryESTDay(a, b) {
       if (a?.returnIntervalYears || b?.returnIntervalYears) {
         if (!(a?.returnIntervalYears && b?.returnIntervalYears)) return false;
-        const halfWindow = Number(returnIntervalData?.windowHours || 84) / 2;
-        const dayFor = entry => Math.max(1, Math.floor((Number(entry.offsetHours) + halfWindow) / 24) + 1);
-        return dayFor(a) === dayFor(b);
+        return getReturnIntervalStormDay(Number(a.offsetHours)) === getReturnIntervalStormDay(Number(b.offsetHours));
       }
       const da = getEntryESTDate(a);
       const db = getEntryESTDate(b);

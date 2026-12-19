@@ -46,7 +46,11 @@ async function modeledChoiceText(page) {
   const years=[1,2,5,10,20,50,100,200,500,1000,2000,5000,10000];
   const expectedIds=years.map(years=>`return${years}Btn`);
   const select=page.locator('#nwwCompactReturnPeriod');
-  if(!await select.isVisible())return choiceText(page,'.return-interval-grid button',expectedIds);
+  if(!await select.isVisible()){
+    const choices=await choiceText(page,'.return-interval-grid button',expectedIds);
+    for(const choice of choices)assert.equal(choice.lines.length,1,choice.id+' must fit on one line');
+    return choices;
+  }
   const choices=await select.evaluate(e=>{
     const style=getComputedStyle(e),box=e.getBoundingClientRect();
     const probe=document.createElement('span');

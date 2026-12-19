@@ -18,21 +18,19 @@ try {
   await page.route("**/forecast.json*", route => route.fulfill({ json: forecast }));
   await page.goto(url, { waitUntil: "domcontentloaded", timeout: 90000 });
   await page.waitForFunction(() => document.body.classList.contains("nw-app-ready") &&
-    floodFrameState === "ready", null, { timeout: 90000 });
+    floodFrameState === "failed", null, { timeout: 90000 });
 
   const status = page.locator("#floodFrameStatus");
-  await status.waitFor({ state: "hidden" });
-  assert.equal(await page.evaluate(() => getForecastFreshness(getForecastSourceForNotice()).state), "expired");
-  assert.equal(await page.evaluate(() => getForecastSourceForNotice().forecastEndUtc), forecast.forecastEndUtc);
-  const displayedTime = await page.locator("#timeText").textContent();
-  assert.ok(displayedTime && displayedTime.trim() !== "--", "Keep the actual displayed frame time");
+  await status.waitFor({ state: "visible" });
+  assert.match(await status.innerText(), /Forecast expired.*refresh/);
+  assert.ok(await page.evaluate(() => !currentFloodLayer && !forecastData && !currentSeriesHours.length));
   for (const [width, height] of [[568, 320], [320, 240], [390, 844]]) {
     await page.setViewportSize({ width, height });
     await page.waitForFunction(() => document.body.dataset.unifiedLayout === "mobile");
     await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
-    assert.equal(await status.isHidden(), true, `Expired notice is omitted at ${width}×${height}`);
-    assert.equal(await page.locator("#timeText").textContent(), displayedTime);
-    assert.equal(await page.evaluate(() => floodFrameState), "ready");
+    assert.ok(await status.isVisible(), `Expiry is visible at ${width}×${height}`);
+    assert.equal(await page.evaluate(() => currentFloodLayer), null);
+    assert.equal(await page.evaluate(() => floodFrameState), "failed");
   }
 
   await page.locator("#mobileControlsToggle").press("Enter");
@@ -41,7 +39,7 @@ try {
     floodFrameState === "ready", null, { timeout: 90000 });
   await status.waitFor({ state: "hidden" });
   assert.deepEqual(errors, []);
-  console.log(`${engine} omits the expired notice during compact resize, retains forecast timestamps, and switches to Past.`);
+  console.log(`${engine} rejects expired forecasts, keeps the notice on compact screens, and switches to Past.`);
 } finally {
   await browser.close();
 }

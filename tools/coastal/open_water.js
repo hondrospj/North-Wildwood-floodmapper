@@ -28,18 +28,6 @@ const northWildwoodWater = (() => {
   function depth(bed,level){
     return bed&&Number.isFinite(level)?Math.max(0,level+bed/1000):null;
   }
-  // The normal land legend saturates at 5 ft. Give offshore cells their own
-  // scale, preserving the existing shallow-to-deep direction and opacity.
-  const stops=[0,1,3,5,10,20,30,40,50];
-  const ramp=[[147,247,248],[57,222,238],[14,191,228],[6,158,218],
-    [12,119,196],[23,77,164],[29,46,122],[21,28,84],[5,14,51]];
-  const colors=Array.from({length:501},(_,n)=>{
-    const d=n/10;
-    let j=1;
-    while(stops[j]<d)j++;
-    const t=(d-stops[j-1])/(stops[j]-stops[j-1]);
-    return ramp[j].map((c,i)=>Math.round(c*t+ramp[j-1][i]*(1-t)));
-  });
   function routedDepth(bed,originalDepth){
     // The routed model measures water above a -3.5 ft placeholder at these
     // cells only. Keep zero dry, including when there is no admitted flow.
@@ -57,7 +45,9 @@ const northWildwoodWater = (() => {
         continue;
       }
       // Direct sources enter at or below zero, the first Flood Stages band.
-      const color=mode==="dynamic"?DRAINAGE_STAGE_COLORS[0]:colors[Math.min(500,Math.round(feet*10))];
+      // Share the land palette and the catalog builder's tolerance at band
+      // edges. Only the color saturates at 5 ft. Numeric depths stay uncapped.
+      const color=mode==="dynamic"?DRAINAGE_STAGE_COLORS[0]:getDrainageDepthColor(feet+1e-8);
       pixels[p]=color[0];pixels[p+1]=color[1];pixels[p+2]=color[2];pixels[p+3]=225;
     }
   }

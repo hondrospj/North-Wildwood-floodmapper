@@ -97,6 +97,8 @@
       const valueText = (parts.length ? parts.join(" ") : bubble?.textContent)?.replace(/\s+/g, " ").trim();
       slider.setAttribute("aria-valuetext", valueText || "No time available");
       slider.disabled = !currentSeriesHours.length || slider.min === slider.max;
+      const play = document.getElementById("playBtn");
+      if (play) play.disabled = currentDataMode === "return-interval" && currentSeriesHours.length === 1;
     }
 
     function getSnapshotSubLabel(entry) {
@@ -104,7 +106,7 @@
         ? "Daily Max record • " + entry.rankedPeakNote : entry.rankedPeakNote;
       if (entry?.isDailyPeakOnly) return "Daily peak only • detailed observations unavailable";
       if (currentViewType === "forecast") return getForecastScenarioPercentileLabel();
-      if (currentViewType === "return-interval") return `Synthetic ${returnIntervalData?.windowHours || 84}-hour storm`;
+      if (currentViewType === "return-interval") return `Synthetic ${returnIntervalData?.windowHours || 24}-hour storm`;
       if (isCrestOnlySelection(entry)) return "Maximum extent only";
       if (currentViewType === "top-tide") {
         return `${getTimelineIntervalLabel()} record`;
