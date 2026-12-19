@@ -117,7 +117,9 @@ try {
   await review(page);
   await page.locator('#exportAspectSquareBtn').click();await page.locator('#exportIntervalDailyBtn').click();
   const modeled=await page.evaluate(()=>getDownloadFrameItems().map(item=>({time:item.entry.timeUtc,stage:getStageValue(item.entry),day:item.entry.syntheticStormDay})));
-  assert.deepEqual(modeled,main);assert.equal(modeled.length,2);
+  assert.deepEqual(modeled,main);assert.equal(modeled.length,1);
+  assert.equal(modeled[0].day,1);
+  assert.equal(Date.parse(modeled[0].time),(modeledBounds[0]+modeledBounds[1])/2,'Export the peak of the 24-hour storm');
   result.states.push({label:'modeled-daily',main,export:modeled});
   result.checks.push('Modeled Daily Max frame instants, storm-day bins and stages match the main timeline');
   if(name==='chromium') {
@@ -131,7 +133,7 @@ try {
     assert.equal(gif.width,1500);assert.equal(gif.height,1500);
     assert.equal(gif.frames.length,modeled.length);assert.ok(gif.frames.every(frame=>frame.delayMs===1000));
     result.states.push({label:'actual-gif',file:path.basename(file),...gif});
-    result.checks.push('Actual modeled GIF downloads at 1500 × 1500 with two 1,000 ms frames');
+    result.checks.push('Actual modeled GIF downloads at 1500 × 1500 with one 1,000 ms peak frame');
   }
   await page.close();
 

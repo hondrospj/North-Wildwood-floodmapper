@@ -228,11 +228,13 @@
         : sampleCanonicalHydraulicSeries(rawSeries, getTimelineIntervalMinutes());
 
       let index;
-      if (preferredEntry) {
+      const selectedDayIndex = daily ? series.findIndex(entry => entry?.observedDate === dateStr) : -1;
+      if (selectedDayIndex >= 0) {
+        index = selectedDayIndex;
+      } else if (preferredEntry) {
         index = findClosestMeasuredEntryIndex(series, preferredEntry);
       } else if (daily) {
-        const selectedDayIndex = series.findIndex(entry => entry?.observedDate === dateStr);
-        index = selectedDayIndex >= 0 ? selectedDayIndex : getPeakHourIndex(series);
+        index = getPeakHourIndex(series);
       } else if (options.dayStep) {
         index = options.dayStep < 0 ? Math.max(0, series.length - 1) : 0;
       } else if (preferredHourIndex != null) {
@@ -529,7 +531,7 @@
     }
 
     async function switchOverlayMode(mode) {
-      if (mode === currentOverlayMode) return;
+      if (mode === currentOverlayMode && (typeof floodFrameState === "undefined" || floodFrameState !== "failed")) return;
 
       stopPlayback();
       const index = getTimelineNavigationIndex();
@@ -582,6 +584,7 @@
       const retryStale = mode === "forecast" && Boolean(getForecastFreshness(getForecastSourceForNotice()).state);
       const replayEntry = retryStale && currentViewType === "forecast" ? currentSeriesHours[currentHourIndex] : null;
       if (!retryStale && mode === currentDataMode && currentViewType !== "top-tide" && currentSeriesHours.length
+          && (typeof floodFrameState === "undefined" || floodFrameState !== "failed")
           && loadTopTideEvent.pendingSelectionGeneration !== selectionGeneration) return;
       const generation = ++selectionGeneration;
       modeFailureGeneration = generation;

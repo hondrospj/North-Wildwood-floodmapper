@@ -1263,7 +1263,8 @@ function cloneStyleObject(value) {
     async function switchForecastScenario(scenario) {
       if (!FORECAST_SCENARIOS[scenario]) return;
       if (scenario === currentForecastScenario && currentDataMode === "forecast"
-          && (currentSeriesHours.length || loadForecast.pendingSelectionGeneration === selectionGeneration)
+          && ((currentSeriesHours.length && (typeof floodFrameState === "undefined" || floodFrameState !== "failed")) ||
+              loadForecast.pendingSelectionGeneration === selectionGeneration)
           && loadTopTideEvent.pendingSelectionGeneration !== selectionGeneration) return;
       stopPlayback();
       const preferredEntry = currentDataMode === "forecast" ? currentSeriesHours[currentHourIndex] : null;
@@ -1274,7 +1275,7 @@ function cloneStyleObject(value) {
       updateForecastScenarioButtons();
       updateDataModeButtons();
       cancelPendingFloodFrame(false);
-      await loadForecast(preferredEntry, { preserveForecastDay: true });
+      await loadForecast(preferredEntry);
       if (floodSelectionToken !== lastRenderToken) return false;
       renderTopTides();
       await renderHour(currentHourIndex);
@@ -1311,23 +1312,30 @@ function cloneStyleObject(value) {
       }
     }
 
+    function getReturnIntervalStormDay(offsetHours) {
+      const windowHours = Number(returnIntervalData?.windowHours) || 24;
+      // Both ends are sampled. The terminal sample closes the last storm day
+      // even when it falls exactly 24 (or 48, etc.) hours from the start.
+      const day = Math.floor((offsetHours + windowHours / 2) / 24) + 1;
+      return Math.max(1, Math.min(day, Math.ceil(windowHours / 24)));
+    }
+
     function buildReturnIntervalDailyMaximumSeries(entries) {
       const source = Array.isArray(entries) ? entries : [];
-      const halfWindow = Number(returnIntervalData?.windowHours || 84) / 2;
       const bestByStormDay = new Map();
       source.forEach(entry => {
         const offset = Number(entry?.offsetHours);
         const stage = getStageValue(entry);
         if (!Number.isFinite(offset) || !Number.isFinite(stage)) return;
-        const dayIndex = Math.max(0, Math.floor((offset + halfWindow) / 24));
-        const existing = bestByStormDay.get(dayIndex);
-        if (!existing || stage > getStageValue(existing)) bestByStormDay.set(dayIndex, entry);
+        const day = getReturnIntervalStormDay(offset);
+        const existing = bestByStormDay.get(day);
+        if (!existing || stage > getStageValue(existing)) bestByStormDay.set(day, entry);
       });
       return Array.from(bestByStormDay.entries())
         .sort((a, b) => a[0] - b[0])
-        .map(([dayIndex, entry]) => ({
+        .map(([day, entry]) => ({
           ...entry,
-          syntheticStormDay: dayIndex + 1,
+          syntheticStormDay: day,
           observationInterval: "daily",
           timelineIntervalMinutes: 1440,
           isDailyMaximum: true,
@@ -1431,7 +1439,8 @@ function cloneStyleObject(value) {
       const requested = Number(years);
       if (!RETURN_INTERVAL_OPTIONS.includes(requested)) return;
       if (requested === currentReturnIntervalYears && currentDataMode === "return-interval" &&
-          (currentSeriesHours.length || loadReturnInterval.pendingSelection?.generation === selectionGeneration) &&
+          ((currentSeriesHours.length && (typeof floodFrameState === "undefined" || floodFrameState !== "failed")) ||
+              loadReturnInterval.pendingSelection?.generation === selectionGeneration) &&
           loadTopTideEvent.pendingSelectionGeneration !== selectionGeneration) return;
       stopPlayback();
       const generation = ++selectionGeneration;
@@ -2649,7 +2658,7 @@ function setDatumHelpOpen(isOpen) {
       depthLegend: {
         title: "Flood Depth Key",
         body: `
-          <p>Light blue is shallow water. Darker blue is deeper water.</p>
+          <p>Flooded land and open water use the same scale. Light blue shows shallow water. The darkest blue means <strong>5 ft or deeper</strong>. Select a location to see its estimated depth.</p>
           <p><strong>Uncertainty</strong> marks terrain below the selected water level that the connected flood model does not classify as flooded under the current filling conditions. Marshes and beaches are never changed just to complete a street route. During drainage, lag-retained street water is blue.</p>
         `
       },
@@ -8774,7 +8783,9 @@ function findClosestExportEntryForSlot(entries, slotMs, usedKeys = new Set(), to
       const status = document.getElementById("floodFrameStatus");
       if (!status) return;
       const freshness = currentDataMode === "forecast" ? getForecastFreshness(getForecastSourceForNotice()) : null;
-      const forecastNotice = freshness?.state === "stale"
+      const forecastNotice = freshness?.state === "expired"
+        ? `Forecast expired ${formatFixedESTFromUtc(freshness.timestamp, true)}. Select Forecast to refresh.`
+        : freshness?.state === "stale"
         ? `Forecast from ${formatFixedESTFromUtc(freshness.timestamp, true)} is over 72 hours old. Select Forecast to check for an update.`
         : "";
       const message = [forecastNotice, status.dataset.frameMessage].filter(Boolean).join(" ");
@@ -8782,7 +8793,7 @@ function findClosestExportEntryForSlot(entries, slotMs, usedKeys = new Set(), to
       const top = timeline?.getBoundingClientRect().top;
       if (Number.isFinite(top)) status.style.setProperty("--flood-status-bottom", `${Math.max(24, window.innerHeight - top + 70)}px`);
       if (status.textContent !== message) status.textContent = message;
-      status.dataset.state = status.dataset.frameState || "info";
+      status.dataset.state = freshness?.state === "expired" ? "error" : status.dataset.frameState || "info";
       status.hidden = !message;
     }
 
@@ -8813,11 +8824,20 @@ function findClosestExportEntryForSlot(entries, slotMs, usedKeys = new Set(), to
     }
 
     function reportFloodFrameFailure() {
+      // A previous time is safe to keep only if it still matches the controls
+      // and the committed selection. Mode changes can replace the entire series.
+      const shown = currentFloodLayer?._floodmapperFrame;
+      if (shown && (shown.dataMode !== currentDataMode || shown.overlayMode !== currentOverlayMode ||
+          shown.entry !== currentSeriesHours[currentHourIndex])) {
+        clearFloodLayer();
+      }
       const retained = Boolean(currentFloodLayer && map?.hasLayer(currentFloodLayer));
       if (typeof floodFrameState !== "undefined") floodFrameState = "failed";
       document.body.dataset.floodFrame = "failed";
       document.body.dataset.floodFrameRecovery = "failed";
-      setFloodFrameStatus(retained ? "" : "Flood layer unavailable.", "error");
+      setFloodFrameStatus(retained
+        ? "Selected time unavailable. Showing the previous time. Select a time to retry."
+        : "Flood layer unavailable. Select the map or time again to retry.", "error");
       if (!retained && typeof markInitialFloodFrameFailed === "function") markInitialFloodFrameFailed();
       if (typeof stopPlayback === "function") stopPlayback();
     }
@@ -8991,9 +9011,7 @@ function getEntryESTDate(entry) {
     function formatTimelineDayLabel(entry) {
       if (entry?.topTideDateOnly) return formatTopTideDateLabelFromEntry(entry);
       if (entry?.returnIntervalYears) {
-        const halfWindow = Number(returnIntervalData?.windowHours || 84) / 2;
-        const dayNumber = Math.max(1, Math.floor((Number(entry.offsetHours) + halfWindow) / 24) + 1);
-        return `Day ${dayNumber}`;
+        return `Day ${getReturnIntervalStormDay(Number(entry.offsetHours))}`;
       }
       const est = getEntryESTDate(entry);
       if (!est) return "--";
@@ -9005,9 +9023,7 @@ function getEntryESTDate(entry) {
     function sameEntryESTDay(a, b) {
       if (a?.returnIntervalYears || b?.returnIntervalYears) {
         if (!(a?.returnIntervalYears && b?.returnIntervalYears)) return false;
-        const halfWindow = Number(returnIntervalData?.windowHours || 84) / 2;
-        const dayFor = entry => Math.max(1, Math.floor((Number(entry.offsetHours) + halfWindow) / 24) + 1);
-        return dayFor(a) === dayFor(b);
+        return getReturnIntervalStormDay(Number(a.offsetHours)) === getReturnIntervalStormDay(Number(b.offsetHours));
       }
       const da = getEntryESTDate(a);
       const db = getEntryESTDate(b);
@@ -10180,6 +10196,8 @@ function formatSelectedObservedDate(dateStr) {
       const valueText = (parts.length ? parts.join(" ") : bubble?.textContent)?.replace(/\s+/g, " ").trim();
       slider.setAttribute("aria-valuetext", valueText || "No time available");
       slider.disabled = !currentSeriesHours.length || slider.min === slider.max;
+      const play = document.getElementById("playBtn");
+      if (play) play.disabled = currentDataMode === "return-interval" && currentSeriesHours.length === 1;
     }
 
     function getSnapshotSubLabel(entry) {
@@ -10187,7 +10205,7 @@ function formatSelectedObservedDate(dateStr) {
         ? "Daily Max record • " + entry.rankedPeakNote : entry.rankedPeakNote;
       if (entry?.isDailyPeakOnly) return "Daily peak only • detailed observations unavailable";
       if (currentViewType === "forecast") return getForecastScenarioPercentileLabel();
-      if (currentViewType === "return-interval") return `Synthetic ${returnIntervalData?.windowHours || 84}-hour storm`;
+      if (currentViewType === "return-interval") return `Synthetic ${returnIntervalData?.windowHours || 24}-hour storm`;
       if (isCrestOnlySelection(entry)) return "Maximum extent only";
       if (currentViewType === "top-tide") {
         return `${getTimelineIntervalLabel()} record`;
@@ -10681,6 +10699,7 @@ function formatSelectedObservedDate(dateStr) {
       loadForecast.pendingSelectionGeneration = generation;
       const previousForecastData = forecastData;
       let keptCachedReplay = false;
+      let expiredAt = null;
       try {
       const hasUsableScenario = (data, scenario) => {
         const hours = getForecastScenarioHours(data, scenario);
@@ -10728,6 +10747,12 @@ function formatSelectedObservedDate(dateStr) {
           if (!usable.size || scenarios.some(scenario => !usable.has(scenario) && hasUsableScenario(previousForecastData, scenario))) {
             throw new Error("The forecast response is missing usable scenario data.");
           }
+          // Do not open the last hour of expired guidance as a current forecast.
+          // The same guard covers a first load, cached startup request and retry.
+          if (Date.parse(payload.forecastEndUtc || "") <= Date.now()) {
+            expiredAt = payload.forecastEndUtc;
+            throw new Error("Forecast coverage has ended.");
+          }
           if (options.retryStale) {
             const cycle = Date.parse(payload.petssCycleUtc || "");
             const issued = Date.parse(payload.issuedUtc || "");
@@ -10743,6 +10768,10 @@ function formatSelectedObservedDate(dateStr) {
         } catch (error) {
           if (generation !== selectionGeneration || floodSelectionToken !== lastRenderToken) return false;
           if (!options.retryStale || !hasUsableScenario(previousForecastData, currentForecastScenario)) throw error;
+          if (Date.parse(previousForecastData.forecastEndUtc || "") <= Date.now()) {
+            expiredAt = previousForecastData.forecastEndUtc;
+            throw error;
+          }
           keptCachedReplay = true;
         }
       }
@@ -10784,17 +10813,19 @@ function formatSelectedObservedDate(dateStr) {
       }
       const currentTimeEntry = options.selectCurrent ? { timeUtc: new Date().toISOString() } : null;
       const selectionEntry = options.retryStale && !keptCachedReplay ? currentTimeEntry : preferredEntry || currentTimeEntry;
-      currentHourIndex = selectionEntry ? findClosestEntryIndex(currentSeriesHours, selectionEntry) : getPeakHourIndex(currentSeriesHours);
-      if (options.preserveForecastDay && selectionEntry?.dailyMaximumKind === "forecast") {
-        const sameDay = currentSeriesHours.findIndex(entry => entry.dailyMaximumKind === "forecast" &&
-          entry.observedDate === selectionEntry.observedDate);
-        if (sameDay >= 0) currentHourIndex = sameDay;
-      }
+      // An adjacent day's peak can be closer to the selected hour. Match the
+      // New York date first, including when switching scenario or cadence.
+      const selectedDay = selectionEntry && currentSeriesHours[0]?.dailyMaximumKind === "forecast"
+        ? selectionEntry.observedDate || formatNyLocalIso(getEntryESTDate(selectionEntry)).slice(0, 10)
+        : null;
+      const sameDay = selectedDay ? currentSeriesHours.findIndex(entry => entry.observedDate === selectedDay) : -1;
+      currentHourIndex = sameDay >= 0 ? sameDay
+        : selectionEntry ? findClosestEntryIndex(currentSeriesHours, selectionEntry) : getPeakHourIndex(currentSeriesHours);
       document.getElementById("hourSlider").value = String(currentHourIndex);
       } catch (error) {
         if (floodSelectionToken !== lastRenderToken) return false;
         if (generation !== selectionGeneration) return false;
-        forecastData = previousForecastData;
+        forecastData = expiredAt ? null : previousForecastData;
         currentRawSeriesHours = [];
         currentSeriesHours = [];
         currentHourIndex = 0;
@@ -10808,9 +10839,11 @@ function formatSelectedObservedDate(dateStr) {
         document.getElementById("stageSubText").textContent = "Forecast could not load";
         renderTimelineMeta();
         if (typeof reportFloodFrameFailure === "function") reportFloodFrameFailure();
-        const message = "Forecast could not load. Try another selection or reload.";
+        const message = expiredAt
+          ? `Forecast expired ${formatFixedESTFromUtc(expiredAt, true)}. Select Forecast to refresh.`
+          : "Forecast could not load. Try another selection or reload.";
         if (typeof setFloodFrameStatus === "function") setFloodFrameStatus(message, "error");
-        toast(message);
+        if (!expiredAt) toast(message);
         return false;
       } finally {
         if (loadForecast.pendingSelectionGeneration === generation) loadForecast.pendingSelectionGeneration = null;
@@ -11362,11 +11395,13 @@ function formatSelectedObservedDate(dateStr) {
         : sampleCanonicalHydraulicSeries(rawSeries, getTimelineIntervalMinutes());
 
       let index;
-      if (preferredEntry) {
+      const selectedDayIndex = daily ? series.findIndex(entry => entry?.observedDate === dateStr) : -1;
+      if (selectedDayIndex >= 0) {
+        index = selectedDayIndex;
+      } else if (preferredEntry) {
         index = findClosestMeasuredEntryIndex(series, preferredEntry);
       } else if (daily) {
-        const selectedDayIndex = series.findIndex(entry => entry?.observedDate === dateStr);
-        index = selectedDayIndex >= 0 ? selectedDayIndex : getPeakHourIndex(series);
+        index = getPeakHourIndex(series);
       } else if (options.dayStep) {
         index = options.dayStep < 0 ? Math.max(0, series.length - 1) : 0;
       } else if (preferredHourIndex != null) {
@@ -11663,7 +11698,7 @@ function formatSelectedObservedDate(dateStr) {
     }
 
     async function switchOverlayMode(mode) {
-      if (mode === currentOverlayMode) return;
+      if (mode === currentOverlayMode && (typeof floodFrameState === "undefined" || floodFrameState !== "failed")) return;
 
       stopPlayback();
       const index = getTimelineNavigationIndex();
@@ -11716,6 +11751,7 @@ function formatSelectedObservedDate(dateStr) {
       const retryStale = mode === "forecast" && Boolean(getForecastFreshness(getForecastSourceForNotice()).state);
       const replayEntry = retryStale && currentViewType === "forecast" ? currentSeriesHours[currentHourIndex] : null;
       if (!retryStale && mode === currentDataMode && currentViewType !== "top-tide" && currentSeriesHours.length
+          && (typeof floodFrameState === "undefined" || floodFrameState !== "failed")
           && loadTopTideEvent.pendingSelectionGeneration !== selectionGeneration) return;
       const generation = ++selectionGeneration;
       modeFailureGeneration = generation;

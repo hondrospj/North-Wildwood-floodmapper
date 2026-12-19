@@ -201,7 +201,8 @@
     async function switchForecastScenario(scenario) {
       if (!FORECAST_SCENARIOS[scenario]) return;
       if (scenario === currentForecastScenario && currentDataMode === "forecast"
-          && (currentSeriesHours.length || loadForecast.pendingSelectionGeneration === selectionGeneration)
+          && ((currentSeriesHours.length && (typeof floodFrameState === "undefined" || floodFrameState !== "failed")) ||
+              loadForecast.pendingSelectionGeneration === selectionGeneration)
           && loadTopTideEvent.pendingSelectionGeneration !== selectionGeneration) return;
       stopPlayback();
       const preferredEntry = currentDataMode === "forecast" ? currentSeriesHours[currentHourIndex] : null;
@@ -212,7 +213,7 @@
       updateForecastScenarioButtons();
       updateDataModeButtons();
       cancelPendingFloodFrame(false);
-      await loadForecast(preferredEntry, { preserveForecastDay: true });
+      await loadForecast(preferredEntry);
       if (floodSelectionToken !== lastRenderToken) return false;
       renderTopTides();
       await renderHour(currentHourIndex);
@@ -249,23 +250,30 @@
       }
     }
 
+    function getReturnIntervalStormDay(offsetHours) {
+      const windowHours = Number(returnIntervalData?.windowHours) || 24;
+      // Both ends are sampled. The terminal sample closes the last storm day
+      // even when it falls exactly 24 (or 48, etc.) hours from the start.
+      const day = Math.floor((offsetHours + windowHours / 2) / 24) + 1;
+      return Math.max(1, Math.min(day, Math.ceil(windowHours / 24)));
+    }
+
     function buildReturnIntervalDailyMaximumSeries(entries) {
       const source = Array.isArray(entries) ? entries : [];
-      const halfWindow = Number(returnIntervalData?.windowHours || 84) / 2;
       const bestByStormDay = new Map();
       source.forEach(entry => {
         const offset = Number(entry?.offsetHours);
         const stage = getStageValue(entry);
         if (!Number.isFinite(offset) || !Number.isFinite(stage)) return;
-        const dayIndex = Math.max(0, Math.floor((offset + halfWindow) / 24));
-        const existing = bestByStormDay.get(dayIndex);
-        if (!existing || stage > getStageValue(existing)) bestByStormDay.set(dayIndex, entry);
+        const day = getReturnIntervalStormDay(offset);
+        const existing = bestByStormDay.get(day);
+        if (!existing || stage > getStageValue(existing)) bestByStormDay.set(day, entry);
       });
       return Array.from(bestByStormDay.entries())
         .sort((a, b) => a[0] - b[0])
-        .map(([dayIndex, entry]) => ({
+        .map(([day, entry]) => ({
           ...entry,
-          syntheticStormDay: dayIndex + 1,
+          syntheticStormDay: day,
           observationInterval: "daily",
           timelineIntervalMinutes: 1440,
           isDailyMaximum: true,
@@ -369,7 +377,8 @@
       const requested = Number(years);
       if (!RETURN_INTERVAL_OPTIONS.includes(requested)) return;
       if (requested === currentReturnIntervalYears && currentDataMode === "return-interval" &&
-          (currentSeriesHours.length || loadReturnInterval.pendingSelection?.generation === selectionGeneration) &&
+          ((currentSeriesHours.length && (typeof floodFrameState === "undefined" || floodFrameState !== "failed")) ||
+              loadReturnInterval.pendingSelection?.generation === selectionGeneration) &&
           loadTopTideEvent.pendingSelectionGeneration !== selectionGeneration) return;
       stopPlayback();
       const generation = ++selectionGeneration;

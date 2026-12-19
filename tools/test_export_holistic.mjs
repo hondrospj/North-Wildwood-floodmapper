@@ -153,15 +153,18 @@ for (const format of ['png','gif']) {
     getReturnIntervalExportEntries:()=>entries,getDownloadIntervalConfig:()=>({value:'daily'}),
     buildDailyMaximumSeries:()=>{throw Error('Modeled maxima cannot use synthetic calendar days');},
   });
-  for(const name of ['buildReturnIntervalDailyMaximumSeries','buildReturnIntervalDisplaySeries','buildDailyMaximumRangeFrameItems','getDownloadRangeSummaryFrameCount']) vm.runInContext(extract(name),ctx);
+  for(const name of ['getReturnIntervalStormDay','buildReturnIntervalDailyMaximumSeries','buildReturnIntervalDisplaySeries','buildDailyMaximumRangeFrameItems','getDownloadRangeSummaryFrameCount']) vm.runInContext(extract(name),ctx);
   const range={startMs:origin-12*3600000,endMs:origin+12*3600000};
   const main=ctx.buildReturnIntervalDisplaySeries(entries);
   const exported=ctx.buildDailyMaximumRangeFrameItems(entries,range);
-  assert.deepEqual(Array.from(main,e=>e.navd88StageFt),[5.5619,1.262]);
-  assert.deepEqual(Array.from(exported,item=>item.entry.navd88StageFt),[5.5619,1.262]);
-  assert.deepEqual(Array.from(exported,item=>item.entry.offsetHours),[0,12]);
-  assert.equal(ctx.getDownloadRangeSummaryFrameCount(range),2);
-  assert.deepEqual(Array.from(ctx.buildDailyMaximumRangeFrameItems(entries,{startMs:origin+3600000,endMs:range.endMs}),item=>item.entry.navd88StageFt),[2.9474,1.262], 'Partial ranges retain the same storm-day bins');
+  assert.deepEqual(Array.from(main,e=>e.navd88StageFt),[5.5619]);
+  assert.deepEqual(Array.from(exported,item=>item.entry.navd88StageFt),[5.5619]);
+  assert.deepEqual(Array.from(exported,item=>item.entry.offsetHours),[0]);
+  assert.equal(ctx.getDownloadRangeSummaryFrameCount(range),1);
+  assert.deepEqual(Array.from(ctx.buildDailyMaximumRangeFrameItems(entries,{startMs:origin+3600000,endMs:range.endMs}),item=>item.entry.navd88StageFt),[2.9474], 'Partial ranges retain the same storm-day bins');
+  const terminal = ctx.buildDailyMaximumRangeFrameItems(entries,{startMs:range.endMs,endMs:range.endMs});
+  assert.deepEqual(Array.from(terminal,item=>[item.entry.syntheticStormDay,item.entry.navd88StageFt]),[[1,1.262]],
+    'The final endpoint remains selectable within the first day');
 }
 
 // A script request that never fires load/error must expire, be removed and be

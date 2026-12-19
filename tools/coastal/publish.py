@@ -75,10 +75,9 @@ def stage(z,d,kind,town,workers=10):
  print(town,'verified',folder,flush=True)
  return p
 
-def stage_points(z,d,p,workers=8):
- """Add a verified point index to this cycle without touching the forecast pointer."""
+def point_index(p,raw):
+ """Validate a point index against its exact forecast, including all three scenarios."""
  folder='cycles/'+valid(p['run'])+'/'
- raw=(d/'points-v1.json').read_bytes()
  index=json.loads(raw)
  if (p['town']!='north' or p['folder']!=folder or index['version']!=1 or
      any(index[k]!=p[k] for k in ('run','gridId','groupId')) or
@@ -87,9 +86,18 @@ def stage_points(z,d,p,workers=8):
   raise ValueError('Incompatible point forecast')
  count=(p['queryWidth']*p['queryHeight']+2047)//2048
  lists=index['scenarios']
- if set(lists)!={'mean','lowEnd','highEnd'} or any(len(ids)!=count for ids in lists.values()):
+ if set(lists)!={'mean','lowEnd','highEnd'} or any(not isinstance(ids,list) or len(ids)!=count for ids in lists.values()):
   raise ValueError('Incomplete point forecast')
- names={valid(key)+'.png' for ids in lists.values() for key in ids}
+ for ids in lists.values():
+  for key in ids:valid(key)
+ return lists
+
+def stage_points(z,d,p,workers=8,active_only=False):
+ """Add a verified point index to this cycle without touching the forecast pointer."""
+ folder=p['folder']
+ raw=(d/'points-v1.json').read_bytes()
+ lists=point_index(p,raw)
+ names={key+'.png' for ids in lists.values() for key in ids}
  def send(name):
   data=(d/'files'/name).read_bytes()
   if sha(data)[:24].lower()!=name[:-4]:raise ValueError('Point forecast checksum mismatch')
@@ -97,9 +105,11 @@ def stage_points(z,d,p,workers=8):
  with ThreadPoolExecutor(max_workers=workers) as pool:
   list(pool.map(send,sorted(names)))
  for ids in lists.values():
-  name=ids[count//2]+'.png'
+  name=ids[len(ids)//2]+'.png'
   z.verify(folder+name,(d/'files'/name).read_bytes())
  # The index is the last object to become visible. Incomplete sets are ignored.
+ if active_only and json.loads(z.read('current.json'))!=p:
+  raise RuntimeError('Forecast changed during point repair')
  z.store(folder+'points-v1.json',raw)
  z.verify(folder+'points-v1.json',raw)
  print('Verified point forecasts',p['run'],len(names),'unique blocks',flush=True)

@@ -90,7 +90,8 @@ computations are changed.
 For these source cells the browser uses the published NAVD88 surface minus
 the historical bed, clamped at zero, for the layer, export, click and time
 series. Observed and modeled views use the selected catalog stage. The
-display datum is applied only to the tide label. The depth gradient in open
-water extends through 50 ft. The public chart bypasses grouped numeric
+display datum is applied only to the tide label. Open water and flooded land
+use the same depth colors. The darkest blue represents 5 ft and deeper.
+Point readings and charts retain the full depth. The public chart bypasses grouped numeric
 blocks for direct tidal sources. For delayed segments, it keeps the original
 bytes in cache and applies the bed once when reading each depth. A missing frame does not become a zero-depth reading.

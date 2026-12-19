@@ -705,7 +705,7 @@ function setDatumHelpOpen(isOpen) {
       depthLegend: {
         title: "Flood Depth Key",
         body: `
-          <p>Light blue is shallow water. Darker blue is deeper water.</p>
+          <p>Flooded land and open water use the same scale. Light blue shows shallow water. The darkest blue means <strong>5 ft or deeper</strong>. Select a location to see its estimated depth.</p>
           <p><strong>Uncertainty</strong> marks terrain below the selected water level that the connected flood model does not classify as flooded under the current filling conditions. Marshes and beaches are never changed just to complete a street route. During drainage, lag-retained street water is blue.</p>
         `
       },

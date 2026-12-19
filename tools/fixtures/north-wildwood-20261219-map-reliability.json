@@ -1,0 +1,381 @@
+{
+  "schemaVersion": 1,
+  "baselineCommit": "c6eac4aad135c1fe0df07edd0c94d9b49feedf74",
+  "files": [
+    {
+      "source": "assets/app/runtime.js",
+      "beforeSha256": "2a65832c1bd1fc7acd0b33ddc02df2fa5b59de8d8e5d4bd7289c4ab46f0a6840",
+      "afterSha256": "c89e8c94e17fe866c044aaafaa3868d8f4dd9863e5249c1b401f7fa6466a92f3",
+      "edits": [
+        [
+          54541,
+          54661,
+          "currentSeriesHours.length ||"
+        ],
+        [
+          55249,
+          55249,
+          ", { preserveForecastDay: true }"
+        ],
+        [
+          56711,
+          57140,
+          ""
+        ],
+        [
+          57262,
+          57262,
+          "      const halfWindow = Number(returnIntervalData?.windowHours || 84) / 2;\n"
+        ],
+        [
+          57519,
+          57687,
+          "Index = Math.max(0, Math.floor((offset + halfWindow) / 24));\n        const existing = bestByStormDay.get(dayIndex);\n        if (!existing || stage > getStageValue(existing)) bestByStormDay.set(dayIndex"
+        ],
+        [
+          57812,
+          57812,
+          "Index"
+        ],
+        [
+          57880,
+          57880,
+          "Index + 1"
+        ],
+        [
+          62539,
+          62659,
+          "currentSeriesHours.length ||"
+        ],
+        [
+          123843,
+          124023,
+          "Light blue is shallow water. Darker blue is deeper water"
+        ],
+        [
+          404765,
+          404916,
+          ""
+        ],
+        [
+          405529,
+          405572,
+          ""
+        ],
+        [
+          406707,
+          407130,
+          ""
+        ],
+        [
+          407439,
+          407603,
+          " ? \"\" : \"Flood layer unavailable"
+        ],
+        [
+          415854,
+          415920,
+          "const halfWindow = Number(returnIntervalData?.windowHours || 84) / 2;\n        const dayNumber = Math.max(1, Math.floor((Number(entry.offsetHours) + halfWindow) / 24) + 1);\n        return `Day ${dayNumber"
+        ],
+        [
+          416318,
+          416425,
+          "const halfWindow = Number(returnIntervalData?.windowHours || 84) / 2;\n        const dayFor = entry => Math.max(1, Math.floor((Number(entry.offsetHours) + halfWindow) / 24) + 1);\n        return dayFor(a) === dayFor(b"
+        ],
+        [
+          470394,
+          470555,
+          ""
+        ],
+        [
+          471064,
+          471065,
+          "8"
+        ],
+        [
+          496959,
+          496987,
+          ""
+        ],
+        [
+          499493,
+          499851,
+          ""
+        ],
+        [
+          500810,
+          500993,
+          ""
+        ],
+        [
+          503083,
+          503738,
+          "currentHourIndex = selectionEntry ? findClosestEntryIndex(currentSeriesHours, selectionEntry) : getPeakHourIndex(currentSeriesHours);\n      if (options.preserveForecastDay && selectionEntry?.dailyMaximumKind === \"forecast\") {\n        const sameDay = currentSeriesHours.findIndex(entry => entry.dailyMaximumKind === \"forecast\" &&\n          entry.observedDate === selectionEntry.observedDate);\n        if (sameDay >= 0) currentHourIndex = sameDay;\n      }"
+        ],
+        [
+          503993,
+          504012,
+          ""
+        ],
+        [
+          504692,
+          504816,
+          ""
+        ],
+        [
+          504979,
+          504995,
+          ""
+        ],
+        [
+          531340,
+          531520,
+          ""
+        ],
+        [
+          531647,
+          531654,
+          "const selectedDayIndex = series.findIndex(entry => entry?.observedDate === dateStr);\n        index = selectedDayIndex >= 0 ? selectedDayIndex :"
+        ],
+        [
+          546939,
+          547015,
+          ""
+        ],
+        [
+          549865,
+          549951,
+          ""
+        ]
+      ]
+    },
+    {
+      "source": "assets/styles/app-01.css",
+      "beforeSha256": "29b2fdcb1f72d7991c720d91f76aaf99edd569fbb2e63b388f11620b848ebdb5",
+      "afterSha256": "785ed97fcf06bcc9c2874f28b07ed3edfbc9a2b2141ef647717444625b8ba28f",
+      "edits": [
+        [
+          122916,
+          123471,
+          ""
+        ]
+      ]
+    },
+    {
+      "source": "index.html",
+      "beforeSha256": "86d69a91e7eed2b8c31ff7bc9d70ef09ebc0e2a615af3d261ce257a7817e00e9",
+      "afterSha256": "c9a6aaf9b7ee5bfcb580587caba1907dbc37f5e0c1b3d51b21f3e500d2f9e823",
+      "edits": [
+        [
+          40076,
+          40091,
+          "29b2fdcb1f72d79"
+        ],
+        [
+          71314,
+          71329,
+          "29b2fdcb1f72d79"
+        ],
+        [
+          118616,
+          118632,
+          "2a65832c1bd1fc7a"
+        ]
+      ]
+    },
+    {
+      "source": "tools/app/runtime/02-data-and-datums.js",
+      "beforeSha256": "3767814e572f843305892c7b5916c8882049e01a517417bab688f366f5cb7f54",
+      "afterSha256": "dbc48f7663bb52c01cef1360a18116b72632c1dacafe869c29197370398885a0",
+      "edits": [
+        [
+          7847,
+          7967,
+          "currentSeriesHours.length ||"
+        ],
+        [
+          8555,
+          8555,
+          ", { preserveForecastDay: true }"
+        ],
+        [
+          10017,
+          10446,
+          ""
+        ],
+        [
+          10568,
+          10568,
+          "      const halfWindow = Number(returnIntervalData?.windowHours || 84) / 2;\n"
+        ],
+        [
+          10825,
+          10993,
+          "Index = Math.max(0, Math.floor((offset + halfWindow) / 24));\n        const existing = bestByStormDay.get(dayIndex);\n        if (!existing || stage > getStageValue(existing)) bestByStormDay.set(dayIndex"
+        ],
+        [
+          11118,
+          11118,
+          "Index"
+        ],
+        [
+          11186,
+          11186,
+          "Index + 1"
+        ],
+        [
+          15845,
+          15965,
+          "currentSeriesHours.length ||"
+        ]
+      ]
+    },
+    {
+      "source": "tools/app/runtime/04-observation-archives.js",
+      "beforeSha256": "135c658f7a065bb72f0f47bc6c6dac7d81cba42bc087f474d66d87940e7882a3",
+      "afterSha256": "f6990f887ef18e416ff4da6c96ad90d3e6ee598dea2cf8331de282f25f84b267",
+      "edits": [
+        [
+          37878,
+          38058,
+          "Light blue is shallow water. Darker blue is deeper water"
+        ]
+      ]
+    },
+    {
+      "source": "tools/app/runtime/18-flood-frame-rendering.js",
+      "beforeSha256": "8fc5ca420adadaf269b15744d16222827a4d5eba37031e763a37e709fe12c841",
+      "afterSha256": "7805dc2dbdc2ed9018d4ffcfb3736cfa07cc224966369cdbb5bd1cf2efbe631d",
+      "edits": [
+        [
+          892,
+          1043,
+          ""
+        ],
+        [
+          1656,
+          1699,
+          ""
+        ],
+        [
+          2834,
+          3257,
+          ""
+        ],
+        [
+          3566,
+          3730,
+          " ? \"\" : \"Flood layer unavailable"
+        ],
+        [
+          11981,
+          12047,
+          "const halfWindow = Number(returnIntervalData?.windowHours || 84) / 2;\n        const dayNumber = Math.max(1, Math.floor((Number(entry.offsetHours) + halfWindow) / 24) + 1);\n        return `Day ${dayNumber"
+        ],
+        [
+          12445,
+          12552,
+          "const halfWindow = Number(returnIntervalData?.windowHours || 84) / 2;\n        const dayFor = entry => Math.max(1, Math.floor((Number(entry.offsetHours) + halfWindow) / 24) + 1);\n        return dayFor(a) === dayFor(b"
+        ]
+      ]
+    },
+    {
+      "source": "tools/app/runtime/20-timeline-rendering.js",
+      "beforeSha256": "cacab05c3195660479d0c37a744d99e21d406217c0647d8eb7b7976df4f75f6c",
+      "afterSha256": "b2c7a34733831f44458c90289ce1891e34ec2b9f0f5c24d2de5328df7b069d02",
+      "edits": [
+        [
+          5400,
+          5561,
+          ""
+        ],
+        [
+          6070,
+          6071,
+          "8"
+        ]
+      ]
+    },
+    {
+      "source": "tools/app/runtime/21-forecast-and-observed-loading.js",
+      "beforeSha256": "47d00e5680f8a135f97f10b4775a634ae8cb98363f033f68a40e082e6a819f7a",
+      "afterSha256": "4bb1056b503afa07d1eb8d139532d4707b9f5766c824cbac1bceb82784b29120",
+      "edits": [
+        [
+          1790,
+          1818,
+          ""
+        ],
+        [
+          4324,
+          4682,
+          ""
+        ],
+        [
+          5641,
+          5824,
+          ""
+        ],
+        [
+          7914,
+          8569,
+          "currentHourIndex = selectionEntry ? findClosestEntryIndex(currentSeriesHours, selectionEntry) : getPeakHourIndex(currentSeriesHours);\n      if (options.preserveForecastDay && selectionEntry?.dailyMaximumKind === \"forecast\") {\n        const sameDay = currentSeriesHours.findIndex(entry => entry.dailyMaximumKind === \"forecast\" &&\n          entry.observedDate === selectionEntry.observedDate);\n        if (sameDay >= 0) currentHourIndex = sameDay;\n      }"
+        ],
+        [
+          8824,
+          8843,
+          ""
+        ],
+        [
+          9523,
+          9647,
+          ""
+        ],
+        [
+          9810,
+          9826,
+          ""
+        ]
+      ]
+    },
+    {
+      "source": "tools/app/runtime/22-calendar-and-modes.js",
+      "beforeSha256": "b50fb3843b7dabf287d1e03276a8a53ac589c278371099ab8aafdfa31a6436d9",
+      "afterSha256": "4b1cde3f3d9fa41151230252ecbee6d2a327f5f2c557660c90e18e72700bc965",
+      "edits": [
+        [
+          11574,
+          11754,
+          ""
+        ],
+        [
+          11881,
+          11888,
+          "const selectedDayIndex = series.findIndex(entry => entry?.observedDate === dateStr);\n        index = selectedDayIndex >= 0 ? selectedDayIndex :"
+        ],
+        [
+          27173,
+          27249,
+          ""
+        ],
+        [
+          30099,
+          30185,
+          ""
+        ]
+      ]
+    },
+    {
+      "source": "tools/app/styles/style-002.css",
+      "beforeSha256": "0b549d14476b723dd74c9ddd5a263e2391b6501159e1d2d1f593bc68c8100d12",
+      "afterSha256": "3d77aeb2ac99586de6d309f7fcf77063342d02ba1aed1873167de482f2109ea1",
+      "edits": [
+        [
+          114437,
+          114992,
+          ""
+        ]
+      ]
+    }
+  ]
+}

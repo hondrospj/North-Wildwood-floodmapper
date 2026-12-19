@@ -36,6 +36,7 @@
       loadForecast.pendingSelectionGeneration = generation;
       const previousForecastData = forecastData;
       let keptCachedReplay = false;
+      let expiredAt = null;
       try {
       const hasUsableScenario = (data, scenario) => {
         const hours = getForecastScenarioHours(data, scenario);
@@ -83,6 +84,12 @@
           if (!usable.size || scenarios.some(scenario => !usable.has(scenario) && hasUsableScenario(previousForecastData, scenario))) {
             throw new Error("The forecast response is missing usable scenario data.");
           }
+          // Do not open the last hour of expired guidance as a current forecast.
+          // The same guard covers a first load, cached startup request and retry.
+          if (Date.parse(payload.forecastEndUtc || "") <= Date.now()) {
+            expiredAt = payload.forecastEndUtc;
+            throw new Error("Forecast coverage has ended.");
+          }
           if (options.retryStale) {
             const cycle = Date.parse(payload.petssCycleUtc || "");
             const issued = Date.parse(payload.issuedUtc || "");
@@ -98,6 +105,10 @@
         } catch (error) {
           if (generation !== selectionGeneration || floodSelectionToken !== lastRenderToken) return false;
           if (!options.retryStale || !hasUsableScenario(previousForecastData, currentForecastScenario)) throw error;
+          if (Date.parse(previousForecastData.forecastEndUtc || "") <= Date.now()) {
+            expiredAt = previousForecastData.forecastEndUtc;
+            throw error;
+          }
           keptCachedReplay = true;
         }
       }
@@ -139,17 +150,19 @@
       }
       const currentTimeEntry = options.selectCurrent ? { timeUtc: new Date().toISOString() } : null;
       const selectionEntry = options.retryStale && !keptCachedReplay ? currentTimeEntry : preferredEntry || currentTimeEntry;
-      currentHourIndex = selectionEntry ? findClosestEntryIndex(currentSeriesHours, selectionEntry) : getPeakHourIndex(currentSeriesHours);
-      if (options.preserveForecastDay && selectionEntry?.dailyMaximumKind === "forecast") {
-        const sameDay = currentSeriesHours.findIndex(entry => entry.dailyMaximumKind === "forecast" &&
-          entry.observedDate === selectionEntry.observedDate);
-        if (sameDay >= 0) currentHourIndex = sameDay;
-      }
+      // An adjacent day's peak can be closer to the selected hour. Match the
+      // New York date first, including when switching scenario or cadence.
+      const selectedDay = selectionEntry && currentSeriesHours[0]?.dailyMaximumKind === "forecast"
+        ? selectionEntry.observedDate || formatNyLocalIso(getEntryESTDate(selectionEntry)).slice(0, 10)
+        : null;
+      const sameDay = selectedDay ? currentSeriesHours.findIndex(entry => entry.observedDate === selectedDay) : -1;
+      currentHourIndex = sameDay >= 0 ? sameDay
+        : selectionEntry ? findClosestEntryIndex(currentSeriesHours, selectionEntry) : getPeakHourIndex(currentSeriesHours);
       document.getElementById("hourSlider").value = String(currentHourIndex);
       } catch (error) {
         if (floodSelectionToken !== lastRenderToken) return false;
         if (generation !== selectionGeneration) return false;
-        forecastData = previousForecastData;
+        forecastData = expiredAt ? null : previousForecastData;
         currentRawSeriesHours = [];
         currentSeriesHours = [];
         currentHourIndex = 0;
@@ -163,9 +176,11 @@
         document.getElementById("stageSubText").textContent = "Forecast could not load";
         renderTimelineMeta();
         if (typeof reportFloodFrameFailure === "function") reportFloodFrameFailure();
-        const message = "Forecast could not load. Try another selection or reload.";
+        const message = expiredAt
+          ? `Forecast expired ${formatFixedESTFromUtc(expiredAt, true)}. Select Forecast to refresh.`
+          : "Forecast could not load. Try another selection or reload.";
         if (typeof setFloodFrameStatus === "function") setFloodFrameStatus(message, "error");
-        toast(message);
+        if (!expiredAt) toast(message);
         return false;
       } finally {
         if (loadForecast.pendingSelectionGeneration === generation) loadForecast.pendingSelectionGeneration = null;
