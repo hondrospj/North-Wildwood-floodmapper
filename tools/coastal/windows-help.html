@@ -1,0 +1,20 @@
+<script>
+  // The mapper uses a shared layout on all platforms. Only the help artwork changes.
+  if (/^Win/i.test(navigator.userAgentData?.platform || navigator.platform) ||
+      /\bWindows NT\b/i.test(navigator.userAgent)) {
+    document.documentElement.setAttribute('data-windows-help', '');
+  }
+</script>
+<style id="windows-help">
+  html[data-windows-help] .help-glyph,
+  html[data-windows-help] .nww-mobile-icon--tour::before {
+    scale: 0.8;
+  }
+
+  /* Older first-floor popups render a text question mark directly in the summary. */
+  @layer windows-help {
+    html[data-windows-help] .property-help > summary:not(:has(.help-glyph)) {
+      font-size: 11px !important;
+    }
+  }
+</style>

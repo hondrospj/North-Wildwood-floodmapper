@@ -294,7 +294,32 @@ async function testStructureWarmup() {
   }
 }
 
+// The public map adds the profile layout and platform adjustment at assembly time.
+async function testPublishedHelp() {
+  const page = await browser.newPage();
+  try {
+    const read = name => readFile(new URL('./coastal/' + name, import.meta.url), 'utf8');
+    const profile = await read('history/profile.css');
+    const platform = await read('windows-help.html');
+    await page.setContent(`<!doctype html><style>${profile}</style>${platform}
+      <button class="help-btn" style="display:grid;width:28px;height:28px">
+        <span class="help-glyph" aria-hidden="true"></span>
+      </button>`);
+    const button = await page.locator('.help-btn').boundingBox();
+    const mark = await page.locator('.help-glyph').boundingBox();
+    const scale = process.platform === 'win32' ? 0.8 : 1;
+    assert.equal(button.width, 28);
+    assert.equal(button.height, 28);
+    assert.ok(Math.abs(mark.width - 6.5 * scale) < 0.05);
+    assert.ok(Math.abs(mark.height - 10 * scale) < 0.05);
+    report.publishedHelp = { button, mark };
+  } finally {
+    await page.close();
+  }
+}
+
 try {
+  if (!baseline) await testPublishedHelp();
   const profiles = [
     { name: "desktop-1366", width: 1366, height: 768, dpr: 1 },
     { name: "desktop-1920", width: 1920, height: 1080, dpr: 1.25 },

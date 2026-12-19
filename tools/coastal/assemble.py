@@ -16,6 +16,9 @@ def compose(base):
  ids=json.loads((here/'reader.json').read_bytes())
  if digest(base) not in ids:raise ValueError('Map shell changed. Review the reader against the new application before release.')
  text=base.decode()
+ charset='<meta charset="utf-8">\n'
+ if text.count(charset)!=1:raise ValueError('Expected a single map charset declaration')
+ text=text.replace(charset,charset+(here/'windows-help.html').read_text())
  text,count=re.subn(r'        <section class="rail-card layers-card nww-layers-card">.*?</section>',
                     (here/'layers.html').read_text().rstrip(),text,flags=re.S)
  if count!=1:raise ValueError('Expected one Layers card')
