@@ -201,6 +201,8 @@ class GeneratedAssetDispatchTests(unittest.TestCase):
         self.assertIn("RELEASE_SHA: ${{ github.sha }}", publisher)
         self.assertIn('candidate = os.environ["RELEASE_SHA"]', publisher)
         self.assertIn("expected_commit=candidate", publisher)
+        self.assertIn("assemble_coastal=True", publisher)
+        self.assertNotIn("assemble.py index.html", publisher)
         self.assertIn('python3 tools/release_gate.py --candidate "$RELEASE_SHA"', publisher)
         self.assertIn("if: steps.gate.outputs.publish == 'true'", publisher)
 
@@ -350,6 +352,34 @@ class PublisherTests(unittest.TestCase):
         self.manifest = {"commit": SHA, "files": [{"path": "index.html", "sha256": "test", "size": 1}]}
         self.git_status = patch.object(PUBLISHER.subprocess, "check_output", return_value="").start()
         self.addCleanup(patch.stopall)
+
+    def test_coastal_assembly_preserves_checkout_and_publishes_staged_bytes(self):
+        app = {**self.app, "repository": REPOSITORY, "path": "/mapper/"}
+        with tempfile.TemporaryDirectory() as directory:
+            source = Path(directory)
+            (source / "index.html").write_text("original")
+            script = source / "tools/coastal/assemble.py"
+            script.parent.mkdir(parents=True)
+            script.write_text("""import sys
+from pathlib import Path
+page = Path(sys.argv[1])
+assert page.name != "index.html" and page.parent != Path.cwd()
+assert page.read_text() == "original"
+page.write_text("assembled https://hondrospj.github.io/North-Wildwood-floodmapper/")
+(page.parent / "building-history-v1.json").write_text("{}")
+(page.parent / "assets/3d").mkdir(parents=True)
+(page.parent / "assets/3d/north-wildwood-profile-3d.js").write_text("profile()")
+""")
+            self.git_status.side_effect = [b"index.html\0tools/coastal/assemble.py\0", SHA]
+            manifest, payloads = PUBLISHER.prepare(app, source, [app], assemble_coastal=True)
+            self.assertEqual((source / "index.html").read_text(), "original")
+            self.assertFalse((source / "building-history-v1.json").exists())
+            self.assertFalse((source / "assets").exists())
+        self.assertEqual({f["path"]: payloads[f["sha256"]][1] for f in manifest["files"]}, {
+            "index.html": b"assembled /mapper/",
+            "building-history-v1.json": b"{}",
+            "assets/3d/north-wildwood-profile-3d.js": b"profile()",
+        })
 
     def test_publish_uses_absolute_atlas_base_and_exact_startup_query(self):
         app = {**self.app, "repository": "hondrospj/North-Wildwood-floodmapper",

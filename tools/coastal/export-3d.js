@@ -1,0 +1,182 @@
+// Installed in the production 3D module after the export area and preview
+// controllers. Keep the preview, GIF palette and downloaded frames on the
+// same frozen camera. The live map never steps through the requested times.
+function installPerspectiveExport() {
+  const byId = id => document.getElementById(id);
+  const basic = byId("exportBasicFields");
+  const modal = byId("downloadModal");
+  if (!basic || !modal || byId("exportViewControl")) return;
+
+  const group = document.createElement("div");
+  group.id = "exportViewControl";
+  group.className = "export-segmented";
+  group.setAttribute("role", "group");
+  group.setAttribute("aria-label", "Map perspective");
+  group.innerHTML = '<button id="exportView2dBtn" type="button">2D map</button>' +
+    '<button id="exportView3dBtn" type="button">3D view</button>';
+  basic.prepend(group);
+  const note = document.createElement("span");
+  note.id = "exportCameraNote";
+  byId("exportPreviewAreaLabel").after(note);
+  const style = document.createElement("style");
+  style.textContent = `
+    #downloadModal #exportViewControl {width:100%;grid-template-columns:1fr 1fr}
+    #downloadModal[data-view="3d"] :is(.export-framing-field,.export-preview-zoom,#exportPreviewAreaLabel),
+    #downloadModal:not([data-view="3d"]) #exportCameraNote {display:none!important}
+    #downloadModal[data-view="3d"] #exportPreviewCanvas {cursor:default!important;touch-action:auto}
+  `;
+  document.head.appendChild(style);
+
+  let camera = null;
+  let scene = null;
+  let frame = null;
+  let chrome = null;
+  const flat = {
+    open: setDownloadModalOpen, busy: setDownloadBusy, extent: getDownloadExtentValue,
+    aspect: getExportAspectConfig, name: getExportBaseName, prepare: prepareExportFrame,
+    capture: captureExportCanvas, encode: addFastCompositeGifFrames
+  };
+
+  function releaseScene() {
+    const active = scene;
+    scene = frame = null;
+    if (active) {
+      active.control.abort();
+      active.ready.then(view => view.dispose(), () => {});
+    }
+    if (chrome) chrome.width = chrome.height = 1;
+    chrome = null;
+  }
+
+  function readCamera() {
+    const live = glStyleReady && document.body.classList.contains("map-3d-ready") ? glMap : null;
+    const center = (live || map).getCenter();
+    const rect = (live ? live.getCanvas() : map.getContainer()).getBoundingClientRect();
+    const width = Math.max(1, Math.round(rect.width));
+    const height = Math.max(1, Math.round(rect.height));
+    return {
+      center: [center.lng, center.lat], zoom: (live || map).getZoom(),
+      pitch: live?.getPitch() > 10 ? live.getPitch() : THREE_D_PITCH,
+      bearing: live?.getBearing() || 0, width, height,
+      pixelRatio: Math.min(2, Math.max(1, 2160 / Math.max(width, height)))
+    };
+  }
+
+  function chooseView(tilted) {
+    releaseScene();
+    camera = tilted ? readCamera() : null;
+    modal.dataset.view = camera ? "3d" : "2d";
+    for (const button of group.children) {
+      const active = (button.id === "exportView3dBtn") === tilted;
+      button.classList.toggle("active", active);
+      button.setAttribute("aria-pressed", String(active));
+    }
+    // A 2D drag rectangle cannot describe a pitched camera.
+    byId("exportPreviewCanvas").inert = tilted;
+    note.textContent = camera ? `3D view · ${Math.round(camera.pitch)}° tilt · Adjust the angle on the map before exporting.` : "";
+  }
+
+  group.addEventListener("click", event => {
+    const button = event.target.closest("button");
+    if (!button || exportInProgress || button.classList.contains("active")) return;
+    chooseView(button.id === "exportView3dBtn");
+    updateExportSegmentedUI();
+    updateDownloadSummary();
+  });
+  chooseView(false);
+
+  setDownloadModalOpen = function (open, options) {
+    if (open && !isDownloadModalOpen() && !options?.preserveRange) {
+      chooseView(Boolean(glMap && glStyleReady && glMap.getPitch() > 10));
+    }
+    const result = flat.open(open, options);
+    // Download closes the dialog immediately before taking the busy lock.
+    if (!open) queueMicrotask(() => {
+      if (!exportInProgress && !isDownloadModalOpen()) releaseScene();
+    });
+    return result;
+  };
+  setDownloadBusy = function (busy, ...args) {
+    try { return flat.busy(busy, ...args); }
+    finally { if (!busy) releaseScene(); }
+  };
+
+  // The preview cache includes the framing mode. A camera is immutable
+  // until close, when the preview controller clears its bitmap cache.
+  getDownloadExtentValue = () => camera ? "perspective" : flat.extent();
+  getExportBaseName = items => flat.name(items) + (camera ? "-3d" : "");
+  getExportAspectConfig = function (aspect) {
+    if (camera && (aspect || getDownloadAspectValue()) === "viewport") {
+      return getExportViewportConfigForRatio(camera.width / camera.height, getExportViewportLongEdge());
+    }
+    return flat.aspect(aspect);
+  };
+
+  prepareExportFrame = async function (item, options = {}) {
+    frame = null;
+    if (!camera) return flat.prepare(item, options);
+    const config = applyExportStageAspect(getDownloadAspectValue(), options.renderConfig);
+    if (!scene) {
+      const control = new AbortController();
+      scene = { control, ready: createExportScene(camera, control.signal) };
+    }
+    const active = scene;
+    try {
+      const [view, image] = await awaitRasterRequest(Promise.all([active.ready, getExportFrameImage(item)]));
+      if (scene !== active) throw makeExportCancelledError();
+      throwIfExportCancelled();
+      frame = { view, image, entry: item.entry, config, active };
+    } catch (error) {
+      if (scene === active) releaseScene();
+      throw error;
+    }
+  };
+
+  captureExportCanvas = async function (options) {
+    if (!camera) return flat.capture(options);
+    if (!frame) throw new Error("The 3D frame is not ready. Please try again.");
+    const { view, image, entry, config, active } = frame;
+    frame = null;
+    const { width, height } = config;
+    const canvas = document.createElement("canvas");
+    canvas.width = width;
+    canvas.height = height;
+    try {
+      const ctx = canvas.getContext("2d", { alpha: false });
+      if (!ctx) throw new Error("Cannot create a 3D export image on this device.");
+      if (!chrome || chrome.width !== width || chrome.height !== height) {
+        if (chrome) chrome.width = chrome.height = 1;
+        updateExportLegend(entry);
+        const overlay = await captureExportChromeCanvas();
+        if (!overlay) throw new Error("Could not load the export legend.");
+        if (active !== scene) {
+          overlay.width = overlay.height = 1;
+          throw makeExportCancelledError();
+        }
+        chrome = overlay;
+      }
+      throwIfExportCancelled();
+      const rect = getExportFooterLayout(width, height).map;
+      await awaitRasterRequest(view.draw(image, getStageValue(entry), ctx, rect));
+      if (active !== scene) throw makeExportCancelledError();
+      throwIfExportCancelled();
+      ctx.drawImage(chrome, 0, 0, width, height);
+      drawExportTimestampOnCanvas(ctx, canvas, entry);
+      return canvas;
+    } catch (error) {
+      canvas.width = canvas.height = 1;
+      if (active === scene) releaseScene();
+      throw error;
+    }
+  };
+
+  // A rectangular flood image cannot be pasted onto a tilted basemap.
+  // Render the water at its own elevation for every GIF frame, as for PNG.
+  addFastCompositeGifFrames = function (gif, items, start, end) {
+    if (!camera) return flat.encode(gif, items, start, end);
+    return withExportFrames(items, ({ canvas }) =>
+      gif.addFrame(canvas, { delay: getGifFrameDelayMs() }), start, end);
+  };
+}
+
+document.addEventListener("DOMContentLoaded", installPerspectiveExport, { once: true });

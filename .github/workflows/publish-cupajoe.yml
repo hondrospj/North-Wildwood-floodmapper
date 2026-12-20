@@ -41,7 +41,6 @@ jobs:
           SHORELYSAFE_APP: floodmapper--north-wildwood
         run: |
           python3 tools/coastal/verify_remote.py
-          python3 tools/coastal/assemble.py index.html
           python3 - <<'PY'
           import json, os, sys
           from pathlib import Path
@@ -61,6 +60,6 @@ jobs:
           app = next(app for app in apps if app["id"] == os.environ["SHORELYSAFE_APP"])
           connection = {"site": os.environ["SHORELYSAFE_SITE"], "tokens": {app["id"]: token}}
           result = publish.publish(app, Path.cwd(), apps, connection,
-              expected_commit=candidate, before_commit=lambda: assert_current(github, candidate))
+              expected_commit=candidate, assemble_coastal=True, before_commit=lambda: assert_current(github, candidate))
           print(json.dumps(result))
           PY

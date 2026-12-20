@@ -9,7 +9,17 @@ def extend_buildings():
   raise ValueError('Review the new 3D popup routing')
  anchor=b'var popup = openPersistentFloodPopup(latlng, buildBuildingPopupHtml(properties), 380);'
  if raw.count(anchor)!=1:raise ValueError('Unexpected building popup')
- return raw.replace(anchor,b'var popup = window.openRoofHistoryPrompt(latlng, properties);')
+ raw=raw.replace(anchor,b'var popup = window.openRoofHistoryPrompt(latlng, properties);')
+ # Keep the export renderer inside the existing 3D closure so that both
+ # cameras use exactly the same flood shader and elevation conversion.
+ here=Path(__file__).resolve().parent
+ anchor=b'  window.NORTH_WILDWOOD_3D = {'
+ if raw.count(anchor)!=1:raise ValueError('Unexpected 3D module')
+ for name in ('Precision','GlIsolation','DepthFunction'):
+  diagnostic=('document.body.dataset.map3dFlood'+name+' =').encode()
+  if raw.count(diagnostic)!=1:raise ValueError('Unexpected 3D diagnostic')
+  raw=raw.replace(diagnostic,b'if (!initial.exportOnly) '+diagnostic)
+ return raw.replace(anchor,(here/'export-scene.js').read_bytes()+b'\n'+(here/'export-3d.js').read_bytes()+b'\n'+anchor)
 
 def compose(base):
  here=Path(__file__).resolve().parent
@@ -40,7 +50,7 @@ def compose(base):
  text=text.replace('<head>','<head>\n<style id="nw-profile">'+css+'</style>')
  controls+='<script id="nw-building-history">\n'+feature+'</script>\n'
  result=text.replace(anchor,controls+'<script id="coastal-raster-reader">\n'+reader+'</script>\n'+anchor).encode()
- if digest(result)!=ids[digest(base)]:raise ValueError('Composed map failed its review digest')
+ if digest(result)!=ids[digest(base)]:raise ValueError('Composed map failed its review digest: '+digest(result))
  return result
 if __name__=='__main__':
  p=Path(sys.argv[1])

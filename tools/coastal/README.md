@@ -95,3 +95,18 @@ use the same depth colors. The darkest blue represents 5 ft and deeper.
 Point readings and charts retain the full depth. The public chart bypasses grouped numeric
 blocks for direct tidal sources. For delayed segments, it keeps the original
 bytes in cache and applies the bed once when reading each depth. A missing frame does not become a zero-depth reading.
+
+## North Wildwood 3D exports
+
+Open **Export Map** and choose **3D view** for an animated GIF, a single PNG,
+or a ZIP of PNGs. The control follows the current map view. For a custom
+angle, tilt and rotate the map first. A flat map starts the export at 60°
+and respects any explicit choice to hide buildings. **Map view** keeps the
+camera framing. Other layouts crop the center, with a separate footer.
+
+The coastal assembler includes export-scene.js and export-3d.js in the
+versioned profile renderer. The extra MapLibre instance holds the camera
+still while the existing export logic selects each time and flood raster.
+The interactive map remains at its selected time. Use node tools/coastal/test.cjs
+for the frame and cleanup checks. Test the assembled page for preview,
+download, cancellation and switching back to 2D.

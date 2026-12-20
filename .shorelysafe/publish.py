@@ -6,6 +6,8 @@ import hashlib
 import json
 import os
 import subprocess
+import sys
+import tempfile
 import time
 import urllib.error
 import urllib.parse
@@ -35,10 +37,31 @@ def rewrite_publish_urls(text, replacements, *, north_wildwood_index=False):
                             field + json.dumps(NWW_ATLAS_BASE + NWW_DEPTH_QUERY_ASSET))
     return text
 
-def prepare(app, source, apps):
+def assemble_north_wildwood(source):
+    # A non-index filename makes the assembler read observations from the
+    # validated checkout and write its three outputs beside the temporary HTML.
+    with tempfile.TemporaryDirectory() as directory:
+        staged = Path(directory) / 'coastal-index.html'
+        staged.write_bytes((source / 'index.html').read_bytes())
+        subprocess.run([sys.executable, '-B', 'tools/coastal/assemble.py', str(staged)],
+                       cwd=source, check=True)
+        return {
+            'index.html': staged.read_bytes(),
+            'building-history-v1.json': (staged.parent / 'building-history-v1.json').read_bytes(),
+            'assets/3d/north-wildwood-profile-3d.js':
+                (staged.parent / 'assets/3d/north-wildwood-profile-3d.js').read_bytes(),
+        }
+
+def prepare(app, source, apps, *, assemble_coastal=False):
     names = subprocess.check_output(['git','ls-files','-z'], cwd=source).decode().split('\0')
-    # Assembly creates these two public assets in the clean release checkout.
-    if app['id'] == 'floodmapper--north-wildwood' and b'id="nw-building-history"' in (source/'index.html').read_bytes():
+    staged = {}
+    if app['id'] == 'floodmapper--north-wildwood' and assemble_coastal:
+        if 'index.html' not in names or 'tools/coastal/assemble.py' not in names:
+            raise ValueError('North Wildwood release requires the tracked map and coastal assembler')
+        staged = assemble_north_wildwood(source)
+        names.extend(name for name in staged if name not in names)
+    elif app['id'] == 'floodmapper--north-wildwood' and b'id="nw-building-history"' in (source/'index.html').read_bytes():
+        # Support existing manually assembled source trees.
         for generated in ('building-history-v1.json', 'assets/3d/north-wildwood-profile-3d.js'):
             if generated not in names: names.append(generated)
     replacements = [('https://hondrospj.github.io/' + a['repository'].split('/')[1] + '/', a['path']) for a in apps]
@@ -50,7 +73,7 @@ def prepare(app, source, apps):
         if p.suffix.lower() not in ALLOWED and name != 'assets/shorelysafe': continue
         local = source / p
         if local.is_symlink(): raise ValueError('Symlink asset requires review: ' + name)
-        data = local.read_bytes()
+        data = staged[name] if name in staged else local.read_bytes()
         if data.startswith(b'version https://git-lfs.github.com/spec/v1'):
             raise ValueError('Git LFS object was not downloaded: ' + name)
         if p.suffix.lower() in TEXT:
@@ -82,8 +105,9 @@ def api(site, app_id, token, endpoint, method='GET', data=None, raw=False):
             if attempt == 3: raise
         time.sleep(2 ** attempt)
 
-def publish(app, source, apps, connection, dry_run=False, *, expected_commit=None, before_commit=None):
-    manifest, payloads = prepare(app, source, apps)
+def publish(app, source, apps, connection, dry_run=False, *, expected_commit=None, before_commit=None,
+            assemble_coastal=False):
+    manifest, payloads = prepare(app, source, apps, assemble_coastal=assemble_coastal)
     if expected_commit is not None and manifest['commit'] != expected_commit:
         raise ValueError('Checkout differs from the validated release commit')
     if expected_commit is not None and subprocess.check_output(
