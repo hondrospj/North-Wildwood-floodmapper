@@ -2,8 +2,8 @@
 // and previews. Keep all drawing below the map's original geographic bounds.
 (() => {
   "use strict";
-  const ink = "#0b2035", white = "#f7fbff", muted = "#c1d2e1", blue = "#89defb";
-  const font = 'Inter, system-ui, "Segoe UI", sans-serif';
+  const ink = "#101826", white = "#f5f9ff", muted = "#cedbed";
+  let font;
   const byId = id => document.getElementById(id);
   const oldLabel = updateExportTimestampLabel;
   const flatCapture = captureExportCanvas;
@@ -66,31 +66,31 @@
     const month = MONTH_NAMES[Number(parts.month) - 1].slice(0, 3);
     const date = month + " " + Number(parts.day) + ", " + parts.year;
     const time = parts.hour + ":" + parts.minute + " " + parts.dayPeriod + " " + (parts.timeZoneName || "ET");
-    return date + "   ·   " + time + (entry.isDailyMaximum ? "   ·   Daily max" : "");
+    return date + "   ·   " + time + (entry.isDailyMaximum ? "   ·   Daily Max" : "");
   }
 
   function legend(ctx, x, y, w, h, inline) {
     const depth = currentOverlayMode === "depth";
     const uncertain = !depth || !physicsForecastApplies();
-    const title = depth ? "Flood depth" : "Flood stage";
+    const title = depth ? "Flood Depth" : "Flood Stage";
     const label = inline ? 15 : Math.min(14, h * 0.234);
-    const heading = inline ? 17.5 : Math.min(16, h * 0.27);
+    const heading = inline ? 17.5 : Math.min(15.5, h * 0.27);
     const band = inline ? 12 : Math.min(13, h * 0.20);
     const titleY = inline ? y : y - h * 0.282;
-    text(ctx, title, x, titleY, inline ? 100 : w * 0.53, heading, 700, white);
+    text(ctx, title, x, titleY, inline ? 100 : w * 0.49, heading, 750, white);
     if (uncertain) {
-      const start = inline ? x + 113 : x + w * 0.534;
+      const start = inline ? x + 113 : x + w * 0.55;
       const side = label * 0.85;
       ctx.fillStyle = "#63d471";
       ctx.fillRect(start, titleY - side / 2, side, side);
-      text(ctx, "Uncertain", start + side + 5, titleY, inline ? 76 : w * 0.466 - side - 5, label, 550, white);
+      text(ctx, "Uncertain", start + side + 5, titleY, inline ? 76 : w * 0.45 - side - 5, label, 600, white);
     }
     if (inline) { x += 218; w -= 218; }
     const barY = inline ? y : y + h * 0.035;
     const labelsY = inline ? y : y + h * 0.305;
     if (depth) {
-      text(ctx, "Shallow", x, labelsY, 66, label, 550, white);
-      text(ctx, "Deep", x + w, labelsY, 55, label, 550, white, "right");
+      text(ctx, "Shallow", x, labelsY, 66, label, 600, white);
+      text(ctx, "Deep", x + w, labelsY, 55, label, 600, white, "right");
       if (inline) { x += 69; w -= 119; }
       // Only the continuous depth scale uses a gradient. Match the map key.
       const ramp = ctx.createLinearGradient(x, 0, x + w, 0);
@@ -98,10 +98,13 @@
         ? [[0,"#18c8ff"], [16/82,"#00a6f2"], [32/82,"#1479df"], [49/82,"#1852bd"], [65/82,"#132f7d"], [1,"#041536"]]
         : [[0,"#7df9ff"], [.22,"#38d3ff"], [.43,"#168ceb"], [.62,"#1853c6"], [.8,"#132f84"], [1,"#050e33"]];
       for (const [offset, color] of stops) ramp.addColorStop(offset, color);
-      ctx.fillStyle = "#89a3bd";
-      ctx.fillRect(x - .5, barY - band / 2 - .5, w + 1, band + 1);
+      ctx.beginPath();
+      ctx.roundRect(x, barY - band / 2, w, band, band / 2);
       ctx.fillStyle = ramp;
-      ctx.fillRect(x, barY - band / 2, w, band);
+      ctx.fill();
+      ctx.strokeStyle = "#8b9fb6";
+      ctx.lineWidth = .8;
+      ctx.stroke();
     } else {
       const names = ["Minor", "Moderate", "Major"];
       const colors = ["#f4a742", "#e74c3c", "#7d3c98"];
@@ -110,23 +113,62 @@
         ctx.fillStyle = colors[i];
         ctx.fillRect(start, barY - band / 2, inline ? band : w / 3 - 2, band);
         text(ctx, names[i], start + (inline ? band + 6 : w / 6 - 1), labelsY,
-          w / 3 - (inline ? band + 10 : 4), label, 600, white, inline ? "left" : "center");
+          w / 3 - (inline ? band + 10 : 0), label, 600, white, inline ? "left" : "center");
       }
     }
   }
 
+  // Keep the reading in the same position as the animation advances.
+  // Render the source value verbatim, including non-numeric and alternate datums.
+  function reading(ctx, entry, pad, width, top, stack) {
+    const town = decodeHtmlText(TOWN_CONFIG.site.name);
+    const level = getExportFrameWaterLevelText(entry);
+    const first = top * .325, second = top * .715;
+    const badge = stack ? 150 : 114;
+    const x = pad + width - badge;
+    const height = Math.min(top * .42, stack ? 37 : 33);
+    const size = Math.min(top * .34, stack ? 29 : 20);
+    text(ctx, town, pad, first, width - badge - 10, size, 850, white);
+
+    ctx.beginPath();
+    ctx.roundRect(x, first - height / 2, badge, height, height / 2);
+    ctx.fillStyle = "#233858";
+    ctx.fill();
+    ctx.lineWidth = 1;
+    ctx.strokeStyle = "#638bb6";
+    ctx.stroke();
+    const parts = /^([+−-]?\d+(?:\.\d+)?) (.+)$/.exec(level);
+    const mid = x + badge / 2;
+    if (parts) {
+      const value = Math.min(height * .64, stack ? 24 : 19);
+      const unit = Math.min(height * .47, stack ? 17 : 14);
+      ctx.font = "800 " + value + "px " + font;
+      const numberWidth = ctx.measureText(parts[1]).width;
+      ctx.font = "650 " + unit + "px " + font;
+      const unitsWidth = ctx.measureText(parts[2]).width;
+      const fit = Math.min(1, (badge - 16) / (numberWidth + 5 + unitsWidth));
+      const start = mid - (numberWidth + 5 + unitsWidth) * fit / 2;
+      text(ctx, parts[1], start, first, numberWidth * fit, value, 800, white);
+      text(ctx, parts[2], start + (numberWidth + 5) * fit, first + (value - unit) * .3,
+        unitsWidth * fit, unit, 650, "#d1e6ff");
+    } else {
+      text(ctx, level, mid, first, badge - 16, height * .48, 700, white, "center");
+    }
+    text(ctx, timeLabel(entry), pad, second, width, Math.min(top * .255, stack ? 23 : 17.5), 600, muted);
+  }
+
   function paint(ctx, width, height, entry, footerOnly, fixed) {
+    // Resolve once on export, after the shared mapper theme has loaded.
+    font ||= getComputedStyle(document.documentElement).getPropertyValue("--nww-ui-font-family").trim()
+      || 'Inter, system-ui, "Segoe UI", sans-serif';
     const layout = getExportFooterLayout(width, height);
     // Work in a common 600-unit-wide space so thumbnail, PNG and GIF
     // framing agree even on screens with a different device pixel ratio.
     const scale = width / 600;
     const h = layout.footerHeight / scale;
     const stack = h > 113;
-    const pad = stack ? 17 : 13;
-    const bottom = stack ? 25 : Math.min(22, h * .24);
-    const content = h - bottom;
-    const top = stack ? content * .625 : content;
-    const left = stack ? 452 : 266;
+    const pad = stack ? 18 : 15;
+    const top = stack ? h * .64 : h;
     ctx.save();
     try {
       // DOM capture can leave an offscreen page translation on the context.
@@ -137,14 +179,9 @@
       if (fixed) {
         ctx.fillStyle = ink;
         ctx.fillRect(0, 0, 600, h);
-        const line = Math.max(.65, 1 / scale);
-        ctx.fillStyle = "#395167";
-        ctx.fillRect(pad, content, 600 - 2 * pad, line);
-        const credit = byId("exportMapAttribution").textContent.trim();
-        text(ctx, credit, pad, content + bottom * .54, 600 - 2 * pad, Math.min(11.5, bottom * .58), 475, muted);
         const brand = logo();
         if (brand) {
-          const w = Math.min(stack ? 100 : 78, top * 1.36);
+          const w = Math.min(stack ? 100 : 74, top * 1.36);
           const logoHeight = w * brand.h / brand.w;
           ctx.imageSmoothingQuality = "high";
           ctx.drawImage(brand.mark, brand.x0, brand.y0, brand.w, brand.h,
@@ -153,21 +190,16 @@
           text(ctx, "ShorelySafe", 600 - pad, top / 2, 78, 14, 750, white, "right");
         }
         if (stack) {
-          legend(ctx, pad, top + (content - top) / 2, 600 - 2 * pad, content - top, true);
+          ctx.fillStyle = "#3c4c62";
+          ctx.fillRect(pad, top, 600 - 2 * pad, 1);
+          legend(ctx, pad, top + (h - top) / 2, 600 - 2 * pad, h - top, true);
         } else {
-          ctx.fillStyle = "#395167";
-          ctx.fillRect(292, top * .18, line, top * .64);
-          legend(ctx, 305, top / 2, 190, top, false);
+          ctx.fillStyle = "#3c4c62";
+          ctx.fillRect(302, top * .17, 1, top * .66);
+          legend(ctx, 315, top / 2, 184, top * .86, false);
         }
       }
-      if (entry) {
-        const town = decodeHtmlText(TOWN_CONFIG.site.name);
-        const level = getExportFrameWaterLevelText(entry);
-        const size = Math.min(top * .367, stack ? 27 : 19);
-        text(ctx, town, pad, top * .325, left * .56, size, 750, white);
-        text(ctx, level, pad + left, top * .325, left * .398, size * .87, 675, blue, "right");
-        text(ctx, timeLabel(entry), pad, top * .708, left, Math.min(top * .32, stack ? 23 : 18), 550, white);
-      }
+      if (entry) reading(ctx, entry, pad, stack ? 398 : 273, top, stack);
     } finally { ctx.restore(); }
   }
 

@@ -12,17 +12,13 @@ function installPerspectiveExport() {
   group.className = "export-segmented";
   group.setAttribute("role", "group");
   group.setAttribute("aria-label", "Map perspective");
-  group.innerHTML = '<button id="exportView2dBtn" type="button">2D map</button>' +
-    '<button id="exportView3dBtn" type="button">3D view</button>';
+  group.innerHTML = '<button id="exportView2dBtn" type="button">2D Map</button>' +
+    '<button id="exportView3dBtn" type="button">3D View</button>';
   basic.prepend(group);
-  const note = document.createElement("span");
-  note.id = "exportCameraNote";
-  byId("exportPreviewAreaLabel").after(note);
   const style = document.createElement("style");
   style.textContent = `
     #downloadModal #exportViewControl {width:100%;grid-template-columns:1fr 1fr}
-    #downloadModal[data-view="3d"] :is(.export-framing-field,.export-preview-zoom,#exportPreviewAreaLabel),
-    #downloadModal:not([data-view="3d"]) #exportCameraNote {display:none!important}
+    #downloadModal[data-view="3d"] :is(.export-framing-field,.export-preview-area) {display:none!important}
     #downloadModal[data-view="3d"] #exportPreviewCanvas {cursor:default!important;touch-action:auto}
   `;
   document.head.appendChild(style);
@@ -122,8 +118,6 @@ function installPerspectiveExport() {
     }
     // A 2D drag rectangle cannot describe a pitched camera.
     byId("exportPreviewCanvas").inert = tilted;
-    note.textContent = camera ? `3D view · ${Math.round(camera.pitch)}° tilt` : "";
-    note.title = "Set the camera angle on the map before exporting.";
   }
 
   group.addEventListener("click", event => {

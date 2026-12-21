@@ -2,14 +2,14 @@
    mobile themes. Own this layer so both versions get the same controls. */
 @layer nw-export {
   #downloadModal {
-    --paper:#142032; --stage:#0b1421; --line:#34465b; --field:#101b2b;
-    --muted:#afc1d5; --ink:#f3f7fd; --accent:#90c8ff;
+    --paper:#101826; --stage:#0a1321; --line:#334158; --field:#1c2534;
+    --muted:#b6c6dc; --ink:#eef4ff; --face:var(--nww-ui-font-family,Inter,system-ui,sans-serif);
     --pad:clamp(18px,2vw,30px); --space:clamp(16px,2.5dvh,26px);
     --control:clamp(46px,5.7dvh,54px); --label:clamp(16px,1.15vw,18px);
     --font:clamp(17px,1.27vw,19px); --small:clamp(15px,1.07vw,16px);
     background:rgb(3 10 19 / 73%)!important; backdrop-filter:none!important;
     -webkit-backdrop-filter:none!important; padding:12px!important;
-    text-align:left!important; font-family:Inter,system-ui,sans-serif!important;
+    text-align:left!important; font-family:var(--face)!important;
     color:var(--ink)!important; color-scheme:dark;
   }
   #downloadModal [hidden] {display:none!important}
@@ -23,7 +23,7 @@
     transform:none!important; display:block!important;
   }
   #downloadModal .download-modal-card * {box-sizing:border-box}
-  #downloadModal :is(.download-modal-head,.download-modal-head-actions,.export-heading,.export-place,
+  #downloadModal :is(.download-modal-head,.download-modal-head-actions,
     .export-preview-area,.export-pan-hint,.export-spec,.export-date-heading) {
     display:flex!important;align-items:center!important;gap:10px!important;
   }
@@ -33,24 +33,20 @@
     border:0!important; border-bottom:1px solid var(--line)!important;
     padding:12px var(--pad)!important; margin:0!important;min-height:0!important;
   }
+  #downloadModal .download-modal-head-actions {min-height:var(--nww-close-size,36px)}
   #downloadModal #downloadModalTitle {
-    font:660 clamp(22px,1.75vw,26px)/1.25 Inter,system-ui,sans-serif!important;
-    letter-spacing:-.028em!important; text-transform:none!important;
+    font:875 clamp(21px,1.62vw,25px)/1.25 var(--face)!important;
+    letter-spacing:-.02em!important; text-transform:none!important;
     color:var(--ink)!important; margin:0!important; padding:0!important;
-  }
-  #downloadModal .export-place {
-    margin-left:9px; padding-left:18px; border-left:1px solid #425268;
-    color:var(--muted)!important; font-size:var(--font)!important;
-    font-weight:500!important; line-height:1.5!important; gap:6px!important;
   }
   #downloadModal svg.export-symbol {
     width:1.2em!important; height:1.2em!important;
     stroke:currentColor!important;fill:none!important;stroke-width:1.8;
     stroke-linejoin:round;stroke-linecap:round;flex:none;pointer-events:none;
   }
-  #downloadModal :is(.download-modal-head,.download-actions,.export-preview-zoom,.export-segmented) button {
+  #downloadModal :is(.download-actions,.export-preview-zoom,.export-segmented) button,#downloadModal #downloadResetBtn {
     display:inline-flex!important; align-items:center!important; justify-content:center!important;
-    font:570 var(--font)/1.25 Inter,system-ui,sans-serif!important;
+    font:650 var(--font)/1.25 var(--face)!important;
     color:#d3dfef!important; text-transform:none!important;letter-spacing:0!important;
     cursor:pointer; gap:9px!important; padding:0 10px!important;
     background:none!important; box-shadow:none!important; text-shadow:none!important;
@@ -58,11 +54,8 @@
     min-width:0!important;min-height:var(--control)!important; height:auto!important;
     transition:background-color .12s,color .12s!important;
   }
-  #downloadModal .download-modal-head button {min-height:42px!important}
-  #downloadModal #downloadResetBtn {font-size:var(--label)!important;color:var(--muted)!important}
-  #downloadModal #downloadModalCloseBtn {
-    width:42px!important;height:42px!important;
-    font-weight:400!important; padding:0!important; font-size:0!important;
+  #downloadModal #downloadResetBtn {
+    min-height:var(--nww-close-size,36px)!important;font-size:var(--label)!important;color:var(--muted)!important;
   }
   #downloadModal .export-preview-layout {
     display:grid!important; grid-template-columns:minmax(0,1fr) clamp(420px,36vw,500px)!important;
@@ -75,6 +68,7 @@
     margin:0!important;min-width:0; top:auto!important;display:flex!important;
     flex-direction:column; justify-content:center;
   }
+  #downloadModal[data-view="3d"] #exportPreview {padding-bottom:var(--pad)!important}
   #downloadModal .export-preview-image {
     position:relative!important; width:100%!important; aspect-ratio:auto!important;
     height:clamp(420px,61dvh,650px)!important;max-height:none!important;
@@ -85,32 +79,34 @@
   #downloadModal #exportPreviewCanvas canvas {object-fit:contain!important}
   #downloadModal #exportPreview .export-preview-image::after {display:none!important}
   #downloadModal .export-preview-area {
-    margin:0!important; min-height:58px; justify-content:space-between!important;
+    margin:0!important; min-height:58px; justify-content:center!important;
     font-size:var(--small)!important; color:var(--muted)!important;
     font-variant-numeric:tabular-nums; line-height:1.35;text-align:left!important;
   }
   #downloadModal #exportPreviewAreaLabel {display:none!important}
-  #downloadModal .export-pan-hint {margin-left:4px}
+  #downloadModal .export-pan-hint {margin-left:4px;font-weight:600}
   #downloadModal .export-enlarge {
     display:inline-flex!important;align-items:center;justify-content:center;
-    color:#dce9f9!important;background:transparent!important;
-    width:44px!important;height:44px!important;min-height:44px!important;
-    border:1px solid transparent!important; border-radius:6px!important;
-    font-size:18px!important;padding:0!important;cursor:pointer;
+    color:var(--ink)!important;background:#1b293d!important;
+    min-width:0!important;min-height:0!important;flex:none;
+    width:var(--nww-close-size,36px)!important;height:var(--nww-close-size,36px)!important;
+    border:1px solid #485970!important; border-radius:50%!important;
+    font-size:16px!important;padding:0!important;cursor:pointer;
   }
-  #downloadModal .export-enlarge:hover {background:#23364b!important;}
+  #downloadModal .export-enlarge:hover {background:#2c415e!important;border-color:#88b8e8!important}
   #downloadModal:not([data-expanded]) .export-shrink,#downloadModal[data-expanded] .export-expand {display:none!important}
   #downloadModal[data-expanded] .download-modal-card {
     width:100vw!important; height:100dvh!important;max-height:none!important;
     border:0!important;border-radius:0!important;
   }
-  #downloadModal[data-expanded] :is(.download-modal-head,.export-preview-layout>.download-grid) {display:none!important}
+  #downloadModal[data-expanded] :is(#downloadResetBtn,#downloadModalCloseBtn,.export-preview-layout>.download-grid) {display:none!important}
   #downloadModal[data-expanded] .export-preview-layout {grid-template-columns:minmax(0,1fr)!important}
-  #downloadModal[data-expanded] #exportPreview {position:relative!important;padding:12px!important}
-  #downloadModal[data-expanded] .export-preview-image {height:calc(100dvh - 86px)!important}
-  #downloadModal[data-expanded] .export-preview-area {min-height:62px!important}
+  #downloadModal[data-expanded] .download-modal-head {height:60px!important;padding:0 14px!important}
+  #downloadModal[data-expanded] #exportPreview {position:relative!important;padding:10px 12px 0!important}
+  #downloadModal[data-expanded] .export-preview-image {height:calc(100dvh - 132px)!important}
+  #downloadModal[data-expanded][data-view="3d"] #exportPreview {padding-bottom:10px!important}
+  #downloadModal[data-expanded][data-view="3d"] .export-preview-image {height:calc(100dvh - 82px)!important}
   #downloadModal[data-expanded] .export-enlarge {color:#a5d8ff!important;background:#203e5c!important}
-  #downloadModal .export-output-size {margin-left:auto;white-space:nowrap}
   #downloadModal .export-preview-zoom {
     position:static!important;display:flex!important;flex-direction:row-reverse!important;
     gap:0!important;border:1px solid #3f536b;border-radius:7px!important;
@@ -158,7 +154,7 @@
   }
   #downloadModal :is(.export-field-name,.export-date-heading,.export-date-heading > span) {
     text-align:left!important; text-transform:none!important;letter-spacing:0!important;
-    font:590 var(--label)/1.3 Inter,system-ui,sans-serif!important;color:#e4edf8!important;
+    font:700 var(--label)/1.3 var(--face)!important;color:#e4edf8!important;
   }
   #downloadModal .export-segmented {
     display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;
@@ -175,13 +171,13 @@
     font-size:var(--label)!important; padding-inline:6px!important;
   }
   #downloadModal .export-segmented button.active {
-    background:#203e5c!important; color:#c4e4ff!important;
-    border-color:#79bcfb!important; font-weight:650!important;
+    background:#1d3049!important; color:#79baff!important;
+    border-color:#5ba6f8!important; font-weight:750!important;
   }
   #downloadModal #exportTimePicker {margin:0!important;padding:0!important;width:100%!important;}
   #downloadModal .export-date-heading {justify-content:space-between!important;flex-wrap:wrap;gap:3px 9px!important;}
   #downloadModal .export-date-heading .export-level {
-    font-size:var(--small)!important;color:var(--muted)!important;font-weight:480!important;letter-spacing:-.01em!important;
+    font-size:var(--small)!important;color:var(--muted)!important;font-weight:600!important;letter-spacing:-.01em!important;
   }
   #downloadModal .export-level[data-severity="minor"] {color:#ffd18b!important}
   #downloadModal .export-level[data-severity="moderate"] {color:#ffa596!important}
@@ -198,7 +194,7 @@
     border:1px solid #475c73!important; background:var(--field)!important;
     padding:0 12px!important;text-align:left!important;
     color:var(--ink)!important; -webkit-text-fill-color:var(--ink)!important;
-    font:545 var(--font)/1.24 Inter,system-ui,sans-serif!important;
+    font:650 var(--font)/1.24 var(--face)!important;
     font-variant-numeric:tabular-nums!important;
     box-shadow:none!important; text-transform:none!important;
   }
@@ -215,7 +211,7 @@
   #downloadModal .nww-time-trigger small {display:none!important}
   #downloadModal .nww-export-picker {border-radius:12px!important;background:#162437!important;border-color:#46596f!important}
   #downloadModal .nww-export-picker :is(.nww-time-option,.nww-picker-navigation select,.calendar-day) {
-    font-size:16px!important;font-weight:535!important;border-radius:6px!important;
+    font-size:16px!important;font-weight:650!important;border-radius:6px!important;
   }
   #downloadModal .nww-export-picker :is(.nww-time-option small,.nww-picker-note,.nww-picker-key,.nww-picker-message) {
     font-size:14px!important;line-height:1.4!important;
@@ -234,13 +230,13 @@
   }
   #downloadModal .export-spec {
     grid-column:1/-1;justify-content:space-between;flex-wrap:wrap;
-    font:510 var(--small)/1.35 Inter,system-ui,sans-serif!important;
+    font:600 var(--small)/1.35 var(--face)!important;
     font-variant-numeric:tabular-nums; color:var(--muted)!important;
   }
-  #downloadModal .export-frames {color:#dae7f6;font-weight:590}
+  #downloadModal .export-frames {color:#dae7f6;font-weight:650}
   #downloadModal #downloadBtn {
     width:100%!important;min-height:52px!important;
-    font-size:var(--font)!important;font-weight:650!important;
+    font-size:var(--font)!important;font-weight:750!important;
     color:#fff!important; background:#1761c5!important;border-color:#4080d9!important;
   }
   #downloadModal #downloadBtnLabel {font:inherit!important;letter-spacing:0!important;text-transform:none!important}
@@ -250,8 +246,9 @@
   #downloadModal #exportReviewBackBtn {border-color:#4a6078!important;padding-inline:16px!important}
   #downloadModal #downloadStatus:empty {display:none!important}
   #downloadModal #downloadStatus:not(:empty) {font-size:15px!important;line-height:1.4!important;min-height:0!important}
-  #downloadModal :is(button:not(:disabled),input:not(:disabled)):hover {border-color:#7095bc!important}
-  #downloadModal :is(.export-segmented,.download-modal-head,.export-preview-zoom) button:not(.active):hover,
+  #downloadModal :is(button:not(.centered-close-control):not(:disabled),input:not(:disabled)):hover {border-color:#7095bc!important}
+  #downloadModal :is(.export-segmented,.export-preview-zoom) button:not(.active):hover,
+  #downloadModal #downloadResetBtn:hover,
   #downloadModal #exportReviewBackBtn:hover {background:#253951!important;color:white!important}
   #downloadModal #downloadBtn:hover {background:#2270d8!important}
   #downloadModal :is(button,input,select,#exportPreviewCanvas):focus-visible {outline:2px solid #9cd6ff!important;outline-offset:2px!important}
@@ -259,13 +256,13 @@
   #downloadModal #exportPreviewCanvas:focus-visible {outline-offset:-3px!important}
   #downloadModal [hidden],#downloadModal #downloadResetBtn[hidden],#downloadModal #exportReviewBackBtn[hidden],
   #downloadModal .export-step-fields[hidden],#downloadModal #gifSpeedField[hidden],#downloadModal .export-spec[hidden],
-  #downloadModal[data-view="3d"] :is(.export-framing-field,.export-preview-zoom,.export-pan-hint),
+  #downloadModal[data-view="3d"] :is(.export-framing-field,.export-preview-area),
   #downloadModal .export-calendar-button[hidden] {display:none!important}
   #downloadModal .download-modal-card :is(.export-extent-help,#exportAreaStatus,#downloadModalSub,#exportDataRangeText,#downloadSummary) {display:none!important}
   #exportProgressOverlay .export-progress-card,#exportOrderModal .export-order-modal-card,#exportAreaModal .export-area-card {
-    background:#142032!important;border:1px solid #3b4a5c!important;border-radius:14px!important;
+    background:#101826!important;border:1px solid #3b4a5c!important;border-radius:14px!important;
   }
-  #exportProgressOverlay #exportProgressTitle,#exportOrderModalTitle {font-size:21px!important;font-weight:655!important}
+  #exportProgressOverlay #exportProgressTitle,#exportOrderModalTitle {font-size:21px!important;font-weight:850!important}
   #exportProgressOverlay :is(#exportProgressMessage,#exportProgressPercent,#exportProgressCloseBtn.is-cancel-action),
   #exportOrderModalBody,#exportAreaModal #exportAreaHint,#exportAreaModal .export-area-card button {font-size:16px!important;line-height:1.4!important}
   #exportProgressOverlay .export-progress-bar {height:8px!important}
@@ -290,7 +287,9 @@
     #downloadModal .export-preview-layout {grid-template-columns:minmax(0,1fr)!important;}
     #downloadModal .export-preview-layout > .download-grid {grid-column:1!important; grid-row:2!important;border:0!important;}
     #downloadModal .download-modal-head {padding-block:6px!important}
-    #downloadModal :is(.export-place,.export-pan-hint) {display:none!important}
+    #downloadModal .download-modal-head-actions {gap:7px!important}
+    #downloadModal #downloadResetBtn {gap:4px!important;padding-inline:4px!important}
+    #downloadModal .export-pan-hint {display:none!important}
     #downloadModal .download-modal-card {margin:0!important; min-width:0!important}
     #downloadModal .nww-time-trigger {padding-inline:9px!important;}
     #downloadModal #exportPreview {padding:12px var(--pad) 0!important}
@@ -301,10 +300,12 @@
     #downloadModal .export-segmented button {padding-inline:4px!important;gap:6px!important}
     #downloadModal .export-date-text-input:not(.modeled-date-locked) {padding-left:9px!important;padding-right:39px!important}
     #downloadModal .export-calendar-button {width:38px!important}
-    #downloadModal #downloadModalTitle {font-size:21px!important}
+    #downloadModal .download-modal-head-actions {min-height:var(--nww-close-size,36px)}
+  #downloadModal #downloadModalTitle {font-size:21px!important}
   }
   @media (max-width:370px) {
     #downloadModal {--pad:10px;--small:13px}
+    #downloadModal #downloadResetBtn svg {display:none!important}
     #downloadModal .export-step-fields .export-segmented button {font-size:14px!important}
     #downloadModal .export-date-time-controls {gap:6px!important}
     #downloadModal .export-spec {gap:4px!important}
@@ -318,7 +319,6 @@
     #downloadModal .export-date-time-controls,#downloadModal #downloadExtentControl {grid-template-columns:minmax(0,1fr)!important}
     #downloadModal .export-segmented svg {display:none!important}
     #downloadModal .export-preview-area {flex-wrap:wrap;justify-content:center!important}
-    #downloadModal .export-output-size {margin:0}
   }
   @media (max-height:540px) {
     #downloadModal .download-modal-head,#downloadModal .download-actions {position:static!important}

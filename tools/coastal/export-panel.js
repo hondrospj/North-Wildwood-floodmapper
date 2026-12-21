@@ -21,8 +21,6 @@ document.addEventListener("DOMContentLoaded", () => {
     back: "M20 12H4m7-7-7 7 7 7",
     download: "M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5",
     reset: "M4 5v6h6M4.5 11A8 8 0 1 1 6 17",
-    drag: "M12 2v20M2 12h20M9 5l3-3 3 3m-6 14 3 3 3-3M5 9l-3 3 3 3m14-6 3 3-3 3",
-    pin: "M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0zm-5 0a3 3 0 1 1-6 0 3 3 0 0 1 6 0",
     expand: "M9 4H4v5m11-5h5v5M4 15v5h5m11-5v5h-5",
     shrink: "M4 9h5V4m6 0v5h5M4 15h5v5m6 0v-5h5"
   };
@@ -36,12 +34,6 @@ document.addEventListener("DOMContentLoaded", () => {
     svg.append(path);
     return svg;
   }
-  const header = create("div", "export-heading");
-  const title = byId("downloadModalTitle");
-  title.before(header);
-  const place = create("span", "export-place", TOWN_CONFIG.site.name);
-  place.prepend(icon("pin"));
-  header.append(title,place);
   byId("downloadResetBtn").prepend(icon("reset"));
   byId("downloadBtn").append(icon("next"));
   byId("downloadBtn").prepend(icon("download"));
@@ -59,14 +51,14 @@ document.addEventListener("DOMContentLoaded", () => {
       block.append(field,control);
     }
   };
-  nameGroup("exportViewControl","Map view");
-  nameGroup("downloadFormatControl","File format");
+  nameGroup("exportViewControl","Map View");
+  nameGroup("downloadFormatControl","File Format");
   nameGroup("downloadAspectControl","Layout");
-  nameGroup("downloadIntervalControl","Frame interval");
-  nameGroup("downloadSpeedControl","Playback speed");
-  nameGroup("downloadExtentControl","Map area");
+  nameGroup("downloadIntervalControl","Frame Interval");
+  nameGroup("downloadSpeedControl","Playback Speed");
+  nameGroup("downloadExtentControl","Map Area");
   for (const [id, text, glyph] of [
-    ["exportView2dBtn","2D map","map"],["exportView3dBtn","3D view","cube"],
+    ["exportView2dBtn","2D Map","map"],["exportView3dBtn","3D View","cube"],
     ["exportFormatGifBtn","Animated GIF","film"],["exportFormatPngBtn","PNG","image"]
   ]) {
     const el = byId(id);
@@ -75,8 +67,9 @@ document.addEventListener("DOMContentLoaded", () => {
   }
   for (const [id,text] of [
     ["exportAspectLandscapeBtn","Wide 16:9"],["exportAspectPortraitBtn","Story 9:16"],
-    ["exportAspectSquareBtn","Square 1:1"],["exportIntervalDailyBtn","Daily max"],
-    ["exportExtentCurrentBtn","Current view"]
+    ["exportAspectSquareBtn","Square 1:1"],["exportIntervalDailyBtn","Daily Max"],
+    ["exportAspectViewportBtn","Map View"],["exportExtentTownBtn","Whole Town"],
+    ["exportExtentCurrentBtn","Current View"],["exportIntervalQuarterBtn","15-Min"]
   ]) byId(id).textContent = text;
   const timeFields = [...modal.querySelectorAll(".export-simple-datetime-field")];
   for (const [index, field] of timeFields.entries()) {
@@ -101,7 +94,6 @@ document.addEventListener("DOMContentLoaded", () => {
 
   const area = find(".export-preview-area");
   const hint = create("span","export-pan-hint","Drag to reposition");
-  const dimensions = create("span", "export-output-size");
   const controls = find(".export-preview-zoom");
   const enlarge = create("button","export-enlarge");
   enlarge.type = "button";
@@ -109,7 +101,7 @@ document.addEventListener("DOMContentLoaded", () => {
   enlarge.append(icon("expand"),icon("shrink"));
   const frame = byId("exportPreviewCanvas");
   area.prepend(controls,hint);
-  area.append(dimensions,enlarge);
+  byId("downloadModalCloseBtn").before(enlarge);
   function expand(on) {
     modal.toggleAttribute("data-expanded",on);
     const text = on ? "Return to export settings" : "Enlarge preview";
@@ -139,8 +131,6 @@ document.addEventListener("DOMContentLoaded", () => {
   actions.prepend(output);
 
   function spec(count) {
-    const cfg = getExportAspectConfig();
-    dimensions.textContent = cfg.width + " × " + cfg.height + " px";
     output.hidden = !count;
     if (!count) return;
     const png = getDownloadFormatValue() === "png";
@@ -157,18 +147,9 @@ document.addEventListener("DOMContentLoaded", () => {
     return frames;
   };
   const preview = byId("exportPreview");
-  const sync = () => {
-    const tilted = modal.dataset.view === "3d";
-    controls.hidden = hint.hidden = tilted;
+  new MutationObserver(() => {
     if (preview.dataset.state === "empty") spec(0);
-    if (preview.dataset.state === "loading") {
-      const cfg = getExportAspectConfig();
-      dimensions.textContent = cfg.width + " × " + cfg.height + " px";
-    }
-  };
-  new MutationObserver(sync).observe(preview,{attributes:true,attributeFilter:["data-state"]});
-  new MutationObserver(sync).observe(modal,{attributes:true,attributeFilter:["data-view"]});
-  sync();
+  }).observe(preview,{attributes:true,attributeFilter:["data-state"]});
 
   // Start the logo fetch alongside tile loading, only on export intent.
   let warmup;

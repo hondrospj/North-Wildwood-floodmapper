@@ -64,3 +64,52 @@ async function testRenderer() {
   console.log("Export affine image, satellite fallback and full-size GIF checks passed");
 }
 testRenderer().catch(error=>{console.error(error);process.exitCode=1;});
+
+// GIFs reuse one key and draw the level and time anew for each frame.
+// A still must produce the same labels in a single pass.
+async function testFooter() {
+  const labels = [];
+  const ctx = {
+    save(){}, restore(){}, resetTransform(){}, translate(){}, scale(){}, fillRect(){},
+    beginPath(){}, roundRect(){}, fill(){}, stroke(){},
+    createLinearGradient:()=>({addColorStop(){}}),
+    measureText:value=>({width:value.length * 8}),
+    fillText:value=>labels.push(value.replace(/\s+/g," "))
+  };
+  const canvas = {width:1800, height:1486, getContext:()=>ctx};
+  const nodes = {
+    exportStageFrame:{style:{width:"1800px",height:"1486px"}},
+    exportTimestampLabel:{style:{}}, exportMapAttribution:{textContent:"Map credits"}
+  };
+  const env = {
+    document:{getElementById:id=>nodes[id],createElement:()=>({...canvas})},
+    getComputedStyle:()=>({getPropertyValue:()=>"Inter"}),
+    updateExportTimestampLabel(){}, captureExportCanvas:async()=>canvas,
+    captureExportChromeCanvas(){}, drawExportTimestampOnCanvas(){},
+    waitForExportChromeReady:async()=>{}, throwIfExportCancelled(){},
+    getExportFooterLayout:()=>({map:{height:1195},footerHeight:291}),
+    currentOverlayMode:"depth", physicsForecastApplies:()=>false,
+    TOWN_CONFIG:{site:{name:"North Wildwood"}}, decodeHtmlText:s=>s,
+    getExportFrameWaterLevelText:e=>e.level, getExportFrameDateTimeText:e=>e.label,
+    getEntryESTDate:e=>e, getNyParts:e=>e, MONTH_NAMES:{11:"December"}
+  };
+  vm.runInNewContext(fs.readFileSync(path.join(__dirname,"export-footer.js"),"utf8"),env);
+  const entry = {month:12,day:23,year:2026,hour:11,minute:30,dayPeriod:"AM",timeZoneName:"EST",level:"3.83 ft MLLW"};
+  env.updateExportTimestampLabel(entry);
+  await env.captureExportCanvas();
+  const still = labels.splice(0);
+  assert(still.includes("Flood Depth") && !still.includes("Map credits"));
+  await env.captureExportChromeCanvas({footerOnly:true});
+  assert(!labels.includes("North Wildwood"));
+  env.drawExportTimestampOnCanvas(ctx,canvas,entry);
+  assert.deepEqual(labels,still);
+  assert.deepEqual(labels.splice(-4),["North Wildwood","3.83","ft MLLW","Dec 23, 2026 · 11:30 AM EST"]);
+  labels.length = 0;
+  env.drawExportTimestampOnCanvas(ctx,canvas,{...entry,minute:45,level:"-1.25 ft NAVD88"});
+  assert.deepEqual(labels.splice(0),["North Wildwood","-1.25","ft NAVD88","Dec 23, 2026 · 11:45 AM EST"]);
+  env.currentOverlayMode = "stage";
+  env.updateExportTimestampLabel({level:"No data MLLW",isDailyPeakOnly:true,label:"Peak time unknown"});
+  await env.captureExportCanvas();
+  assert(labels.includes("Flood Stage") && labels.includes("Peak time unknown") && labels.includes("No data MLLW"));
+}
+testFooter().catch(error=>{console.error(error);process.exitCode=1;});

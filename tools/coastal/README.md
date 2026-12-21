@@ -100,7 +100,7 @@ bytes in cache and applies the bed once when reading each depth. A missing frame
 
 ## North Wildwood 3D exports
 
-Open **Export Map** and choose **3D view** for an animated GIF, a single PNG,
+Open **Export Map** and choose **3D View** for an animated GIF, a single PNG,
 or a ZIP of PNGs. The control follows the current map view. For a custom
 angle, tilt and rotate the map first. A flat map starts the export at 60°
 and respects any explicit choice to hide buildings. **Map view** keeps the
@@ -117,7 +117,7 @@ download, cancellation and switching back to 2D.
 
 The export dialog is assembled only for this application. Its preview
 controller uses the shared map and time selectors. The map, time and file
-format come first. **Continue to layout** opens the aspect, interval, speed
+format come first. **Continue To Layout** opens the aspect, interval, speed
 and area controls. The expand control enlarges the preview without changing
 the output size. Escape returns to the settings.
 

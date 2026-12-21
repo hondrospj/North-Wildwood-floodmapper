@@ -25,13 +25,23 @@ def export_dialog(text, here):
  code=change(code,'preview.dataset.state = state;',
   'if (state !== "loading" && !(state === "ready" && panGesture)) endFeedback();\n    preview.dataset.state = state;')
  code=change(code,'function invalidate() {','function invalidate() {\n    endFeedback();')
- code=change(code,'settingsReviewed ? `Export ${getDownloadFormatValue().toUpperCase()}` : "Export"','"Export map"')
+ text=change(text,'<h3 id="downloadModalTitle">Export map</h3>','<h3 id="downloadModalTitle">Export Map</h3>')
+ code=change(code,'settingsReviewed ? `Export ${getDownloadFormatValue().toUpperCase()}` : "Export"','"Export Map"')
+ code=change(code,'"Edit area"','"Edit Area"')
  code=change(code,'settingsReviewed ? "Download" : "More options"',
-  'settingsReviewed ? "Download " + getDownloadFormatValue().toUpperCase() : "Continue to layout"')
+  'settingsReviewed ? "Download " + getDownloadFormatValue().toUpperCase() : "Continue To Layout"')
  code=change(code,'const view = capturePreviewView(renderConfig, config);',
   'const view = getDownloadExtentValue() === "perspective" ? null : capturePreviewView(renderConfig, config);')
  tag='<script defer src="assets/export-preview.js?v=375e73e5091c3716" id="floodmapper-export-preview"></script>'
  text=change(text,tag,'<script type="module" id="floodmapper-export-preview">\n'+code+'\n</script>')
+ # Keep the severity text identical in the field, picker and accessible names.
+ picker=(here.parents[1]/'assets/export-date-time-picker.js').read_text()
+ if digest(picker.encode())!='32e78a8caeb337a7324c4eaf8ab416d80b2f147cc67ee4fdff6a45314cb83e16':
+  raise ValueError('Review the shared export date picker before extending it')
+ picker=change(picker,'"Below minor"','"Below Minor"')
+ picker=change(picker,'kind === "date" ? "date" : "time"','kind === "date" ? "Date" : "Time"')
+ tag='<script defer src="assets/export-date-time-picker.js?v=32e78a8caeb337a7" id="floodmapper-export-date-time-picker"></script>'
+ text=change(text,tag,'<script type="module" id="floodmapper-export-date-time-picker">\n'+picker+'\n</script>')
  css=(here/'export-panel.css').read_text()
  text=change(text,'<head>','<head>\n<style id="nw-export-panel">'+css+'</style>')
  scripts=''.join('<script id="nw-'+name+'">\n'+(here/(name+'.js')).read_text()+'\n</script>\n'
