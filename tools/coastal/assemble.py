@@ -2,6 +2,42 @@
 from pathlib import Path
 import base64,gzip,hashlib,json,re,sys
 def digest(b):return hashlib.sha256(b).hexdigest()
+
+def export_dialog(text, here):
+ # The shared preview is a reviewed, immutable asset. Extend only its
+ # North Wildwood instance, retaining deferred execution and the same API.
+ code=(here.parents[1]/'assets/export-preview.js').read_text()
+ if digest(code.encode())!='375e73e5091c3716ce0f9cf1625e8928f031ffdc6a96ffd3f84c97a65e101178':
+  raise ValueError('Review the shared export preview before extending it')
+ def change(src, old, new):
+  if src.count(old)!=1: raise ValueError('Unexpected export hook: '+old[:60])
+  return src.replace(old,new)
+ # A preview can serve GIF and PNG when the crop is the same. The shared
+ # restore path still checks pixel sufficiency against the requested size.
+ code=change(code,'dimensions: [config.width, config.height], extent,',
+  'dimensions: [getDownloadAspectValue(), Math.round(100 * config.width / config.height)], extent,\n'
+  '        camera: extent === "perspective" ? node("exportViewControl").dataset.pose : null,')
+ code=change(code,'function bindPreviewMap() {',(here/'export-pan.js').read_text()+'\n  function bindPreviewMap() {')
+ code=change(code,'mount.setPointerCapture(event.pointerId);','mount.setPointerCapture(event.pointerId);\n      beginFeedback(mount, canvas, left, top, width, height);')
+ code=change(code,'if (Math.hypot(dx, dy) >= 5) movePreview(0, dx / width, dy / height);',
+  'if (Math.hypot(dx, dy) >= 5) movePreview(0, dx / width, dy / height);\n'
+  '      if (node("exportPreview").dataset.state !== "loading") endFeedback();')
+ code=change(code,'preview.dataset.state = state;',
+  'if (state !== "loading" && !(state === "ready" && panGesture)) endFeedback();\n    preview.dataset.state = state;')
+ code=change(code,'function invalidate() {','function invalidate() {\n    endFeedback();')
+ code=change(code,'settingsReviewed ? `Export ${getDownloadFormatValue().toUpperCase()}` : "Export"','"Export map"')
+ code=change(code,'settingsReviewed ? "Download" : "More options"',
+  'settingsReviewed ? "Download " + getDownloadFormatValue().toUpperCase() : "Continue to layout"')
+ code=change(code,'const view = capturePreviewView(renderConfig, config);',
+  'const view = getDownloadExtentValue() === "perspective" ? null : capturePreviewView(renderConfig, config);')
+ tag='<script defer src="assets/export-preview.js?v=375e73e5091c3716" id="floodmapper-export-preview"></script>'
+ text=change(text,tag,'<script type="module" id="floodmapper-export-preview">\n'+code+'\n</script>')
+ css=(here/'export-panel.css').read_text()
+ text=change(text,'<head>','<head>\n<style id="nw-export-panel">'+css+'</style>')
+ scripts=''.join('<script id="nw-'+name+'">\n'+(here/(name+'.js')).read_text()+'\n</script>\n'
+                 for name in ('export-render','export-footer','export-panel'))
+ return change(text,'</body>',scripts+'</body>')
+
 def extend_buildings():
  src=Path(__file__).resolve().parents[2]/'assets/3d/north-wildwood-3d.js'
  raw=src.read_bytes()
@@ -49,6 +85,7 @@ def compose(base):
  text=text.replace(module,'./assets/3d/north-wildwood-profile-3d.js?v='+digest(extend_buildings())[:16])
  text=text.replace('<head>','<head>\n<style id="nw-profile">'+css+'</style>')
  controls+='<script id="nw-building-history">\n'+feature+'</script>\n'
+ text=export_dialog(text,here)
  result=text.replace(anchor,controls+'<script id="coastal-raster-reader">\n'+reader+'</script>\n'+anchor).encode()
  if digest(result)!=ids[digest(base)]:raise ValueError('Composed map failed its review digest: '+digest(result))
  return result

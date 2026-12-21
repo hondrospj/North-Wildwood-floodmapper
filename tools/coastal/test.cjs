@@ -4,6 +4,7 @@ const model=require("./model.cjs"),cfg=require("./config.json"),grid=require("./
 const {forecastFrames}=require("./forecast_frames.cjs"),{validateForecastWindow}=require("./forecast_source.cjs");
 require("./test_point_series.cjs");
 require("./test_export_scene.cjs");
+require("./test_export_render.cjs");
 const root=path.resolve(__dirname,"../..");
 assert.equal(grid.town,cfg.town);
 for (const [name,checksum] of Object.entries(grid.hashes)) {

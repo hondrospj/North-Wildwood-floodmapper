@@ -41,11 +41,56 @@ function installPerspectiveExport() {
     const active = scene;
     scene = frame = null;
     if (active) {
+      clearTimeout(active.warmup);
       active.control.abort();
-      active.ready.then(view => view.dispose(), () => {});
     }
-    if (chrome) chrome.width = chrome.height = 1;
+    if (chrome) chrome.bitmap.width = chrome.bitmap.height = 1;
     chrome = null;
+  }
+
+  function ensureScene(active, preview = false) {
+    if (active !== scene) throw makeExportCancelledError();
+    if (!active.ready) active.ready = createExportScene(camera, active.control.signal, preview);
+    return active.ready;
+  }
+
+  // Only a preview can use the already displayed pixels. Recheck after the
+  // repaint because an animation, map resize or timeline change can race it.
+  function matchesLiveView(image, stage) {
+    if (!glMap || !glStyleReady || !camera || !floodPlaneLayer?.visible ||
+        !floodPlaneLayer.textureReady || glMap.isMoving() || !glMap.loaded() ||
+        !glMap.areTilesLoaded() || !glMap.getTerrain() || floodPlaneLayer.gl?.isContextLost()) return false;
+    const center = glMap.getCenter(), canvas = glMap.getCanvas();
+    return glMap.getPitch() === camera.pitch && glMap.getBearing() === camera.bearing &&
+      glMap.getZoom() === camera.zoom && center.lng === camera.center[0] && center.lat === camera.center[1] &&
+      canvas.clientWidth === camera.width && canvas.clientHeight === camera.height &&
+      floodPlaneLayer.committedUrl === (image.currentSrc || image.src) &&
+      floodPlaneLayer.altitudeMeters === stage * 0.3048 * TERRAIN_EXAGGERATION &&
+      floodPlaneLayer.opacity === overlayOpacity;
+  }
+
+  function previewLiveView(active, image, stage, ctx, rect) {
+    if (active !== scene || !matchesLiveView(image, stage)) return false;
+    const live = glMap, signal = active.control.signal;
+    return new Promise(resolve => {
+      const timer = setTimeout(skip, 1200);
+      function finish(success) {
+        clearTimeout(timer);
+        live.off("render", painted);
+        signal.removeEventListener("abort", skip);
+        resolve(success);
+      }
+      function skip() { finish(false); }
+      function painted() {
+        if (active !== scene || live !== glMap || !matchesLiveView(image, stage)) return skip();
+        try { copyExportMap(live.getCanvas(), ctx, rect); }
+        catch (_) { return skip(); }
+        finish(true);
+      }
+      signal.addEventListener("abort", skip, { once: true });
+      live.on("render", painted);
+      live.triggerRepaint();
+    });
   }
 
   function readCamera() {
@@ -65,6 +110,7 @@ function installPerspectiveExport() {
   function chooseView(tilted) {
     releaseScene();
     camera = tilted ? readCamera() : null;
+    group.dataset.pose = camera ? JSON.stringify(camera) : "";
     modal.dataset.view = camera ? "3d" : "2d";
     for (const button of group.children) {
       const active = (button.id === "exportView3dBtn") === tilted;
@@ -73,7 +119,8 @@ function installPerspectiveExport() {
     }
     // A 2D drag rectangle cannot describe a pitched camera.
     byId("exportPreviewCanvas").inert = tilted;
-    note.textContent = camera ? `3D view · ${Math.round(camera.pitch)}° tilt · Adjust the angle on the map before exporting.` : "";
+    note.textContent = camera ? `3D view · ${Math.round(camera.pitch)}° tilt` : "";
+    note.title = "Set the camera angle on the map before exporting.";
   }
 
   group.addEventListener("click", event => {
@@ -115,17 +162,21 @@ function installPerspectiveExport() {
   prepareExportFrame = async function (item, options = {}) {
     frame = null;
     if (!camera) return flat.prepare(item, options);
-    const config = applyExportStageAspect(getDownloadAspectValue(), options.renderConfig);
-    if (!scene) {
-      const control = new AbortController();
-      scene = { control, ready: createExportScene(camera, control.signal) };
-    }
-    const active = scene;
+    const preview = Boolean(options.renderConfig);
+    const config = options.renderConfig || getExportAspectConfig();
+    const active = scene ||= { control: new AbortController() };
+    const stage = getStageValue(item.entry);
     try {
-      const [view, image] = await awaitRasterRequest(Promise.all([active.ready, getExportFrameImage(item)]));
+      const canUseLive = preview && !active.ready && glMap && glStyleReady && glMap.getPitch() > 10;
+      const [image] = await awaitRasterRequest(Promise.all([
+        getExportFrameImage(item), canUseLive ? null : ensureScene(active, preview)
+      ]));
       if (scene !== active) throw makeExportCancelledError();
       throwIfExportCancelled();
-      frame = { view, image, entry: item.entry, config, active };
+      // Only the palette pass or a preview needs to keep its uncropped map.
+      const remember = preview || (options.isFirstFrame && getDownloadFormatValue() === "gif" && !active.palette);
+      if (!preview) active.palette = true;
+      frame = { image, stage, entry: item.entry, config, active, canUseLive, remember, preview };
     } catch (error) {
       if (scene === active) releaseScene();
       throw error;
@@ -135,7 +186,7 @@ function installPerspectiveExport() {
   captureExportCanvas = async function (options) {
     if (!camera) return flat.capture(options);
     if (!frame) throw new Error("The 3D frame is not ready. Please try again.");
-    const { view, image, entry, config, active } = frame;
+    const { image, stage, entry, config, active, canUseLive, remember, preview } = frame;
     frame = null;
     const { width, height } = config;
     const canvas = document.createElement("canvas");
@@ -144,23 +195,34 @@ function installPerspectiveExport() {
     try {
       const ctx = canvas.getContext("2d", { alpha: false });
       if (!ctx) throw new Error("Cannot create a 3D export image on this device.");
-      if (!chrome || chrome.width !== width || chrome.height !== height) {
-        if (chrome) chrome.width = chrome.height = 1;
+      const key = [width, height, currentOverlayMode, Boolean(entry.isDailyMaximum)].join("/");
+      if (chrome?.key !== key) {
+        if (chrome) chrome.bitmap.width = chrome.bitmap.height = 1;
+        applyExportStageAspect(config.value, config);
         updateExportLegend(entry);
-        const overlay = await captureExportChromeCanvas();
+        const overlay = await captureExportChromeCanvas({ footerOnly: true });
         if (!overlay) throw new Error("Could not load the export legend.");
         if (active !== scene) {
           overlay.width = overlay.height = 1;
           throw makeExportCancelledError();
         }
-        chrome = overlay;
+        chrome = { key, bitmap: overlay };
       }
       throwIfExportCancelled();
       const rect = getExportFooterLayout(width, height).map;
-      await awaitRasterRequest(view.draw(image, getStageValue(entry), ctx, rect));
+      if (canUseLive && await previewLiveView(active, image, stage, ctx, rect)) {
+        // Let the first preview paint before starting higher-resolution work.
+        active.warmup = setTimeout(() => {
+          if (scene !== active || active.ready) return;
+          ensureScene(active).catch(() => { active.ready = null; });
+        }, 100);
+      } else {
+        const view = await awaitRasterRequest(ensureScene(active, preview));
+        await awaitRasterRequest(view.draw(image, stage, ctx, rect, remember, preview));
+      }
       if (active !== scene) throw makeExportCancelledError();
       throwIfExportCancelled();
-      ctx.drawImage(chrome, 0, 0, width, height);
+      ctx.drawImage(chrome.bitmap, 0, height - chrome.bitmap.height);
       drawExportTimestampOnCanvas(ctx, canvas, entry);
       return canvas;
     } catch (error) {

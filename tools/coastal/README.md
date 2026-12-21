@@ -110,3 +110,17 @@ still while the existing export logic selects each time and flood raster.
 The interactive map remains at its selected time. Use node tools/coastal/test.cjs
 for the frame and cleanup checks. Test the assembled page for preview,
 download, cancellation and switching back to 2D.
+
+The export dialog is assembled only for this application. Its preview
+controller uses the shared map and time selectors. The map, time and file
+format come first. **Continue to layout** opens the aspect, interval, speed
+and area controls. The expand control enlarges the preview without changing
+the output size. Escape returns to the settings.
+
+The optimized Leaflet capture copies the rendered panes in z order and
+retains each flood image's world-file transform. Satellite tiles and
+unsupported layers use the original DOM capture. Both paths draw a common
+ShorelySafe footer in output pixel coordinates. Only the discarded GIF
+palette sample is reduced. PNG and GIF files retain the requested dimensions.
+For a visual check, compare the same forecast hour with road labels, parcels
+and satellite imagery, then switch to 3D and verify a multi-hour GIF.

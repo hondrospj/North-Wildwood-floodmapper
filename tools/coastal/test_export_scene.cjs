@@ -6,7 +6,7 @@ const { join } = require("node:path");
 const source = readFileSync(join(__dirname, "export-scene.js"), "utf8");
 
 function harness(live, preference = null) {
-  const state = { containers: new Set(), maps: [], removed: 0 };
+  const state = { containers: new Set(), maps: [], removed: 0, uploads: 0, geometryUpdates: 0 };
   class ExportMap extends EventEmitter {
     constructor(options) {
       super();
@@ -15,9 +15,10 @@ function harness(live, preference = null) {
       setImmediate(() => this.emit("load"));
     }
     getStyle() { return this.options.style; }
+    setPixelRatio(value) { this.options.pixelRatio = value; }
     getTerrain() { return this.getStyle().terrain; }
     getLayer(id) { return this.getStyle().layers.find(layer => layer.id === id); }
-    addLayer(plane, before) { this.plane = plane; this.before = before; }
+    addLayer(plane, before) { this.plane = plane; this.before = before; state.uploads++; }
     loaded() { return true; }
     areTilesLoaded() { return true; }
     triggerRepaint() {
@@ -34,7 +35,9 @@ function harness(live, preference = null) {
   const env = {
     document: {
       body: { classList: { contains: id => live && id === "map-3d-ready" }, appendChild: el => state.containers.add(el) },
-      createElement: () => ({ style: {}, setAttribute() {}, remove() { state.containers.delete(this); } })
+      createElement: tag => tag === "canvas" ? { getContext: () => ({ drawImage() {
+        assert.ok(state.maps[0].rendering, "Cache the raw map before its WebGL buffer is cleared");
+      } }) } : { style: {}, setAttribute() {}, remove() { state.containers.delete(this); } }
     },
     glStyleReady: live, glMap: live ? { getPitch: () => 62, getStyle: () => ({
       sources: { "nw-flood-drape-source": {} },
@@ -42,7 +45,7 @@ function harness(live, preference = null) {
         { id: "nw-3d-buildings" }, { id: "nw-2d-buildings" }]
     }) } : null,
     maplibregl: { Map: ExportMap }, loadMapLibreRuntime: async () => {},
-    load3dStyle: async () => ({ sources: {}, layers: [] }), cloneJson: structuredClone,
+    load3dStyle: async () => state.pendingStyle || ({ sources: {}, layers: [] }),
     loadBuildingData: async () => ({ features: [] }), boundaryGeoJson: () => null,
     buildingVisibilityPreference: preference, layerVisible: id => id === "buildingsToggle" && preference === true,
     visibility: show => show ? "visible" : "none", overlayOpacity: 0.8, activeFloodCoordinates: () => [[0,1],[1,1],[1,0],[0,0]],
@@ -50,7 +53,12 @@ function harness(live, preference = null) {
     TERRAIN_TILEJSON_URL: "terrain.json", makeExportCancelledError: () => new DOMException("Cancelled", "AbortError"),
     createFlatFloodPlane: options => ({
       ...options, textureReady: true, committedUrl: options.url, whenReady: async () => true,
-      loadTexture(url) { this.committedUrl = url; this.altitudeMeters = this.pendingFrame.altitudeMeters; }
+      loadTexture(url) {
+        state.uploads++;
+        this.committedUrl = url;
+        this.altitudeMeters = this.pendingFrame.altitudeMeters;
+      },
+      updateGeometry() { state.geometryUpdates++; }
     })
   };
   state.create = new Function(...Object.keys(env), source + "\nreturn createExportScene;")(...Object.values(env));
@@ -89,6 +97,49 @@ async function testExportScene() {
   assert.equal(frames.length, 2);
   assert.equal(state.removed, 1);
   assert.equal(state.containers.size, 0);
+
+  // Same first frame, three consumers. Keep the underlying map at native
+  // resolution even when the preview is substantially smaller than the GIF.
+  const repeat = harness(true, true);
+  const reused = await repeat.create(camera);
+  const image = { src: "flood-a" };
+  const copies = [];
+  const capture = { drawImage: (canvas, ...crop) => copies.push({ canvas, crop }) };
+  await reused.draw(image, 4, capture, { ...rect, width: 160, height: 120 }, true);
+  await reused.draw(image, 4, capture, rect, true);
+  assert.equal(copies[0].canvas, copies[1].canvas);
+  assert.deepEqual(copies[0].crop, [0, 0, 800, 600, 0, 0, 160, 120]);
+  assert.deepEqual(copies[1].crop, [100, 0, 600, 600, 0, 0, 600, 600]);
+  await reused.draw(image, 4, capture, rect);
+  assert.equal(repeat.uploads, 1);
+  assert.equal(copies[0].canvas.width, 1, "Release the cache as bulk rendering begins");
+  await reused.draw(image, 5, capture, rect);
+  assert.equal(repeat.uploads, 1);
+  assert.equal(repeat.geometryUpdates, 1);
+  assert.equal(repeat.maps[0].plane.altitudeMeters, 5 * 0.3048 * 4);
+  await reused.draw({ src: "flood-b" }, 5, capture, rect, true);
+  assert.equal(repeat.uploads, 2, "Different raster at the same stage requires an upload");
+  reused.dispose();
+  assert.equal(copies.at(-1).canvas.height, 1);
+
+  const small = harness(false);
+  const scalable = await small.create({ ...camera, pixelRatio: 2 }, null, true);
+  assert.equal(small.maps[0].options.pixelRatio, 1.5);
+  await scalable.draw(image, 4, capture, rect, true, true);
+  const thumbnail = copies.at(-1).canvas;
+  await scalable.draw(image, 4, capture, rect, true);
+  assert.equal(small.maps[0].options.pixelRatio, 2);
+  assert.notEqual(thumbnail, copies.at(-1).canvas, "Never promote a preview bitmap into the final image");
+  assert.equal(thumbnail.width, 1);
+  scalable.dispose();
+
+  const delayed = harness(false);
+  delayed.pendingStyle = new Promise(() => {});
+  const abort = new AbortController();
+  const loading = delayed.create(camera, abort.signal);
+  abort.abort();
+  await assert.rejects(loading, { name: "AbortError" });
+  assert.equal(delayed.maps.length, 0);
 
   const flat = harness(false);
   const from2D = await flat.create({ ...camera, pitch: 0 });

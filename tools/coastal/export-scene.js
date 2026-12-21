@@ -1,6 +1,13 @@
+  function copyExportMap(canvas, ctx, rect) {
+    const scale = Math.max(rect.width / canvas.width, rect.height / canvas.height);
+    const w = rect.width / scale, h = rect.height / scale;
+    ctx.drawImage(canvas, (canvas.width - w) / 2, (canvas.height - h) / 2, w, h,
+      rect.x, rect.y, rect.width, rect.height);
+  }
+
   // The export owns its camera, terrain and GPU resources. A time range must
   // never change the live flood layer, even if a download is cancelled.
-  async function createExportScene(camera, signal) {
+  async function createExportScene(camera, signal, forPreview = false) {
     const container = document.createElement("div");
     container.setAttribute("aria-hidden", "true");
     container.inert = true;
@@ -16,7 +23,14 @@
     const opacity = overlayOpacity;
     const coordinates = activeFloodCoordinates();
     const detailed = camera.zoom >= FLOOD_DEPTH_DETAIL_MIN_ZOOM;
-    let scene, plane, pending, failure;
+    let scene, plane, pending, failure, cached, uploadedImage;
+    const fullRatio = camera.pixelRatio || 1;
+    let renderRatio = fullRatio;
+
+    function releaseBitmap() {
+      if (cached) cached.canvas.width = cached.canvas.height = 1;
+      cached = null;
+    }
 
     function check() {
       if (failure) throw failure;
@@ -29,6 +43,8 @@
       signal?.removeEventListener("abort", dispose);
       pending?.(failure);
       plane?.cancelTextureLoad?.();
+      releaseBitmap();
+      uploadedImage = null;
       try {
         scene?.remove();
       } finally {
@@ -62,11 +78,30 @@
       });
     }
 
-    async function draw(image, stage, ctx, rect) {
+    async function draw(image, stage, ctx, rect, remember = false, preview = false) {
       check();
+      // Increase the backing resolution once, before the first file frame.
+      // The CSS viewport and pitch remain fixed, preserving geographic bounds.
+      if (!preview && renderRatio < fullRatio) {
+        releaseBitmap();
+        scene.setPixelRatio(fullRatio);
+        renderRatio = fullRatio;
+        await waitFor("idle");
+        check();
+      }
       const url = image.currentSrc || image.src;
       if (!url || !Number.isFinite(stage)) throw new Error("The selected 3D flood frame is incomplete.");
       const altitudeMeters = stage * 0.3048 * TERRAIN_EXAGGERATION;
+      // A preview, the GIF palette and frame one often share the same raster.
+      // Match the resolved image and elevation, never the timestamp or a rounded
+      // tide height. A retained-water raster can change at the very same stage.
+      const sameImage = uploadedImage === image && plane?.textureReady && plane.committedUrl === url;
+      if (sameImage && cached && cached.stage === stage && !plane.gl?.isContextLost()) {
+        copyExportMap(cached.canvas, ctx, rect);
+        if (!remember) releaseBitmap();
+        return;
+      }
+      releaseBitmap();
       if (!plane) {
         plane = createFlatFloodPlane({
           id: "nw-export-water", exportOnly: true, staged: true, visible: true,
@@ -79,6 +114,11 @@
         const before = index < 0 ? layers.find(layer => layer.id === "nw-boundary-mask")
           : layers[index + (detailed ? 1 : 0)];
         scene.addLayer(plane, before?.id);
+      } else if (sameImage) {
+        if (plane.altitudeMeters !== altitudeMeters) {
+          plane.altitudeMeters = altitudeMeters;
+          plane.updateGeometry();
+        }
       } else {
         plane.url = url;
         plane.pendingFrame = { coordinates, altitudeMeters };
@@ -89,6 +129,7 @@
       if (!uploaded || !plane.textureReady || plane.committedUrl !== url || plane.gl?.isContextLost()) {
         throw new Error("The 3D flood image could not be prepared. Try a smaller export.");
       }
+      uploadedImage = image;
       if (impacts && scene.getLayer("nw-nsi-points")) {
         const paint = nsiImpactPaint(stage);
         scene.setPaintProperty("nw-nsi-points", "circle-color", paint.color);
@@ -104,10 +145,19 @@
         if (!canvas.width || !canvas.height || plane.gl?.isContextLost()) {
           throw new Error("The 3D renderer was interrupted. Please retry the export.");
         }
-        const scale = Math.max(rect.width / canvas.width, rect.height / canvas.height);
-        const w = rect.width / scale, h = rect.height / scale;
-        ctx.drawImage(canvas, (canvas.width - w) / 2, (canvas.height - h) / 2, w, h,
-          rect.x, rect.y, rect.width, rect.height);
+        // Keep at most one raw map, independent of footer or crop. Full-size
+        // downloads never upscale a preview. Avoid an extra copy for bulk frames.
+        if (remember && canvas.width * canvas.height <= 4200000) {
+          const bitmap = document.createElement("canvas");
+          bitmap.width = canvas.width;
+          bitmap.height = canvas.height;
+          const target = bitmap.getContext("2d");
+          if (target) {
+            target.drawImage(canvas, 0, 0);
+            cached = { canvas: bitmap, stage };
+          }
+        }
+        copyExportMap(cached?.canvas || canvas, ctx, rect);
       });
     }
 
@@ -118,9 +168,17 @@
       const snapshot = glMap && glStyleReady && document.body.classList.contains("map-3d-ready");
       // A first export can be requested while the interactive map still uses
       // Leaflet. Load only the underlying assets without launching the 3D view.
-      const style = snapshot ? glMap.getStyle() : await load3dStyle();
-      check();
-      await loadMapLibreRuntime();
+      // Start shared resources together. Abort detaches this consumer only,
+      // leaving requests needed by the interactive map intact.
+      const ready = Promise.all([
+        snapshot ? glMap.getStyle() : load3dStyle(),
+        loadMapLibreRuntime(),
+        !snapshot && buildings ? loadBuildingData() : null
+      ]);
+      const [style, , buildingPayload] = await Promise.race([
+        ready, new Promise((_, reject) => { pending = reject; })
+      ]);
+      pending = null;
       check();
       const sources = style.sources;
       for (const id of Object.keys(sources)) {
@@ -169,12 +227,26 @@
         }
       }
       if (buildings && !layer("nw-3d-buildings")) {
-        const data = await loadBuildingData();
+        const data = buildingPayload || await loadBuildingData();
         check();
         sources["nw-buildings-source"] = { ...geojson(data), generateId: true, maxzoom: 18, buffer: 256, tolerance: 0 };
         add({ id: "nw-3d-buildings", type: "fill-extrusion", source: "nw-buildings-source", minzoom: 11, paint: {
           "fill-extrusion-color": "#ddd7cb", "fill-extrusion-height": ["*", ["to-number", ["get", "renderHeightM"], 3], TERRAIN_EXAGGERATION],
           "fill-extrusion-base": 0, "fill-extrusion-opacity": 1, "fill-extrusion-vertical-gradient": false } });
+      }
+      // Skip indexing invisible polygons. The private map needs extrusion
+      // height and geometry, not each building's popup and history fields.
+      const buildingsSource = sources["nw-buildings-source"];
+      if (!buildings && buildingsSource) {
+        delete sources["nw-buildings-source"];
+        style.layers = style.layers.filter(entry => entry.source !== "nw-buildings-source");
+      } else if (buildingsSource?.data?.features) {
+        sources["nw-buildings-source"] = { ...buildingsSource, data: {
+          type: "FeatureCollection",
+          features: buildingsSource.data.features.map(({ geometry, properties }) => ({
+            type: "Feature", geometry, properties: { renderHeightM: properties?.renderHeightM }
+          }))
+        } };
       }
       const roads = entry => entry.type === "symbol" && /^road(?:\s|\/)/i.test(entry["source-layer"] || "");
       for (const entry of style.layers) {
@@ -185,10 +257,13 @@
       }
       style.layers = [...style.layers.filter(entry => !roads(entry)), ...style.layers.filter(roads)];
       document.body.appendChild(container);
+      if (forPreview && typeof maplibregl.Map.prototype.setPixelRatio === "function") {
+        renderRatio = Math.min(fullRatio, Math.max(1, 1200 / Math.max(camera.width, camera.height)));
+      }
       scene = new maplibregl.Map({
         container, style, center: camera.center, zoom: camera.zoom, bearing: camera.bearing,
         pitch: camera.pitch > 10 ? camera.pitch : THREE_D_PITCH, maxPitch: 85, maxZoom: MAP_MAX_ZOOM,
-        pixelRatio: camera.pixelRatio || 1, interactive: false, attributionControl: false,
+        pixelRatio: renderRatio, interactive: false, attributionControl: false,
         trackResize: false, fadeDuration: 0, refreshExpiredTiles: false, canvasContextAttributes: { antialias: false }
       });
       scene.on("webglcontextlost", () => dispose(new Error("3D graphics were interrupted. Retry the export.")));
