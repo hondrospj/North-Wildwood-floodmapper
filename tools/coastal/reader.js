@@ -164,15 +164,23 @@
   }
   async function measureParcel(footprint,frame){
     if(!footprint.rows.size)return {total:footprint.total,covered:0,wet:0,maxDepth:0};
-    const [{groups,width},table]=await Promise.all([terrain(),depthTable(frame.entry,frame.phase,frame.stage)]);
+    const {entry,phase,stage}=frame;
+    const [{groups,width},table,grid]=await Promise.all([terrain(),depthTable(entry,phase,stage),water?.grid()]);
+    // Match overlay(): forecasts carry the exact level, while past and
+    // modeled rasters use the level of the selected catalog frame.
+    const level=grid?frameLevel(entry,keyFor(entry,phase,getStageValue(entry)??stage)):null;
+    const readGroup=group=>groupDepth(table,group);
     let covered=0,wet=0,maxDepth=0;
     for(const [y,spans] of footprint.rows){
       for(const [start,end] of spans){
         for(let x=start;x<end;x++){
-          const group=groupAt(groups,(y*width+x)*4);
-          if(!group)continue;
+          const pixel=y*width+x;
+          const code=grid?.bed[pixel];
+          const group=groupAt(groups,pixel*4);
+          if(!code&&!group)continue;
+          const depth=code?water.cellDepth(code,level,readGroup):readGroup(group);
+          if(!Number.isFinite(depth))throw Error("Parcel water depth unavailable");
           covered++;
-          const depth=groupDepth(table,group);
           if(depth>0)wet++;
           maxDepth=Math.max(maxDepth,depth);
         }

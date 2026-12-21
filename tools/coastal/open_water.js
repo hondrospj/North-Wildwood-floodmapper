@@ -34,12 +34,16 @@ const northWildwoodWater = (() => {
     if(!Number.isFinite(originalDepth))return null;
     return originalDepth>0?depth(bed,originalDepth-3.5):0;
   }
+  // Raster paint and parcel summaries must use the same per-cell bed.
+  function cellDepth(code,level,table){
+    const group=code>>>16, bed=code&65535;
+    return group?routedDepth(bed,table(group)):depth(bed,level);
+  }
   function paint(pixels,bed,cells,level,mode,table){
     if(!Number.isFinite(level))throw Error("Missing NAVD88 water level");
     for(let k=0;k<cells.length;k++){
       const i=cells[k],p=i*4;
-      const code=bed[i],group=code>>>16;
-      const feet=group?routedDepth(code&65535,table(group)):depth(code&65535,level);
+      const feet=cellDepth(bed[i],level,table);
       if(!feet){
         pixels[p]=pixels[p+1]=pixels[p+2]=pixels[p+3]=0;
         continue;
@@ -70,5 +74,5 @@ const northWildwoodWater = (() => {
     if(!result)throw Error("Open-water raster unavailable");
     return result;
   }
-  return {grid,compatible,depth,routedDepth,overlay,paint};
+  return {grid,compatible,depth,routedDepth,cellDepth,overlay,paint};
 })();

@@ -181,11 +181,14 @@
       pending = null;
       check();
       const sources = style.sources;
+      // Road impacts describe the interactive timestamp. Match 2D exports by
+      // omitting that snapshot while keeping basemap streets and labels.
+      const liveSource = id => id === "nw-road-impacts-source" || id?.startsWith("nw-flood-");
       for (const id of Object.keys(sources)) {
-        if (id.startsWith("nw-flood-")) delete sources[id];
+        if (liveSource(id)) delete sources[id];
       }
       style.layers = style.layers.filter(layer => layer && layer.type !== "custom" &&
-        !layer.id.startsWith("nw-flood-") && !layer.source?.startsWith("nw-flood-"));
+        !layer.id.startsWith("nw-flood-") && !liveSource(layer.source));
       style.transition = { duration: 0, delay: 0 };
       sources["nw-terrain"] ||= { type: "raster-dem", url: TERRAIN_TILEJSON_URL, maxzoom: 16, tileSize: 512 };
       style.terrain = { source: "nw-terrain", exaggeration: TERRAIN_EXAGGERATION };

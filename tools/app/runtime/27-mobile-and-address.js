@@ -135,7 +135,6 @@
       const toggle = document.getElementById("mobileControlsToggle");
       if (toggle) {
         toggle.setAttribute("aria-expanded", String(open));
-        toggle.innerHTML = '<span class="mobile-controls-icon" aria-hidden="true"><i></i><i></i><i></i></span>';
         toggle.setAttribute("aria-label", open ? "Close controls" : "Open controls");
         toggle.setAttribute("title", open ? "Close controls" : "Open controls");
       }
@@ -574,16 +573,19 @@
       return candidates.map(item => normalizeArcgisTownCandidate(item, clean)).filter(Boolean);
     }
 
-    function pickBestTownAddressCandidate(candidates) {
-      // The providers already score their normalized street matches. A
-      // shared coordinate can still carry a more precise address label.
+    function pickBestTownAddressCandidate(candidates, queryStreet) {
+      // Provider confidence alone can favor a different street or the opposite
+      // side of town. Compare the complete numbered street before ranking.
       let best = null;
+      let exact = null;
       for (const candidate of candidates) {
-        if (Number.isFinite(candidate.score) && (!best || candidate.score > best.score)) {
-          best = candidate;
+        if (!Number.isFinite(candidate.score)) continue;
+        if (!best || candidate.score > best.score) best = candidate;
+        if (queryStreet && candidate.streetAddress === queryStreet && (!exact || candidate.score > exact.score)) {
+          exact = candidate;
         }
       }
-      return best;
+      return exact || best;
     }
 
     function getCurrentFloodThresholdsForDatum() {
@@ -654,14 +656,15 @@
         const nominatim = fetchNominatimTownCandidates(clean, controller.signal).catch(() => []);
         const arcgisCandidates = await arcgis;
         if (generation !== townAddressSearchGeneration) return;
-        const arcgisMatch = pickBestTownAddressCandidate(arcgisCandidates);
+        const queryStreet = normalizeTownStreetAddress(clean);
+        const arcgisMatch = pickBestTownAddressCandidate(arcgisCandidates, queryStreet);
         // An exact numbered ArcGIS match above Nominatim's maximum score can
         // finish while the backup provider is still waiting on its response.
         const decisive = arcgisMatch?.arcgisScore === 100 && arcgisMatch.score > 1.45 &&
-          arcgisMatch.streetAddress && arcgisMatch.streetAddress === normalizeTownStreetAddress(clean);
+          arcgisMatch.streetAddress && arcgisMatch.streetAddress === queryStreet;
         if (decisive) controller.abort();
         const match = decisive ? arcgisMatch
-          : pickBestTownAddressCandidate([...arcgisCandidates, ...await nominatim]);
+          : pickBestTownAddressCandidate([...arcgisCandidates, ...await nominatim], queryStreet);
         if (generation !== townAddressSearchGeneration) return;
         if (!match) {
           setTownAddressStatus(`No close ${townName} match found. Try a street number and street name.`, "error");

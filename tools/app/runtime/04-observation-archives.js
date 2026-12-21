@@ -680,7 +680,7 @@ function setDatumHelpOpen(isOpen) {
       layers: {
         title: "Map Layers",
         body: `<dl class="layer-help-list">
-          <dt>Structural Impacts</dt><dd>Shows where modeled water could reach part of a structure or its first occupied floor.</dd>
+          <dt>Structural Impacts</dt><dd>Compares the selected water level with each building’s estimated first occupied floor.</dd>
           <dt>Buildings</dt><dd>Shows buildings on the map. Select a building for details.</dd>
           <dt>Parcel Boundaries</dt><dd>Shows property lines. Select a lot to see how much of it may flood.</dd>
           <dt>Flooded Roads</dt><dd>Highlights road sections with more than 6 inches of modeled water. At bridges, the estimate is for the surface below the deck.</dd>

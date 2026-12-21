@@ -1,0 +1,129 @@
+{
+  "schemaVersion": 1,
+  "baselineCommit": "77f2b9a859e8bff66542d85b62f370eea7ec4e06",
+  "files": [
+    {
+      "source": "assets/app/runtime.js",
+      "beforeSha256": "c89e8c94e17fe866c044aaafaa3868d8f4dd9863e5249c1b401f7fa6466a92f3",
+      "afterSha256": "0f98a00a5b1da17cb5df1b0b190825e5674ef4e0f6a18ec8c2ee1df03ddfd2d4",
+      "edits": [
+        [
+          122244,
+          122379,
+          "          <dt>Structural Impacts</dt><dd>Shows where modeled water could reach part of a structure or its first occupied floor.</dd>\n"
+        ],
+        [
+          675614,
+          675614,
+          "        toggle.innerHTML = '<span class=\"mobile-controls-icon\" aria-hidden=\"true\"><i></i><i></i><i></i></span>';\n"
+        ],
+        [
+          694204,
+          694429,
+          "    function pickBestTownAddressCandidate(candidates) {\n      // The providers already score their normalized street matches. A\n      // shared coordinate can still carry a more precise address label.\n"
+        ],
+        [
+          694452,
+          694476,
+          ""
+        ],
+        [
+          694520,
+          694790,
+          "        if (Number.isFinite(candidate.score) && (!best || candidate.score > best.score)) {\n          best = candidate;\n"
+        ],
+        [
+          694808,
+          694836,
+          "      return best;\n"
+        ],
+        [
+          697750,
+          697902,
+          "        const arcgisMatch = pickBestTownAddressCandidate(arcgisCandidates);\n"
+        ],
+        [
+          698147,
+          698229,
+          "          arcgisMatch.streetAddress && arcgisMatch.streetAddress === normalizeTownStreetAddress(clean);\n"
+        ],
+        [
+          698316,
+          698414,
+          "          : pickBestTownAddressCandidate([...arcgisCandidates, ...await nominatim]);\n"
+        ]
+      ]
+    },
+    {
+      "source": "index.html",
+      "beforeSha256": "c9a6aaf9b7ee5bfcb580587caba1907dbc37f5e0c1b3d51b21f3e500d2f9e823",
+      "afterSha256": "8bd957559b4574fd96e6d18bba19b02286552e9f59ca5e45f1569cfcabd87b95",
+      "edits": [
+        [
+          118546,
+          118644,
+          "  <script data-nww-script=\"script-004\" src=\"./assets/app/runtime.js?v=c89e8c94e17fe866\"></script>\n"
+        ]
+      ]
+    },
+    {
+      "source": "tools/app/runtime/04-observation-archives.js",
+      "beforeSha256": "f6990f887ef18e416ff4da6c96ad90d3e6ee598dea2cf8331de282f25f84b267",
+      "afterSha256": "4145bf4aba70369c56625095ddfdafce3737910246e32af6d40c9499ad58d7ce",
+      "edits": [
+        [
+          36279,
+          36414,
+          "          <dt>Structural Impacts</dt><dd>Shows where modeled water could reach part of a structure or its first occupied floor.</dd>\n"
+        ]
+      ]
+    },
+    {
+      "source": "tools/app/runtime/27-mobile-and-address.js",
+      "beforeSha256": "2b82a20ae856c4973d547489cf2f03372cb4a191c56a4bd5701a0bcb1457610a",
+      "afterSha256": "c5fc1d1e7b51a441b11356bd8a51c6f0d89f90c9552586e41253ca0899246825",
+      "edits": [
+        [
+          6086,
+          6086,
+          "        toggle.innerHTML = '<span class=\"mobile-controls-icon\" aria-hidden=\"true\"><i></i><i></i><i></i></span>';\n"
+        ],
+        [
+          24676,
+          24901,
+          "    function pickBestTownAddressCandidate(candidates) {\n      // The providers already score their normalized street matches. A\n      // shared coordinate can still carry a more precise address label.\n"
+        ],
+        [
+          24924,
+          24948,
+          ""
+        ],
+        [
+          24992,
+          25262,
+          "        if (Number.isFinite(candidate.score) && (!best || candidate.score > best.score)) {\n          best = candidate;\n"
+        ],
+        [
+          25280,
+          25308,
+          "      return best;\n"
+        ],
+        [
+          28222,
+          28374,
+          "        const arcgisMatch = pickBestTownAddressCandidate(arcgisCandidates);\n"
+        ],
+        [
+          28619,
+          28701,
+          "          arcgisMatch.streetAddress && arcgisMatch.streetAddress === normalizeTownStreetAddress(clean);\n"
+        ],
+        [
+          28788,
+          28886,
+          "          : pickBestTownAddressCandidate([...arcgisCandidates, ...await nominatim]);\n"
+        ]
+      ]
+    }
+  ]
+}

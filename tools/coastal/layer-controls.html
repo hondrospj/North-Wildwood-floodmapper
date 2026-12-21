@@ -24,8 +24,12 @@
   satellite.addEventListener('keydown', toggleSatellite, true);
   const layersStep = MAPPER_TUTORIAL_STEPS.find(step => step.practice === 'layers');
   if (layersStep) layersStep.body = '<p>Try toggling <strong>Road Names</strong>. Use the <strong>?</strong> at the top right of Layers to see what every switch does.</p>';
+  const roadLabel = document.getElementById("roadImpactsToggle").closest(".layer-item").querySelector(".layer-name").textContent;
+  HELP_COPY.overlay.body = HELP_COPY.overlay.body.replace('Flooded Roads', roadLabel);
   HELP_COPY.layers.body = HELP_COPY.layers.body
+    .replace('Flooded Roads', roadLabel)
     .replace('Street Map and Satellite', 'Satellite')
-    .replace('Parcel Boundaries', 'Parcels &amp; Property');
+    .replace('Parcel Boundaries', 'Parcels &amp; Property')
+    .replace('Select a lot to see how much of it may flood.', 'Select a lot to see its flooded share and maximum water depth. Both include any channels inside the parcel boundary.');
 })();
 </script>

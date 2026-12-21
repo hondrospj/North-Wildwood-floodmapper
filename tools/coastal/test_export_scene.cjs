@@ -5,6 +5,33 @@ const { readFileSync } = require("node:fs");
 const { join } = require("node:path");
 const source = readFileSync(join(__dirname, "export-scene.js"), "utf8");
 
+function testLivePreview(camera) {
+  const controller = readFileSync(join(__dirname, "export-3d.js"), "utf8");
+  const match = /  function matchesLiveView\([\s\S]+?(?=  function previewLiveView\()/.exec(controller);
+  assert.ok(match, "Use the live preview decision from the export controller");
+  const alerts = new Map();
+  const glMap = {
+    isMoving: () => false, loaded: () => true, areTilesLoaded: () => true, getTerrain: () => ({}),
+    getCenter: () => ({ lng: camera.center[0], lat: camera.center[1] }),
+    getCanvas: () => ({ clientWidth: camera.width, clientHeight: camera.height }),
+    getPitch: () => camera.pitch, getBearing: () => camera.bearing, getZoom: () => camera.zoom,
+    getLayer: id => alerts.has(id), getLayoutProperty: id => alerts.get(id)
+  };
+  const image = { src: "high" }, stage = 4;
+  const env = { glMap, glStyleReady: true, camera, overlayOpacity: 0.8, TERRAIN_EXAGGERATION: 4,
+    floodPlaneLayer: { visible: true, textureReady: true, committedUrl: image.src,
+      altitudeMeters: stage * 0.3048 * 4, opacity: 0.8 } };
+  const matches = new Function(...Object.keys(env), match[0] + "return matchesLiveView;")(...Object.values(env));
+  assert.equal(matches(image, stage), true);
+  alerts.set("nw-road-impacts", "visible");
+  assert.equal(matches(image, stage), false, "Do not copy live road flooding into the preview");
+  alerts.set("nw-road-impacts", "none");
+  alerts.set("nw-road-impacts-halo", undefined);
+  assert.equal(matches(image, stage), false, "An unhidden road halo also appears in live pixels");
+  alerts.set("nw-road-impacts-halo", "none");
+  assert.equal(matches(image, stage), true, "Hidden road alerts still allow the live preview");
+}
+
 function harness(live, preference = null) {
   const state = { containers: new Set(), maps: [], removed: 0, uploads: 0, geometryUpdates: 0 };
   class ExportMap extends EventEmitter {
@@ -40,14 +67,18 @@ function harness(live, preference = null) {
       } }) } : { style: {}, setAttribute() {}, remove() { state.containers.delete(this); } }
     },
     glStyleReady: live, glMap: live ? { getPitch: () => 62, getStyle: () => ({
-      sources: { "nw-flood-drape-source": {} },
+      sources: { "nw-flood-drape-source": {}, "nw-road-impacts-source": { type: "geojson" }, esri: {} },
       layers: [{ id: "nw-flood-drape", source: "nw-flood-drape-source" },
+        { id: "nw-road-impacts-halo", type: "line", source: "nw-road-impacts-source" },
+        { id: "nw-road-impacts", type: "line", source: "nw-road-impacts-source" },
+        { id: "streets", type: "line", source: "esri" },
+        { id: "road-names", type: "symbol", source: "esri", "source-layer": "Road / Local" },
         { id: "nw-3d-buildings" }, { id: "nw-2d-buildings" }]
     }) } : null,
     maplibregl: { Map: ExportMap }, loadMapLibreRuntime: async () => {},
     load3dStyle: async () => state.pendingStyle || ({ sources: {}, layers: [] }),
     loadBuildingData: async () => ({ features: [] }), boundaryGeoJson: () => null,
-    buildingVisibilityPreference: preference, layerVisible: id => id === "buildingsToggle" && preference === true,
+    buildingVisibilityPreference: preference, layerVisible: (id, fallback) => id === "buildingsToggle" ? preference === true : fallback,
     visibility: show => show ? "visible" : "none", overlayOpacity: 0.8, activeFloodCoordinates: () => [[0,1],[1,1],[1,0],[0,0]],
     TERRAIN_EXAGGERATION: 4, THREE_D_PITCH: 60, MAP_MAX_ZOOM: 22, FLOOD_DEPTH_DETAIL_MIN_ZOOM: 15.25,
     TERRAIN_TILEJSON_URL: "terrain.json", makeExportCancelledError: () => new DOMException("Cancelled", "AbortError"),
@@ -78,6 +109,11 @@ async function testExportScene() {
   assert.equal(map.getLayer("nw-3d-buildings").layout.visibility, "visible");
   assert.equal(map.getLayer("nw-2d-buildings").layout.visibility, "none");
   assert.ok(!map.getLayer("nw-flood-drape") && !map.getStyle().sources["nw-flood-drape-source"]);
+  assert.ok(!map.getStyle().sources["nw-road-impacts-source"], "Drop the interactive road snapshot");
+  assert.ok(!map.getLayer("nw-road-impacts") && !map.getLayer("nw-road-impacts-halo"));
+  assert.ok(map.getLayer("streets") && map.getStyle().sources.esri);
+  assert.equal(map.getLayer("road-names").layout.visibility, "visible");
+  testLivePreview(camera);
   const frames = [];
   const ctx = { drawImage(canvas, ...crop) {
     assert.ok(map.rendering, "Copy pixels before the WebGL buffer is cleared");

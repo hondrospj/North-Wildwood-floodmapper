@@ -60,6 +60,9 @@ function installPerspectiveExport() {
     if (!glMap || !glStyleReady || !camera || !floodPlaneLayer?.visible ||
         !floodPlaneLayer.textureReady || glMap.isMoving() || !glMap.loaded() ||
         !glMap.areTilesLoaded() || !glMap.getTerrain() || floodPlaneLayer.gl?.isContextLost()) return false;
+    // The offscreen export omits road highlights tied to the interactive frame.
+    if (["nw-road-impacts", "nw-road-impacts-halo"].some(id =>
+      glMap.getLayer(id) && glMap.getLayoutProperty(id, "visibility") !== "none")) return false;
     const center = glMap.getCenter(), canvas = glMap.getCanvas();
     return glMap.getPitch() === camera.pitch && glMap.getBearing() === camera.bearing &&
       glMap.getZoom() === camera.zoom && center.lng === camera.center[0] && center.lat === camera.center[1] &&

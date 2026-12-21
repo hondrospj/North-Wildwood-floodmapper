@@ -52,9 +52,12 @@ async function testParcelCoverage() {
     assert.deepEqual(args,[entry,"draining",3.5]);
     return table;
   };
-  const measureParcel = new Function("terrain","depthTable",measure+"return measureParcel;")(
-    async () => ({groups,width:4}),depthTable
-  );
+  const keyFor = reader.slice(reader.indexOf("  function keyFor("),reader.indexOf("  async function lookup("));
+  const frameLevel = reader.slice(reader.indexOf("  function frameLevel("),reader.indexOf("  function tidalDepth("));
+  const buildMeasure = new Function("terrain","depthTable","water","getStageValue","entryTimeMs",
+    keyFor+frameLevel+measure+"return measureParcel;");
+  const terrain = async () => ({groups,width:4});
+  const measureParcel = buildMeasure(terrain,depthTable,null);
   const frame = {entry,phase:"draining",stage:3.5};
   const acrossParcel = await measureParcel({rows:new Map([[0,[[0,4]]]]),total:5},frame);
   assert.deepEqual(acrossParcel,{total:5,covered:3,wet:2,maxDepth:1.5});
@@ -62,6 +65,27 @@ async function testParcelCoverage() {
   assert.deepEqual(dry,{total:1,covered:1,wet:0,maxDepth:0});
   const missing = await measureParcel({rows:new Map([[0,[[2,3]]]]),total:1},frame);
   assert.deepEqual(missing,{total:1,covered:0,wet:0,maxDepth:0});
+  const water = new Function(fs.readFileSync(path.join(__dirname,"open_water.js"),"utf8")+
+    "\nreturn northWildwoodWater;")();
+  // A land cell, a dry channel, a direct tidal source and a delayed channel.
+  // Tidal depths use the encoded bed and routing group, never a land placeholder.
+  const bed = new Uint32Array([0,(1<<16)|25000,31712,(3<<16)|26989]);
+  water.grid = async () => ({bed});
+  table.set([2,41,0,255],4*3); // 0.553 ft above the channel placeholder
+  const coastal = buildMeasure(terrain,async()=>table,water,e=>e.navd88StageFt,()=>0);
+  const tide = -2.949469937;
+  const forecast = {...frame,stage:tide,entry:{...entry,navd88StageFt:tide}};
+  const cell = x => ({rows:new Map([[0,[[x,x+1]]]]),total:1});
+  assert.equal((await coastal(cell(0),forecast)).maxDepth,1.5);
+  assert.equal((await coastal(cell(1),forecast)).wet,0);
+  assert.equal((await coastal(cell(2),forecast)).maxDepth,31.712+tide);
+  assert.equal((await coastal(cell(3),forecast)).maxDepth.toFixed(3),"24.042");
+  const past = {...forecast,entry:{navd88StageFt:tide}};
+  assert.equal((await coastal(cell(2),past)).maxDepth,31.712-2.9);
+  assert.deepEqual(await coastal({rows:new Map([[0,[[0,4]]]]),total:5},forecast),
+    {total:5,covered:4,wet:3,maxDepth:31.712+tide});
+  bed[2]=1500;
+  assert.equal((await coastal(cell(2),forecast)).wet,0,"Shallow direct cells can dry out");
   console.log("Coastal parcel coverage, dry cells, flooded cells, and maximum depth checks passed");
 }
 testParcelCoverage().catch(error=>{

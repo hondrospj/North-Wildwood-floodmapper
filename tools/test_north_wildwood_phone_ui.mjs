@@ -373,6 +373,9 @@ try {
     await page.locator('#mapperTutorialCard').waitFor();
     await page.locator('#mapperTutorialClose').tap();
     await page.locator('#mapperTutorialCard').waitFor({state:'hidden'});
+    const controlsButton = page.locator('#mobileControlsToggle');
+    assert.equal((await controlsButton.innerText()).trim(), 'Controls', 'Closing the tour preserves the Controls label');
+    assert.ok(await controlsButton.locator('.nww-mobile-icon--controls').isVisible(), 'The controls icon survives the tour');
 
     if (name === 'chromium' && viewport.width === 390 && viewport.height === 844) {
       const start = await page.evaluate(() => ({ center: map.getCenter(), zoom: map.getZoom() }));

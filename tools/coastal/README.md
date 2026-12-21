@@ -84,8 +84,10 @@ with a nonpositive sill or open-water segments with a finite travel time
 and identical −3.5 ft placeholder ground, entry and outlet levels. For the
 latter the reader recovers the routed surface from the published group
 depth plus the original ground. A dry routed cell stays dry. All remaining cells retain
-the published coastal model. No routing sills or parcel and road impact
-computations are changed.
+the published coastal model. Parcel summaries count wet cells and report
+the deepest cell across the modeled parcel, including any channel water
+inside its boundary. A parcel maximum does not indicate depth at a building.
+Routing sills and road impact thresholds are unchanged.
 
 For these source cells the browser uses the published NAVD88 surface minus
 the historical bed, clamped at zero, for the layer, export, click and time
@@ -107,7 +109,9 @@ camera framing. Other layouts crop the center, with a separate footer.
 The coastal assembler includes export-scene.js and export-3d.js in the
 versioned profile renderer. The extra MapLibre instance holds the camera
 still while the existing export logic selects each time and flood raster.
-The interactive map remains at its selected time. Use node tools/coastal/test.cjs
+The interactive map remains at its selected time. Both 2D and 3D exports omit
+temporary road flood highlights because they describe only the current
+interactive frame. Street names remain available. Use node tools/coastal/test.cjs
 for the frame and cleanup checks. Test the assembled page for preview,
 download, cancellation and switching back to 2D.
 

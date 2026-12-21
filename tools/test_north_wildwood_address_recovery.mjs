@@ -158,21 +158,46 @@ for (const replacePopup of [false, true]) {
   assert.ok(t.marker3d);
   assert.equal(t.popups[1].removed, false);
 }
-// A weaker result cannot hide the exact street just because the providers
-// put both results at the same point.
-{
+// An exact street wins even when another provider rates a different street
+// higher. Include shared coordinates, directional prefixes and adjacent blocks.
+for (const [query, road, other, score, longitude] of [
+  ['100 New Jersey Ave', 'New Jersey Ave', 'Ocean Ave', 72, -74.8],
+  ['100 New Jersey Avenue', 'New Jersey Ave', 'Ocean Ave', 90, -74.79744],
+  ['100 E 10th Ave', 'East 10th Avenue', 'W 10th Ave', 100, -74.79744],
+  ['100 E 10th Ave, North Wildwood, NJ', 'E 10th Ave', 'E 11th Ave', 95, -74.79744]
+]) {
   const approximate = { ok: true, json: async () => ({ candidates: [{
-    location: { x: -74.8, y: 39.005 }, address: '100 Ocean Ave, North Wildwood',
-    attributes: { Addr_type: 'PointAddress' }, score: 72
+    location: { x: -74.8, y: 39.005 }, address: '100 ' + other + ', North Wildwood',
+    attributes: { Addr_type: 'PointAddress' }, score
   }] }) };
   const exact = { ok: true, json: async () => [{
-    lat: '39.005', lon: '-74.8',
-    address: { house_number: '100', road: 'New Jersey Ave', village: 'North Wildwood' }
+    lat: '39.005', lon: String(longitude),
+    address: { house_number: '100', road, village: 'North Wildwood' }
   }] };
   const t = setup(url => Promise.resolve(url.includes('arcgis') ? approximate : exact));
-  await t.context.searchTownAddress(t.input.value);
-  assert.match(t.status.textContent, /100 New Jersey Ave/);
-  assert.match(t.popups[0].html, /100 New Jersey Ave/);
+  await t.context.searchTownAddress(query);
+  assert.ok(t.status.textContent.includes('100 ' + road), t.status.textContent);
+  assert.ok(t.popups[0].html.includes('100 ' + road));
+  assert.equal(t.marker3d.lng, longitude);
+}
+
+// Within one provider, prefer the best exact match, then fall back to the
+// highest score if none is exact (e.g. a typo in the user's street name).
+{
+  const candidate = (road, score, x) => ({
+    address: '100 ' + road + ', North Wildwood', attributes: { Addr_type: 'PointAddress' },
+    score, location: { x, y: 39.005 }
+  });
+  const candidates = [
+    candidate('W 10th Ave', 100, -74.80),
+    candidate('E 10th Ave', 71, -74.79),
+    candidate('E 10th Ave', 77, -74.785)
+  ];
+  const t = setup(async url => ({ ok: true, json: async () => url.includes('arcgis') ? { candidates } : [] }));
+  await t.context.searchTownAddress('100 East 10th Avenue');
+  assert.equal(t.marker3d.lng, candidates[2].location.x);
+  await t.context.searchTownAddress('100 W 10th Aveneu');
+  assert.equal(t.marker3d.lng, candidates[0].location.x);
 }
 
 // Both providers must return address-level precision for a numbered lookup.
