@@ -167,6 +167,10 @@ function editorContext() {
   assert.equal(ctx.commitExportDateTimeEditor('start', { showError: true }), false);
   assert.match(errors.at(-1), /does not occur/);
   assert.equal(ctx.getRangeInputDate('downloadStartInput'), null);
+  assert.equal(node('downloadStartInput').value, '', 'A missing hour cannot retain the previous wall time');
+  assert.equal(node('downloadStartInput').dataset.timeUtc, undefined);
+  assert.equal(node('downloadStartInput').dataset.invalidDate, '1', 'Passive range seeding must preserve this draft');
+  assert.equal(node('downloadStartInput').dataset.invalidLocalTime, '1');
   ctx.syncExportDateTimeEditorFromCanonical('start');
   assert.equal(node('downloadStartDateText').value, '03/08/2026', 'An invalid time must not silently revert to the previous day');
   assert.equal(ctx.getRangeInputDate('downloadStartInput'), null);
@@ -176,6 +180,8 @@ function editorContext() {
   select.value = '03:30';
   assert.equal(ctx.commitExportDateTimeEditor('start'), true);
   assert.equal(ctx.getRangeInputDate('downloadStartInput').toISOString(), '2026-03-08T07:30:00.000Z');
+  assert.equal(node('downloadStartInput').dataset.invalidDate, undefined);
+  assert.equal(node('downloadStartInput').dataset.invalidLocalTime, undefined);
 }
 {
   const { ctx, node, errors } = editorContext();
@@ -188,6 +194,8 @@ function editorContext() {
     ctx.syncExportDateTimeEditorFromCanonical('start');
     assert.equal(input.value, draft, 'An invalid edit must survive a canonical sync');
     assert.equal(ctx.getRangeInputDate('downloadStartInput'), null, 'The old valid date cannot be exported');
+    assert.equal(node('downloadStartInput').value, '');
+    assert.equal(node('downloadStartInput').dataset.timeUtc, undefined);
   }
   input.value = '11/07/2026';
   assert.equal(ctx.commitExportDateTimeEditor('start'), true);

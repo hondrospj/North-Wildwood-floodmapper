@@ -5,7 +5,7 @@
     {
       "source": "assets/app/runtime.js",
       "beforeSha256": "c89e8c94e17fe866c044aaafaa3868d8f4dd9863e5249c1b401f7fa6466a92f3",
-      "afterSha256": "0f98a00a5b1da17cb5df1b0b190825e5674ef4e0f6a18ec8c2ee1df03ddfd2d4",
+      "afterSha256": "2f864effa8a83ac72ada54ceefa51a2d931b317181211b259323a82f9f740da6",
       "edits": [
         [
           122244,
@@ -13,43 +13,68 @@
           "          <dt>Structural Impacts</dt><dd>Shows where modeled water could reach part of a structure or its first occupied floor.</dd>\n"
         ],
         [
-          675614,
-          675614,
-          "        toggle.innerHTML = '<span class=\"mobile-controls-icon\" aria-hidden=\"true\"><i></i><i></i><i></i></span>';\n"
-        ],
-        [
-          694204,
-          694429,
-          "    function pickBestTownAddressCandidate(candidates) {\n      // The providers already score their normalized street matches. A\n      // shared coordinate can still carry a more precise address label.\n"
-        ],
-        [
-          694452,
-          694476,
+          277383,
+          278010,
           ""
         ],
         [
-          694520,
-          694790,
+          278098,
+          278120,
+          "        elements.canonical.dataset.invalidDate = \"1\";\n        elements.canonical.dataset.userEdited = \"1\";\n        elements.dateText.classList.add(\"is-invalid\");\n        elements.dateText.setAttribute(\"aria-invalid\", \"true\");\n"
+        ],
+        [
+          278250,
+          278250,
+          "      delete elements.canonical.dataset.invalidDate;\n"
+        ],
+        [
+          278539,
+          278565,
+          "        elements.canonical.dataset.invalidLocalTime = \"1\";\n        elements.canonical.dataset.userEdited = \"1\";\n        elements.dateText.classList.add(\"is-invalid\");\n        elements.dateText.setAttribute(\"aria-invalid\", \"true\");\n"
+        ],
+        [
+          279038,
+          279091,
+          ""
+        ],
+        [
+          675832,
+          675832,
+          "        toggle.innerHTML = '<span class=\"mobile-controls-icon\" aria-hidden=\"true\"><i></i><i></i><i></i></span>';\n"
+        ],
+        [
+          694422,
+          694647,
+          "    function pickBestTownAddressCandidate(candidates) {\n      // The providers already score their normalized street matches. A\n      // shared coordinate can still carry a more precise address label.\n"
+        ],
+        [
+          694670,
+          694694,
+          ""
+        ],
+        [
+          694738,
+          695008,
           "        if (Number.isFinite(candidate.score) && (!best || candidate.score > best.score)) {\n          best = candidate;\n"
         ],
         [
-          694808,
-          694836,
+          695026,
+          695054,
           "      return best;\n"
         ],
         [
-          697750,
-          697902,
+          697968,
+          698120,
           "        const arcgisMatch = pickBestTownAddressCandidate(arcgisCandidates);\n"
         ],
         [
-          698147,
-          698229,
+          698365,
+          698447,
           "          arcgisMatch.streetAddress && arcgisMatch.streetAddress === normalizeTownStreetAddress(clean);\n"
         ],
         [
-          698316,
-          698414,
+          698534,
+          698632,
           "          : pickBestTownAddressCandidate([...arcgisCandidates, ...await nominatim]);\n"
         ]
       ]
@@ -57,7 +82,7 @@
     {
       "source": "index.html",
       "beforeSha256": "c9a6aaf9b7ee5bfcb580587caba1907dbc37f5e0c1b3d51b21f3e500d2f9e823",
-      "afterSha256": "8bd957559b4574fd96e6d18bba19b02286552e9f59ca5e45f1569cfcabd87b95",
+      "afterSha256": "18d93c96cb4f1905426a5e55ee85419fe33319cc3d3cba18962fa621e951ea70",
       "edits": [
         [
           118546,
@@ -75,6 +100,38 @@
           36279,
           36414,
           "          <dt>Structural Impacts</dt><dd>Shows where modeled water could reach part of a structure or its first occupied floor.</dd>\n"
+        ]
+      ]
+    },
+    {
+      "source": "tools/app/runtime/12-export-date-editors.js",
+      "beforeSha256": "36af0360afc748ff3401f0e2cb955a926b2dae55b9ec3f24f4e0be3537cde322",
+      "afterSha256": "bbab1355566dcd3cda9f11a4189eaa2bcd460efad0b45bd5892d4ae8c5781d4e",
+      "edits": [
+        [
+          13829,
+          14456,
+          ""
+        ],
+        [
+          14544,
+          14566,
+          "        elements.canonical.dataset.invalidDate = \"1\";\n        elements.canonical.dataset.userEdited = \"1\";\n        elements.dateText.classList.add(\"is-invalid\");\n        elements.dateText.setAttribute(\"aria-invalid\", \"true\");\n"
+        ],
+        [
+          14696,
+          14696,
+          "      delete elements.canonical.dataset.invalidDate;\n"
+        ],
+        [
+          14985,
+          15011,
+          "        elements.canonical.dataset.invalidLocalTime = \"1\";\n        elements.canonical.dataset.userEdited = \"1\";\n        elements.dateText.classList.add(\"is-invalid\");\n        elements.dateText.setAttribute(\"aria-invalid\", \"true\");\n"
+        ],
+        [
+          15484,
+          15537,
+          ""
         ]
       ]
     },

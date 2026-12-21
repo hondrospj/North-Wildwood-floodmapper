@@ -163,7 +163,7 @@ function restoreReleaseBytes(bytes, entry, scope) {
 const RUNTIME_FIXES_PATH = "tools/fixtures/north-wildwood-20261220-runtime-fixes.json";
 const priorRuntimeFixesSnapshot = Boolean(process.env.NWW_PARITY_ROOT) && process.argv.includes("--prior-runtime-fixes-snapshot");
 const runtimeFixesText = fs.readFileSync(localPath(RUNTIME_FIXES_PATH));
-assert.equal(hashReleaseBytes(runtimeFixesText), "998cbf5c4b6d4520af0ba072e68fdce059944e6d9bc7c62c6d6fd58a41e29ecf", "Retain the runtime fixes inverse");
+assert.equal(hashReleaseBytes(runtimeFixesText), "1d56fb08291886a66f3bd99b353b7ff232b9323c7384f84c22224268586a9246", "Retain the runtime fixes inverse");
 const runtimeFixes = JSON.parse(runtimeFixesText);
 assert.equal(runtimeFixes.schemaVersion, 1);
 assert.equal(runtimeFixes.baselineCommit, "77f2b9a859e8bff66542d85b62f370eea7ec4e06");

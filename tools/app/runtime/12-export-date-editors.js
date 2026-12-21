@@ -297,25 +297,31 @@
         if (options.markEdited) elements.canonical.dataset.userEdited = "1";
         return true;
       }
-      const parsed = parseExportDateText(elements.dateText.value);
-      if (!parsed) {
-        elements.canonical.dataset.invalidDate = "1";
-        elements.canonical.dataset.userEdited = "1";
+      const invalidate = (missingHour = false) => {
+        // Clear both stored timestamps. Keep the visible draft and block
+        // passive range seeding until the user corrects or resets it.
+        const input = elements.canonical;
+        input.value = "";
+        delete input.dataset.timeUtc;
+        input.dataset.invalidDate = "1";
+        if (missingHour) input.dataset.invalidLocalTime = "1";
+        else delete input.dataset.invalidLocalTime;
+        input.dataset.userEdited = "1";
         elements.dateText.classList.add("is-invalid");
         elements.dateText.setAttribute("aria-invalid", "true");
+      };
+      const parsed = parseExportDateText(elements.dateText.value);
+      if (!parsed) {
+        invalidate();
         if (options.showError) setDownloadStatus("Enter a valid date in MM/DD/YYYY format.", true);
         return false;
       }
-      delete elements.canonical.dataset.invalidDate;
       const timeSelection = getExportTimeSelection(elements.timeSelect.value);
       const timeValue = timeSelection?.time || "00:00";
       const localValue = `${parsed.isoDate}T${timeValue}`;
       const candidates = getLocalNyDateCandidates(localValue);
       if (!candidates.length) {
-        elements.canonical.dataset.invalidLocalTime = "1";
-        elements.canonical.dataset.userEdited = "1";
-        elements.dateText.classList.add("is-invalid");
-        elements.dateText.setAttribute("aria-invalid", "true");
+        invalidate(true);
         populateExportTimeSelect(elements.timeSelect, timeValue, parsed.isoDate);
         if (options.showError) setDownloadStatus("That time does not occur in New York on this date. Choose another time.", true);
         return false;
@@ -323,6 +329,7 @@
       const selectedDate = candidates.find(date => date.getTime() === timeSelection?.instantMs) || candidates[0];
       elements.canonical.value = localValue;
       elements.canonical.dataset.timeUtc = selectedDate.toISOString();
+      delete elements.canonical.dataset.invalidDate;
       delete elements.canonical.dataset.invalidLocalTime;
       if (options.markEdited) elements.canonical.dataset.userEdited = "1";
       if (options.normalize !== false) elements.dateText.value = parsed.displayDate;
