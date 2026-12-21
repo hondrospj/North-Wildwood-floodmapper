@@ -2,10 +2,10 @@
   "status": "passed",
   "experimental": true,
   "title": "North Wildwood V41 Experimental Hydrograph",
-  "issue_utc": "2026-12-20T12:00:00+00:00",
-  "first_valid_utc": "2026-12-20T13:00:00+00:00",
-  "last_valid_utc": "2027-01-04T12:00:00+00:00",
-  "forecast_hours": 360,
+  "issue_utc": "2026-12-20T18:00:00+00:00",
+  "first_valid_utc": "2026-12-20T19:00:00+00:00",
+  "last_valid_utc": "2026-12-26T18:00:00+00:00",
+  "forecast_hours": 144,
   "weather_paths": 103,
   "proxy_label": "Frozen Stone Harbor V41 proxy (USGS 01411360)",
   "datum": "North Wildwood project MLLW",
@@ -14,12 +14,12 @@
   "csv_url": "latest.csv",
   "files": {
     "latest.png": {
-      "sha256": "2726a6cd44dbdf5f6c50c44ca273b84f0dba63f41ffe5bb86aa9f9ad4f5a78d7",
-      "bytes": 904078
+      "sha256": "685c3ad83bab67e0f5198409e0cf82240214e67b4eb218c1119567c31d20ca08",
+      "bytes": 701166
     },
     "latest.csv": {
-      "sha256": "eef57e302d08e8158a5348b60921c3770607aac818f7b81752936a3d57b36a86",
-      "bytes": 56092
+      "sha256": "b6ccf9ed02fd3f3ac5c82a387c849c023b8fdf502b39c7214ecc5aff260e807c",
+      "bytes": 22500
     }
   },
   "statistics": [
@@ -37,18 +37,18 @@
     "schema": "north-wildwood-v41-map-forecast-v1",
     "sourceType": "SHORELYSAFE_V41_WEIGHTED_ECMWF_103_PATHS",
     "sourceUrl": "https://raw.githubusercontent.com/hondrospj/North-Wildwood-floodmapper/main/data/v41/latest.csv",
-    "sourceCsvSha256": "eef57e302d08e8158a5348b60921c3770607aac818f7b81752936a3d57b36a86",
+    "sourceCsvSha256": "b6ccf9ed02fd3f3ac5c82a387c849c023b8fdf502b39c7214ecc5aff260e807c",
     "experimental": true,
     "gaugeName": "Stone Harbor proxy for North Wildwood",
     "stationId": "8535581",
     "usgsGaugeId": "01411360",
     "weatherPaths": 103,
     "documentedEvaluationLeadHours": 96,
-    "sourceCycleUtc": "2026-12-20T12:00:00Z",
-    "petssCycleUtc": "2026-12-20T12:00:00Z",
-    "issuedUtc": "2026-12-20T20:37:25Z",
-    "forecastStartUtc": "2026-12-20T21:00:00Z",
-    "forecastEndUtc": "2026-12-24T21:00:00Z",
+    "sourceCycleUtc": "2026-12-20T18:00:00Z",
+    "petssCycleUtc": "2026-12-20T18:00:00Z",
+    "issuedUtc": "2026-12-21T01:36:29Z",
+    "forecastStartUtc": "2026-12-21T02:00:00Z",
+    "forecastEndUtc": "2026-12-25T02:00:00Z",
     "sourceDatum": "MLLW",
     "mapDatum": "NAVD88",
     "navd88OffsetFromMllwFt": -2.66,
@@ -58,489 +58,489 @@
         "product": "mean",
         "hours": [
           {
-            "timeUtc": "2026-12-20T21:00:00Z",
-            "navd88StageFt": 1.579180309,
-            "mllwStageFt": 4.239180309
-          },
-          {
-            "timeUtc": "2026-12-20T22:00:00Z",
-            "navd88StageFt": 1.616131828,
-            "mllwStageFt": 4.276131828
-          },
-          {
-            "timeUtc": "2026-12-20T23:00:00Z",
-            "navd88StageFt": 1.175879429,
-            "mllwStageFt": 3.835879429
-          },
-          {
-            "timeUtc": "2026-12-21T00:00:00Z",
-            "navd88StageFt": 0.389713682,
-            "mllwStageFt": 3.049713682
-          },
-          {
-            "timeUtc": "2026-12-21T01:00:00Z",
-            "navd88StageFt": -0.501603833,
-            "mllwStageFt": 2.158396167
-          },
-          {
             "timeUtc": "2026-12-21T02:00:00Z",
-            "navd88StageFt": -1.328207651,
-            "mllwStageFt": 1.331792349
+            "navd88StageFt": -1.343766633,
+            "mllwStageFt": 1.316233367
           },
           {
             "timeUtc": "2026-12-21T03:00:00Z",
-            "navd88StageFt": -1.964645565,
-            "mllwStageFt": 0.695354435
+            "navd88StageFt": -1.978655414,
+            "mllwStageFt": 0.681344586
           },
           {
             "timeUtc": "2026-12-21T04:00:00Z",
-            "navd88StageFt": -2.160069221,
-            "mllwStageFt": 0.499930779
+            "navd88StageFt": -2.166619993,
+            "mllwStageFt": 0.493380007
           },
           {
             "timeUtc": "2026-12-21T05:00:00Z",
-            "navd88StageFt": -1.680483838,
-            "mllwStageFt": 0.979516162
+            "navd88StageFt": -1.673749336,
+            "mllwStageFt": 0.986250664
           },
           {
             "timeUtc": "2026-12-21T06:00:00Z",
-            "navd88StageFt": -0.770795123,
-            "mllwStageFt": 1.889204877
+            "navd88StageFt": -0.770090155,
+            "mllwStageFt": 1.889909845
           },
           {
             "timeUtc": "2026-12-21T07:00:00Z",
-            "navd88StageFt": 0.276914146,
-            "mllwStageFt": 2.936914146
+            "navd88StageFt": 0.276729633,
+            "mllwStageFt": 2.936729633
           },
           {
             "timeUtc": "2026-12-21T08:00:00Z",
-            "navd88StageFt": 1.32820094,
-            "mllwStageFt": 3.98820094
+            "navd88StageFt": 1.32490935,
+            "mllwStageFt": 3.98490935
           },
           {
             "timeUtc": "2026-12-21T09:00:00Z",
-            "navd88StageFt": 2.139976448,
-            "mllwStageFt": 4.799976448
+            "navd88StageFt": 2.134074494,
+            "mllwStageFt": 4.794074494
           },
           {
             "timeUtc": "2026-12-21T10:00:00Z",
-            "navd88StageFt": 2.561837179,
-            "mllwStageFt": 5.221837179
+            "navd88StageFt": 2.549561718,
+            "mllwStageFt": 5.209561718
           },
           {
             "timeUtc": "2026-12-21T11:00:00Z",
-            "navd88StageFt": 2.49868155,
-            "mllwStageFt": 5.15868155
+            "navd88StageFt": 2.470343399,
+            "mllwStageFt": 5.130343399
           },
           {
             "timeUtc": "2026-12-21T12:00:00Z",
-            "navd88StageFt": 1.851554822,
-            "mllwStageFt": 4.511554822
+            "navd88StageFt": 1.8210951,
+            "mllwStageFt": 4.4810951
           },
           {
             "timeUtc": "2026-12-21T13:00:00Z",
-            "navd88StageFt": 0.861717045,
-            "mllwStageFt": 3.521717045
+            "navd88StageFt": 0.839232043,
+            "mllwStageFt": 3.499232043
           },
           {
             "timeUtc": "2026-12-21T14:00:00Z",
-            "navd88StageFt": -0.293790451,
-            "mllwStageFt": 2.366209549
+            "navd88StageFt": -0.316272429,
+            "mllwStageFt": 2.343727571
           },
           {
             "timeUtc": "2026-12-21T15:00:00Z",
-            "navd88StageFt": -1.364178142,
-            "mllwStageFt": 1.295821858
+            "navd88StageFt": -1.385167631,
+            "mllwStageFt": 1.274832369
           },
           {
             "timeUtc": "2026-12-21T16:00:00Z",
-            "navd88StageFt": -2.248865477,
-            "mllwStageFt": 0.411134523
+            "navd88StageFt": -2.271371421,
+            "mllwStageFt": 0.388628579
           },
           {
             "timeUtc": "2026-12-21T17:00:00Z",
-            "navd88StageFt": -2.62477065,
-            "mllwStageFt": 0.03522935
+            "navd88StageFt": -2.649748403,
+            "mllwStageFt": 0.010251597
           },
           {
             "timeUtc": "2026-12-21T18:00:00Z",
-            "navd88StageFt": -2.261324035,
-            "mllwStageFt": 0.398675965
+            "navd88StageFt": -2.285797059,
+            "mllwStageFt": 0.374202941
           },
           {
             "timeUtc": "2026-12-21T19:00:00Z",
-            "navd88StageFt": -1.428331392,
-            "mllwStageFt": 1.231668608
+            "navd88StageFt": -1.454960497,
+            "mllwStageFt": 1.205039503
           },
           {
             "timeUtc": "2026-12-21T20:00:00Z",
-            "navd88StageFt": -0.49464599,
-            "mllwStageFt": 2.16535401
+            "navd88StageFt": -0.529199944,
+            "mllwStageFt": 2.130800056
           },
           {
             "timeUtc": "2026-12-21T21:00:00Z",
-            "navd88StageFt": 0.369844832,
-            "mllwStageFt": 3.029844832
+            "navd88StageFt": 0.330346063,
+            "mllwStageFt": 2.990346063
           },
           {
             "timeUtc": "2026-12-21T22:00:00Z",
-            "navd88StageFt": 1.003228819,
-            "mllwStageFt": 3.663228819
+            "navd88StageFt": 0.969701617,
+            "mllwStageFt": 3.629701617
           },
           {
             "timeUtc": "2026-12-21T23:00:00Z",
-            "navd88StageFt": 1.143086302,
-            "mllwStageFt": 3.803086302
+            "navd88StageFt": 1.110999569,
+            "mllwStageFt": 3.770999569
           },
           {
             "timeUtc": "2026-12-22T00:00:00Z",
-            "navd88StageFt": 0.695647177,
-            "mllwStageFt": 3.355647177
+            "navd88StageFt": 0.65868017,
+            "mllwStageFt": 3.31868017
           },
           {
             "timeUtc": "2026-12-22T01:00:00Z",
-            "navd88StageFt": -0.153882364,
-            "mllwStageFt": 2.506117636
+            "navd88StageFt": -0.200042381,
+            "mllwStageFt": 2.459957619
           },
           {
             "timeUtc": "2026-12-22T02:00:00Z",
-            "navd88StageFt": -1.11178985,
-            "mllwStageFt": 1.54821015
+            "navd88StageFt": -1.165153868,
+            "mllwStageFt": 1.494846132
           },
           {
             "timeUtc": "2026-12-22T03:00:00Z",
-            "navd88StageFt": -2.019682393,
-            "mllwStageFt": 0.640317607
+            "navd88StageFt": -2.074540363,
+            "mllwStageFt": 0.585459637
           },
           {
             "timeUtc": "2026-12-22T04:00:00Z",
-            "navd88StageFt": -2.752216693,
-            "mllwStageFt": -0.092216693
+            "navd88StageFt": -2.8175752,
+            "mllwStageFt": -0.1575752
           },
           {
             "timeUtc": "2026-12-22T05:00:00Z",
-            "navd88StageFt": -2.955323551,
-            "mllwStageFt": -0.295323551
+            "navd88StageFt": -3.031206593,
+            "mllwStageFt": -0.371206593
           },
           {
             "timeUtc": "2026-12-22T06:00:00Z",
-            "navd88StageFt": -2.403276392,
-            "mllwStageFt": 0.256723608
+            "navd88StageFt": -2.477771846,
+            "mllwStageFt": 0.182228154
           },
           {
             "timeUtc": "2026-12-22T07:00:00Z",
-            "navd88StageFt": -1.374252674,
-            "mllwStageFt": 1.285747326
+            "navd88StageFt": -1.441848145,
+            "mllwStageFt": 1.218151855
           },
           {
             "timeUtc": "2026-12-22T08:00:00Z",
-            "navd88StageFt": -0.226302708,
-            "mllwStageFt": 2.433697292
+            "navd88StageFt": -0.29824543,
+            "mllwStageFt": 2.36175457
           },
           {
             "timeUtc": "2026-12-22T09:00:00Z",
-            "navd88StageFt": 0.945164139,
-            "mllwStageFt": 3.605164139
+            "navd88StageFt": 0.869893731,
+            "mllwStageFt": 3.529893731
           },
           {
             "timeUtc": "2026-12-22T10:00:00Z",
-            "navd88StageFt": 1.982334934,
-            "mllwStageFt": 4.642334934
+            "navd88StageFt": 1.914791666,
+            "mllwStageFt": 4.574791666
           },
           {
             "timeUtc": "2026-12-22T11:00:00Z",
-            "navd88StageFt": 2.55625025,
-            "mllwStageFt": 5.21625025
+            "navd88StageFt": 2.487064143,
+            "mllwStageFt": 5.147064143
           },
           {
             "timeUtc": "2026-12-22T12:00:00Z",
-            "navd88StageFt": 2.638690906,
-            "mllwStageFt": 5.298690906
+            "navd88StageFt": 2.562446253,
+            "mllwStageFt": 5.222446253
           },
           {
             "timeUtc": "2026-12-22T13:00:00Z",
-            "navd88StageFt": 1.927658859,
-            "mllwStageFt": 4.587658859
+            "navd88StageFt": 1.847568508,
+            "mllwStageFt": 4.507568508
           },
           {
             "timeUtc": "2026-12-22T14:00:00Z",
-            "navd88StageFt": 0.857575624,
-            "mllwStageFt": 3.517575624
+            "navd88StageFt": 0.775916553,
+            "mllwStageFt": 3.435916553
           },
           {
             "timeUtc": "2026-12-22T15:00:00Z",
-            "navd88StageFt": -0.246773866,
-            "mllwStageFt": 2.413226134
+            "navd88StageFt": -0.325352325,
+            "mllwStageFt": 2.334647675
           },
           {
             "timeUtc": "2026-12-22T16:00:00Z",
-            "navd88StageFt": -1.275198194,
-            "mllwStageFt": 1.384801806
+            "navd88StageFt": -1.35369974,
+            "mllwStageFt": 1.30630026
           },
           {
             "timeUtc": "2026-12-22T17:00:00Z",
-            "navd88StageFt": -2.178403078,
-            "mllwStageFt": 0.481596922
+            "navd88StageFt": -2.256992334,
+            "mllwStageFt": 0.403007666
           },
           {
             "timeUtc": "2026-12-22T18:00:00Z",
-            "navd88StageFt": -2.617110429,
-            "mllwStageFt": 0.042889571
+            "navd88StageFt": -2.686106312,
+            "mllwStageFt": -0.026106312
           },
           {
             "timeUtc": "2026-12-22T19:00:00Z",
-            "navd88StageFt": -2.161640355,
-            "mllwStageFt": 0.498359645
+            "navd88StageFt": -2.226396636,
+            "mllwStageFt": 0.433603364
           },
           {
             "timeUtc": "2026-12-22T20:00:00Z",
-            "navd88StageFt": -1.168790241,
-            "mllwStageFt": 1.491209759
+            "navd88StageFt": -1.232726807,
+            "mllwStageFt": 1.427273193
           },
           {
             "timeUtc": "2026-12-22T21:00:00Z",
-            "navd88StageFt": -0.124597168,
-            "mllwStageFt": 2.535402832
+            "navd88StageFt": -0.190100654,
+            "mllwStageFt": 2.469899346
           },
           {
             "timeUtc": "2026-12-22T22:00:00Z",
-            "navd88StageFt": 0.821158923,
-            "mllwStageFt": 3.481158923
+            "navd88StageFt": 0.750150642,
+            "mllwStageFt": 3.410150642
           },
           {
             "timeUtc": "2026-12-22T23:00:00Z",
-            "navd88StageFt": 1.520004113,
-            "mllwStageFt": 4.180004113
+            "navd88StageFt": 1.456093792,
+            "mllwStageFt": 4.116093792
           },
           {
             "timeUtc": "2026-12-23T00:00:00Z",
-            "navd88StageFt": 1.735236118,
-            "mllwStageFt": 4.395236118
+            "navd88StageFt": 1.680205851,
+            "mllwStageFt": 4.340205851
           },
           {
             "timeUtc": "2026-12-23T01:00:00Z",
-            "navd88StageFt": 1.289754631,
-            "mllwStageFt": 3.949754631
+            "navd88StageFt": 1.236180122,
+            "mllwStageFt": 3.896180122
           },
           {
             "timeUtc": "2026-12-23T02:00:00Z",
-            "navd88StageFt": 0.345454429,
-            "mllwStageFt": 3.005454429
+            "navd88StageFt": 0.282570165,
+            "mllwStageFt": 2.942570165
           },
           {
             "timeUtc": "2026-12-23T03:00:00Z",
-            "navd88StageFt": -0.673571007,
-            "mllwStageFt": 1.986428993
+            "navd88StageFt": -0.727441788,
+            "mllwStageFt": 1.932558212
           },
           {
             "timeUtc": "2026-12-23T04:00:00Z",
-            "navd88StageFt": -1.636877931,
-            "mllwStageFt": 1.023122069
+            "navd88StageFt": -1.6859644,
+            "mllwStageFt": 0.9740356
           },
           {
             "timeUtc": "2026-12-23T05:00:00Z",
-            "navd88StageFt": -2.385661706,
-            "mllwStageFt": 0.274338294
+            "navd88StageFt": -2.433450487,
+            "mllwStageFt": 0.226549513
           },
           {
             "timeUtc": "2026-12-23T06:00:00Z",
-            "navd88StageFt": -2.51689523,
-            "mllwStageFt": 0.14310477
+            "navd88StageFt": -2.55682359,
+            "mllwStageFt": 0.10317641
           },
           {
             "timeUtc": "2026-12-23T07:00:00Z",
-            "navd88StageFt": -1.743873372,
-            "mllwStageFt": 0.916126628
+            "navd88StageFt": -1.780777769,
+            "mllwStageFt": 0.879222231
           },
           {
             "timeUtc": "2026-12-23T08:00:00Z",
-            "navd88StageFt": -0.610643273,
-            "mllwStageFt": 2.049356727
+            "navd88StageFt": -0.633588877,
+            "mllwStageFt": 2.026411123
           },
           {
             "timeUtc": "2026-12-23T09:00:00Z",
-            "navd88StageFt": 0.605806065,
-            "mllwStageFt": 3.265806065
+            "navd88StageFt": 0.58373219,
+            "mllwStageFt": 3.24373219
           },
           {
             "timeUtc": "2026-12-23T10:00:00Z",
-            "navd88StageFt": 1.807731231,
-            "mllwStageFt": 4.467731231
+            "navd88StageFt": 1.792757109,
+            "mllwStageFt": 4.452757109
           },
           {
             "timeUtc": "2026-12-23T11:00:00Z",
-            "navd88StageFt": 2.707254152,
-            "mllwStageFt": 5.367254152
+            "navd88StageFt": 2.700697939,
+            "mllwStageFt": 5.360697939
           },
           {
             "timeUtc": "2026-12-23T12:00:00Z",
-            "navd88StageFt": 3.247084705,
-            "mllwStageFt": 5.907084705
+            "navd88StageFt": 3.244439073,
+            "mllwStageFt": 5.904439073
           },
           {
             "timeUtc": "2026-12-23T13:00:00Z",
-            "navd88StageFt": 3.3659656,
-            "mllwStageFt": 6.0259656
+            "navd88StageFt": 3.376125655,
+            "mllwStageFt": 6.036125655
           },
           {
             "timeUtc": "2026-12-23T14:00:00Z",
-            "navd88StageFt": 2.730868755,
-            "mllwStageFt": 5.390868755
+            "navd88StageFt": 2.751201359,
+            "mllwStageFt": 5.411201359
           },
           {
             "timeUtc": "2026-12-23T15:00:00Z",
-            "navd88StageFt": 1.738871104,
-            "mllwStageFt": 4.398871104
+            "navd88StageFt": 1.765952291,
+            "mllwStageFt": 4.425952291
           },
           {
             "timeUtc": "2026-12-23T16:00:00Z",
-            "navd88StageFt": 0.512378377,
-            "mllwStageFt": 3.172378377
+            "navd88StageFt": 0.536661167,
+            "mllwStageFt": 3.196661167
           },
           {
             "timeUtc": "2026-12-23T17:00:00Z",
-            "navd88StageFt": -0.795770989,
-            "mllwStageFt": 1.864229011
+            "navd88StageFt": -0.752795146,
+            "mllwStageFt": 1.907204854
           },
           {
             "timeUtc": "2026-12-23T18:00:00Z",
-            "navd88StageFt": -1.920511896,
-            "mllwStageFt": 0.739488104
+            "navd88StageFt": -1.865733422,
+            "mllwStageFt": 0.794266578
           },
           {
             "timeUtc": "2026-12-23T19:00:00Z",
-            "navd88StageFt": -2.360938985,
-            "mllwStageFt": 0.299061015
+            "navd88StageFt": -2.306247966,
+            "mllwStageFt": 0.353752034
           },
           {
             "timeUtc": "2026-12-23T20:00:00Z",
-            "navd88StageFt": -1.863214551,
-            "mllwStageFt": 0.796785449
+            "navd88StageFt": -1.817843527,
+            "mllwStageFt": 0.842156473
           },
           {
             "timeUtc": "2026-12-23T21:00:00Z",
-            "navd88StageFt": -0.841086845,
-            "mllwStageFt": 1.818913155
+            "navd88StageFt": -0.809691202,
+            "mllwStageFt": 1.850308798
           },
           {
             "timeUtc": "2026-12-23T22:00:00Z",
-            "navd88StageFt": 0.280268353,
-            "mllwStageFt": 2.940268353
+            "navd88StageFt": 0.282062569,
+            "mllwStageFt": 2.942062569
           },
           {
             "timeUtc": "2026-12-23T23:00:00Z",
-            "navd88StageFt": 1.302463272,
-            "mllwStageFt": 3.962463272
+            "navd88StageFt": 1.296257706,
+            "mllwStageFt": 3.956257706
           },
           {
             "timeUtc": "2026-12-24T00:00:00Z",
-            "navd88StageFt": 2.011943884,
-            "mllwStageFt": 4.671943884
+            "navd88StageFt": 1.988913726,
+            "mllwStageFt": 4.648913726
           },
           {
             "timeUtc": "2026-12-24T01:00:00Z",
-            "navd88StageFt": 2.167079972,
-            "mllwStageFt": 4.827079972
+            "navd88StageFt": 2.139107609,
+            "mllwStageFt": 4.799107609
           },
           {
             "timeUtc": "2026-12-24T02:00:00Z",
-            "navd88StageFt": 1.706246615,
-            "mllwStageFt": 4.366246615
+            "navd88StageFt": 1.686419375,
+            "mllwStageFt": 4.346419375
           },
           {
             "timeUtc": "2026-12-24T03:00:00Z",
-            "navd88StageFt": 0.854796242,
-            "mllwStageFt": 3.514796242
+            "navd88StageFt": 0.828593172,
+            "mllwStageFt": 3.488593172
           },
           {
             "timeUtc": "2026-12-24T04:00:00Z",
-            "navd88StageFt": -0.108062376,
-            "mllwStageFt": 2.551937624
+            "navd88StageFt": -0.136841967,
+            "mllwStageFt": 2.523158033
           },
           {
             "timeUtc": "2026-12-24T05:00:00Z",
-            "navd88StageFt": -1.088641342,
-            "mllwStageFt": 1.571358658
+            "navd88StageFt": -1.100917298,
+            "mllwStageFt": 1.559082702
           },
           {
             "timeUtc": "2026-12-24T06:00:00Z",
-            "navd88StageFt": -1.862804059,
-            "mllwStageFt": 0.797195941
+            "navd88StageFt": -1.859345926,
+            "mllwStageFt": 0.800654074
           },
           {
             "timeUtc": "2026-12-24T07:00:00Z",
-            "navd88StageFt": -2.021514298,
-            "mllwStageFt": 0.638485702
+            "navd88StageFt": -2.031395305,
+            "mllwStageFt": 0.628604695
           },
           {
             "timeUtc": "2026-12-24T08:00:00Z",
-            "navd88StageFt": -1.201358088,
-            "mllwStageFt": 1.458641912
+            "navd88StageFt": -1.204613944,
+            "mllwStageFt": 1.455386056
           },
           {
             "timeUtc": "2026-12-24T09:00:00Z",
-            "navd88StageFt": 0.021246166,
-            "mllwStageFt": 2.681246166
+            "navd88StageFt": 0.036812905,
+            "mllwStageFt": 2.696812905
           },
           {
             "timeUtc": "2026-12-24T10:00:00Z",
-            "navd88StageFt": 1.322943487,
-            "mllwStageFt": 3.982943487
+            "navd88StageFt": 1.332235518,
+            "mllwStageFt": 3.992235518
           },
           {
             "timeUtc": "2026-12-24T11:00:00Z",
-            "navd88StageFt": 2.486255042,
-            "mllwStageFt": 5.146255042
+            "navd88StageFt": 2.521787199,
+            "mllwStageFt": 5.181787199
           },
           {
             "timeUtc": "2026-12-24T12:00:00Z",
-            "navd88StageFt": 3.267669625,
-            "mllwStageFt": 5.927669625
+            "navd88StageFt": 3.305415211,
+            "mllwStageFt": 5.965415211
           },
           {
             "timeUtc": "2026-12-24T13:00:00Z",
-            "navd88StageFt": 3.778999503,
-            "mllwStageFt": 6.438999503
+            "navd88StageFt": 3.821513244,
+            "mllwStageFt": 6.481513244
           },
           {
             "timeUtc": "2026-12-24T14:00:00Z",
-            "navd88StageFt": 3.949688684,
-            "mllwStageFt": 6.609688684
+            "navd88StageFt": 3.98186753,
+            "mllwStageFt": 6.64186753
           },
           {
             "timeUtc": "2026-12-24T15:00:00Z",
-            "navd88StageFt": 3.445014016,
-            "mllwStageFt": 6.105014016
+            "navd88StageFt": 3.505641553,
+            "mllwStageFt": 6.165641553
           },
           {
             "timeUtc": "2026-12-24T16:00:00Z",
-            "navd88StageFt": 2.648233618,
-            "mllwStageFt": 5.308233618
+            "navd88StageFt": 2.697799161,
+            "mllwStageFt": 5.357799161
           },
           {
             "timeUtc": "2026-12-24T17:00:00Z",
-            "navd88StageFt": 1.353867795,
-            "mllwStageFt": 4.013867795
+            "navd88StageFt": 1.407898584,
+            "mllwStageFt": 4.067898584
           },
           {
             "timeUtc": "2026-12-24T18:00:00Z",
-            "navd88StageFt": 0.01126373,
-            "mllwStageFt": 2.67126373
+            "navd88StageFt": 0.079568237,
+            "mllwStageFt": 2.739568237
           },
           {
             "timeUtc": "2026-12-24T19:00:00Z",
-            "navd88StageFt": -1.299379687,
-            "mllwStageFt": 1.360620313
+            "navd88StageFt": -1.187510614,
+            "mllwStageFt": 1.472489386
           },
           {
             "timeUtc": "2026-12-24T20:00:00Z",
-            "navd88StageFt": -1.747922607,
-            "mllwStageFt": 0.912077393
+            "navd88StageFt": -1.649789511,
+            "mllwStageFt": 1.010210489
           },
           {
             "timeUtc": "2026-12-24T21:00:00Z",
-            "navd88StageFt": -1.373305473,
-            "mllwStageFt": 1.286694527
+            "navd88StageFt": -1.258022917,
+            "mllwStageFt": 1.401977083
+          },
+          {
+            "timeUtc": "2026-12-24T22:00:00Z",
+            "navd88StageFt": -0.34952139,
+            "mllwStageFt": 2.31047861
+          },
+          {
+            "timeUtc": "2026-12-24T23:00:00Z",
+            "navd88StageFt": 0.690289016,
+            "mllwStageFt": 3.350289016
+          },
+          {
+            "timeUtc": "2026-12-25T00:00:00Z",
+            "navd88StageFt": 1.621676136,
+            "mllwStageFt": 4.281676136
+          },
+          {
+            "timeUtc": "2026-12-25T01:00:00Z",
+            "navd88StageFt": 2.190409951,
+            "mllwStageFt": 4.850409951
+          },
+          {
+            "timeUtc": "2026-12-25T02:00:00Z",
+            "navd88StageFt": 2.31089607,
+            "mllwStageFt": 4.97089607
           }
         ]
       },
@@ -549,489 +549,489 @@
         "product": "p10",
         "hours": [
           {
-            "timeUtc": "2026-12-20T21:00:00Z",
-            "navd88StageFt": 1.554071802,
-            "mllwStageFt": 4.214071802
-          },
-          {
-            "timeUtc": "2026-12-20T22:00:00Z",
-            "navd88StageFt": 1.588105984,
-            "mllwStageFt": 4.248105984
-          },
-          {
-            "timeUtc": "2026-12-20T23:00:00Z",
-            "navd88StageFt": 1.146068228,
-            "mllwStageFt": 3.806068228
-          },
-          {
-            "timeUtc": "2026-12-21T00:00:00Z",
-            "navd88StageFt": 0.35606343,
-            "mllwStageFt": 3.01606343
-          },
-          {
-            "timeUtc": "2026-12-21T01:00:00Z",
-            "navd88StageFt": -0.533421142,
-            "mllwStageFt": 2.126578858
-          },
-          {
             "timeUtc": "2026-12-21T02:00:00Z",
-            "navd88StageFt": -1.361800876,
-            "mllwStageFt": 1.298199124
+            "navd88StageFt": -1.374892964,
+            "mllwStageFt": 1.285107036
           },
           {
             "timeUtc": "2026-12-21T03:00:00Z",
-            "navd88StageFt": -1.997028137,
-            "mllwStageFt": 0.662971863
+            "navd88StageFt": -2.008809559,
+            "mllwStageFt": 0.651190441
           },
           {
             "timeUtc": "2026-12-21T04:00:00Z",
-            "navd88StageFt": -2.197761859,
-            "mllwStageFt": 0.462238141
+            "navd88StageFt": -2.200252319,
+            "mllwStageFt": 0.459747681
           },
           {
             "timeUtc": "2026-12-21T05:00:00Z",
-            "navd88StageFt": -1.732985029,
-            "mllwStageFt": 0.927014971
+            "navd88StageFt": -1.72509668,
+            "mllwStageFt": 0.93490332
           },
           {
             "timeUtc": "2026-12-21T06:00:00Z",
-            "navd88StageFt": -0.834186171,
-            "mllwStageFt": 1.825813829
+            "navd88StageFt": -0.83764106,
+            "mllwStageFt": 1.82235894
           },
           {
             "timeUtc": "2026-12-21T07:00:00Z",
-            "navd88StageFt": 0.217220179,
-            "mllwStageFt": 2.877220179
+            "navd88StageFt": 0.204532118,
+            "mllwStageFt": 2.864532118
           },
           {
             "timeUtc": "2026-12-21T08:00:00Z",
-            "navd88StageFt": 1.268697932,
-            "mllwStageFt": 3.928697932
+            "navd88StageFt": 1.252717619,
+            "mllwStageFt": 3.912717619
           },
           {
             "timeUtc": "2026-12-21T09:00:00Z",
-            "navd88StageFt": 2.080289026,
-            "mllwStageFt": 4.740289026
+            "navd88StageFt": 2.06360962,
+            "mllwStageFt": 4.72360962
           },
           {
             "timeUtc": "2026-12-21T10:00:00Z",
-            "navd88StageFt": 2.489709701,
-            "mllwStageFt": 5.149709701
+            "navd88StageFt": 2.477415558,
+            "mllwStageFt": 5.137415558
           },
           {
             "timeUtc": "2026-12-21T11:00:00Z",
-            "navd88StageFt": 2.418904799,
-            "mllwStageFt": 5.078904799
+            "navd88StageFt": 2.396530236,
+            "mllwStageFt": 5.056530236
           },
           {
             "timeUtc": "2026-12-21T12:00:00Z",
-            "navd88StageFt": 1.765865221,
-            "mllwStageFt": 4.425865221
+            "navd88StageFt": 1.731860293,
+            "mllwStageFt": 4.391860293
           },
           {
             "timeUtc": "2026-12-21T13:00:00Z",
-            "navd88StageFt": 0.76693408,
-            "mllwStageFt": 3.42693408
+            "navd88StageFt": 0.732661545,
+            "mllwStageFt": 3.392661545
           },
           {
             "timeUtc": "2026-12-21T14:00:00Z",
-            "navd88StageFt": -0.402348688,
-            "mllwStageFt": 2.257651312
+            "navd88StageFt": -0.433758634,
+            "mllwStageFt": 2.226241366
           },
           {
             "timeUtc": "2026-12-21T15:00:00Z",
-            "navd88StageFt": -1.500436782,
-            "mllwStageFt": 1.159563218
+            "navd88StageFt": -1.501525484,
+            "mllwStageFt": 1.158474516
           },
           {
             "timeUtc": "2026-12-21T16:00:00Z",
-            "navd88StageFt": -2.388782344,
-            "mllwStageFt": 0.271217656
+            "navd88StageFt": -2.397182128,
+            "mllwStageFt": 0.262817872
           },
           {
             "timeUtc": "2026-12-21T17:00:00Z",
-            "navd88StageFt": -2.766427865,
-            "mllwStageFt": -0.106427865
+            "navd88StageFt": -2.805948325,
+            "mllwStageFt": -0.145948325
           },
           {
             "timeUtc": "2026-12-21T18:00:00Z",
-            "navd88StageFt": -2.395080655,
-            "mllwStageFt": 0.264919345
+            "navd88StageFt": -2.436777774,
+            "mllwStageFt": 0.223222226
           },
           {
             "timeUtc": "2026-12-21T19:00:00Z",
-            "navd88StageFt": -1.575641672,
-            "mllwStageFt": 1.084358328
+            "navd88StageFt": -1.618184547,
+            "mllwStageFt": 1.041815453
           },
           {
             "timeUtc": "2026-12-21T20:00:00Z",
-            "navd88StageFt": -0.655608249,
-            "mllwStageFt": 2.004391751
+            "navd88StageFt": -0.700461842,
+            "mllwStageFt": 1.959538158
           },
           {
             "timeUtc": "2026-12-21T21:00:00Z",
-            "navd88StageFt": 0.206861417,
-            "mllwStageFt": 2.866861417
+            "navd88StageFt": 0.169847608,
+            "mllwStageFt": 2.829847608
           },
           {
             "timeUtc": "2026-12-21T22:00:00Z",
-            "navd88StageFt": 0.835973153,
-            "mllwStageFt": 3.495973153
+            "navd88StageFt": 0.824091997,
+            "mllwStageFt": 3.484091997
           },
           {
             "timeUtc": "2026-12-21T23:00:00Z",
-            "navd88StageFt": 0.973383743,
-            "mllwStageFt": 3.633383743
+            "navd88StageFt": 0.945007538,
+            "mllwStageFt": 3.605007538
           },
           {
             "timeUtc": "2026-12-22T00:00:00Z",
-            "navd88StageFt": 0.523245055,
-            "mllwStageFt": 3.183245055
+            "navd88StageFt": 0.470541478,
+            "mllwStageFt": 3.130541478
           },
           {
             "timeUtc": "2026-12-22T01:00:00Z",
-            "navd88StageFt": -0.353136513,
-            "mllwStageFt": 2.306863487
+            "navd88StageFt": -0.396054983,
+            "mllwStageFt": 2.263945017
           },
           {
             "timeUtc": "2026-12-22T02:00:00Z",
-            "navd88StageFt": -1.33226647,
-            "mllwStageFt": 1.32773353
+            "navd88StageFt": -1.38244026,
+            "mllwStageFt": 1.27755974
           },
           {
             "timeUtc": "2026-12-22T03:00:00Z",
-            "navd88StageFt": -2.252884821,
-            "mllwStageFt": 0.407115179
+            "navd88StageFt": -2.305768893,
+            "mllwStageFt": 0.354231107
           },
           {
             "timeUtc": "2026-12-22T04:00:00Z",
-            "navd88StageFt": -2.99752745,
-            "mllwStageFt": -0.33752745
+            "navd88StageFt": -3.060472016,
+            "mllwStageFt": -0.400472016
           },
           {
             "timeUtc": "2026-12-22T05:00:00Z",
-            "navd88StageFt": -3.200971644,
-            "mllwStageFt": -0.540971644
+            "navd88StageFt": -3.260582841,
+            "mllwStageFt": -0.600582841
           },
           {
             "timeUtc": "2026-12-22T06:00:00Z",
-            "navd88StageFt": -2.645743186,
-            "mllwStageFt": 0.014256814
+            "navd88StageFt": -2.702968492,
+            "mllwStageFt": -0.042968492
           },
           {
             "timeUtc": "2026-12-22T07:00:00Z",
-            "navd88StageFt": -1.593591654,
-            "mllwStageFt": 1.066408346
+            "navd88StageFt": -1.645863668,
+            "mllwStageFt": 1.014136332
           },
           {
             "timeUtc": "2026-12-22T08:00:00Z",
-            "navd88StageFt": -0.445917044,
-            "mllwStageFt": 2.214082956
+            "navd88StageFt": -0.4941471,
+            "mllwStageFt": 2.1658529
           },
           {
             "timeUtc": "2026-12-22T09:00:00Z",
-            "navd88StageFt": 0.719706107,
-            "mllwStageFt": 3.379706107
+            "navd88StageFt": 0.680487619,
+            "mllwStageFt": 3.340487619
           },
           {
             "timeUtc": "2026-12-22T10:00:00Z",
-            "navd88StageFt": 1.791378607,
-            "mllwStageFt": 4.451378607
+            "navd88StageFt": 1.758885884,
+            "mllwStageFt": 4.418885884
           },
           {
             "timeUtc": "2026-12-22T11:00:00Z",
-            "navd88StageFt": 2.375330377,
-            "mllwStageFt": 5.035330377
+            "navd88StageFt": 2.361799096,
+            "mllwStageFt": 5.021799096
           },
           {
             "timeUtc": "2026-12-22T12:00:00Z",
-            "navd88StageFt": 2.472741295,
-            "mllwStageFt": 5.132741295
+            "navd88StageFt": 2.426203722,
+            "mllwStageFt": 5.086203722
           },
           {
             "timeUtc": "2026-12-22T13:00:00Z",
-            "navd88StageFt": 1.750810753,
-            "mllwStageFt": 4.410810753
+            "navd88StageFt": 1.716803694,
+            "mllwStageFt": 4.376803694
           },
           {
             "timeUtc": "2026-12-22T14:00:00Z",
-            "navd88StageFt": 0.686584393,
-            "mllwStageFt": 3.346584393
+            "navd88StageFt": 0.632595127,
+            "mllwStageFt": 3.292595127
           },
           {
             "timeUtc": "2026-12-22T15:00:00Z",
-            "navd88StageFt": -0.419572983,
-            "mllwStageFt": 2.240427017
+            "navd88StageFt": -0.487425804,
+            "mllwStageFt": 2.172574196
           },
           {
             "timeUtc": "2026-12-22T16:00:00Z",
-            "navd88StageFt": -1.4333423,
-            "mllwStageFt": 1.2266577
+            "navd88StageFt": -1.51983102,
+            "mllwStageFt": 1.14016898
           },
           {
             "timeUtc": "2026-12-22T17:00:00Z",
-            "navd88StageFt": -2.324324203,
-            "mllwStageFt": 0.335675797
+            "navd88StageFt": -2.409623869,
+            "mllwStageFt": 0.250376131
           },
           {
             "timeUtc": "2026-12-22T18:00:00Z",
-            "navd88StageFt": -2.728342257,
-            "mllwStageFt": -0.068342257
+            "navd88StageFt": -2.815153557,
+            "mllwStageFt": -0.155153557
           },
           {
             "timeUtc": "2026-12-22T19:00:00Z",
-            "navd88StageFt": -2.264915583,
-            "mllwStageFt": 0.395084417
+            "navd88StageFt": -2.346747364,
+            "mllwStageFt": 0.313252636
           },
           {
             "timeUtc": "2026-12-22T20:00:00Z",
-            "navd88StageFt": -1.272215339,
-            "mllwStageFt": 1.387784661
+            "navd88StageFt": -1.34458641,
+            "mllwStageFt": 1.31541359
           },
           {
             "timeUtc": "2026-12-22T21:00:00Z",
-            "navd88StageFt": -0.231411713,
-            "mllwStageFt": 2.428588287
+            "navd88StageFt": -0.299755688,
+            "mllwStageFt": 2.360244312
           },
           {
             "timeUtc": "2026-12-22T22:00:00Z",
-            "navd88StageFt": 0.703146593,
-            "mllwStageFt": 3.363146593
+            "navd88StageFt": 0.658232234,
+            "mllwStageFt": 3.318232234
           },
           {
             "timeUtc": "2026-12-22T23:00:00Z",
-            "navd88StageFt": 1.431808693,
-            "mllwStageFt": 4.091808693
+            "navd88StageFt": 1.377195071,
+            "mllwStageFt": 4.037195071
           },
           {
             "timeUtc": "2026-12-23T00:00:00Z",
-            "navd88StageFt": 1.66687804,
-            "mllwStageFt": 4.32687804
+            "navd88StageFt": 1.603809014,
+            "mllwStageFt": 4.263809014
           },
           {
             "timeUtc": "2026-12-23T01:00:00Z",
-            "navd88StageFt": 1.229148289,
-            "mllwStageFt": 3.889148289
+            "navd88StageFt": 1.156233201,
+            "mllwStageFt": 3.816233201
           },
           {
             "timeUtc": "2026-12-23T02:00:00Z",
-            "navd88StageFt": 0.271685417,
-            "mllwStageFt": 2.931685417
+            "navd88StageFt": 0.192543978,
+            "mllwStageFt": 2.852543978
           },
           {
             "timeUtc": "2026-12-23T03:00:00Z",
-            "navd88StageFt": -0.741104459,
-            "mllwStageFt": 1.918895541
+            "navd88StageFt": -0.80735793,
+            "mllwStageFt": 1.85264207
           },
           {
             "timeUtc": "2026-12-23T04:00:00Z",
-            "navd88StageFt": -1.702056348,
-            "mllwStageFt": 0.957943652
+            "navd88StageFt": -1.760091357,
+            "mllwStageFt": 0.899908643
           },
           {
             "timeUtc": "2026-12-23T05:00:00Z",
-            "navd88StageFt": -2.463813726,
-            "mllwStageFt": 0.196186274
+            "navd88StageFt": -2.51522748,
+            "mllwStageFt": 0.14477252
           },
           {
             "timeUtc": "2026-12-23T06:00:00Z",
-            "navd88StageFt": -2.597526487,
-            "mllwStageFt": 0.062473513
+            "navd88StageFt": -2.633505342,
+            "mllwStageFt": 0.026494658
           },
           {
             "timeUtc": "2026-12-23T07:00:00Z",
-            "navd88StageFt": -1.816276329,
-            "mllwStageFt": 0.843723671
+            "navd88StageFt": -1.848291,
+            "mllwStageFt": 0.811709
           },
           {
             "timeUtc": "2026-12-23T08:00:00Z",
-            "navd88StageFt": -0.667509656,
-            "mllwStageFt": 1.992490344
+            "navd88StageFt": -0.689560614,
+            "mllwStageFt": 1.970439386
           },
           {
             "timeUtc": "2026-12-23T09:00:00Z",
-            "navd88StageFt": 0.554881085,
-            "mllwStageFt": 3.214881085
+            "navd88StageFt": 0.523375991,
+            "mllwStageFt": 3.183375991
           },
           {
             "timeUtc": "2026-12-23T10:00:00Z",
-            "navd88StageFt": 1.762205411,
-            "mllwStageFt": 4.422205411
+            "navd88StageFt": 1.739213461,
+            "mllwStageFt": 4.399213461
           },
           {
             "timeUtc": "2026-12-23T11:00:00Z",
-            "navd88StageFt": 2.665861183,
-            "mllwStageFt": 5.325861183
+            "navd88StageFt": 2.661556079,
+            "mllwStageFt": 5.321556079
           },
           {
             "timeUtc": "2026-12-23T12:00:00Z",
-            "navd88StageFt": 3.206984088,
-            "mllwStageFt": 5.866984088
+            "navd88StageFt": 3.211545528,
+            "mllwStageFt": 5.871545528
           },
           {
             "timeUtc": "2026-12-23T13:00:00Z",
-            "navd88StageFt": 3.31743389,
-            "mllwStageFt": 5.97743389
+            "navd88StageFt": 3.346710078,
+            "mllwStageFt": 6.006710078
           },
           {
             "timeUtc": "2026-12-23T14:00:00Z",
-            "navd88StageFt": 2.660972343,
-            "mllwStageFt": 5.320972343
+            "navd88StageFt": 2.70350217,
+            "mllwStageFt": 5.36350217
           },
           {
             "timeUtc": "2026-12-23T15:00:00Z",
-            "navd88StageFt": 1.667700165,
-            "mllwStageFt": 4.327700165
+            "navd88StageFt": 1.709096673,
+            "mllwStageFt": 4.369096673
           },
           {
             "timeUtc": "2026-12-23T16:00:00Z",
-            "navd88StageFt": 0.431393413,
-            "mllwStageFt": 3.091393413
+            "navd88StageFt": 0.473313593,
+            "mllwStageFt": 3.133313593
           },
           {
             "timeUtc": "2026-12-23T17:00:00Z",
-            "navd88StageFt": -0.901191979,
-            "mllwStageFt": 1.758808021
+            "navd88StageFt": -0.820382484,
+            "mllwStageFt": 1.839617516
           },
           {
             "timeUtc": "2026-12-23T18:00:00Z",
-            "navd88StageFt": -2.010021118,
-            "mllwStageFt": 0.649978882
+            "navd88StageFt": -1.919846138,
+            "mllwStageFt": 0.740153862
           },
           {
             "timeUtc": "2026-12-23T19:00:00Z",
-            "navd88StageFt": -2.46043652,
-            "mllwStageFt": 0.19956348
+            "navd88StageFt": -2.372967466,
+            "mllwStageFt": 0.287032534
           },
           {
             "timeUtc": "2026-12-23T20:00:00Z",
-            "navd88StageFt": -1.963701037,
-            "mllwStageFt": 0.696298963
+            "navd88StageFt": -1.874031239,
+            "mllwStageFt": 0.785968761
           },
           {
             "timeUtc": "2026-12-23T21:00:00Z",
-            "navd88StageFt": -0.942598036,
-            "mllwStageFt": 1.717401964
+            "navd88StageFt": -0.874042749,
+            "mllwStageFt": 1.785957251
           },
           {
             "timeUtc": "2026-12-23T22:00:00Z",
-            "navd88StageFt": 0.159359971,
-            "mllwStageFt": 2.819359971
+            "navd88StageFt": 0.215388224,
+            "mllwStageFt": 2.875388224
           },
           {
             "timeUtc": "2026-12-23T23:00:00Z",
-            "navd88StageFt": 1.189554487,
-            "mllwStageFt": 3.849554487
+            "navd88StageFt": 1.236557419,
+            "mllwStageFt": 3.896557419
           },
           {
             "timeUtc": "2026-12-24T00:00:00Z",
-            "navd88StageFt": 1.890754204,
-            "mllwStageFt": 4.550754204
+            "navd88StageFt": 1.916346867,
+            "mllwStageFt": 4.576346867
           },
           {
             "timeUtc": "2026-12-24T01:00:00Z",
-            "navd88StageFt": 2.029561757,
-            "mllwStageFt": 4.689561757
+            "navd88StageFt": 2.052687591,
+            "mllwStageFt": 4.712687591
           },
           {
             "timeUtc": "2026-12-24T02:00:00Z",
-            "navd88StageFt": 1.54341327,
-            "mllwStageFt": 4.20341327
+            "navd88StageFt": 1.585468377,
+            "mllwStageFt": 4.245468377
           },
           {
             "timeUtc": "2026-12-24T03:00:00Z",
-            "navd88StageFt": 0.68631686,
-            "mllwStageFt": 3.34631686
+            "navd88StageFt": 0.726768843,
+            "mllwStageFt": 3.386768843
           },
           {
             "timeUtc": "2026-12-24T04:00:00Z",
-            "navd88StageFt": -0.268916423,
-            "mllwStageFt": 2.391083577
+            "navd88StageFt": -0.246536846,
+            "mllwStageFt": 2.413463154
           },
           {
             "timeUtc": "2026-12-24T05:00:00Z",
-            "navd88StageFt": -1.262263644,
-            "mllwStageFt": 1.397736356
+            "navd88StageFt": -1.228359464,
+            "mllwStageFt": 1.431640536
           },
           {
             "timeUtc": "2026-12-24T06:00:00Z",
-            "navd88StageFt": -2.027361689,
-            "mllwStageFt": 0.632638311
+            "navd88StageFt": -1.980750926,
+            "mllwStageFt": 0.679249074
           },
           {
             "timeUtc": "2026-12-24T07:00:00Z",
-            "navd88StageFt": -2.145656331,
-            "mllwStageFt": 0.514343669
+            "navd88StageFt": -2.120303709,
+            "mllwStageFt": 0.539696291
           },
           {
             "timeUtc": "2026-12-24T08:00:00Z",
-            "navd88StageFt": -1.322803829,
-            "mllwStageFt": 1.337196171
+            "navd88StageFt": -1.289432702,
+            "mllwStageFt": 1.370567298
           },
           {
             "timeUtc": "2026-12-24T09:00:00Z",
-            "navd88StageFt": -0.105132108,
-            "mllwStageFt": 2.554867892
+            "navd88StageFt": -0.026548559,
+            "mllwStageFt": 2.633451441
           },
           {
             "timeUtc": "2026-12-24T10:00:00Z",
-            "navd88StageFt": 1.179873306,
-            "mllwStageFt": 3.839873306
+            "navd88StageFt": 1.260753913,
+            "mllwStageFt": 3.920753913
           },
           {
             "timeUtc": "2026-12-24T11:00:00Z",
-            "navd88StageFt": 2.35140595,
-            "mllwStageFt": 5.01140595
+            "navd88StageFt": 2.470220594,
+            "mllwStageFt": 5.130220594
           },
           {
             "timeUtc": "2026-12-24T12:00:00Z",
-            "navd88StageFt": 3.172495648,
-            "mllwStageFt": 5.832495648
+            "navd88StageFt": 3.235138816,
+            "mllwStageFt": 5.895138816
           },
           {
             "timeUtc": "2026-12-24T13:00:00Z",
-            "navd88StageFt": 3.686225899,
-            "mllwStageFt": 6.346225899
+            "navd88StageFt": 3.712849979,
+            "mllwStageFt": 6.372849979
           },
           {
             "timeUtc": "2026-12-24T14:00:00Z",
-            "navd88StageFt": 3.803789577,
-            "mllwStageFt": 6.463789577
+            "navd88StageFt": 3.822602447,
+            "mllwStageFt": 6.482602447
           },
           {
             "timeUtc": "2026-12-24T15:00:00Z",
-            "navd88StageFt": 3.208371711,
-            "mllwStageFt": 5.868371711
+            "navd88StageFt": 3.256593975,
+            "mllwStageFt": 5.916593975
           },
           {
             "timeUtc": "2026-12-24T16:00:00Z",
-            "navd88StageFt": 2.389372468,
-            "mllwStageFt": 5.049372468
+            "navd88StageFt": 2.413401466,
+            "mllwStageFt": 5.073401466
           },
           {
             "timeUtc": "2026-12-24T17:00:00Z",
-            "navd88StageFt": 1.050053337,
-            "mllwStageFt": 3.710053337
+            "navd88StageFt": 1.086791912,
+            "mllwStageFt": 3.746791912
           },
           {
             "timeUtc": "2026-12-24T18:00:00Z",
-            "navd88StageFt": -0.306440198,
-            "mllwStageFt": 2.353559802
+            "navd88StageFt": -0.281232064,
+            "mllwStageFt": 2.378767936
           },
           {
             "timeUtc": "2026-12-24T19:00:00Z",
-            "navd88StageFt": -1.596221072,
-            "mllwStageFt": 1.063778928
+            "navd88StageFt": -1.55494645,
+            "mllwStageFt": 1.10505355
           },
           {
             "timeUtc": "2026-12-24T20:00:00Z",
-            "navd88StageFt": -2.020052079,
-            "mllwStageFt": 0.639947921
+            "navd88StageFt": -1.992516801,
+            "mllwStageFt": 0.667483199
           },
           {
             "timeUtc": "2026-12-24T21:00:00Z",
-            "navd88StageFt": -1.606084267,
-            "mllwStageFt": 1.053915733
+            "navd88StageFt": -1.56837075,
+            "mllwStageFt": 1.09162925
+          },
+          {
+            "timeUtc": "2026-12-24T22:00:00Z",
+            "navd88StageFt": -0.601757708,
+            "mllwStageFt": 2.058242292
+          },
+          {
+            "timeUtc": "2026-12-24T23:00:00Z",
+            "navd88StageFt": 0.51119102,
+            "mllwStageFt": 3.17119102
+          },
+          {
+            "timeUtc": "2026-12-25T00:00:00Z",
+            "navd88StageFt": 1.504683099,
+            "mllwStageFt": 4.164683099
+          },
+          {
+            "timeUtc": "2026-12-25T01:00:00Z",
+            "navd88StageFt": 2.088394115,
+            "mllwStageFt": 4.748394115
+          },
+          {
+            "timeUtc": "2026-12-25T02:00:00Z",
+            "navd88StageFt": 2.158515318,
+            "mllwStageFt": 4.818515318
           }
         ]
       },
@@ -1040,978 +1040,978 @@
         "product": "p90",
         "hours": [
           {
-            "timeUtc": "2026-12-20T21:00:00Z",
-            "navd88StageFt": 1.602505268,
-            "mllwStageFt": 4.262505268
-          },
-          {
-            "timeUtc": "2026-12-20T22:00:00Z",
-            "navd88StageFt": 1.639602008,
-            "mllwStageFt": 4.299602008
-          },
-          {
-            "timeUtc": "2026-12-20T23:00:00Z",
-            "navd88StageFt": 1.197993286,
-            "mllwStageFt": 3.857993286
-          },
-          {
-            "timeUtc": "2026-12-21T00:00:00Z",
-            "navd88StageFt": 0.419626887,
-            "mllwStageFt": 3.079626887
-          },
-          {
-            "timeUtc": "2026-12-21T01:00:00Z",
-            "navd88StageFt": -0.46615,
-            "mllwStageFt": 2.19385
-          },
-          {
             "timeUtc": "2026-12-21T02:00:00Z",
-            "navd88StageFt": -1.292421634,
-            "mllwStageFt": 1.367578366
+            "navd88StageFt": -1.305124389,
+            "mllwStageFt": 1.354875611
           },
           {
             "timeUtc": "2026-12-21T03:00:00Z",
-            "navd88StageFt": -1.928453977,
-            "mllwStageFt": 0.731546023
+            "navd88StageFt": -1.937241213,
+            "mllwStageFt": 0.722758787
           },
           {
             "timeUtc": "2026-12-21T04:00:00Z",
-            "navd88StageFt": -2.118314831,
-            "mllwStageFt": 0.541685169
+            "navd88StageFt": -2.121722359,
+            "mllwStageFt": 0.538277641
           },
           {
             "timeUtc": "2026-12-21T05:00:00Z",
-            "navd88StageFt": -1.628855197,
-            "mllwStageFt": 1.031144803
+            "navd88StageFt": -1.634819112,
+            "mllwStageFt": 1.025180888
           },
           {
             "timeUtc": "2026-12-21T06:00:00Z",
-            "navd88StageFt": -0.726317803,
-            "mllwStageFt": 1.933682197
+            "navd88StageFt": -0.721391395,
+            "mllwStageFt": 1.938608605
           },
           {
             "timeUtc": "2026-12-21T07:00:00Z",
-            "navd88StageFt": 0.328885104,
-            "mllwStageFt": 2.988885104
+            "navd88StageFt": 0.334469683,
+            "mllwStageFt": 2.994469683
           },
           {
             "timeUtc": "2026-12-21T08:00:00Z",
-            "navd88StageFt": 1.380494766,
-            "mllwStageFt": 4.040494766
+            "navd88StageFt": 1.378272534,
+            "mllwStageFt": 4.038272534
           },
           {
             "timeUtc": "2026-12-21T09:00:00Z",
-            "navd88StageFt": 2.197653367,
-            "mllwStageFt": 4.857653367
+            "navd88StageFt": 2.18945863,
+            "mllwStageFt": 4.84945863
           },
           {
             "timeUtc": "2026-12-21T10:00:00Z",
-            "navd88StageFt": 2.618929028,
-            "mllwStageFt": 5.278929028
+            "navd88StageFt": 2.60370496,
+            "mllwStageFt": 5.26370496
           },
           {
             "timeUtc": "2026-12-21T11:00:00Z",
-            "navd88StageFt": 2.572829376,
-            "mllwStageFt": 5.232829376
+            "navd88StageFt": 2.536577624,
+            "mllwStageFt": 5.196577624
           },
           {
             "timeUtc": "2026-12-21T12:00:00Z",
-            "navd88StageFt": 1.934618871,
-            "mllwStageFt": 4.594618871
+            "navd88StageFt": 1.89693569,
+            "mllwStageFt": 4.55693569
           },
           {
             "timeUtc": "2026-12-21T13:00:00Z",
-            "navd88StageFt": 0.944892262,
-            "mllwStageFt": 3.604892262
+            "navd88StageFt": 0.927134931,
+            "mllwStageFt": 3.587134931
           },
           {
             "timeUtc": "2026-12-21T14:00:00Z",
-            "navd88StageFt": -0.196445278,
-            "mllwStageFt": 2.463554722
+            "navd88StageFt": -0.215507411,
+            "mllwStageFt": 2.444492589
           },
           {
             "timeUtc": "2026-12-21T15:00:00Z",
-            "navd88StageFt": -1.26942728,
-            "mllwStageFt": 1.39057272
+            "navd88StageFt": -1.281475321,
+            "mllwStageFt": 1.378524679
           },
           {
             "timeUtc": "2026-12-21T16:00:00Z",
-            "navd88StageFt": -2.137113616,
-            "mllwStageFt": 0.522886384
+            "navd88StageFt": -2.157173824,
+            "mllwStageFt": 0.502826176
           },
           {
             "timeUtc": "2026-12-21T17:00:00Z",
-            "navd88StageFt": -2.496738019,
-            "mllwStageFt": 0.163261981
+            "navd88StageFt": -2.508800049,
+            "mllwStageFt": 0.151199951
           },
           {
             "timeUtc": "2026-12-21T18:00:00Z",
-            "navd88StageFt": -2.118859738,
-            "mllwStageFt": 0.541140262
+            "navd88StageFt": -2.129286967,
+            "mllwStageFt": 0.530713033
           },
           {
             "timeUtc": "2026-12-21T19:00:00Z",
-            "navd88StageFt": -1.27952848,
-            "mllwStageFt": 1.38047152
+            "navd88StageFt": -1.296658748,
+            "mllwStageFt": 1.363341252
           },
           {
             "timeUtc": "2026-12-21T20:00:00Z",
-            "navd88StageFt": -0.345336953,
-            "mllwStageFt": 2.314663047
+            "navd88StageFt": -0.36429116,
+            "mllwStageFt": 2.29570884
           },
           {
             "timeUtc": "2026-12-21T21:00:00Z",
-            "navd88StageFt": 0.515938249,
-            "mllwStageFt": 3.175938249
+            "navd88StageFt": 0.488522801,
+            "mllwStageFt": 3.148522801
           },
           {
             "timeUtc": "2026-12-21T22:00:00Z",
-            "navd88StageFt": 1.150612985,
-            "mllwStageFt": 3.810612985
+            "navd88StageFt": 1.131750876,
+            "mllwStageFt": 3.791750876
           },
           {
             "timeUtc": "2026-12-21T23:00:00Z",
-            "navd88StageFt": 1.291345909,
-            "mllwStageFt": 3.951345909
+            "navd88StageFt": 1.276842168,
+            "mllwStageFt": 3.936842168
           },
           {
             "timeUtc": "2026-12-22T00:00:00Z",
-            "navd88StageFt": 0.847730811,
-            "mllwStageFt": 3.507730811
+            "navd88StageFt": 0.828843405,
+            "mllwStageFt": 3.488843405
           },
           {
             "timeUtc": "2026-12-22T01:00:00Z",
-            "navd88StageFt": 0.021290015,
-            "mllwStageFt": 2.681290015
+            "navd88StageFt": -0.015400759,
+            "mllwStageFt": 2.644599241
           },
           {
             "timeUtc": "2026-12-22T02:00:00Z",
-            "navd88StageFt": -0.918477179,
-            "mllwStageFt": 1.741522821
+            "navd88StageFt": -0.977666335,
+            "mllwStageFt": 1.682333665
           },
           {
             "timeUtc": "2026-12-22T03:00:00Z",
-            "navd88StageFt": -1.833357128,
-            "mllwStageFt": 0.826642872
+            "navd88StageFt": -1.88253531,
+            "mllwStageFt": 0.77746469
           },
           {
             "timeUtc": "2026-12-22T04:00:00Z",
-            "navd88StageFt": -2.550195164,
-            "mllwStageFt": 0.109804836
+            "navd88StageFt": -2.61395252,
+            "mllwStageFt": 0.04604748
           },
           {
             "timeUtc": "2026-12-22T05:00:00Z",
-            "navd88StageFt": -2.744217561,
-            "mllwStageFt": -0.084217561
+            "navd88StageFt": -2.829680846,
+            "mllwStageFt": -0.169680846
           },
           {
             "timeUtc": "2026-12-22T06:00:00Z",
-            "navd88StageFt": -2.19066214,
-            "mllwStageFt": 0.46933786
+            "navd88StageFt": -2.269696203,
+            "mllwStageFt": 0.390303797
           },
           {
             "timeUtc": "2026-12-22T07:00:00Z",
-            "navd88StageFt": -1.200113048,
-            "mllwStageFt": 1.459886952
+            "navd88StageFt": -1.245356642,
+            "mllwStageFt": 1.414643358
           },
           {
             "timeUtc": "2026-12-22T08:00:00Z",
-            "navd88StageFt": -0.047425316,
-            "mllwStageFt": 2.612574684
+            "navd88StageFt": -0.101204979,
+            "mllwStageFt": 2.558795021
           },
           {
             "timeUtc": "2026-12-22T09:00:00Z",
-            "navd88StageFt": 1.129924217,
-            "mllwStageFt": 3.789924217
+            "navd88StageFt": 1.073557979,
+            "mllwStageFt": 3.733557979
           },
           {
             "timeUtc": "2026-12-22T10:00:00Z",
-            "navd88StageFt": 2.146114321,
-            "mllwStageFt": 4.806114321
+            "navd88StageFt": 2.081856055,
+            "mllwStageFt": 4.741856055
           },
           {
             "timeUtc": "2026-12-22T11:00:00Z",
-            "navd88StageFt": 2.691506096,
-            "mllwStageFt": 5.351506096
+            "navd88StageFt": 2.6317058,
+            "mllwStageFt": 5.2917058
           },
           {
             "timeUtc": "2026-12-22T12:00:00Z",
-            "navd88StageFt": 2.775701292,
-            "mllwStageFt": 5.435701292
+            "navd88StageFt": 2.702456099,
+            "mllwStageFt": 5.362456099
           },
           {
             "timeUtc": "2026-12-22T13:00:00Z",
-            "navd88StageFt": 2.075182039,
-            "mllwStageFt": 4.735182039
+            "navd88StageFt": 1.995376561,
+            "mllwStageFt": 4.655376561
           },
           {
             "timeUtc": "2026-12-22T14:00:00Z",
-            "navd88StageFt": 1.018240911,
-            "mllwStageFt": 3.678240911
+            "navd88StageFt": 0.931444282,
+            "mllwStageFt": 3.591444282
           },
           {
             "timeUtc": "2026-12-22T15:00:00Z",
-            "navd88StageFt": -0.086419687,
-            "mllwStageFt": 2.573580313
+            "navd88StageFt": -0.162848741,
+            "mllwStageFt": 2.497151259
           },
           {
             "timeUtc": "2026-12-22T16:00:00Z",
-            "navd88StageFt": -1.117276707,
-            "mllwStageFt": 1.542723293
+            "navd88StageFt": -1.193031052,
+            "mllwStageFt": 1.466968948
           },
           {
             "timeUtc": "2026-12-22T17:00:00Z",
-            "navd88StageFt": -2.033254203,
-            "mllwStageFt": 0.626745797
+            "navd88StageFt": -2.104976808,
+            "mllwStageFt": 0.555023192
           },
           {
             "timeUtc": "2026-12-22T18:00:00Z",
-            "navd88StageFt": -2.501123707,
-            "mllwStageFt": 0.158876293
+            "navd88StageFt": -2.568112715,
+            "mllwStageFt": 0.091887285
           },
           {
             "timeUtc": "2026-12-22T19:00:00Z",
-            "navd88StageFt": -2.059761234,
-            "mllwStageFt": 0.600238766
+            "navd88StageFt": -2.122381132,
+            "mllwStageFt": 0.537618868
           },
           {
             "timeUtc": "2026-12-22T20:00:00Z",
-            "navd88StageFt": -1.07195066,
-            "mllwStageFt": 1.58804934
+            "navd88StageFt": -1.133755455,
+            "mllwStageFt": 1.526244545
           },
           {
             "timeUtc": "2026-12-22T21:00:00Z",
-            "navd88StageFt": -0.023713217,
-            "mllwStageFt": 2.636286783
+            "navd88StageFt": -0.088208191,
+            "mllwStageFt": 2.571791809
           },
           {
             "timeUtc": "2026-12-22T22:00:00Z",
-            "navd88StageFt": 0.91344964,
-            "mllwStageFt": 3.57344964
+            "navd88StageFt": 0.843198921,
+            "mllwStageFt": 3.503198921
           },
           {
             "timeUtc": "2026-12-22T23:00:00Z",
-            "navd88StageFt": 1.592791693,
-            "mllwStageFt": 4.252791693
+            "navd88StageFt": 1.524156219,
+            "mllwStageFt": 4.184156219
           },
           {
             "timeUtc": "2026-12-23T00:00:00Z",
-            "navd88StageFt": 1.78934799,
-            "mllwStageFt": 4.44934799
+            "navd88StageFt": 1.732263917,
+            "mllwStageFt": 4.392263917
           },
           {
             "timeUtc": "2026-12-23T01:00:00Z",
-            "navd88StageFt": 1.333954922,
-            "mllwStageFt": 3.993954922
+            "navd88StageFt": 1.290263346,
+            "mllwStageFt": 3.950263346
           },
           {
             "timeUtc": "2026-12-23T02:00:00Z",
-            "navd88StageFt": 0.399468073,
-            "mllwStageFt": 3.059468073
+            "navd88StageFt": 0.34511332,
+            "mllwStageFt": 3.00511332
           },
           {
             "timeUtc": "2026-12-23T03:00:00Z",
-            "navd88StageFt": -0.610503534,
-            "mllwStageFt": 2.049496466
+            "navd88StageFt": -0.656635395,
+            "mllwStageFt": 2.003364605
           },
           {
             "timeUtc": "2026-12-23T04:00:00Z",
-            "navd88StageFt": -1.575465326,
-            "mllwStageFt": 1.084534674
+            "navd88StageFt": -1.615037912,
+            "mllwStageFt": 1.044962088
           },
           {
             "timeUtc": "2026-12-23T05:00:00Z",
-            "navd88StageFt": -2.320910409,
-            "mllwStageFt": 0.339089591
+            "navd88StageFt": -2.353945974,
+            "mllwStageFt": 0.306054026
           },
           {
             "timeUtc": "2026-12-23T06:00:00Z",
-            "navd88StageFt": -2.456638691,
-            "mllwStageFt": 0.203361309
+            "navd88StageFt": -2.467422244,
+            "mllwStageFt": 0.192577756
           },
           {
             "timeUtc": "2026-12-23T07:00:00Z",
-            "navd88StageFt": -1.696124283,
-            "mllwStageFt": 0.963875717
+            "navd88StageFt": -1.715226947,
+            "mllwStageFt": 0.944773053
           },
           {
             "timeUtc": "2026-12-23T08:00:00Z",
-            "navd88StageFt": -0.578984427,
-            "mllwStageFt": 2.081015573
+            "navd88StageFt": -0.588109738,
+            "mllwStageFt": 2.071890262
           },
           {
             "timeUtc": "2026-12-23T09:00:00Z",
-            "navd88StageFt": 0.636239983,
-            "mllwStageFt": 3.296239983
+            "navd88StageFt": 0.617252448,
+            "mllwStageFt": 3.277252448
           },
           {
             "timeUtc": "2026-12-23T10:00:00Z",
-            "navd88StageFt": 1.836734297,
-            "mllwStageFt": 4.496734297
+            "navd88StageFt": 1.827228215,
+            "mllwStageFt": 4.487228215
           },
           {
             "timeUtc": "2026-12-23T11:00:00Z",
-            "navd88StageFt": 2.736299895,
-            "mllwStageFt": 5.396299895
+            "navd88StageFt": 2.742378172,
+            "mllwStageFt": 5.402378172
           },
           {
             "timeUtc": "2026-12-23T12:00:00Z",
-            "navd88StageFt": 3.275595089,
-            "mllwStageFt": 5.935595089
+            "navd88StageFt": 3.283733221,
+            "mllwStageFt": 5.943733221
           },
           {
             "timeUtc": "2026-12-23T13:00:00Z",
-            "navd88StageFt": 3.399012385,
-            "mllwStageFt": 6.059012385
+            "navd88StageFt": 3.428940291,
+            "mllwStageFt": 6.088940291
           },
           {
             "timeUtc": "2026-12-23T14:00:00Z",
-            "navd88StageFt": 2.773957139,
-            "mllwStageFt": 5.433957139
+            "navd88StageFt": 2.809730944,
+            "mllwStageFt": 5.469730944
           },
           {
             "timeUtc": "2026-12-23T15:00:00Z",
-            "navd88StageFt": 1.793824058,
-            "mllwStageFt": 4.453824058
+            "navd88StageFt": 1.83622068,
+            "mllwStageFt": 4.49622068
           },
           {
             "timeUtc": "2026-12-23T16:00:00Z",
-            "navd88StageFt": 0.573323377,
-            "mllwStageFt": 3.233323377
+            "navd88StageFt": 0.633962408,
+            "mllwStageFt": 3.293962408
           },
           {
             "timeUtc": "2026-12-23T17:00:00Z",
-            "navd88StageFt": -0.723265933,
-            "mllwStageFt": 1.936734067
+            "navd88StageFt": -0.653509556,
+            "mllwStageFt": 2.006490444
           },
           {
             "timeUtc": "2026-12-23T18:00:00Z",
-            "navd88StageFt": -1.852482887,
-            "mllwStageFt": 0.807517113
+            "navd88StageFt": -1.783729259,
+            "mllwStageFt": 0.876270741
           },
           {
             "timeUtc": "2026-12-23T19:00:00Z",
-            "navd88StageFt": -2.306810357,
-            "mllwStageFt": 0.353189643
+            "navd88StageFt": -2.223768203,
+            "mllwStageFt": 0.436231797
           },
           {
             "timeUtc": "2026-12-23T20:00:00Z",
-            "navd88StageFt": -1.813670807,
-            "mllwStageFt": 0.846329193
+            "navd88StageFt": -1.739166911,
+            "mllwStageFt": 0.920833089
           },
           {
             "timeUtc": "2026-12-23T21:00:00Z",
-            "navd88StageFt": -0.796721179,
-            "mllwStageFt": 1.863278821
+            "navd88StageFt": -0.747837552,
+            "mllwStageFt": 1.912162448
           },
           {
             "timeUtc": "2026-12-23T22:00:00Z",
-            "navd88StageFt": 0.341681672,
-            "mllwStageFt": 3.001681672
+            "navd88StageFt": 0.348304502,
+            "mllwStageFt": 3.008304502
           },
           {
             "timeUtc": "2026-12-23T23:00:00Z",
-            "navd88StageFt": 1.354228391,
-            "mllwStageFt": 4.014228391
+            "navd88StageFt": 1.365134338,
+            "mllwStageFt": 4.025134338
           },
           {
             "timeUtc": "2026-12-24T00:00:00Z",
-            "navd88StageFt": 2.075912312,
-            "mllwStageFt": 4.735912312
+            "navd88StageFt": 2.05157782,
+            "mllwStageFt": 4.71157782
           },
           {
             "timeUtc": "2026-12-24T01:00:00Z",
-            "navd88StageFt": 2.242170158,
-            "mllwStageFt": 4.902170158
+            "navd88StageFt": 2.210776092,
+            "mllwStageFt": 4.870776092
           },
           {
             "timeUtc": "2026-12-24T02:00:00Z",
-            "navd88StageFt": 1.789424096,
-            "mllwStageFt": 4.449424096
+            "navd88StageFt": 1.766432921,
+            "mllwStageFt": 4.426432921
           },
           {
             "timeUtc": "2026-12-24T03:00:00Z",
-            "navd88StageFt": 0.911465308,
-            "mllwStageFt": 3.571465308
+            "navd88StageFt": 0.926883497,
+            "mllwStageFt": 3.586883497
           },
           {
             "timeUtc": "2026-12-24T04:00:00Z",
-            "navd88StageFt": -0.038162901,
-            "mllwStageFt": 2.621837099
+            "navd88StageFt": -0.03436465,
+            "mllwStageFt": 2.62563535
           },
           {
             "timeUtc": "2026-12-24T05:00:00Z",
-            "navd88StageFt": -1.013393371,
-            "mllwStageFt": 1.646606629
+            "navd88StageFt": -0.994325269,
+            "mllwStageFt": 1.665674731
           },
           {
             "timeUtc": "2026-12-24T06:00:00Z",
-            "navd88StageFt": -1.761169996,
-            "mllwStageFt": 0.898830004
+            "navd88StageFt": -1.732216419,
+            "mllwStageFt": 0.927783581
           },
           {
             "timeUtc": "2026-12-24T07:00:00Z",
-            "navd88StageFt": -1.888538223,
-            "mllwStageFt": 0.771461777
+            "navd88StageFt": -1.886478047,
+            "mllwStageFt": 0.773521953
           },
           {
             "timeUtc": "2026-12-24T08:00:00Z",
-            "navd88StageFt": -1.087898154,
-            "mllwStageFt": 1.572101846
+            "navd88StageFt": -1.064652618,
+            "mllwStageFt": 1.595347382
           },
           {
             "timeUtc": "2026-12-24T09:00:00Z",
-            "navd88StageFt": 0.138328639,
-            "mllwStageFt": 2.798328639
+            "navd88StageFt": 0.183208371,
+            "mllwStageFt": 2.843208371
           },
           {
             "timeUtc": "2026-12-24T10:00:00Z",
-            "navd88StageFt": 1.431312795,
-            "mllwStageFt": 4.091312795
+            "navd88StageFt": 1.472937372,
+            "mllwStageFt": 4.132937372
           },
           {
             "timeUtc": "2026-12-24T11:00:00Z",
-            "navd88StageFt": 2.597988996,
-            "mllwStageFt": 5.257988996
+            "navd88StageFt": 2.651590071,
+            "mllwStageFt": 5.311590071
           },
           {
             "timeUtc": "2026-12-24T12:00:00Z",
-            "navd88StageFt": 3.403414139,
-            "mllwStageFt": 6.063414139
+            "navd88StageFt": 3.438156598,
+            "mllwStageFt": 6.098156598
           },
           {
             "timeUtc": "2026-12-24T13:00:00Z",
-            "navd88StageFt": 3.920088228,
-            "mllwStageFt": 6.580088228
+            "navd88StageFt": 3.999478466,
+            "mllwStageFt": 6.659478466
           },
           {
             "timeUtc": "2026-12-24T14:00:00Z",
-            "navd88StageFt": 4.090850014,
-            "mllwStageFt": 6.750850014
+            "navd88StageFt": 4.184012054,
+            "mllwStageFt": 6.844012054
           },
           {
             "timeUtc": "2026-12-24T15:00:00Z",
-            "navd88StageFt": 3.594422884,
-            "mllwStageFt": 6.254422884
+            "navd88StageFt": 3.734661044,
+            "mllwStageFt": 6.394661044
           },
           {
             "timeUtc": "2026-12-24T16:00:00Z",
-            "navd88StageFt": 2.83494805,
-            "mllwStageFt": 5.49494805
+            "navd88StageFt": 2.962576207,
+            "mllwStageFt": 5.622576207
           },
           {
             "timeUtc": "2026-12-24T17:00:00Z",
-            "navd88StageFt": 1.58727235,
-            "mllwStageFt": 4.24727235
+            "navd88StageFt": 1.692262336,
+            "mllwStageFt": 4.352262336
           },
           {
             "timeUtc": "2026-12-24T18:00:00Z",
-            "navd88StageFt": 0.295371003,
-            "mllwStageFt": 2.955371003
+            "navd88StageFt": 0.396644257,
+            "mllwStageFt": 3.056644257
           },
           {
             "timeUtc": "2026-12-24T19:00:00Z",
-            "navd88StageFt": -0.999163932,
-            "mllwStageFt": 1.660836068
+            "navd88StageFt": -0.870369849,
+            "mllwStageFt": 1.789630151
           },
           {
             "timeUtc": "2026-12-24T20:00:00Z",
-            "navd88StageFt": -1.451119118,
-            "mllwStageFt": 1.208880882
+            "navd88StageFt": -1.387765271,
+            "mllwStageFt": 1.272234729
           },
           {
             "timeUtc": "2026-12-24T21:00:00Z",
-            "navd88StageFt": -1.077602694,
-            "mllwStageFt": 1.582397306
+            "navd88StageFt": -1.032841597,
+            "mllwStageFt": 1.627158403
+          },
+          {
+            "timeUtc": "2026-12-24T22:00:00Z",
+            "navd88StageFt": -0.114467057,
+            "mllwStageFt": 2.545532943
+          },
+          {
+            "timeUtc": "2026-12-24T23:00:00Z",
+            "navd88StageFt": 0.909993986,
+            "mllwStageFt": 3.569993986
+          },
+          {
+            "timeUtc": "2026-12-25T00:00:00Z",
+            "navd88StageFt": 1.847408068,
+            "mllwStageFt": 4.507408068
+          },
+          {
+            "timeUtc": "2026-12-25T01:00:00Z",
+            "navd88StageFt": 2.410218472,
+            "mllwStageFt": 5.070218472
+          },
+          {
+            "timeUtc": "2026-12-25T02:00:00Z",
+            "navd88StageFt": 2.541957066,
+            "mllwStageFt": 5.201957066
           }
         ]
       }
     },
     "hours": [
       {
-        "timeUtc": "2026-12-20T21:00:00Z",
-        "navd88StageFt": 1.579180309,
-        "mllwStageFt": 4.239180309
-      },
-      {
-        "timeUtc": "2026-12-20T22:00:00Z",
-        "navd88StageFt": 1.616131828,
-        "mllwStageFt": 4.276131828
-      },
-      {
-        "timeUtc": "2026-12-20T23:00:00Z",
-        "navd88StageFt": 1.175879429,
-        "mllwStageFt": 3.835879429
-      },
-      {
-        "timeUtc": "2026-12-21T00:00:00Z",
-        "navd88StageFt": 0.389713682,
-        "mllwStageFt": 3.049713682
-      },
-      {
-        "timeUtc": "2026-12-21T01:00:00Z",
-        "navd88StageFt": -0.501603833,
-        "mllwStageFt": 2.158396167
-      },
-      {
         "timeUtc": "2026-12-21T02:00:00Z",
-        "navd88StageFt": -1.328207651,
-        "mllwStageFt": 1.331792349
+        "navd88StageFt": -1.343766633,
+        "mllwStageFt": 1.316233367
       },
       {
         "timeUtc": "2026-12-21T03:00:00Z",
-        "navd88StageFt": -1.964645565,
-        "mllwStageFt": 0.695354435
+        "navd88StageFt": -1.978655414,
+        "mllwStageFt": 0.681344586
       },
       {
         "timeUtc": "2026-12-21T04:00:00Z",
-        "navd88StageFt": -2.160069221,
-        "mllwStageFt": 0.499930779
+        "navd88StageFt": -2.166619993,
+        "mllwStageFt": 0.493380007
       },
       {
         "timeUtc": "2026-12-21T05:00:00Z",
-        "navd88StageFt": -1.680483838,
-        "mllwStageFt": 0.979516162
+        "navd88StageFt": -1.673749336,
+        "mllwStageFt": 0.986250664
       },
       {
         "timeUtc": "2026-12-21T06:00:00Z",
-        "navd88StageFt": -0.770795123,
-        "mllwStageFt": 1.889204877
+        "navd88StageFt": -0.770090155,
+        "mllwStageFt": 1.889909845
       },
       {
         "timeUtc": "2026-12-21T07:00:00Z",
-        "navd88StageFt": 0.276914146,
-        "mllwStageFt": 2.936914146
+        "navd88StageFt": 0.276729633,
+        "mllwStageFt": 2.936729633
       },
       {
         "timeUtc": "2026-12-21T08:00:00Z",
-        "navd88StageFt": 1.32820094,
-        "mllwStageFt": 3.98820094
+        "navd88StageFt": 1.32490935,
+        "mllwStageFt": 3.98490935
       },
       {
         "timeUtc": "2026-12-21T09:00:00Z",
-        "navd88StageFt": 2.139976448,
-        "mllwStageFt": 4.799976448
+        "navd88StageFt": 2.134074494,
+        "mllwStageFt": 4.794074494
       },
       {
         "timeUtc": "2026-12-21T10:00:00Z",
-        "navd88StageFt": 2.561837179,
-        "mllwStageFt": 5.221837179
+        "navd88StageFt": 2.549561718,
+        "mllwStageFt": 5.209561718
       },
       {
         "timeUtc": "2026-12-21T11:00:00Z",
-        "navd88StageFt": 2.49868155,
-        "mllwStageFt": 5.15868155
+        "navd88StageFt": 2.470343399,
+        "mllwStageFt": 5.130343399
       },
       {
         "timeUtc": "2026-12-21T12:00:00Z",
-        "navd88StageFt": 1.851554822,
-        "mllwStageFt": 4.511554822
+        "navd88StageFt": 1.8210951,
+        "mllwStageFt": 4.4810951
       },
       {
         "timeUtc": "2026-12-21T13:00:00Z",
-        "navd88StageFt": 0.861717045,
-        "mllwStageFt": 3.521717045
+        "navd88StageFt": 0.839232043,
+        "mllwStageFt": 3.499232043
       },
       {
         "timeUtc": "2026-12-21T14:00:00Z",
-        "navd88StageFt": -0.293790451,
-        "mllwStageFt": 2.366209549
+        "navd88StageFt": -0.316272429,
+        "mllwStageFt": 2.343727571
       },
       {
         "timeUtc": "2026-12-21T15:00:00Z",
-        "navd88StageFt": -1.364178142,
-        "mllwStageFt": 1.295821858
+        "navd88StageFt": -1.385167631,
+        "mllwStageFt": 1.274832369
       },
       {
         "timeUtc": "2026-12-21T16:00:00Z",
-        "navd88StageFt": -2.248865477,
-        "mllwStageFt": 0.411134523
+        "navd88StageFt": -2.271371421,
+        "mllwStageFt": 0.388628579
       },
       {
         "timeUtc": "2026-12-21T17:00:00Z",
-        "navd88StageFt": -2.62477065,
-        "mllwStageFt": 0.03522935
+        "navd88StageFt": -2.649748403,
+        "mllwStageFt": 0.010251597
       },
       {
         "timeUtc": "2026-12-21T18:00:00Z",
-        "navd88StageFt": -2.261324035,
-        "mllwStageFt": 0.398675965
+        "navd88StageFt": -2.285797059,
+        "mllwStageFt": 0.374202941
       },
       {
         "timeUtc": "2026-12-21T19:00:00Z",
-        "navd88StageFt": -1.428331392,
-        "mllwStageFt": 1.231668608
+        "navd88StageFt": -1.454960497,
+        "mllwStageFt": 1.205039503
       },
       {
         "timeUtc": "2026-12-21T20:00:00Z",
-        "navd88StageFt": -0.49464599,
-        "mllwStageFt": 2.16535401
+        "navd88StageFt": -0.529199944,
+        "mllwStageFt": 2.130800056
       },
       {
         "timeUtc": "2026-12-21T21:00:00Z",
-        "navd88StageFt": 0.369844832,
-        "mllwStageFt": 3.029844832
+        "navd88StageFt": 0.330346063,
+        "mllwStageFt": 2.990346063
       },
       {
         "timeUtc": "2026-12-21T22:00:00Z",
-        "navd88StageFt": 1.003228819,
-        "mllwStageFt": 3.663228819
+        "navd88StageFt": 0.969701617,
+        "mllwStageFt": 3.629701617
       },
       {
         "timeUtc": "2026-12-21T23:00:00Z",
-        "navd88StageFt": 1.143086302,
-        "mllwStageFt": 3.803086302
+        "navd88StageFt": 1.110999569,
+        "mllwStageFt": 3.770999569
       },
       {
         "timeUtc": "2026-12-22T00:00:00Z",
-        "navd88StageFt": 0.695647177,
-        "mllwStageFt": 3.355647177
+        "navd88StageFt": 0.65868017,
+        "mllwStageFt": 3.31868017
       },
       {
         "timeUtc": "2026-12-22T01:00:00Z",
-        "navd88StageFt": -0.153882364,
-        "mllwStageFt": 2.506117636
+        "navd88StageFt": -0.200042381,
+        "mllwStageFt": 2.459957619
       },
       {
         "timeUtc": "2026-12-22T02:00:00Z",
-        "navd88StageFt": -1.11178985,
-        "mllwStageFt": 1.54821015
+        "navd88StageFt": -1.165153868,
+        "mllwStageFt": 1.494846132
       },
       {
         "timeUtc": "2026-12-22T03:00:00Z",
-        "navd88StageFt": -2.019682393,
-        "mllwStageFt": 0.640317607
+        "navd88StageFt": -2.074540363,
+        "mllwStageFt": 0.585459637
       },
       {
         "timeUtc": "2026-12-22T04:00:00Z",
-        "navd88StageFt": -2.752216693,
-        "mllwStageFt": -0.092216693
+        "navd88StageFt": -2.8175752,
+        "mllwStageFt": -0.1575752
       },
       {
         "timeUtc": "2026-12-22T05:00:00Z",
-        "navd88StageFt": -2.955323551,
-        "mllwStageFt": -0.295323551
+        "navd88StageFt": -3.031206593,
+        "mllwStageFt": -0.371206593
       },
       {
         "timeUtc": "2026-12-22T06:00:00Z",
-        "navd88StageFt": -2.403276392,
-        "mllwStageFt": 0.256723608
+        "navd88StageFt": -2.477771846,
+        "mllwStageFt": 0.182228154
       },
       {
         "timeUtc": "2026-12-22T07:00:00Z",
-        "navd88StageFt": -1.374252674,
-        "mllwStageFt": 1.285747326
+        "navd88StageFt": -1.441848145,
+        "mllwStageFt": 1.218151855
       },
       {
         "timeUtc": "2026-12-22T08:00:00Z",
-        "navd88StageFt": -0.226302708,
-        "mllwStageFt": 2.433697292
+        "navd88StageFt": -0.29824543,
+        "mllwStageFt": 2.36175457
       },
       {
         "timeUtc": "2026-12-22T09:00:00Z",
-        "navd88StageFt": 0.945164139,
-        "mllwStageFt": 3.605164139
+        "navd88StageFt": 0.869893731,
+        "mllwStageFt": 3.529893731
       },
       {
         "timeUtc": "2026-12-22T10:00:00Z",
-        "navd88StageFt": 1.982334934,
-        "mllwStageFt": 4.642334934
+        "navd88StageFt": 1.914791666,
+        "mllwStageFt": 4.574791666
       },
       {
         "timeUtc": "2026-12-22T11:00:00Z",
-        "navd88StageFt": 2.55625025,
-        "mllwStageFt": 5.21625025
+        "navd88StageFt": 2.487064143,
+        "mllwStageFt": 5.147064143
       },
       {
         "timeUtc": "2026-12-22T12:00:00Z",
-        "navd88StageFt": 2.638690906,
-        "mllwStageFt": 5.298690906
+        "navd88StageFt": 2.562446253,
+        "mllwStageFt": 5.222446253
       },
       {
         "timeUtc": "2026-12-22T13:00:00Z",
-        "navd88StageFt": 1.927658859,
-        "mllwStageFt": 4.587658859
+        "navd88StageFt": 1.847568508,
+        "mllwStageFt": 4.507568508
       },
       {
         "timeUtc": "2026-12-22T14:00:00Z",
-        "navd88StageFt": 0.857575624,
-        "mllwStageFt": 3.517575624
+        "navd88StageFt": 0.775916553,
+        "mllwStageFt": 3.435916553
       },
       {
         "timeUtc": "2026-12-22T15:00:00Z",
-        "navd88StageFt": -0.246773866,
-        "mllwStageFt": 2.413226134
+        "navd88StageFt": -0.325352325,
+        "mllwStageFt": 2.334647675
       },
       {
         "timeUtc": "2026-12-22T16:00:00Z",
-        "navd88StageFt": -1.275198194,
-        "mllwStageFt": 1.384801806
+        "navd88StageFt": -1.35369974,
+        "mllwStageFt": 1.30630026
       },
       {
         "timeUtc": "2026-12-22T17:00:00Z",
-        "navd88StageFt": -2.178403078,
-        "mllwStageFt": 0.481596922
+        "navd88StageFt": -2.256992334,
+        "mllwStageFt": 0.403007666
       },
       {
         "timeUtc": "2026-12-22T18:00:00Z",
-        "navd88StageFt": -2.617110429,
-        "mllwStageFt": 0.042889571
+        "navd88StageFt": -2.686106312,
+        "mllwStageFt": -0.026106312
       },
       {
         "timeUtc": "2026-12-22T19:00:00Z",
-        "navd88StageFt": -2.161640355,
-        "mllwStageFt": 0.498359645
+        "navd88StageFt": -2.226396636,
+        "mllwStageFt": 0.433603364
       },
       {
         "timeUtc": "2026-12-22T20:00:00Z",
-        "navd88StageFt": -1.168790241,
-        "mllwStageFt": 1.491209759
+        "navd88StageFt": -1.232726807,
+        "mllwStageFt": 1.427273193
       },
       {
         "timeUtc": "2026-12-22T21:00:00Z",
-        "navd88StageFt": -0.124597168,
-        "mllwStageFt": 2.535402832
+        "navd88StageFt": -0.190100654,
+        "mllwStageFt": 2.469899346
       },
       {
         "timeUtc": "2026-12-22T22:00:00Z",
-        "navd88StageFt": 0.821158923,
-        "mllwStageFt": 3.481158923
+        "navd88StageFt": 0.750150642,
+        "mllwStageFt": 3.410150642
       },
       {
         "timeUtc": "2026-12-22T23:00:00Z",
-        "navd88StageFt": 1.520004113,
-        "mllwStageFt": 4.180004113
+        "navd88StageFt": 1.456093792,
+        "mllwStageFt": 4.116093792
       },
       {
         "timeUtc": "2026-12-23T00:00:00Z",
-        "navd88StageFt": 1.735236118,
-        "mllwStageFt": 4.395236118
+        "navd88StageFt": 1.680205851,
+        "mllwStageFt": 4.340205851
       },
       {
         "timeUtc": "2026-12-23T01:00:00Z",
-        "navd88StageFt": 1.289754631,
-        "mllwStageFt": 3.949754631
+        "navd88StageFt": 1.236180122,
+        "mllwStageFt": 3.896180122
       },
       {
         "timeUtc": "2026-12-23T02:00:00Z",
-        "navd88StageFt": 0.345454429,
-        "mllwStageFt": 3.005454429
+        "navd88StageFt": 0.282570165,
+        "mllwStageFt": 2.942570165
       },
       {
         "timeUtc": "2026-12-23T03:00:00Z",
-        "navd88StageFt": -0.673571007,
-        "mllwStageFt": 1.986428993
+        "navd88StageFt": -0.727441788,
+        "mllwStageFt": 1.932558212
       },
       {
         "timeUtc": "2026-12-23T04:00:00Z",
-        "navd88StageFt": -1.636877931,
-        "mllwStageFt": 1.023122069
+        "navd88StageFt": -1.6859644,
+        "mllwStageFt": 0.9740356
       },
       {
         "timeUtc": "2026-12-23T05:00:00Z",
-        "navd88StageFt": -2.385661706,
-        "mllwStageFt": 0.274338294
+        "navd88StageFt": -2.433450487,
+        "mllwStageFt": 0.226549513
       },
       {
         "timeUtc": "2026-12-23T06:00:00Z",
-        "navd88StageFt": -2.51689523,
-        "mllwStageFt": 0.14310477
+        "navd88StageFt": -2.55682359,
+        "mllwStageFt": 0.10317641
       },
       {
         "timeUtc": "2026-12-23T07:00:00Z",
-        "navd88StageFt": -1.743873372,
-        "mllwStageFt": 0.916126628
+        "navd88StageFt": -1.780777769,
+        "mllwStageFt": 0.879222231
       },
       {
         "timeUtc": "2026-12-23T08:00:00Z",
-        "navd88StageFt": -0.610643273,
-        "mllwStageFt": 2.049356727
+        "navd88StageFt": -0.633588877,
+        "mllwStageFt": 2.026411123
       },
       {
         "timeUtc": "2026-12-23T09:00:00Z",
-        "navd88StageFt": 0.605806065,
-        "mllwStageFt": 3.265806065
+        "navd88StageFt": 0.58373219,
+        "mllwStageFt": 3.24373219
       },
       {
         "timeUtc": "2026-12-23T10:00:00Z",
-        "navd88StageFt": 1.807731231,
-        "mllwStageFt": 4.467731231
+        "navd88StageFt": 1.792757109,
+        "mllwStageFt": 4.452757109
       },
       {
         "timeUtc": "2026-12-23T11:00:00Z",
-        "navd88StageFt": 2.707254152,
-        "mllwStageFt": 5.367254152
+        "navd88StageFt": 2.700697939,
+        "mllwStageFt": 5.360697939
       },
       {
         "timeUtc": "2026-12-23T12:00:00Z",
-        "navd88StageFt": 3.247084705,
-        "mllwStageFt": 5.907084705
+        "navd88StageFt": 3.244439073,
+        "mllwStageFt": 5.904439073
       },
       {
         "timeUtc": "2026-12-23T13:00:00Z",
-        "navd88StageFt": 3.3659656,
-        "mllwStageFt": 6.0259656
+        "navd88StageFt": 3.376125655,
+        "mllwStageFt": 6.036125655
       },
       {
         "timeUtc": "2026-12-23T14:00:00Z",
-        "navd88StageFt": 2.730868755,
-        "mllwStageFt": 5.390868755
+        "navd88StageFt": 2.751201359,
+        "mllwStageFt": 5.411201359
       },
       {
         "timeUtc": "2026-12-23T15:00:00Z",
-        "navd88StageFt": 1.738871104,
-        "mllwStageFt": 4.398871104
+        "navd88StageFt": 1.765952291,
+        "mllwStageFt": 4.425952291
       },
       {
         "timeUtc": "2026-12-23T16:00:00Z",
-        "navd88StageFt": 0.512378377,
-        "mllwStageFt": 3.172378377
+        "navd88StageFt": 0.536661167,
+        "mllwStageFt": 3.196661167
       },
       {
         "timeUtc": "2026-12-23T17:00:00Z",
-        "navd88StageFt": -0.795770989,
-        "mllwStageFt": 1.864229011
+        "navd88StageFt": -0.752795146,
+        "mllwStageFt": 1.907204854
       },
       {
         "timeUtc": "2026-12-23T18:00:00Z",
-        "navd88StageFt": -1.920511896,
-        "mllwStageFt": 0.739488104
+        "navd88StageFt": -1.865733422,
+        "mllwStageFt": 0.794266578
       },
       {
         "timeUtc": "2026-12-23T19:00:00Z",
-        "navd88StageFt": -2.360938985,
-        "mllwStageFt": 0.299061015
+        "navd88StageFt": -2.306247966,
+        "mllwStageFt": 0.353752034
       },
       {
         "timeUtc": "2026-12-23T20:00:00Z",
-        "navd88StageFt": -1.863214551,
-        "mllwStageFt": 0.796785449
+        "navd88StageFt": -1.817843527,
+        "mllwStageFt": 0.842156473
       },
       {
         "timeUtc": "2026-12-23T21:00:00Z",
-        "navd88StageFt": -0.841086845,
-        "mllwStageFt": 1.818913155
+        "navd88StageFt": -0.809691202,
+        "mllwStageFt": 1.850308798
       },
       {
         "timeUtc": "2026-12-23T22:00:00Z",
-        "navd88StageFt": 0.280268353,
-        "mllwStageFt": 2.940268353
+        "navd88StageFt": 0.282062569,
+        "mllwStageFt": 2.942062569
       },
       {
         "timeUtc": "2026-12-23T23:00:00Z",
-        "navd88StageFt": 1.302463272,
-        "mllwStageFt": 3.962463272
+        "navd88StageFt": 1.296257706,
+        "mllwStageFt": 3.956257706
       },
       {
         "timeUtc": "2026-12-24T00:00:00Z",
-        "navd88StageFt": 2.011943884,
-        "mllwStageFt": 4.671943884
+        "navd88StageFt": 1.988913726,
+        "mllwStageFt": 4.648913726
       },
       {
         "timeUtc": "2026-12-24T01:00:00Z",
-        "navd88StageFt": 2.167079972,
-        "mllwStageFt": 4.827079972
+        "navd88StageFt": 2.139107609,
+        "mllwStageFt": 4.799107609
       },
       {
         "timeUtc": "2026-12-24T02:00:00Z",
-        "navd88StageFt": 1.706246615,
-        "mllwStageFt": 4.366246615
+        "navd88StageFt": 1.686419375,
+        "mllwStageFt": 4.346419375
       },
       {
         "timeUtc": "2026-12-24T03:00:00Z",
-        "navd88StageFt": 0.854796242,
-        "mllwStageFt": 3.514796242
+        "navd88StageFt": 0.828593172,
+        "mllwStageFt": 3.488593172
       },
       {
         "timeUtc": "2026-12-24T04:00:00Z",
-        "navd88StageFt": -0.108062376,
-        "mllwStageFt": 2.551937624
+        "navd88StageFt": -0.136841967,
+        "mllwStageFt": 2.523158033
       },
       {
         "timeUtc": "2026-12-24T05:00:00Z",
-        "navd88StageFt": -1.088641342,
-        "mllwStageFt": 1.571358658
+        "navd88StageFt": -1.100917298,
+        "mllwStageFt": 1.559082702
       },
       {
         "timeUtc": "2026-12-24T06:00:00Z",
-        "navd88StageFt": -1.862804059,
-        "mllwStageFt": 0.797195941
+        "navd88StageFt": -1.859345926,
+        "mllwStageFt": 0.800654074
       },
       {
         "timeUtc": "2026-12-24T07:00:00Z",
-        "navd88StageFt": -2.021514298,
-        "mllwStageFt": 0.638485702
+        "navd88StageFt": -2.031395305,
+        "mllwStageFt": 0.628604695
       },
       {
         "timeUtc": "2026-12-24T08:00:00Z",
-        "navd88StageFt": -1.201358088,
-        "mllwStageFt": 1.458641912
+        "navd88StageFt": -1.204613944,
+        "mllwStageFt": 1.455386056
       },
       {
         "timeUtc": "2026-12-24T09:00:00Z",
-        "navd88StageFt": 0.021246166,
-        "mllwStageFt": 2.681246166
+        "navd88StageFt": 0.036812905,
+        "mllwStageFt": 2.696812905
       },
       {
         "timeUtc": "2026-12-24T10:00:00Z",
-        "navd88StageFt": 1.322943487,
-        "mllwStageFt": 3.982943487
+        "navd88StageFt": 1.332235518,
+        "mllwStageFt": 3.992235518
       },
       {
         "timeUtc": "2026-12-24T11:00:00Z",
-        "navd88StageFt": 2.486255042,
-        "mllwStageFt": 5.146255042
+        "navd88StageFt": 2.521787199,
+        "mllwStageFt": 5.181787199
       },
       {
         "timeUtc": "2026-12-24T12:00:00Z",
-        "navd88StageFt": 3.267669625,
-        "mllwStageFt": 5.927669625
+        "navd88StageFt": 3.305415211,
+        "mllwStageFt": 5.965415211
       },
       {
         "timeUtc": "2026-12-24T13:00:00Z",
-        "navd88StageFt": 3.778999503,
-        "mllwStageFt": 6.438999503
+        "navd88StageFt": 3.821513244,
+        "mllwStageFt": 6.481513244
       },
       {
         "timeUtc": "2026-12-24T14:00:00Z",
-        "navd88StageFt": 3.949688684,
-        "mllwStageFt": 6.609688684
+        "navd88StageFt": 3.98186753,
+        "mllwStageFt": 6.64186753
       },
       {
         "timeUtc": "2026-12-24T15:00:00Z",
-        "navd88StageFt": 3.445014016,
-        "mllwStageFt": 6.105014016
+        "navd88StageFt": 3.505641553,
+        "mllwStageFt": 6.165641553
       },
       {
         "timeUtc": "2026-12-24T16:00:00Z",
-        "navd88StageFt": 2.648233618,
-        "mllwStageFt": 5.308233618
+        "navd88StageFt": 2.697799161,
+        "mllwStageFt": 5.357799161
       },
       {
         "timeUtc": "2026-12-24T17:00:00Z",
-        "navd88StageFt": 1.353867795,
-        "mllwStageFt": 4.013867795
+        "navd88StageFt": 1.407898584,
+        "mllwStageFt": 4.067898584
       },
       {
         "timeUtc": "2026-12-24T18:00:00Z",
-        "navd88StageFt": 0.01126373,
-        "mllwStageFt": 2.67126373
+        "navd88StageFt": 0.079568237,
+        "mllwStageFt": 2.739568237
       },
       {
         "timeUtc": "2026-12-24T19:00:00Z",
-        "navd88StageFt": -1.299379687,
-        "mllwStageFt": 1.360620313
+        "navd88StageFt": -1.187510614,
+        "mllwStageFt": 1.472489386
       },
       {
         "timeUtc": "2026-12-24T20:00:00Z",
-        "navd88StageFt": -1.747922607,
-        "mllwStageFt": 0.912077393
+        "navd88StageFt": -1.649789511,
+        "mllwStageFt": 1.010210489
       },
       {
         "timeUtc": "2026-12-24T21:00:00Z",
-        "navd88StageFt": -1.373305473,
-        "mllwStageFt": 1.286694527
+        "navd88StageFt": -1.258022917,
+        "mllwStageFt": 1.401977083
+      },
+      {
+        "timeUtc": "2026-12-24T22:00:00Z",
+        "navd88StageFt": -0.34952139,
+        "mllwStageFt": 2.31047861
+      },
+      {
+        "timeUtc": "2026-12-24T23:00:00Z",
+        "navd88StageFt": 0.690289016,
+        "mllwStageFt": 3.350289016
+      },
+      {
+        "timeUtc": "2026-12-25T00:00:00Z",
+        "navd88StageFt": 1.621676136,
+        "mllwStageFt": 4.281676136
+      },
+      {
+        "timeUtc": "2026-12-25T01:00:00Z",
+        "navd88StageFt": 2.190409951,
+        "mllwStageFt": 4.850409951
+      },
+      {
+        "timeUtc": "2026-12-25T02:00:00Z",
+        "navd88StageFt": 2.31089607,
+        "mllwStageFt": 4.97089607
       }
     ]
   }
