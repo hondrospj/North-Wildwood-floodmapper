@@ -222,31 +222,39 @@ async function selectForecast(config, fallback, fetcher = fetch) {
   }
 
   async function chooseForecast() {
+    let statewide;
     try {
       const feed = await getJson(v41Url, 4500);
       const now = Date.now();
       const baseline = toTownForecast(feed, now);
-      if (canLoadGeps20(feed, now)) {
-        try {
-          return toTownForecast(await getJson(geps20Url, 4500), Date.now(), true);
-        } catch {
-          return baseline;
-        }
-      }
-      return baseline;
-    } catch (error) {
-      try {return await loadTownRelease(config,fetcher);}
-      catch (e) {console.warn("V41 unavailable, checking local PETSS release.",e.message);}
+      // Preserve the issued crest whenever the station's release gate is closed.
+      if (!canLoadGeps20(feed, now)) return baseline;
+      statewide = baseline;
       try {
-        const url="https://hondrospj.github.io/North-Wildwood-floodmapper/forecast.json";
-        const regional=await getJson(url,8000);
-        if (regional.stationId==="8535581" && regional.usgsGaugeId==="01411360") {
-          validateForecastWindow(regional);
-          if(Date.parse(regional.forecastStartUtc) >= Date.parse(fallback().forecastStartUtc)) return regional;
-        }
-      } catch (e) {console.warn(e.message);}
-      return fallback();
+        const geps = toTownForecast(await getJson(geps20Url, 4500), Date.now(), true);
+        if (Date.parse(geps.sourceCycleUtc) >= Date.parse(baseline.sourceCycleUtc)) statewide = geps;
+      } catch {
+        // The optional ensemble can be unavailable or fail validation.
+      }
+    } catch {
+      // The Stone Harbor gauge is also issued independently of the statewide feed.
     }
+    try {
+      const direct = await loadTownRelease(config, fetcher);
+      if (!statewide || Date.parse(direct.sourceCycleUtc) > Date.parse(statewide.sourceCycleUtc)) return direct;
+    } catch (e) {
+      if (!statewide) console.warn("V41 unavailable, checking local PETSS release.", e.message);
+    }
+    if (statewide) return statewide;
+    try {
+      const url="https://hondrospj.github.io/North-Wildwood-floodmapper/forecast.json";
+      const regional=await getJson(url,8000);
+      if (regional.stationId==="8535581" && regional.usgsGaugeId==="01411360") {
+        validateForecastWindow(regional);
+        if(Date.parse(regional.forecastStartUtc) >= Date.parse(fallback().forecastStartUtc)) return regional;
+      }
+    } catch (e) {console.warn(e.message);}
+    return fallback();
   }
   return chooseForecast();
 }

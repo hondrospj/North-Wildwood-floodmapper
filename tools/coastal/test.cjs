@@ -2,6 +2,7 @@
 const assert=require("node:assert/strict"),fs=require("node:fs"),path=require("node:path"),crypto=require("node:crypto");
 const model=require("./model.cjs"),cfg=require("./config.json"),grid=require("./grid/grid.json");
 const {forecastFrames}=require("./forecast_frames.cjs"),{validateForecastWindow}=require("./forecast_source.cjs");
+require("./test_forecast_source.cjs");
 require("./test_point_series.cjs");
 require("./test_export_scene.cjs");
 require("./test_export_render.cjs");
