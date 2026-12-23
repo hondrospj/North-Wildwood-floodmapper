@@ -1,9 +1,9 @@
-name: Refresh North Wildwood observed data daily
+name: Refresh North Wildwood observed data every six hours
 
 on:
   schedule:
-    # Keep municipal and Stone Harbor archives on their daily UTC schedule.
-    - cron: "40 14 * * *"
+    # Refresh municipal and Stone Harbor archives after each six-hour cycle (UTC).
+    - cron: "40 2,8,14,20 * * *"
   workflow_dispatch:
 
 permissions:
