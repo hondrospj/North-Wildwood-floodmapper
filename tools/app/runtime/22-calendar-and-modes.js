@@ -581,8 +581,13 @@
       if (mode === currentDataMode &&
           ((mode === "forecast" && loadForecast.pendingSelectionGeneration === selectionGeneration) ||
            (mode === "return-interval" && loadReturnInterval.pendingSelection?.generation === selectionGeneration))) return;
-      const retryStale = mode === "forecast" && Boolean(getForecastFreshness(getForecastSourceForNotice()).state);
-      const replayEntry = retryStale && currentViewType === "forecast" ? currentSeriesHours[currentHourIndex] : null;
+      // A V41 run can still cover several days after its replacement arrives.
+      // Recheck on Forecast selection without interrupting a replay in progress.
+      const displayedForecast = mode === "forecast" && getForecastSourceForNotice();
+      const nextRunDue = displayedForecast && isV41Forecast(forecastData) &&
+        Date.now() >= Date.parse(forecastData.issuedUtc) + 6 * 60 * 60 * 1000;
+      const retryStale = mode === "forecast" && Boolean(nextRunDue || getForecastFreshness(displayedForecast).state);
+      const replayEntry = retryStale && currentViewType === "forecast" ? currentSeriesHours[getTimelineNavigationIndex()] : null;
       if (!retryStale && mode === currentDataMode && currentViewType !== "top-tide" && currentSeriesHours.length
           && (typeof floodFrameState === "undefined" || floodFrameState !== "failed")
           && loadTopTideEvent.pendingSelectionGeneration !== selectionGeneration) return;

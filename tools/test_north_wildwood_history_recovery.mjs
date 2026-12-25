@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import vm from 'node:vm';
 
-const html = ['04-observation-archives', '21-forecast-and-observed-loading', '22-calendar-and-modes', '23-refresh-and-playback']
+const html = ['02-data-and-datums', '04-observation-archives', '21-forecast-and-observed-loading', '22-calendar-and-modes', '23-refresh-and-playback']
   .map(name => fs.readFileSync(new URL(`./app/runtime/${name}.js`, import.meta.url), 'utf8')).join('\n');
 function extract(name) {
   const match = html.match(new RegExp(`^    (?:async )?function ${name}\\([^\\n]*\\) \\{\\n.*?^    \\}`, 'ms'));
@@ -353,6 +353,45 @@ for (const outcome of ['success', 'failure', 'superseded']) {
     assert.equal(await c.loadForecast(null, {forceRefresh:true}), false);
     assert.equal(c.forecastData, complete, 'An invalid coverage window cannot replace fully usable cached scenarios');
     cases += 2;
+
+    // An open tab can span multiple six-hour V41 publications. The displayed
+    // frame stores only its cycle and end time, not the full forecast payload.
+    vm.runInContext(extract('isV41Forecast'), c);
+    let now = Date.parse('2026-12-25T14:59Z');
+    c.Date = class extends Date {
+      static now() { return now; }
+      constructor() { super(now); }
+    };
+    const guidance = (cycle, issued) => {
+      const hours = [15, 16].map(h => ({timeUtc: '2026-12-25T' + h + ':00Z', stageFt: 2}));
+      return {experimental:true, sourceType:'SHORELYSAFE_V41_WEIGHTED_ECMWF_103_PATHS',
+        petssCycleUtc:cycle, issuedUtc:issued, forecastEndUtc:hours.at(-1).timeUtc,
+        hours, scenarioForecasts: {highEnd: {hours}}};
+    };
+    const earlier = guidance('2026-12-25T00:00Z', '2026-12-25T09:00Z');
+    const latest = guidance('2026-12-25T06:00Z', '2026-12-25T14:30Z');
+    c.forecastData = earlier;
+    c.currentSeriesHours = earlier.hours;
+    c.currentHourIndex = 1;
+    c.getForecastSourceForNotice = () => ({petssCycleUtc:c.forecastData.petssCycleUtc, forecastEndUtc:c.forecastData.forecastEndUtc});
+    c.findClosestEntryIndex = (entries, desired) => entries.findIndex(e => Date.parse(e.timeUtc) === Date.parse(desired.timeUtc));
+    let checks = 0;
+    c.fetchJson = async () => { checks++; return earlier; };
+    await c.switchDataMode('forecast');
+    assert.equal(checks, 0, 'No refresh due before six hours');
+    now += 60000;
+    await c.switchDataMode('forecast');
+    assert.equal(checks, 1);
+    assert.equal(c.currentHourIndex, 1, 'Unchanged guidance preserves the replay hour');
+    c.fetchJson = async () => { throw Error('Offline'); };
+    await c.switchDataMode('forecast');
+    assert.equal(c.currentSeriesHours[1], earlier.hours[1], 'Retain usable guidance during an outage');
+    assert.equal(c.currentHourIndex, 1);
+    c.fetchJson = async () => latest;
+    await c.switchDataMode('forecast');
+    assert.equal(c.forecastData, latest);
+    assert.equal(c.currentHourIndex, 0, 'A new cycle opens at the current time');
+    cases += 4;
   }
   if (outcome === 'failure') {
     assert.equal(c.currentFloodLayer, null);

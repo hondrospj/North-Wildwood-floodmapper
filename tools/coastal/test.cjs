@@ -95,3 +95,22 @@ testParcelCoverage().catch(error=>{
 });
 
 require("./test_open_water.cjs");
+
+// Exercise the chart's SVG builder without a DOM. A zero-tide year must not
+// acquire the minimum visible bar height used for positive counts.
+{
+  const profile=fs.readFileSync(path.join(__dirname,"history/profile.js"),"utf8");
+  const bars=/if\(showHistory\) \{[\s\S]+?(?=if\(projected\.length\))/.exec(profile)[0];
+  const render=new Function("visible","x","y",`
+    let svg="";
+    const bar=4,showHistory=true;
+    ${bars}
+    return svg;
+  `);
+  const draw=counts=>render(counts.map((count,year)=>({year,count})),year=>year*10,count=>100-count);
+  assert.equal(draw([null,0,0]),"");
+  const mixed=draw([0,1,null,5]);
+  assert.equal((mixed.match(/class="nh-bar"/g)||[]).length,2);
+  assert.match(mixed,/x="8"[^>]*height="1.5"/);
+  assert.match(mixed,/x="28"[^>]*height="5"/);
+}

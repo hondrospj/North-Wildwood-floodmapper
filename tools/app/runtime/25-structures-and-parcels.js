@@ -22,12 +22,18 @@
       return finiteStructureNumber(p.modeledFirstFloorNavd88Ft ?? p.nsi2026ModeledFirstFloorNavd88Ft);
     }
 
-    function getNsiStructureImpactStyle(properties, stage = getSelectedStageNavd88()) {
+    function getNsiWaterAboveFloor(properties, stage) {
       const firstFloor = getNsiFirstOccupiedFloorNavd88(properties);
-      if (!Number.isFinite(firstFloor) || !Number.isFinite(stage)) {
+      if (!Number.isFinite(firstFloor) || !Number.isFinite(stage)) return null;
+      // Cancel subtraction noise at exact decimal boundaries such as 5.9 - 5.8.
+      return Math.round((stage - firstFloor) * 1e9) / 1e9;
+    }
+
+    function getNsiStructureImpactStyle(properties, stage = getSelectedStageNavd88()) {
+      const waterAboveFloor = getNsiWaterAboveFloor(properties, stage);
+      if (waterAboveFloor === null) {
         return { radius: 2.7, color: "#94a3b8", weight: 0.7, opacity: 0.8, fillColor: "#64748b", fillOpacity: 0.42 };
       }
-      const waterAboveFloor = stage - firstFloor;
       if (waterAboveFloor > 0.1) {
         return { radius: 4.3, color: "#fff1f2", weight: 1.1, opacity: 0.95, fillColor: "#fb7185", fillOpacity: 0.95 };
       }
@@ -38,9 +44,8 @@
     }
 
     function formatNsiImpactStatus(properties, stage = getSelectedStageNavd88()) {
-      const firstFloor = getNsiFirstOccupiedFloorNavd88(properties);
-      if (!Number.isFinite(firstFloor) || !Number.isFinite(stage)) return "Choose a water level to compare.";
-      const difference = stage - firstFloor;
+      const difference = getNsiWaterAboveFloor(properties, stage);
+      if (difference === null) return "Choose a water level to compare.";
       if (difference > 0.1) return `Current water is ${formatWaterDepth(difference, 1)} above the occupied first floor.`;
       if (difference >= -0.1) return "Current water is at the occupied first floor.";
       return `Current water is ${formatWaterDepth(Math.abs(difference), 1)} below the occupied first floor.`;

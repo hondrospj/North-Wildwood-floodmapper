@@ -160,6 +160,23 @@ function restoreReleaseBytes(bytes, entry, scope) {
   return restored;
 }
 
+const MAP_INTERACTIONS_PATH = "tools/fixtures/north-wildwood-20261225-map-interactions.json";
+const priorMapInteractionsSnapshot = Boolean(process.env.NWW_PARITY_ROOT) && process.argv.includes("--prior-map-interactions-snapshot");
+const mapInteractionsText = fs.readFileSync(localPath(MAP_INTERACTIONS_PATH));
+assert.equal(hashReleaseBytes(mapInteractionsText), "22c8f3dd30eab46b0c09faf39d6c946ba25a5a10a328ef13db07c6c00bd6d269", "Retain the map interactions inverse");
+const mapInteractions = JSON.parse(mapInteractionsText);
+assert.equal(mapInteractions.schemaVersion, 1);
+assert.equal(mapInteractions.baselineCommit, "6ef8edf4e6ea541f43ff962a68213ff47d423012");
+const mapInteractionsFiles = new Map(mapInteractions.files.map(entry => [entry.source, entry]));
+function readBeforeMapInteractions(relative) {
+  const bytes = fs.readFileSync(localPath(relative));
+  const entry = mapInteractionsFiles.get(relative);
+  return priorMapInteractionsSnapshot || !entry ? bytes : restoreReleaseBytes(bytes, entry, "map interactions");
+}
+if (!priorMapInteractionsSnapshot) {
+  for (const entry of mapInteractions.files) readBeforeMapInteractions(entry.source);
+}
+
 const RUNTIME_FIXES_PATH = "tools/fixtures/north-wildwood-20261220-runtime-fixes.json";
 const priorRuntimeFixesSnapshot = Boolean(process.env.NWW_PARITY_ROOT) && process.argv.includes("--prior-runtime-fixes-snapshot");
 const runtimeFixesText = fs.readFileSync(localPath(RUNTIME_FIXES_PATH));
@@ -169,7 +186,7 @@ assert.equal(runtimeFixes.schemaVersion, 1);
 assert.equal(runtimeFixes.baselineCommit, "77f2b9a859e8bff66542d85b62f370eea7ec4e06");
 const runtimeFixesFiles = new Map(runtimeFixes.files.map(entry => [entry.source, entry]));
 function readBeforeRuntimeFixes(relative) {
-  const bytes = fs.readFileSync(localPath(relative));
+  const bytes = readBeforeMapInteractions(relative);
   const entry = runtimeFixesFiles.get(relative);
   return priorRuntimeFixesSnapshot || !entry ? bytes : restoreReleaseBytes(bytes, entry, "runtime fixes");
 }
@@ -3148,6 +3165,7 @@ if (process.argv.includes("--self-test")) {
       SHARED_APP_PATH, ...sharedApp.files.map(file => file.source), ...sharedApp.added.map(file => file.source),
       FIRST_MAP_PAINT_PATH, ...firstMapPaint.files.map(file => file.source), ...firstMapPaint.added.map(file => file.source),
       DATA_DELIVERY_PATH, ...dataDelivery.files.map(file => file.source), ...dataDelivery.added.map(file => file.source),
+      MAP_INTERACTIONS_PATH, ...mapInteractions.files.map(file => file.source),
       RUNTIME_FIXES_PATH, ...runtimeFixes.files.map(file => file.source),
       MAP_RELIABILITY_PATH, ...mapReliability.files.map(file => file.source),
       STABLE_LAYERS_PATH, ...stableLayers.files.map(file => file.source),
@@ -3187,7 +3205,8 @@ if (process.argv.includes("--self-test")) {
     const runRelease = (args = []) => spawnSync(process.execPath, [fileURLToPath(import.meta.url), ...args], {
       env: { ...process.env, NWW_PARITY_ROOT: scratch }, encoding: "utf8"
     });
-    const runBeforeRuntimeFixes = (args = []) => runRelease(["--prior-runtime-fixes-snapshot", ...args]);
+    const runBeforeMapInteractions = (args = []) => runRelease(["--prior-map-interactions-snapshot", ...args]);
+    const runBeforeRuntimeFixes = (args = []) => runBeforeMapInteractions(["--prior-runtime-fixes-snapshot", ...args]);
     const runBeforeMapReliability = (args = []) => runBeforeRuntimeFixes(["--prior-map-reliability-snapshot", ...args]);
     const runBeforeStableLayers = (args = []) => runBeforeMapReliability(["--prior-stable-layers-snapshot", ...args]);
     const runBeforePointDepthPlots = (args = []) => runBeforeStableLayers(["--prior-point-depth-plots-snapshot", ...args]);
@@ -3231,12 +3250,21 @@ if (process.argv.includes("--self-test")) {
       }
     };
     assertMutationsRejected([
+      ["altered map interactions inverse", path.join(scratch, MAP_INTERACTIONS_PATH), Buffer.concat([mapInteractionsText, Buffer.from(" ")])],
+      ...mapInteractions.files.map(entry => {
+        const target = path.join(scratch, entry.source);
+        return ["unreviewed map interactions change in " + entry.source, target, Buffer.concat([fs.readFileSync(target), Buffer.from("\n")])];
+      })
+    ], runRelease);
+    for (const entry of mapInteractions.files) fs.writeFileSync(path.join(scratch, entry.source), readBeforeMapInteractions(entry.source));
+    assert.equal(runBeforeMapInteractions().status, 0, "The exact application before the map interactions must pass");
+    assertMutationsRejected([
       ["altered runtime fixes inverse", path.join(scratch, RUNTIME_FIXES_PATH), Buffer.concat([runtimeFixesText, Buffer.from(" ")])],
       ...runtimeFixes.files.map(entry => {
         const target = path.join(scratch, entry.source);
         return ["unreviewed runtime fixes change in " + entry.source, target, Buffer.concat([fs.readFileSync(target), Buffer.from("\n")])];
       })
-    ], runRelease);
+    ], runBeforeMapInteractions);
     for (const entry of runtimeFixes.files) fs.writeFileSync(path.join(scratch, entry.source), readBeforeRuntimeFixes(entry.source));
     assert.equal(runBeforeRuntimeFixes().status, 0, "The exact application before the runtime fixes must pass");
     assertMutationsRejected([

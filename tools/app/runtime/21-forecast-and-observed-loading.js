@@ -99,6 +99,10 @@
                 getForecastFreshness(payload).state) {
               throw new Error("The updated forecast guidance has no usable current coverage.");
             }
+            // A publisher may still be rendering the next cycle. Keep the
+            // user's selected time if the server returns the same guidance.
+            keptCachedReplay = cycle === Date.parse(previousForecastData?.petssCycleUtc || "") &&
+              issued === Date.parse(previousForecastData?.issuedUtc || "");
           }
           forecastData = payload;
           scheduleForecastFreshnessNotice();

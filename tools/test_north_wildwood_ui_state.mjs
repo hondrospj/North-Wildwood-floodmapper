@@ -432,7 +432,7 @@ function nsiFixture() {
     L: { canvas: () => ({}), geoJSON(payload, options) { options.onEachFeature(feature, point); return markerGroup; } },
   });
   loadOptional(context, ['openNsiStructurePopup', 'openNsiStructureFloodPopup']);
-  load(context, ['normalizeStageValue', 'formatWaterDepth', 'finiteStructureNumber', 'getNsiFirstOccupiedFloorNavd88', 'getSelectedStageNavd88',
+  load(context, ['normalizeStageValue', 'formatWaterDepth', 'finiteStructureNumber', 'getNsiFirstOccupiedFloorNavd88', 'getNsiWaterAboveFloor', 'getSelectedStageNavd88',
     'getNsiStructureImpactStyle', 'formatNsiImpactStatus', 'buildPointDepthChartActionHtml', 'buildNsiStructurePopup', 'beginMapQuery', 'handleDepthQueryClick', 'updatePersistentDepthQueryPopup', 'updatePropertyPopup', 'deferPropertyPopupUpdate',
     'updateNsiStructureImpactLayer', 'loadNsiStructureData', 'ensureNsiStructureAssets', 'clearFloodLayer', 'renderHour']);
   return { context, feature, layers, slider, get popup() { return popup; }, get style() { return currentStyle; }, get directClick() { return directClick; } };

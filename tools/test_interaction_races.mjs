@@ -4,7 +4,7 @@ import fs from 'node:fs';
 import vm from 'node:vm';
 
 const html = readAppSource(process.argv[2] || new URL('../index.html', import.meta.url));
-const names = ['cancelPendingFloodFrame', 'getTimelineNavigationIndex', 'switchOverlayMode', 'setParcelsEnabled', 'setNsiStructuresEnabled',
+const names = ['cancelPendingFloodFrame', 'getTimelineNavigationIndex', 'switchOverlayMode', 'switchForecastScenario', 'setParcelsEnabled', 'setNsiStructuresEnabled',
   'searchTownAddress', 'cancelPendingTownAddressLookup', 'removeTownAddressResult', 'clearTownAddressLookup'];
 const functions = names.map(name => {
   const match = html.match(new RegExp(`^    (?:async )?function ${name}\\([^\\n]*\\) \\{\\n.*?^    \\}`, 'ms'));
@@ -99,6 +99,27 @@ for (const request of ['pendingTimelineSelection', 'requestedTimelineSelection']
   assert.deepEqual(state.renders, [1], 'An overlay change must render the newer chosen time');
   assert.equal(c[request], null);
   tests++;
+}
+for (const request of ['pendingTimelineSelection', 'requestedTimelineSelection']) {
+  for (const scenario of ['lowEnd', 'highEnd']) {
+    const {context: c, state} = setup();
+    c.currentDataMode = c.currentViewType = 'forecast';
+    c.FORECAST_SCENARIOS = {mean: {}, lowEnd: {}, highEnd: {}};
+    c.currentForecastScenario = 'mean';
+    c.updateForecastScenarioButtons = () => {};
+    c.currentSeriesHours = [{timeUtc: '2026-12-25T15:00Z'}, {timeUtc: '2026-12-25T16:00Z'}];
+    c.currentHourIndex = 0;
+    c[request] = {series: c.currentSeriesHours, index: 1};
+    c.loadForecast = async preferred => {
+      assert.equal(preferred, c.currentSeriesHours[1], 'A scenario change must retain the requested time');
+      c.currentHourIndex = 1;
+    };
+    await c.switchForecastScenario(scenario);
+    assert.equal(c.currentForecastScenario, scenario);
+    assert.deepEqual(state.renders, [1]);
+    assert.equal(c[request], null);
+    tests++;
+  }
 }
 for (const [fn, toggle, loader, layerVar] of [
   ['setParcelsEnabled', 'parcelsToggle', 'ensureParcelAssets', 'parcelsLayer'],

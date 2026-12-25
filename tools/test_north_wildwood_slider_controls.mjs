@@ -40,10 +40,11 @@ context.currentSeriesHours=[];context.queueTimelineSelection(1,true);assert.equa
 console.log('Passed drag coalescing, release commit, stale selection cancellation, precision stepping and endpoints');
 
 const dayContext = vm.createContext({currentSeriesHours:[],currentHourIndex:0,
+ pendingTimelineSelection:null, requestedTimelineSelection:null,
  getEntryESTDate:e=>e?.timeUtc ? new Date(e.timeUtc) : null,
  getNyParts:d=>Object.fromEntries(new Intl.DateTimeFormat('en-US',{timeZone:'America/New_York',hour:'numeric',minute:'2-digit',hour12:true}).formatToParts(d).map(p=>[p.type,p.value]))
 });
-for(const name of ['getTimelineClockMinutes','getTimelineDaySelection']) {
+for(const name of ['getTimelineNavigationIndex','getTimelineClockMinutes','getTimelineDaySelection']) {
  const code=html.match(new RegExp(`    function ${name}\\([\\s\\S]*?\\n    }`))?.[0];assert.ok(code,name);vm.runInContext(code,dayContext);
 }
 for(const minutes of [15,60]) {
@@ -55,6 +56,14 @@ for(const minutes of [15,60]) {
  assert.equal(dayContext.getTimelineDaySelection(nextStart,nextEnd),indexOf('2026-10-05T20:00Z'));
  assert.equal(dayContext.getTimelineDaySelection(0,indexOf('2026-10-04T04:00Z')-1),0); // earliest partial day starts 5 PM
  assert.equal(dayContext.getTimelineDaySelection(nextEnd+1,dayContext.currentSeriesHours.length-1),indexOf('2026-10-06T20:00Z'));
+ // Clicking another day during a drag or a slow frame must use the requested clock time.
+ for (const key of ['pendingTimelineSelection', 'requestedTimelineSelection']) {
+   const index = indexOf('2026-10-04T14:00Z');
+   dayContext[key] = {series: dayContext.currentSeriesHours, index};
+   assert.equal(dayContext.getTimelineDaySelection(nextStart, nextEnd), indexOf('2026-10-05T14:00Z'));
+   assert.equal(dayContext.getTimelineDaySelection(0, nextStart-1), index);
+   dayContext[key] = null;
+ }
 }
 // Preserve wall-clock time when a DST change makes the next day 25 hours.
 dayContext.currentSeriesHours=['2026-10-31T19:15Z','2026-11-01T05:15Z','2026-11-01T06:15Z','2026-11-01T20:15Z'].map(timeUtc=>({timeUtc}));dayContext.currentHourIndex=0;

@@ -63,7 +63,23 @@ assert.equal(context.formatDepthQueryValue(0.1), '0–1.2 in');
 assert.equal(context.formatDepthQueryValue(0.10001), '1.2 in');
 load('finiteStructureNumber');
 load('getNsiFirstOccupiedFloorNavd88');
+load('getNsiWaterAboveFloor');
+load('getNsiStructureImpactStyle');
 load('formatNsiImpactStatus');
+// Decimal stages must agree between the marker and popup at the inclusive edges.
+for (const [ground, rise, stage, color, status] of [
+  [3.8, 2, 5.9, '#fbbf24', 'at'],
+  [5.2, 0.5, 5.8, '#fbbf24', 'at'],
+  [3.8, 2, 5.90001, '#fb7185', 'above'],
+  [3.9, 2, 5.8, '#fbbf24', 'at'],
+  [3.9, 2, 5.79999, '#fbbf24', 'below'],
+  [3.9, 2, 5.4, '#fbbf24', 'below'],
+  [3.9, 2, 5.39999, '#22d3ee', 'below'],
+]) {
+  const p = {localGroundNavd88Ft: ground, foundationHeightFt: rise};
+  assert.equal(context.getNsiStructureImpactStyle(p, stage).fillColor, color);
+  assert.ok(context.formatNsiImpactStatus(p, stage).includes(status + ' the occupied first floor.'));
+}
 for (const [stage, text] of [[0.5, '6 in above'], [-0.5, '6 in below'], [1, '1.0 ft above']]) {
   assert.ok(context.formatNsiImpactStatus({modeledFirstFloorNavd88Ft: 0}, stage).includes(text));
 }

@@ -425,6 +425,12 @@
       const loop = async () => {
         if (!playTimer || generation !== playbackGeneration) return;
         scheduleNext = null;
+        // Let a manual scrub commit before playback owns a frame. Otherwise
+        // Pause can restore a loading state whose request was superseded.
+        if (pendingTimelineSelection || requestedTimelineSelection) {
+          playTimer = setTimeout(loop, 50);
+          return;
+        }
         try {
           await stepPlaybackForward();
         } catch (err) {

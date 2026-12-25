@@ -205,7 +205,7 @@
               loadForecast.pendingSelectionGeneration === selectionGeneration)
           && loadTopTideEvent.pendingSelectionGeneration !== selectionGeneration) return;
       stopPlayback();
-      const preferredEntry = currentDataMode === "forecast" ? currentSeriesHours[currentHourIndex] : null;
+      const preferredEntry = currentDataMode === "forecast" ? currentSeriesHours[getTimelineNavigationIndex()] : null;
       const floodSelectionToken = cancelPendingFloodFrame();
       toast("");
       currentForecastScenario = scenario;

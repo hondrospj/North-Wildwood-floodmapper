@@ -1,0 +1,157 @@
+{
+  "schemaVersion": 1,
+  "baselineCommit": "6ef8edf4e6ea541f43ff962a68213ff47d423012",
+  "files": [
+    {
+      "source": "assets/app/runtime.js",
+      "beforeSha256": "2f864effa8a83ac72ada54ceefa51a2d931b317181211b259323a82f9f740da6",
+      "afterSha256": "750d4ef78f9e2415c3951073045e3810daa2f6fef59b7273d1b48005ed505106",
+      "edits": [
+        [
+          54839,
+          54958,
+          "      const preferredEntry = currentDataMode === \"forecast\" ? currentSeriesHours[currentHourIndex] : null;\n"
+        ],
+        [
+          419324,
+          419543,
+          "      if (currentHourIndex >= start && currentHourIndex <= end) return currentHourIndex;\n      const minute = getTimelineClockMinutes(currentSeriesHours[currentHourIndex]);\n"
+        ],
+        [
+          500747,
+          501073,
+          ""
+        ],
+        [
+          550123,
+          550773,
+          "      const retryStale = mode === \"forecast\" && Boolean(getForecastFreshness(getForecastSourceForNotice()).state);\n      const replayEntry = retryStale && currentViewType === \"forecast\" ? currentSeriesHours[currentHourIndex] : null;\n"
+        ],
+        [
+          573756,
+          574050,
+          ""
+        ],
+        [
+          617174,
+          617230,
+          "    function getNsiStructureImpactStyle(properties, stage = getSelectedStageNavd88()) {\n"
+        ],
+        [
+          617299,
+          617724,
+          "      if (!Number.isFinite(firstFloor) || !Number.isFinite(stage)) {\n"
+        ],
+        [
+          617850,
+          617850,
+          "      const waterAboveFloor = stage - firstFloor;\n"
+        ],
+        [
+          618383,
+          618524,
+          "      const firstFloor = getNsiFirstOccupiedFloorNavd88(properties);\n      if (!Number.isFinite(firstFloor) || !Number.isFinite(stage)) return \"Choose a water level to compare.\";\n      const difference = stage - firstFloor;\n"
+        ]
+      ]
+    },
+    {
+      "source": "index.html",
+      "beforeSha256": "18d93c96cb4f1905426a5e55ee85419fe33319cc3d3cba18962fa621e951ea70",
+      "afterSha256": "e046e32c7113d5f7510aedcc1cfe070606fd6bf4916b5e3ffdcb3a4d979e167e",
+      "edits": [
+        [
+          118546,
+          118644,
+          "  <script data-nww-script=\"script-004\" src=\"./assets/app/runtime.js?v=2f864effa8a83ac7\"></script>\n"
+        ]
+      ]
+    },
+    {
+      "source": "tools/app/runtime/02-data-and-datums.js",
+      "beforeSha256": "dbc48f7663bb52c01cef1360a18116b72632c1dacafe869c29197370398885a0",
+      "afterSha256": "d093ead7542bba32345577f65a8fe5ce8331e60e7aae7e6a3fc8916f63cfef62",
+      "edits": [
+        [
+          8145,
+          8264,
+          "      const preferredEntry = currentDataMode === \"forecast\" ? currentSeriesHours[currentHourIndex] : null;\n"
+        ]
+      ]
+    },
+    {
+      "source": "tools/app/runtime/18-flood-frame-rendering.js",
+      "beforeSha256": "7805dc2dbdc2ed9018d4ffcfb3736cfa07cc224966369cdbb5bd1cf2efbe631d",
+      "afterSha256": "343588194b448c1cb1df1fbe1031fde904cb56fcd5c57f92352f819a0b2a280e",
+      "edits": [
+        [
+          15219,
+          15438,
+          "      if (currentHourIndex >= start && currentHourIndex <= end) return currentHourIndex;\n      const minute = getTimelineClockMinutes(currentSeriesHours[currentHourIndex]);\n"
+        ]
+      ]
+    },
+    {
+      "source": "tools/app/runtime/21-forecast-and-observed-loading.js",
+      "beforeSha256": "4bb1056b503afa07d1eb8d139532d4707b9f5766c824cbac1bceb82784b29120",
+      "afterSha256": "87118aad9d2af1685aac99cfa28c30699557dffbda8e3fc1c119924bb2172309",
+      "edits": [
+        [
+          5300,
+          5626,
+          ""
+        ]
+      ]
+    },
+    {
+      "source": "tools/app/runtime/22-calendar-and-modes.js",
+      "beforeSha256": "4b1cde3f3d9fa41151230252ecbee6d2a327f5f2c557660c90e18e72700bc965",
+      "afterSha256": "9b8a63558ad7f367894d84e5fbd7908c1896fecce1424c2e6ac2085883e36dd9",
+      "edits": [
+        [
+          29753,
+          30403,
+          "      const retryStale = mode === \"forecast\" && Boolean(getForecastFreshness(getForecastSourceForNotice()).state);\n      const replayEntry = retryStale && currentViewType === \"forecast\" ? currentSeriesHours[currentHourIndex] : null;\n"
+        ]
+      ]
+    },
+    {
+      "source": "tools/app/runtime/23-refresh-and-playback.js",
+      "beforeSha256": "e57513880c665ee0ebfa12ea9828da78f3ab6cff138569a40864864567c9e048",
+      "afterSha256": "a1c9c9b1860d8c0ad5b5f0cf6dcc8b5dc3e5cdd1e2244c6b9131d5c1c0e0e186",
+      "edits": [
+        [
+          17839,
+          18133,
+          ""
+        ]
+      ]
+    },
+    {
+      "source": "tools/app/runtime/25-structures-and-parcels.js",
+      "beforeSha256": "19bcefa8a6e28724a39a1e81927c866a822eb2aa96326ed2658111bf296ca607",
+      "afterSha256": "1ea214469e433bbf3954393cb010e42b1324d2223c8d3ec5b6f2fc0612866d69",
+      "edits": [
+        [
+          1121,
+          1177,
+          "    function getNsiStructureImpactStyle(properties, stage = getSelectedStageNavd88()) {\n"
+        ],
+        [
+          1246,
+          1671,
+          "      if (!Number.isFinite(firstFloor) || !Number.isFinite(stage)) {\n"
+        ],
+        [
+          1797,
+          1797,
+          "      const waterAboveFloor = stage - firstFloor;\n"
+        ],
+        [
+          2330,
+          2471,
+          "      const firstFloor = getNsiFirstOccupiedFloorNavd88(properties);\n      if (!Number.isFinite(firstFloor) || !Number.isFinite(stage)) return \"Choose a water level to compare.\";\n      const difference = stage - firstFloor;\n"
+        ]
+      ]
+    }
+  ]
+}

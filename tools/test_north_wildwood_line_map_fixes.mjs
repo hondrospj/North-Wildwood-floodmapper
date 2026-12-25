@@ -30,7 +30,7 @@ let cases=0;
 for(const outcome of ['resolve','reject']) {
   const clock=timers(),pending=[],notices=[];
   const c=vm.createContext({playTimer:null,playbackGeneration:0,playbackSpeedMultiplier:1,reschedulePlaybackFrame:null,pendingPlaybackStep:null,playbackInFlight:false,playbackObservedDaysAdvanced:0,playbackPausedForConfirmation:false,currentSeriesHours:[{},{}],
-    ...clock,performance:{now:()=>0},
+    ...clock,performance:{now:()=>0},pendingTimelineSelection:null,requestedTimelineSelection:null,
     updatePlayPauseButton(){},setPlaybackStillThereOpen(){},toast:message=>notices.push(message),getPlaybackFrameDurationMs:()=>500,
     stepPlaybackForward(){const gate=deferred();pending.push(gate);return gate.promise;}});
   for(const n of ['clearPlaybackTimer','stopPlayback','startPlayback'])vm.runInContext(extract(n),c);
@@ -53,6 +53,7 @@ for(const outcome of ['resolve','reject']) {
     ...clock, playTimer: null, playbackGeneration: 0, playbackSpeedMultiplier: 1,
     reschedulePlaybackFrame: null, pendingPlaybackStep: null, playbackObservedDaysAdvanced: 0,
     playbackPausedForConfirmation: false, currentSeriesHours: [{}, {}],
+    pendingTimelineSelection: null, requestedTimelineSelection: null,
     performance: {now: () => now},
     updatePlayPauseButton() {}, setPlaybackStillThereOpen() {},
     toast: message => assert.fail(message), getPlaybackFrameDurationMs: () => 500,
@@ -117,6 +118,7 @@ function playbackFixture({interval = 15} = {}) {
     ...clock, playTimer: null, playbackGeneration: 0, playbackSpeedMultiplier: 1,
     reschedulePlaybackFrame: null, pendingPlaybackStep: null, playbackObservedDaysAdvanced: 0,
     playbackPausedForConfirmation: false, currentHourIndex: 0, currentViewType: 'forecast',
+    pendingTimelineSelection: null, requestedTimelineSelection: null,
     currentSeriesHours: playbackEntries(Array.from({length: 14}, (_, index) => 3.5 + 0.01 * index), {interval}),
     PLAYBACK_FRAME_DURATION_MS: 500,
     performance: {now: () => now}, getTimelineIntervalMinutes: () => interval,
@@ -136,7 +138,7 @@ function playbackFixture({interval = 15} = {}) {
     vm.runInContext(extract(name), c);
   }
   return {
-    c, frames,
+    c, frames, clock,
     toggleSpeed: () => c.togglePlaybackSpeed({currentTarget: {setAttribute() {}}}),
     start() { c.startPlayback(); clock.run(0); },
     async finishFrame(renderMs, result = true) {
@@ -150,6 +152,32 @@ function playbackFixture({interval = 15} = {}) {
       clock.run(ms);
     }
   };
+}
+
+// Playback must leave the slider's own upcoming or in-flight render intact,
+// including when the user changes speed or pauses before that render finishes.
+for (const key of ['pendingTimelineSelection', 'requestedTimelineSelection']) {
+  const {c, frames, clock, start, toggleSpeed} = playbackFixture();
+  const selection = {series: c.currentSeriesHours, index: 7};
+  c[key] = selection;
+  start();
+  toggleSpeed();
+  clock.run(50);
+  assert.equal(frames.length, 0);
+  assert.equal(clock.rows.size, 1);
+  c.stopPlayback();
+  assert.equal(c[key], selection);
+  assert.equal(clock.rows.size, 0);
+  start();
+  c.currentHourIndex = selection.index;
+  c[key] = null;
+  clock.run(50);
+  assert.deepEqual(frames.map(frame => frame.index), [8]);
+  c.stopPlayback();
+  frames[0].resolve();
+  await flush();
+  assert.equal(clock.rows.size, 0);
+  cases++;
 }
 
 // Compare committed step sizes and requested start times on the same renderer.

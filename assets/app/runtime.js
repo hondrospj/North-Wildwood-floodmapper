@@ -1267,7 +1267,7 @@ function cloneStyleObject(value) {
               loadForecast.pendingSelectionGeneration === selectionGeneration)
           && loadTopTideEvent.pendingSelectionGeneration !== selectionGeneration) return;
       stopPlayback();
-      const preferredEntry = currentDataMode === "forecast" ? currentSeriesHours[currentHourIndex] : null;
+      const preferredEntry = currentDataMode === "forecast" ? currentSeriesHours[getTimelineNavigationIndex()] : null;
       const floodSelectionToken = cancelPendingFloodFrame();
       toast("");
       currentForecastScenario = scenario;
@@ -9091,8 +9091,9 @@ function getEntryESTDate(entry) {
     function getTimelineDaySelection(start, end) {
       // Compare the same local clock time across days, clamping partial days
       // to their nearest available sample. Daily maxima keep their own peak.
-      if (currentHourIndex >= start && currentHourIndex <= end) return currentHourIndex;
-      const minute = getTimelineClockMinutes(currentSeriesHours[currentHourIndex]);
+      const selectedIndex = getTimelineNavigationIndex();
+      if (selectedIndex >= start && selectedIndex <= end) return selectedIndex;
+      const minute = getTimelineClockMinutes(currentSeriesHours[selectedIndex]);
       if (minute == null || !Number.isFinite(minute)) return start;
       let selected = start, distance = Infinity;
       for (let index = start; index <= end; index++) {
@@ -10769,6 +10770,10 @@ function formatSelectedObservedDate(dateStr) {
                 getForecastFreshness(payload).state) {
               throw new Error("The updated forecast guidance has no usable current coverage.");
             }
+            // A publisher may still be rendering the next cycle. Keep the
+            // user's selected time if the server returns the same guidance.
+            keptCachedReplay = cycle === Date.parse(previousForecastData?.petssCycleUtc || "") &&
+              issued === Date.parse(previousForecastData?.issuedUtc || "");
           }
           forecastData = payload;
           scheduleForecastFreshnessNotice();
@@ -11755,8 +11760,13 @@ function formatSelectedObservedDate(dateStr) {
       if (mode === currentDataMode &&
           ((mode === "forecast" && loadForecast.pendingSelectionGeneration === selectionGeneration) ||
            (mode === "return-interval" && loadReturnInterval.pendingSelection?.generation === selectionGeneration))) return;
-      const retryStale = mode === "forecast" && Boolean(getForecastFreshness(getForecastSourceForNotice()).state);
-      const replayEntry = retryStale && currentViewType === "forecast" ? currentSeriesHours[currentHourIndex] : null;
+      // A V41 run can still cover several days after its replacement arrives.
+      // Recheck on Forecast selection without interrupting a replay in progress.
+      const displayedForecast = mode === "forecast" && getForecastSourceForNotice();
+      const nextRunDue = displayedForecast && isV41Forecast(forecastData) &&
+        Date.now() >= Date.parse(forecastData.issuedUtc) + 6 * 60 * 60 * 1000;
+      const retryStale = mode === "forecast" && Boolean(nextRunDue || getForecastFreshness(displayedForecast).state);
+      const replayEntry = retryStale && currentViewType === "forecast" ? currentSeriesHours[getTimelineNavigationIndex()] : null;
       if (!retryStale && mode === currentDataMode && currentViewType !== "top-tide" && currentSeriesHours.length
           && (typeof floodFrameState === "undefined" || floodFrameState !== "failed")
           && loadTopTideEvent.pendingSelectionGeneration !== selectionGeneration) return;
@@ -12289,6 +12299,12 @@ function formatSelectedObservedDate(dateStr) {
       const loop = async () => {
         if (!playTimer || generation !== playbackGeneration) return;
         scheduleNext = null;
+        // Let a manual scrub commit before playback owns a frame. Otherwise
+        // Pause can restore a loading state whose request was superseded.
+        if (pendingTimelineSelection || requestedTimelineSelection) {
+          playTimer = setTimeout(loop, 50);
+          return;
+        }
         try {
           await stepPlaybackForward();
         } catch (err) {
@@ -13072,12 +13088,18 @@ function formatSelectedObservedDate(dateStr) {
       return finiteStructureNumber(p.modeledFirstFloorNavd88Ft ?? p.nsi2026ModeledFirstFloorNavd88Ft);
     }
 
-    function getNsiStructureImpactStyle(properties, stage = getSelectedStageNavd88()) {
+    function getNsiWaterAboveFloor(properties, stage) {
       const firstFloor = getNsiFirstOccupiedFloorNavd88(properties);
-      if (!Number.isFinite(firstFloor) || !Number.isFinite(stage)) {
+      if (!Number.isFinite(firstFloor) || !Number.isFinite(stage)) return null;
+      // Cancel subtraction noise at exact decimal boundaries such as 5.9 - 5.8.
+      return Math.round((stage - firstFloor) * 1e9) / 1e9;
+    }
+
+    function getNsiStructureImpactStyle(properties, stage = getSelectedStageNavd88()) {
+      const waterAboveFloor = getNsiWaterAboveFloor(properties, stage);
+      if (waterAboveFloor === null) {
         return { radius: 2.7, color: "#94a3b8", weight: 0.7, opacity: 0.8, fillColor: "#64748b", fillOpacity: 0.42 };
       }
-      const waterAboveFloor = stage - firstFloor;
       if (waterAboveFloor > 0.1) {
         return { radius: 4.3, color: "#fff1f2", weight: 1.1, opacity: 0.95, fillColor: "#fb7185", fillOpacity: 0.95 };
       }
@@ -13088,9 +13110,8 @@ function formatSelectedObservedDate(dateStr) {
     }
 
     function formatNsiImpactStatus(properties, stage = getSelectedStageNavd88()) {
-      const firstFloor = getNsiFirstOccupiedFloorNavd88(properties);
-      if (!Number.isFinite(firstFloor) || !Number.isFinite(stage)) return "Choose a water level to compare.";
-      const difference = stage - firstFloor;
+      const difference = getNsiWaterAboveFloor(properties, stage);
+      if (difference === null) return "Choose a water level to compare.";
       if (difference > 0.1) return `Current water is ${formatWaterDepth(difference, 1)} above the occupied first floor.`;
       if (difference >= -0.1) return "Current water is at the occupied first floor.";
       return `Current water is ${formatWaterDepth(Math.abs(difference), 1)} below the occupied first floor.`;

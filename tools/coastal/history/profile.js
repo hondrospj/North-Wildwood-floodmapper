@@ -264,7 +264,7 @@
       const bar=Math.max(.85,Math.min(cell*.8,48));
       if(showHistory) {
         for(const row of visible) {
-          if(row.count===null)continue;
+          if(!(row.count>0))continue;
           const height=Math.max(1.5,y(0)-y(row.count));
           svg+=`<rect class="nh-bar" x="${x(row.year)-bar/2}" y="${y(0)-height}" width="${bar}" height="${height}"/>`;
         }

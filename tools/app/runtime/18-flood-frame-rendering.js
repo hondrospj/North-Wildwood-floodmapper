@@ -313,8 +313,9 @@ function getEntryESTDate(entry) {
     function getTimelineDaySelection(start, end) {
       // Compare the same local clock time across days, clamping partial days
       // to their nearest available sample. Daily maxima keep their own peak.
-      if (currentHourIndex >= start && currentHourIndex <= end) return currentHourIndex;
-      const minute = getTimelineClockMinutes(currentSeriesHours[currentHourIndex]);
+      const selectedIndex = getTimelineNavigationIndex();
+      if (selectedIndex >= start && selectedIndex <= end) return selectedIndex;
+      const minute = getTimelineClockMinutes(currentSeriesHours[selectedIndex]);
       if (minute == null || !Number.isFinite(minute)) return start;
       let selected = start, distance = Infinity;
       for (let index = start; index <= end; index++) {
