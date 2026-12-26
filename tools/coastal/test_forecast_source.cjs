@@ -51,7 +51,9 @@ async function test() {
   for (const invalidate of [
     m=>m.weather_paths=124, m=>m.mapForecast.weatherPaths=124,
     m=>m.mapForecast.sourceType="other", m=>m.mapForecast.issued_crest_hold=true,
-    m=>m.mapForecast.usgsGaugeId="wrong", m=>m.forecast_hours=143,
+    m=>m.mapForecast.variant="geps20", m=>m.mapForecast.replay=true, m=>m.physical_paths=124,
+    m=>m.mapForecast.family_weights={ifs:.5,eps:.25,aifs:.125,aifs_ens:.125},
+    m=>m.issued_crest_hold={}, m=>m.mapForecast.usgsGaugeId="wrong", m=>m.forecast_hours=143,
     m=>m.mapForecast.mapDatum="MLLW", m=>m.mapForecast.sourceCycleUtc=at(-6),
     m=>m.mapForecast.sourceCsvSha256="b".repeat(64),m=>m.status="failed",
     m=>m.variant="geps20"

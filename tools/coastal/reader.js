@@ -13,6 +13,18 @@
     if(!res.ok) throw Error("Flood image manifest unavailable");
     return res.json();
   }
+  function consistentV41(record) {
+    if (!record || record.variant != null || record.issued_crest_hold != null ||
+        (record.replay != null && record.replay !== false) ||
+        (record.physical_paths != null && record.physical_paths !== 103)) return false;
+    // Older V41 envelopes identify the fixed model by source and path count.
+    // When they also declare weights, reject any contradictory product mix.
+    const products = ["ifs", "eps", "aifs", "aifs_ens"];
+    return [record.family_weights, record.v41_family_weights].every(weights =>
+      weights == null || (Object.keys(weights).length === 4 &&
+        products.every(product => weights[product] === 0.25)));
+  }
+
   function validate(m,past=false) {
     const hour=3600000;
     const count=144;
@@ -28,7 +40,8 @@
     const f=m.forecast, t=Date.parse(f.forecastStartUtc);
     const cycle=Date.parse(f.sourceCycleUtc),issued=Date.parse(f.issuedUtc);
     const end=Date.parse(f.forecastEndUtc);
-    if(f.sourceType!=="SHORELYSAFE_V41_WEIGHTED_ECMWF_103_PATHS" || f.weatherPaths!==103 ||
+    if(!consistentV41(m) || !consistentV41(f) ||
+       f.sourceType!=="SHORELYSAFE_V41_WEIGHTED_ECMWF_103_PATHS" || f.weatherPaths!==103 ||
        f.sourceDatum!=="MLLW" || f.mapDatum!=="NAVD88" || !/^[0-9a-f]{64}$/.test(f.sourceCsvSha256) ||
        !Number.isFinite(cycle) || cycle%(6*hour)!==0 || cycle>Date.now() ||
        !(issued>=cycle && issued<=Date.now()+300000) || end<=Date.now() ||
@@ -50,6 +63,10 @@
         }
       }
     }
+    if (!Array.isArray(f.hours) || f.hours.length!==count ||
+        f.hours.some((row,i)=>row.timeUtc!==f.scenarioForecasts.mean.hours[i].timeUtc ||
+          row.navd88StageFt!==f.scenarioForecasts.mean.hours[i].navd88StageFt ||
+          row.mllwStageFt!==f.scenarioForecasts.mean.hours[i].mllwStageFt)) throw Error("V41 mean series differs");
     f.hours=f.scenarioForecasts.mean.hours;
     return m;
   }

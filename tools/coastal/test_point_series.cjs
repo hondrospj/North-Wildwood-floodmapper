@@ -79,7 +79,7 @@ function fixture(fault) {
   vm.runInNewContext(source, app);
   app.applyTownConfig({});
   const reader = app.coastalRasterMap;
-  async function load(cycle) {
+  async function load(cycle, alter) {
     const run = hash("run" + cycle);
     const groupId = image({kind: "groups"}), groundId = image({kind: "ground"});
     const forecast = {usgsGaugeId: "01411360", stationId: "8535581", navd88OffsetFromMllwFt: -2.75,
@@ -104,6 +104,8 @@ function fixture(fault) {
     files.set(run, index);
     current = {version: 1, run, gridId: reader.gridId, groupId, groundId, forecast, frames,
       folder: "cycles/" + run + "/", town: "north", width: 2186, height: 2824, queryWidth: 768, queryHeight: 3};
+    forecast.hours = forecast.scenarioForecasts.mean.hours.map(point => ({...point}));
+    if (alter) alter(current);
     const loaded = await reader.forecast();
     return scenario => Array.from({length: 573}, (_, n) => ({
       ...loaded.scenarioForecasts[scenario].hours[Math.floor(n / 4)], timeUtc: stamp(n)
@@ -113,6 +115,12 @@ function fixture(fault) {
 }
 
 async function test() {
+  for (const alter of [m=>m.forecast.variant="geps20", m=>m.forecast.replay=true,
+      m=>m.issued_crest_hold={}, m=>m.forecast.physical_paths=124,
+      m=>m.forecast.family_weights={ifs:.25,eps:.25,aifs:.25,geps:.25},
+      m=>m.forecast.hours.pop(),m=>m.forecast.hours[72].navd88StageFt+=1]) {
+    await assert.rejects(fixture().load(1, alter),/Wrong forecast station|V41 mean series differs/);
+  }
   const {app, reader, counts, load} = fixture();
   const first = await load(1), mean = first("mean");
   app.currentFloodLayer._floodmapperFrame = {entry: mean[27], phase: "slack", stage: 3.5};

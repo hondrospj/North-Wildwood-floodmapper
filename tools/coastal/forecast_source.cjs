@@ -3,6 +3,18 @@ const FORECAST_HOURS = 144;
 const HOUR_MS = 3600000;
 const V41_SOURCE = "SHORELYSAFE_V41_WEIGHTED_ECMWF_103_PATHS";
 
+function consistentV41(record) {
+  if (!record || record.variant != null || record.issued_crest_hold != null ||
+      (record.replay != null && record.replay !== false) ||
+      (record.physical_paths != null && record.physical_paths !== 103)) return false;
+  // Older V41 envelopes identify the fixed model by source and path count.
+  // When they also declare weights, reject any contradictory product mix.
+  const products = ["ifs", "eps", "aifs", "aifs_ens"];
+  return [record.family_weights, record.v41_family_weights].every(weights =>
+    weights == null || (Object.keys(weights).length === 4 &&
+      products.every(product => weights[product] === 0.25)));
+}
+
 function validateForecastWindow(forecast) {
   const issue = Date.parse(forecast.sourceCycleUtc);
   const start = Date.parse(forecast.forecastStartUtc);
@@ -10,7 +22,7 @@ function validateForecastWindow(forecast) {
   const issued = Date.parse(forecast.issuedUtc);
   const receipt = forecast.sourceCsvSha256;
   const offset = forecast.navd88OffsetFromMllwFt;
-  if (forecast.sourceType !== V41_SOURCE || forecast.weatherPaths !== 103 ||
+  if (!consistentV41(forecast) || forecast.sourceType !== V41_SOURCE || forecast.weatherPaths !== 103 ||
       forecast.stationId !== "8535581" || forecast.usgsGaugeId !== "01411360" ||
       forecast.sourceDatum !== "MLLW" || forecast.mapDatum !== "NAVD88" || offset !== -2.75 ||
       !/^[0-9a-f]{64}$/.test(receipt) || !Number.isFinite(issue) || issue % (6 * HOUR_MS) !== 0 ||
@@ -53,7 +65,7 @@ async function loadTownRelease(config, fetcher) {
   const now = Date.now();
   const horizon = new Date(issue).getUTCHours() % 12 === 0 ? 360 : 144;
   const file = manifest?.files?.["latest.csv"];
-  if (!response.ok || manifest?.status !== "passed" || manifest.experimental !== true ||
+  if (!response.ok || !consistentV41(manifest) || !consistentV41(map) || manifest?.status !== "passed" || manifest.experimental !== true ||
       manifest.weather_paths !== 103 || map?.weatherPaths !== 103 ||
       manifest.variant != null || manifest.replay === true || manifest.forecast_hours !== horizon ||
       map?.sourceType !== sourceType || map.stationId !== "8535581" || map.usgsGaugeId !== "01411360" ||

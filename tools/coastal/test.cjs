@@ -28,7 +28,8 @@ const f={sourceCycleUtc:new Date(start-3600000).toISOString(),issuedUtc:new Date
  sourceCsvSha256:"1".repeat(64),forecastStartUtc:scenarios.mean.hours[0].timeUtc,forecastEndUtc:scenarios.mean.hours[143].timeUtc,
  scenarioForecasts:scenarios,navd88OffsetFromMllwFt:cfg.datums.navd88OffsetFromMllwFt};
 validateForecastWindow(f);
-for (const bad of [{weatherPaths:124},{sourceType:"other"},{sourceCycleUtc:f.forecastStartUtc},
+for (const bad of [{variant:"geps20"},{issued_crest_hold:{}},{replay:true},
+ {family_weights:{ifs:.25,eps:.25,aifs:.25,geps:.25}},{weatherPaths:124},{sourceType:"other"},{sourceCycleUtc:f.forecastStartUtc},
  {forecastEndUtc:f.hours[142].timeUtc},{hours:f.hours.slice(1)},{stationId:"wrong"}]){
  assert.throws(()=>validateForecastWindow({...f,...bad}));
 }

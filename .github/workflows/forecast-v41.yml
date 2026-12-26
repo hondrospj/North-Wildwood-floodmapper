@@ -193,6 +193,66 @@ jobs:
               rows = feed['scenarioForecasts'][scenario]['hours']
               assert len(rows) == 97 and all(datetime.fromisoformat(row['timeUtc']) == start + timedelta(hours=i)
                                             for i, row in enumerate(rows))
+          # The pinned runner supplies a rolling 97-point preview. Verify its
+          # overlap against the original CSV, then publish cycle hours 1 to 144.
+          # Keep the full outlook (360 or 144 rows) and its native PNG unchanged.
+          import csv, math
+          assert issue.utcoffset() == timedelta(0) and issue.hour % 6 == 0
+          assert issue.minute == issue.second == issue.microsecond == 0
+          for record in (manifest, feed):
+              assert record.get('variant') is None and record.get('replay') in (None, False)
+              assert record.get('issued_crest_hold') is None
+              assert record.get('physical_paths', 103) == 103
+              for name in ('family_weights', 'v41_family_weights'):
+                  if name in record:
+                      assert record[name] == dict.fromkeys(('ifs', 'eps', 'aifs', 'aifs_ens'), .25)
+          assert feed['sourceType'] == 'SHORELYSAFE_V41_WEIGHTED_ECMWF_103_PATHS'
+          assert (feed['stationId'], feed['usgsGaugeId']) == ('8535581', '01411360')
+          assert (feed['sourceDatum'], feed['mapDatum']) == ('MLLW', 'NAVD88')
+          assert feed['navd88OffsetFromMllwFt'] == -2.66
+          assert feed['documentedEvaluationLeadHours'] == 96
+          assert feed.get('issued_crest_hold') is None and feed.get('variant') is None
+          assert feed['hours'] == feed['scenarioForecasts']['mean']['hours']
+          products = {'mean': 'mean', 'lowEnd': 'p10', 'highEnd': 'p90'}
+          assert set(feed['scenarioForecasts']) == set(products)
+          hourly = Path('latest.csv')
+          assert hashlib.sha256(hourly.read_bytes()).hexdigest() == feed['sourceCsvSha256']
+          levels = {key: [] for key in products}
+          with hourly.open(encoding='utf-8', newline='') as stream:
+              reader = csv.DictReader(stream)
+              assert len(set(reader.fieldnames)) == len(reader.fieldnames)
+              count = 0
+              for count, row in enumerate(reader, 1):
+                  valid = issue + timedelta(hours=count)
+                  assert None not in row and None not in row.values()
+                  assert datetime.fromisoformat(row['issue_utc']) == issue
+                  assert datetime.fromisoformat(row['valid_time_utc']) == valid
+                  assert count == int(row['lead_hours']) and count <= horizon
+                  values = {key: float(row['weighted_' + product + '_ft_NAVD88'])
+                            for key, product in products.items()}
+                  assert all(math.isfinite(v) and abs(v) < 50 for v in values.values())
+                  assert values['lowEnd'] <= values['highEnd']
+                  if count <= 144:
+                      for key, value in values.items():
+                          # Use Stone Harbor's map datum. The separate NWW outlook uses a different offset.
+                          levels[key].append({'timeUtc': valid.strftime('%Y-%m-%dT%H:%M:%SZ'),
+                                              'navd88StageFt': value,
+                                              'mllwStageFt': round(value - feed['navd88OffsetFromMllwFt'], 9)})
+              assert count == horizon
+          for key, result in levels.items():
+              current = feed['scenarioForecasts'][key]
+              assert current['product'] == products[key] and len(result) == 144
+              for preview in current['hours']:
+                  position = (datetime.fromisoformat(preview['timeUtc']) - issue).total_seconds() / 3600
+                  assert position.is_integer() and 1 <= position <= 144
+                  ref = result[int(position) - 1]
+                  assert all(abs(preview[k] - ref[k]) < 1e-8 for k in ('navd88StageFt', 'mllwStageFt'))
+              current['hours'] = result
+          feed['hours'] = levels['mean']
+          feed['forecastStartUtc'] = feed['hours'][0]['timeUtc']
+          feed['forecastEndUtc'] = feed['hours'][-1]['timeUtc']
+          Path('latest.json').write_text(json.dumps(manifest, ensure_ascii=False, allow_nan=False,
+                                                    separators=(',', ':')) + '\n', encoding='utf-8')
           additions = []
           for name in paths:
               raw = Path(name).read_bytes()

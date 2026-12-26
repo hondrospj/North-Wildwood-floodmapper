@@ -22,6 +22,13 @@ def check(p,kind):
   f=p['forecast']; start=int(datetime.fromisoformat(f['forecastStartUtc'].replace('Z','+00:00')).timestamp())
   end=int(datetime.fromisoformat(f['forecastEndUtc'].replace('Z','+00:00')).timestamp())
   issue=int(datetime.fromisoformat(f['sourceCycleUtc'].replace('Z','+00:00')).timestamp())
+  for record in (p, f):
+   assert record.get('variant') is None and not record.get('replay') and record.get('issued_crest_hold') is None
+   assert record.get('physical_paths',103)==103
+   for name in ('family_weights','v41_family_weights'):
+    if record.get(name) is not None:
+     assert record[name]==dict.fromkeys(('ifs','eps','aifs','aifs_ens'),0.25)
+  assert f['hours']==f['scenarioForecasts']['mean']['hours']
   assert f['sourceType']=='SHORELYSAFE_V41_WEIGHTED_ECMWF_103_PATHS' and f['weatherPaths']==103
   assert issue%21600==0 and start==issue+3600 and end==issue+144*3600 and end>time.time()
   assert (f['stationId'],f['usgsGaugeId'],f['navd88OffsetFromMllwFt'])==(cfg['site']['petssGaugeId'],cfg['site']['usgsGaugeId'],cfg['datums']['navd88OffsetFromMllwFt'])
