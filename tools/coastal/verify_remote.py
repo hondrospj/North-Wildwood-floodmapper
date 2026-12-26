@@ -23,11 +23,7 @@ def check(p,kind):
   end=int(datetime.fromisoformat(f['forecastEndUtc'].replace('Z','+00:00')).timestamp())
   issue=int(datetime.fromisoformat(f['sourceCycleUtc'].replace('Z','+00:00')).timestamp())
   assert f['sourceType']=='SHORELYSAFE_V41_WEIGHTED_ECMWF_103_PATHS' and f['weatherPaths']==103
-  assert issue%21600==0 and end>time.time()
-  if p['run']=='bdac90b49eb8ae8aa5bd63f9':
-   assert end==start+84*3600 and len(f['hours'])==85
-  else:
-   assert start==issue+3600 and end==issue+144*3600 and len(f['hours'])==144
+  assert issue%21600==0 and start==issue+3600 and end==issue+144*3600 and end>time.time()
   assert (f['stationId'],f['usgsGaugeId'],f['navd88OffsetFromMllwFt'])==(cfg['site']['petssGaugeId'],cfg['site']['usgsGaugeId'],cfg['datums']['navd88OffsetFromMllwFt'])
   keys={s+'/'+str(t) for s in ['mean','lowEnd','highEnd'] for t in range(start,end+1,900)}
  else:

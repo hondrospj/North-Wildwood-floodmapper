@@ -15,9 +15,7 @@
   }
   function validate(m,past=false) {
     const hour=3600000;
-    // Only this previously verified public cycle may bridge the reader upgrade.
-    const previous=m.run==="bdac90b49eb8ae8aa5bd63f9" && m.forecast?.hours?.length===85;
-    const count=previous?85:144;
+    const count=144;
     const steps=(count-1)*4+1;
     if(m.town!==town || m.gridId!==gridId || m.width!==width || m.height!==height ||
        !id(m.groupId)||!id(m.groundId)||m.queryWidth!==768||!(m.queryHeight>0&&m.queryHeight<8192)||
@@ -34,7 +32,7 @@
        f.sourceDatum!=="MLLW" || f.mapDatum!=="NAVD88" || !/^[0-9a-f]{64}$/.test(f.sourceCsvSha256) ||
        !Number.isFinite(cycle) || cycle%(6*hour)!==0 || cycle>Date.now() ||
        !(issued>=cycle && issued<=Date.now()+300000) || end<=Date.now() ||
-       (!previous && t!==cycle+hour) ||
+       t!==cycle+hour ||
        !id(m.run)||f.usgsGaugeId!==gauge||f.stationId!==station||f.navd88OffsetFromMllwFt!==offset||
        !Number.isFinite(t)||end!==t+(count-1)*hour) throw Error("Wrong forecast station, datum or horizon");
     for(const scenario of labels){
