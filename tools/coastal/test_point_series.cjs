@@ -7,7 +7,7 @@ const path = require("node:path");
 const vm = require("node:vm");
 const source = fs.readFileSync(path.join(__dirname, "reader.js"), "utf8");
 const hash = bytes => createHash("sha256").update(bytes).digest("hex").slice(0, 24);
-const start = Date.UTC(2026, 11, 17, 18);
+const start = (Math.floor(Date.now()/21600000)*6+1)*3600000;
 const stamp = n => new Date(start + n * 900000).toISOString();
 const labels = ["mean", "lowEnd", "highEnd"];
 const group = 2051;
@@ -47,14 +47,14 @@ function fixture(fault) {
     const tag = JSON.parse(await blob.text());
     const block = tag.kind === "block", query = tag.kind === "query";
     const width = block ? 2048 : query ? 768 : 2186;
-    const height = block ? 337 : query ? 3 : 2824;
+    const height = block ? 573 : query ? 3 : 2824;
     // Only pixel (0, 0) is requested from either terrain image.
     const data = new Uint8ClampedArray(block || query ? width * height * 4 : 4);
     if (tag.kind === "groups") data.set([0, 8, 3, 255]);
     if (tag.kind === "ground") data.set([128, 24, 0, 255]);
     for (const g of [3, group, group + 1]) {
       if (!query && !(block && tag.block === Math.floor(g / 2048))) continue;
-      for (let y = 0; y < (block ? 337 : 1); y++) {
+      for (let y = 0; y < (block ? 573 : 1); y++) {
         const v = depth(tag.cycle, tag.scenario, block ? y : tag.n, g);
         data.set([v >> 8, v & 255, 0, 255], 4 * (block ? y * width + g % width : g));
       }
@@ -83,14 +83,16 @@ function fixture(fault) {
     const run = hash("run" + cycle);
     const groupId = image({kind: "groups"}), groundId = image({kind: "ground"});
     const forecast = {usgsGaugeId: "01411360", stationId: "8535581", navd88OffsetFromMllwFt: -2.75,
-      forecastStartUtc: stamp(0), forecastEndUtc: stamp(336), scenarioForecasts: {}};
+      sourceCycleUtc:stamp(-4),issuedUtc:stamp(-4),sourceType:"SHORELYSAFE_V41_WEIGHTED_ECMWF_103_PATHS",
+      weatherPaths:103,sourceCsvSha256:"a".repeat(64),sourceDatum:"MLLW",mapDatum:"NAVD88",
+      forecastStartUtc: stamp(0), forecastEndUtc: stamp(572), scenarioForecasts: {}};
     const index = {version: 1, run, gridId: reader.gridId, groupId, forecastStartUtc: stamp(0),
-      blockSize: 2048, steps: 337, scenarios: {}};
+      blockSize: 2048, steps: 573, scenarios: {}};
     const frames = {};
     for (const scenario of labels) {
       const hours = [];
-      for (let n = 0; n < 337; n++) {
-        if (n % 4 === 0) hours.push({timeUtc: stamp(n), navd88StageFt: 3.5});
+      for (let n = 0; n < 573; n++) {
+        if (n % 4 === 0) hours.push({timeUtc: stamp(n), navd88StageFt: 3.5, mllwStageFt:6.25});
         const query = image({kind: "query", cycle, scenario, n});
         frames[scenario + "/" + (start / 1000 + n * 900)] = {depth: query, dynamic: query, query};
       }
@@ -103,7 +105,7 @@ function fixture(fault) {
     current = {version: 1, run, gridId: reader.gridId, groupId, groundId, forecast, frames,
       folder: "cycles/" + run + "/", town: "north", width: 2186, height: 2824, queryWidth: 768, queryHeight: 3};
     const loaded = await reader.forecast();
-    return scenario => Array.from({length: 337}, (_, n) => ({
+    return scenario => Array.from({length: 573}, (_, n) => ({
       ...loaded.scenarioForecasts[scenario].hours[Math.floor(n / 4)], timeUtc: stamp(n)
     }));
   }
@@ -121,10 +123,10 @@ async function test() {
   const before = counts.queries;
   await reader.prepare(popup, null, mean);
   assert.equal(counts.queries, before, "Chart must not request per-frame tables");
-  assert.equal(counts.blocks, 1, "All 337 samples share one block");
+  assert.equal(counts.blocks, 1, "All 573 samples share one block");
   mean.forEach((e, n) => assert.equal(app.getPointDepthForHydraulicEntry(popup, e), depth(1, "mean", n, group) / 1000));
   const neighbor = point(group + 1);
-  await reader.prepare(neighbor, null, [mean[336], {...mean[7], isMissingTimelineFrame: true}, mean[27]]);
+  await reader.prepare(neighbor, null, [mean[572], {...mean[7], isMissingTimelineFrame: true}, mean[27]]);
   assert.equal(neighbor.cache.size, 2, "Sparse timelines keep their gaps");
   assert.equal(app.getPointDepthForHydraulicEntry(neighbor, mean[27]), depth(1, "mean", 27, group + 1) / 1000);
   assert.equal(counts.blocks, 1, "A neighboring group can use the same decoded block");
@@ -135,7 +137,7 @@ async function test() {
   const second = (await load(2))("highEnd");
   await reader.prepare(popup, null, second);
   for (const [rows, cycle, scenario] of [[mean, 1, "mean"], [high, 1, "highEnd"], [second, 2, "highEnd"]]) {
-    assert.equal(app.getPointDepthForHydraulicEntry(popup, rows[336]), depth(cycle, scenario, 336, group) / 1000);
+    assert.equal(app.getPointDepthForHydraulicEntry(popup, rows[572]), depth(cycle, scenario, 572, group) / 1000);
   }
   assert.equal(counts.queries, before);
   const mixed = point();
@@ -149,10 +151,10 @@ async function test() {
     f.app.currentFloodLayer._floodmapperFrame = {entry: rows[127], phase: "slack", stage: 3.5};
     const p = await f.reader.sample(39, -74);
     assert.equal(f.counts.blocks, 0, "A popup uses the original frame without requiring the chart block");
-    await f.reader.prepare(p, null, [rows[0], {...rows[1], isMissingTimelineFrame: true}, rows[127], rows[336]]);
+    await f.reader.prepare(p, null, [rows[0], {...rows[1], isMissingTimelineFrame: true}, rows[127], rows[572]]);
     assert.equal(f.counts.blocks, ["corrupt", "wrong-scenario"].includes(fault) ? 1 : 0);
     assert.equal(f.counts.queries, 3, fault + " must fall back to original tables and skip missing times");
-    for (const n of [0, 127, 336]) {
+    for (const n of [0, 127, 572]) {
       assert.equal(f.app.getPointDepthForHydraulicEntry(p, rows[n]), depth(1, "lowEnd", n, group) / 1000);
     }
   }

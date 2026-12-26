@@ -24,11 +24,15 @@ class PointPublication(TestCase):
         tmp = TemporaryDirectory()
         self.addCleanup(tmp.cleanup)
         self.scratch = Path(tmp.name)
-        start = datetime.now(timezone.utc).replace(minute=0, second=0, microsecond=0)
+        now = datetime.now(timezone.utc)
+        issue = now.replace(hour=now.hour//6*6, minute=0, second=0, microsecond=0)
+        start = issue+timedelta(hours=1)
         self.forecast = {
-            "sourceType": "fixture", "sourceCycleUtc": start.isoformat(),
+            "sourceType": "SHORELYSAFE_V41_WEIGHTED_ECMWF_103_PATHS", "sourceCycleUtc": issue.isoformat(),
+            "weatherPaths":103, "sourceCsvSha256":"a"*64, "sourceDatum":"MLLW", "mapDatum":"NAVD88",
+            "hours":[None]*144,"scenarioForecasts":{k:{"hours":[None]*144} for k in ("mean","lowEnd","highEnd")},
             "issuedUtc": start.isoformat(), "forecastStartUtc": start.isoformat(),
-            "forecastEndUtc": (start + timedelta(hours=84)).isoformat(),
+            "forecastEndUtc": (start + timedelta(hours=143)).isoformat(),
         }
         self.query = b"original depth table"
         self.block = b"point forecast block"
@@ -39,12 +43,12 @@ class PointPublication(TestCase):
             "gridId": digest(b"grid"), "groupId": digest(b"groups"),
             "queryWidth": 768, "queryHeight": 1, "forecast": self.forecast,
             "frames": {f"{s}/{int(start.timestamp()) + step * 900}": {"query": digest(self.query)}
-                       for s in scenarios for step in range(337)},
+                       for s in scenarios for step in range(573)},
         }
         self.index = {
             "version": 1, "run": self.pack["run"], "gridId": self.pack["gridId"],
             "groupId": self.pack["groupId"], "forecastStartUtc": start.isoformat(),
-            "steps": 337, "blockSize": 2048, "scenarios": {s: [digest(self.block)] for s in scenarios},
+            "steps": 573, "blockSize": 2048, "scenarios": {s: [digest(self.block)] for s in scenarios},
         }
         self.key = self.folder + "points-v1.json"
         self.storage = {"current.json": encoded(self.pack)}
@@ -120,17 +124,17 @@ class PointPublication(TestCase):
         self.stage.assert_not_called()
         self.release.assert_not_called()
 
-    def test_failed_points_keep_forecast_live_and_schedule_retry(self):
+    def test_failed_points_preserve_previous_complete_release(self):
         self.storage.clear()
-        self.disk.return_value.free = 3 * 1024**3
+        self.disk.return_value.free = 6 * 1024**3
         def fail_points(node, script, *args):
             if script.name == "point_series.cjs":
                 raise RuntimeError("unavailable")
             self.build(node, script, *args)
         self.run.side_effect = fail_points
-        with self.assertRaisesRegex(RuntimeError, "Retry"):
+        with self.assertRaisesRegex(RuntimeError, "unavailable"):
             clock.produce(self.zone, scratch=self.scratch)
-        self.release.assert_called_once_with(self.zone, self.pack)
+        self.release.assert_not_called()
         self.zone.store.assert_not_called()
 
 

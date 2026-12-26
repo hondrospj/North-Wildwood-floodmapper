@@ -14,25 +14,40 @@
     return res.json();
   }
   function validate(m,past=false) {
+    const hour=3600000;
+    // Only this previously verified public cycle may bridge the reader upgrade.
+    const previous=m.run==="bdac90b49eb8ae8aa5bd63f9" && m.forecast?.hours?.length===85;
+    const count=previous?85:144;
+    const steps=(count-1)*4+1;
     if(m.town!==town || m.gridId!==gridId || m.width!==width || m.height!==height ||
        !id(m.groupId)||!id(m.groundId)||m.queryWidth!==768||!(m.queryHeight>0&&m.queryHeight<8192)||
        m.folder!==(past?"past/"+gridId+"/":"cycles/"+m.run+"/")||
-       Object.keys(m.frames).length!==(past?1757:1011) ||
+       Object.keys(m.frames).length!==(past?1757:steps*labels.length) ||
        !Object.values(m.frames).every(f=>id(f.depth)&&id(f.dynamic)&&id(f.query))) throw Error("Incompatible flood grid");
     if(water&&!water.compatible(m))throw Error("Open-water and municipal grids differ");
     if (current && m.groupId!==current.groupId) throw Error("Grid revision changed");
     if(past) return m;
     const f=m.forecast, t=Date.parse(f.forecastStartUtc);
-    if(!id(m.run)||f.usgsGaugeId!==gauge||f.stationId!==station||f.navd88OffsetFromMllwFt!==offset||
-       !Number.isFinite(t)||Date.parse(f.forecastEndUtc)-t!==84*3600000) throw Error("Wrong forecast station, datum or horizon");
+    const cycle=Date.parse(f.sourceCycleUtc),issued=Date.parse(f.issuedUtc);
+    const end=Date.parse(f.forecastEndUtc);
+    if(f.sourceType!=="SHORELYSAFE_V41_WEIGHTED_ECMWF_103_PATHS" || f.weatherPaths!==103 ||
+       f.sourceDatum!=="MLLW" || f.mapDatum!=="NAVD88" || !/^[0-9a-f]{64}$/.test(f.sourceCsvSha256) ||
+       !Number.isFinite(cycle) || cycle%(6*hour)!==0 || cycle>Date.now() ||
+       !(issued>=cycle && issued<=Date.now()+300000) || end<=Date.now() ||
+       (!previous && t!==cycle+hour) ||
+       !id(m.run)||f.usgsGaugeId!==gauge||f.stationId!==station||f.navd88OffsetFromMllwFt!==offset||
+       !Number.isFinite(t)||end!==t+(count-1)*hour) throw Error("Wrong forecast station, datum or horizon");
     for(const scenario of labels){
       const rows=f.scenarioForecasts[scenario].hours;
-      if(rows.length!==85)throw Error("Incomplete forecast");
-      for(let n=0;n<=336;n++){
+      if(!Array.isArray(rows)||rows.length!==count)throw Error("Incomplete forecast");
+      for(let n=0;n<steps;n++){
         if(!m.frames[scenario+"/"+(t/1000+n*900)])throw Error("Missing quarter hour");
         if(n%4===0){
           const row=rows[n/4];
-          if(Date.parse(row.timeUtc)!==t+n*900000||!Number.isFinite(row.navd88StageFt))throw Error("Invalid forecast hour");
+          if(Date.parse(row.timeUtc)!==t+n*900000||!Number.isFinite(row.navd88StageFt)||
+             !Number.isFinite(row.mllwStageFt)||Math.abs(row.navd88StageFt-row.mllwStageFt-offset)>0.000001||
+             (scenario==="highEnd" && row.navd88StageFt<f.scenarioForecasts.lowEnd.hours[n/4].navd88StageFt))
+            throw Error("Invalid forecast hour");
           row.coastalRun=m.run; row.coastalScenario=scenario;
         }
       }
@@ -40,10 +55,66 @@
     f.hours=f.scenarioForecasts.mean.hours;
     return m;
   }
+  // Refresh an open map without interrupting historical views, playback or export.
+  // Reuse the checked manifest instead of fetching an unverified second copy.
+  let checkingCycle = false, handoff = null, resumeTimer;
+  function idleForecast() {
+    return !document.hidden && typeof forecastData !== "undefined" && forecastData &&
+      currentDataMode === "forecast" && currentViewType === "forecast" &&
+      !(typeof exportInProgress !== "undefined" && exportInProgress) &&
+      !(typeof playTimer !== "undefined" && playTimer) &&
+      loadForecast.pendingSelectionGeneration !== selectionGeneration &&
+      document.body?.dataset.floodFrame !== "loading";
+  }
+  async function refreshVisibleCycle() {
+    if (checkingCycle || !idleForecast()) return;
+    checkingCycle = true;
+    try {
+      const before = forecastData, version = selectionGeneration, render = lastRenderToken;
+      const next = await forecast();
+      if (!idleForecast() || version !== selectionGeneration || render !== lastRenderToken ||
+          before !== forecastData || next === before ||
+          next.scenarioForecasts.mean.hours[0].coastalRun === before.scenarioForecasts.mean.hours[0].coastalRun) return;
+      const selected = currentSeriesHours[currentHourIndex];
+      const generation = ++selectionGeneration;
+      handoff = next;
+      const loaded = await loadForecast(selected, {forceRefresh:true, deferPhysicsCatalog:true,
+        preserveForecastDay:true, generation});
+      if (loaded === false || generation !== selectionGeneration || render !== lastRenderToken ||
+          currentDataMode !== "forecast" || forecastData !== next || !currentSeriesHours.length) return;
+      renderTopTides();
+      await renderHour(currentHourIndex);
+    } catch (error) {
+      console.warn("Waiting for a complete forecast release", error.message);
+    } finally {
+      checkingCycle = false;
+      handoff = null;
+    }
+  }
+  if (typeof window.setInterval === "function" && typeof document.addEventListener === "function") {
+    const resume = () => {
+      window.clearTimeout(resumeTimer);
+      resumeTimer = window.setTimeout(refreshVisibleCycle, 500);
+    };
+    window.setInterval(refreshVisibleCycle, 5*60*1000);
+    document.addEventListener("visibilitychange", resume);
+    window.addEventListener("pageshow", resume);
+    document.addEventListener("click", event => {
+      if (event.target?.closest?.("#forecastDataBtn")) resume();
+    });
+  }
+
   function forecast() {
+    if(handoff)return Promise.resolve(handoff);
     if(!pending) pending=json("current.json?v="+Math.floor(Date.now()/60000)).then(raw=>{
       const p=validate(raw);
-      if(current && Date.parse(p.forecast.forecastStartUtc)<Date.parse(current.forecast.forecastStartUtc))return current.forecast;
+      if(current){
+        const before=current.forecast, after=p.forecast;
+        const delta=Date.parse(after.sourceCycleUtc)-Date.parse(before.sourceCycleUtc);
+        if(p.run===current.run || delta<0 || (delta===0 &&
+            (after.hours.length<before.hours.length || (after.hours.length===before.hours.length &&
+            Date.parse(after.issuedUtc)<Date.parse(before.issuedUtc)))))return before;
+      }
       runs.set(p.run,p);current=p;
       if(runs.size>3)runs.delete(runs.keys().next().value);
       return p.forecast;
@@ -227,7 +298,7 @@
     const f=display();
     return f?depth(point,f.entry,f.phase,f.stage):null;
   }
-  // Each column holds a group's original depth bytes for the entire 84 hours.
+  // Each column holds a group's original depth bytes for the entire model run.
   // Keep just two decoded blocks (~5.3 MiB), including in-flight requests.
   const indexes=new WeakMap(), blocks=new Map();
   function pointIndex(pack){
@@ -236,7 +307,7 @@
         const count=Math.ceil(pack.queryWidth*pack.queryHeight/2048);
         if(index.version!==1||index.run!==pack.run||index.gridId!==pack.gridId||
            index.groupId!==pack.groupId||index.forecastStartUtc!==pack.forecast.forecastStartUtc||
-           index.steps!==337||index.blockSize!==2048||!labels.every(name=>{
+           index.steps!==(pack.forecast.hours.length-1)*4+1||index.blockSize!==2048||!labels.every(name=>{
              const list=index.scenarios?.[name];
              return Array.isArray(list)&&list.length===count&&list.every(id);
            }))throw Error("Incompatible point forecast");
@@ -255,7 +326,7 @@
     const slots=[];
     for(const e of entries){
       const t=(entryTimeMs(e)-start)/900000;
-      if(e.coastalRun!==run||e.coastalScenario!==scenario||!Number.isInteger(t)||t<0||t>336)return false;
+      if(e.coastalRun!==run||e.coastalScenario!==scenario||!Number.isInteger(t)||t<0||t>(pack.forecast.hours.length-1)*4)return false;
       slots.push([run+"/"+keyFor(e),t]);
     }
     const index=await pointIndex(pack);

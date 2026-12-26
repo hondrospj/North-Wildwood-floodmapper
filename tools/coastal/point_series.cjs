@@ -10,7 +10,7 @@ const grid = require("./grid/grid.json");
 const config = require("./config.json");
 
 const scenarios = ["mean", "lowEnd", "highEnd"];
-const steps = 337, blockSize = 2048;
+const steps = 573, blockSize = 2048;
 const digest = data => crypto.createHash("sha256").update(data).digest("hex").slice(0, 24);
 const id = /^[a-f0-9]{24}$/;
 

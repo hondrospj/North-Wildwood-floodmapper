@@ -13,10 +13,11 @@ const hash = bytes => crypto.createHash("sha256").update(bytes).digest("hex").sl
 async function test(dir) {
   const files = path.join(dir, "files");
   fs.mkdirSync(files);
-  const start = Date.UTC(2026, 11, 17, 21);
+  const start = Date.UTC(2026, 11, 17, 19);
   const time = hour => new Date(start + hour * 3600000).toISOString();
-  const forecast = {forecastStartUtc: time(0), forecastEndUtc: time(84), issuedUtc: time(-1),
-    sourceType: "test", usgsGaugeId: config.site.usgsGaugeId, stationId: config.site.petssGaugeId,
+  const forecast = {forecastStartUtc: time(0), forecastEndUtc: time(143), issuedUtc: time(-1),
+    sourceType: "SHORELYSAFE_V41_WEIGHTED_ECMWF_103_PATHS", weatherPaths:103,
+    sourceCsvSha256:"a".repeat(64),sourceDatum:"MLLW",mapDatum:"NAVD88",sourceCycleUtc:time(-1), usgsGaugeId: config.site.usgsGaugeId, stationId: config.site.petssGaugeId,
     navd88OffsetFromMllwFt: config.datums.navd88OffsetFromMllwFt, scenarioForecasts: {}};
   const pack = {town: config.town, forecast, frames: {}, queryWidth: 768, queryHeight: 3,
     gridId: hash(JSON.stringify(grid)), groupId: hash("groups"), width: grid.width, height: grid.height};
@@ -27,9 +28,9 @@ async function test(dir) {
   const names = ["mean", "lowEnd", "highEnd"];
   const value = (s, t, g) => !g || g >= 2304 ? 0 : (s * 13579 + t * 71 + g * 31) % 65000;
   for (const [s, name] of names.entries()) {
-    forecast.scenarioForecasts[name] = {hours: Array.from({length: 85}, (_, h) =>
-      ({timeUtc: time(h), navd88StageFt: 0}))};
-    for (let t = 0; t < 337; t++) {
+    forecast.scenarioForecasts[name] = {hours: Array.from({length: 144}, (_, h) =>
+      ({timeUtc: time(h), navd88StageFt: 0, mllwStageFt: -config.datums.navd88OffsetFromMllwFt}))};
+    for (let t = 0; t < 573; t++) {
       const pixels = Buffer.alloc(2304 * 3);
       for (let g = 0; g < 2304; g++) pixels.writeUInt16BE(value(s, t, g), g * 3);
       const bytes = await sharp(pixels, {raw: {width: 768, height: 3, channels: 3}}).png().toBuffer();
@@ -38,6 +39,7 @@ async function test(dir) {
       fs.writeFileSync(path.join(files, query + ".png"), bytes);
     }
   }
+  forecast.hours = forecast.scenarioForecasts.mean.hours;
   save();
   await buildPointSeries(dir);
   const target = path.join(dir, "points-v1.json");
@@ -45,7 +47,7 @@ async function test(dir) {
   const manifest = JSON.parse(valid);
   assert.equal(manifest.run, pack.run);
   assert.equal(manifest.forecastStartUtc, time(0));
-  assert.equal(manifest.steps, 337);
+  assert.equal(manifest.steps, 573);
   assert.equal(manifest.blockSize, 2048);
   for (const [s, name] of names.entries()) {
     assert.equal(manifest.scenarios[name].length, 2);
@@ -53,8 +55,8 @@ async function test(dir) {
       const file = fs.readFileSync(path.join(files, digest + ".png"));
       assert.equal(hash(file), digest);
       const {data, info} = await sharp(file).raw().toBuffer({resolveWithObject: true});
-      assert.deepEqual([info.width, info.height, info.channels], [2048, 337, 3]);
-      for (let t = 0; t < 337; t++) {
+      assert.deepEqual([info.width, info.height, info.channels], [2048, 573, 3]);
+      for (let t = 0; t < 573; t++) {
         for (let x = 0; x < 2048; x++) {
           const p = (t * 2048 + x) * 3;
           assert.equal(data.readUInt16BE(p), value(s, t, i * 2048 + x));

@@ -1,4 +1,4 @@
-// Offline fixtures exercise all three V41 routes, including a six-hour off-cycle.
+// Exercise the checksummed grid at a main cycle and a six-hour off-cycle.
 const assert = require("node:assert/strict");
 const { createHash } = require("node:crypto");
 const config = require("./config.json");
@@ -8,34 +8,6 @@ const hour = 3600000;
 const issue = Math.floor(Date.now() / (12 * hour)) * 12 * hour;
 const at = hours => new Date(issue + hours * hour).toISOString();
 const key = config.site.petssGaugeId;
-const base = "v41_forecasts_mllw.json";
-const extended = "v41_geps20_forecasts_mllw.json";
-
-function statewide(offset, geps = false) {
-  const stamp = at(offset);
-  const station = {
-    station_id: key, gauge_id: config.site.usgsGaugeId, gauge_agency: "USGS", datum: "MLLW",
-    forecast_receipt_sha256: "b".repeat(64), model_time_utc: stamp, physical_paths: geps ? 124 : 103,
-    navd88_to_mllw_ft: -config.datums.navd88OffsetFromMllwFt, forecast_hours: 144, through_utc: at(offset + 144),
-    points: Array.from({length: 144}, (_, i) => ({
-      t: at(offset + i + 1), fcst: 3, tide: 2, source_twl10p: 2, source_twl90p: 4
-    }))
-  };
-  const feed = {
-    schema_version: 1, model_version: "v41", datum: "MLLW", units: "ft", forecast_statistic: "ensemble_mean",
-    model_time_utc: stamp, generated_utc: stamp, stations: {[key]: station}
-  };
-  if (geps) {
-    const paths = {ifs: 1, aifs: 1, eps: 50, aifs_ens: 51, geps: 21};
-    const familyMap = value => Object.fromEntries(Object.keys(paths).map(name => [name, value]));
-    Object.assign(feed, {
-      variant: "geps20", replay: false, physical_paths: 124, geps_cycle_policy: "same_cycle",
-      family_paths: paths, family_weights: familyMap(0.2), family_issues_utc: familyMap(stamp)
-    });
-  }
-  return feed;
-}
-
 function direct(offset) {
   const n = offset % 12 === 0 ? 360 : 144;
   const csv = [
@@ -48,7 +20,7 @@ function direct(offset) {
     files: {"latest.csv": {bytes: Buffer.byteLength(csv), sha256}},
     mapForecast: {
       stationId: key, usgsGaugeId: config.site.usgsGaugeId, mapDatum: "NAVD88", sourceDatum: "MLLW",
-      sourceType: "SHORELYSAFE_V41_WEIGHTED_ECMWF_103_PATHS", sourceCsvSha256: sha256,
+      weatherPaths: 103, sourceType: "SHORELYSAFE_V41_WEIGHTED_ECMWF_103_PATHS", sourceCsvSha256: sha256,
       sourceCycleUtc: at(offset), issuedUtc: at(offset)
     }
   };
@@ -57,28 +29,40 @@ function direct(offset) {
 
 async function choose(files) {
   const result = await selectForecast(config, () => {throw Error("Unexpected NOAA fallback");}, async url => {
+    assert.match(url, /North-Wildwood-floodmapper\/data\/v41\/latest\.(json|csv)\?/);
     const value = files[new URL(url).pathname.split("/").pop()];
     if (!value) return new Response(null, {status: 404});
     return new Response(typeof value === "string" ? value : JSON.stringify(value));
   });
   validateForecastWindow(result);
-  return new URL(result.sourceUrl).pathname.split("/").pop();
+  return result;
 }
 
 async function test() {
-  const sources = {[base]: statewide(-6), [extended]: statewide(-12, true)};
-  assert.equal(await choose({...sources, ...direct(-12)}), base, "newer off-cycle beats the older GEPS blend");
-  assert.equal(await choose({...sources, ...direct(0)}), "latest.csv", "newer direct release beats both feeds");
-  assert.equal(await choose({...sources, [extended]: statewide(0, true), ...direct(-6)}), extended);
-  assert.equal(await choose({[base]: statewide(0), [extended]: statewide(0, true), ...direct(0)}), extended);
-  assert.equal(await choose(direct(-6)), "latest.csv", "direct release works without statewide coverage");
-  const corrupt = {...direct(0), "latest.csv": "damaged"};
-  const invalidBlend = statewide(0, true);
-  invalidBlend.stations[key].gauge_id = "wrong station";
-  assert.equal(await choose({...sources, [extended]: invalidBlend, ...corrupt}), base);
-  const held = statewide(-6);
-  held.stations[key].issued_crest_hold = true;
-  assert.equal(await choose({[base]: held, [extended]: statewide(0, true), ...direct(0)}), base);
-  console.log(config.site.name, "V41 cycle ordering, coverage, validation and hold checks passed");
+  for (const offset of [0,-6]) {
+    const result=await choose(direct(offset));
+    assert.equal(result.sourceCycleUtc, at(offset));
+    assert.equal(result.hours.length,144);
+    assert.equal(Date.parse(result.hours[0].timeUtc),Date.parse(at(offset+1)));
+    assert.equal(Date.parse(result.forecastEndUtc), Date.parse(at(offset+144)));
+    assert.equal(result.weatherPaths,103);
+    assert.equal(result.scenarioForecasts.mean.hours[143].navd88StageFt,2);
+  }
+  for (const invalidate of [
+    m=>m.weather_paths=124, m=>m.mapForecast.weatherPaths=124,
+    m=>m.mapForecast.sourceType="other", m=>m.mapForecast.issued_crest_hold=true,
+    m=>m.mapForecast.usgsGaugeId="wrong", m=>m.forecast_hours=143,
+    m=>m.mapForecast.mapDatum="MLLW", m=>m.mapForecast.sourceCycleUtc=at(-6),
+    m=>m.mapForecast.sourceCsvSha256="b".repeat(64),m=>m.status="failed",
+    m=>m.variant="geps20"
+  ]) {
+    const pair=direct(0);
+    invalidate(pair["latest.json"]);
+    await assert.rejects(choose(pair));
+  }
+  await assert.rejects(choose({...direct(0),"latest.csv":"damaged"}));
+  await assert.rejects(choose(direct(-24)));
+  await assert.rejects(choose({}));
+  console.log(config.site.name,"verified both upstream horizons, SHA, receipt, identity and 144-hour grids");
 }
 test().catch(error => { console.error(error); process.exitCode = 1; });

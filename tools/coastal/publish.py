@@ -82,7 +82,7 @@ def point_index(p,raw):
  if (p['town']!='north' or p['folder']!=folder or index['version']!=1 or
      any(index[k]!=p[k] for k in ('run','gridId','groupId')) or
      index['forecastStartUtc']!=p['forecast']['forecastStartUtc'] or
-     index['steps']!=337 or index['blockSize']!=2048):
+     index['steps']!=573 or index['blockSize']!=2048):
   raise ValueError('Incompatible point forecast')
  count=(p['queryWidth']*p['queryHeight']+2047)//2048
  lists=index['scenarios']
@@ -114,21 +114,57 @@ def stage_points(z,d,p,workers=8,active_only=False):
  z.verify(folder+'points-v1.json',raw)
  print('Verified point forecasts',p['run'],len(names),'unique blocks',flush=True)
 
-def complete(p):
+def standard(f):
+ # An 84-hour predecessor can only be read for migration, never published.
+ from datetime import datetime,timedelta,timezone
+ def stamp(k):
+  dt=datetime.fromisoformat(f[k].replace('Z','+00:00'))
+  if dt.tzinfo is None:raise ValueError('Missing time zone')
+  return dt.astimezone(timezone.utc)
+ try:
+  issue=stamp('sourceCycleUtc')
+  if (f['sourceType']!='SHORELYSAFE_V41_WEIGHTED_ECMWF_103_PATHS' or f.get('weatherPaths')!=103
+      or f['mapDatum']!='NAVD88' or f['sourceDatum']!='MLLW' or issue.timestamp()%21600
+      or stamp('issuedUtc')<issue or stamp('forecastStartUtc')!=issue+timedelta(hours=1)
+      or stamp('forecastEndUtc')!=issue+timedelta(hours=144) or len(f['hours'])!=144
+      or not re.fullmatch('[a-f0-9]{64}',f.get('forecastReceiptSha256') or f.get('sourceCsvSha256',''))):
+   return False
+  return all(len(f['scenarioForecasts'][k]['hours'])==144 for k in ['mean','lowEnd','highEnd'])
+ except (KeyError,TypeError,ValueError,AttributeError):return False
+
+def complete(p,previous=False):
  from datetime import datetime
  f=p['forecast'];start=int(datetime.fromisoformat(f['forecastStartUtc'].replace('Z','+00:00')).timestamp())
  end=int(datetime.fromisoformat(f['forecastEndUtc'].replace('Z','+00:00')).timestamp())
- if end-start!=84*3600 or set(p['frames'])!={s+'/'+str(t) for s in ['mean','lowEnd','highEnd'] for t in range(start,end+1,900)}:raise ValueError('Incomplete cycle')
- if end<=time.time():raise ValueError('Expired forecast')
+ if not standard(f) and not (previous and end-start==84*3600):
+  raise ValueError('Wrong V41 input or hourly coverage')
+ if set(p['frames'])!={s+'/'+str(t) for s in ['mean','lowEnd','highEnd'] for t in range(start,end+1,900)}:
+  raise ValueError('Incomplete cycle')
+ if not previous and end<=time.time():raise ValueError('Expired forecast')
  return start
+
 def release(z,p):
- start=complete(p)
+ complete(p)
+ from datetime import datetime,timezone,timedelta
+ def timestamp(f,k):return datetime.fromisoformat(f[k].replace('Z','+00:00'))
+ now=datetime.now(timezone.utc)
+ issue=timestamp(p['forecast'],'sourceCycleUtc')
+ if not now-timedelta(hours=18)<=issue<=now or timestamp(p['forecast'],'issuedUtc')>now+timedelta(minutes=5):
+  raise ValueError('Stale or future forecast')
+ cfg=json.loads(Path(__file__).with_name('config.json').read_bytes())
+ f=p['forecast']
+ if (p['town']!=cfg['town'] or f['stationId']!=cfg['site']['petssGaugeId'] or
+     f['usgsGaugeId']!=cfg['site']['usgsGaugeId'] or f['navd88OffsetFromMllwFt']!=cfg['datums']['navd88OffsetFromMllwFt']):
+  raise ValueError('Wrong town, station or datum')
  hist=json.loads(z.read('past/'+valid(p['gridId'])+'/catalog.json'))
  if hist['groupId']!=p['groupId'] or len(hist['frames'])!=1757:raise ValueError('Incompatible archive')
  old=z.read('current.json')
  if old:
   prev=json.loads(old)
-  if prev['forecast']['forecastStartUtc']>p['forecast']['forecastStartUtc']:raise ValueError('Newer cycle already active')
+  active=prev['forecast']
+  prior=timestamp(active,'sourceCycleUtc' if active.get('sourceCycleUtc') else 'petssCycleUtc')
+  if prior>issue or (prior==issue and standard(active) and timestamp(active,'issuedUtc')>timestamp(f,'issuedUtc')):
+   raise ValueError('Newer V41 issue already active')
   if prev['run']==p['run']:return
  payload=json.dumps(p,separators=(',',':')).encode()
  z.store(p['folder']+'manifest.json',payload)
@@ -146,7 +182,7 @@ def release(z,p):
   if not raw:continue
   item=json.loads(raw)
   if item['town']==p['town'] and item['run']==name and item['forecast']['forecastStartUtc']<p['forecast']['forecastStartUtc'] and z.read('current.json')==payload:
-   z.request('DELETE',path)
+   z.request('DELETE',path,optional=True)
 if __name__=='__main__':
  a=argparse.ArgumentParser();a.add_argument('town',choices=TOWNS);a.add_argument('directory',type=Path);a.add_argument('--stage-only',action='store_true')
  o=a.parse_args();z=Zone(o.town,os.environ['BUNNY_STORAGE_PASSWORD'])

@@ -1,4 +1,4 @@
-"""Build a single published 84-hour cycle with no browser or desktop interaction."""
+"""Build a single published 144-hour cycle with no browser or desktop interaction."""
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 import json,os,sys,subprocess,tempfile,shutil
@@ -46,6 +46,12 @@ def repair_points(zone,node='node',scratch=None,modules=None):
   stage_points(zone,out,pack,active_only=True)
  return True
 
+def stamp(f):
+ return datetime.fromisoformat((f.get('sourceCycleUtc') or f['petssCycleUtc']).replace('Z','+00:00'))
+def rank(f):
+ # Lead one may be earlier than the old moving start. Compare issue time first.
+ from publish import standard
+ return (stamp(f),int(standard(f)),datetime.fromisoformat(f['issuedUtc'].replace('Z','+00:00')))
 def produce(zone,node='node',scratch=None,modules=None):
  cfg=json.loads((HERE/'config.json').read_bytes())
  town=cfg['town']
@@ -57,12 +63,13 @@ def produce(zone,node='node',scratch=None,modules=None):
   current=zone.read('current.json')
   if current:
    live=json.loads(current)['forecast']
-   stamp=lambda f:datetime.fromisoformat((f.get('sourceCycleUtc') or f['petssCycleUtc']).replace('Z','+00:00'))
-   if stamp(source)<stamp(live):raise RuntimeError('Older guidance refused')
-   if (stamp(source)==stamp(live) and source['issuedUtc']==live['issuedUtc'] and source['sourceType']==live['sourceType']):
+   if rank(source)<rank(live):
+    print(town,'Existing forecast takes precedence over an older release.')
+    return
+   if rank(source)==rank(live):
     if town=='north':repair_points(zone,node,scratch,modules)
     print(town,'No newer issue. Current run retained.');return
-  if shutil.disk_usage(tmp).free<2200*1024**2:
+  if shutil.disk_usage(tmp).free<4000*1024**2:
    raise RuntimeError('Insufficient disk space to stage the cycle')
   now=datetime.now(timezone.utc)
   if now.day<=2:
@@ -73,16 +80,18 @@ def produce(zone,node='node',scratch=None,modules=None):
   run(node,HERE/'build_raster_catalog.cjs',out,fc)
   run(node,HERE/'verify_forecast.cjs',out)
   complete(json.loads((out/'current.json').read_bytes()))
+  # Recheck source after expensive work, including a possible sleep/wake.
+  latest=tmp/'recheck.json'
+  run(node,HERE/'forecast_source.cjs',latest)
+  newer=json.loads(latest.read_bytes())
+  if rank(newer)>rank(source):raise RuntimeError('A newer forecast is available. Retry before upload.')
+  if datetime.now(timezone.utc).timestamp()-stamp(source).timestamp()>18*3600:
+   raise RuntimeError('Model expired during rendering. Retry with fresh inputs.')
   pack=stage(zone,out,'current',town)
-  if town=='north':
-   try:
-    run(node,HERE/'point_series.cjs',out)
-    stage_points(zone,out,pack)
-   except Exception:
-    # Keep the forecast fresh. A nonzero exit leaves this scheduler slot
-    # open, so the next attempt can recover the index without rendering again.
-    release(zone,pack)
-    raise RuntimeError('Forecast published without point series. Retry the current cycle.')
+  # Publish the image and the point forecast as a single verified release.
+  run(node,HERE/'point_series.cjs',out)
+  stage_points(zone,out,pack)
+
   release(zone,pack)
 if __name__=='__main__':
  town=json.loads((HERE/'config.json').read_bytes())['town']

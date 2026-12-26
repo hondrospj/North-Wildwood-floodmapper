@@ -1,7 +1,7 @@
 # North Wildwood offline flood images
 
 This port uses the Highlands forecast equations, storage release rules, admission curve,
-85 hourly levels over exactly 84 hours, and 337 samples per scenario. It keeps
+144 hourly leads from the model issue and 573 quarter-hour samples per scenario. It keeps
 the local 01411360 USGS gauge, 8535581 forecast station and town thresholds in config.json.
 The model estimates tidal flooding. It does not predict rainfall, gate operations or pump performance.
 
@@ -53,7 +53,7 @@ CDN manifests, scenario clock, terrain identity, PNG checksums and WebP headers.
 For each North Wildwood cycle, `clock.py` runs `node point_series.cjs DIRECTORY`
 on the verified query PNGs. It copies the same depth bytes into 2,048-column
 PNGs with one row per quarter hour and one column per group. Each scenario
-has 337 rows. The cycle's `points-v1.json` lists these images by SHA-256 prefix.
+has 573 rows. The cycle's `points-v1.json` lists these images by SHA-256 prefix.
 The publisher uploads and verifies the images before publishing their index.
 This step does not change the water model, clock, forecast or original images.
 
