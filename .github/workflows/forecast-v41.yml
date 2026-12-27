@@ -122,7 +122,33 @@ jobs:
             mkdir -p "$state"
             cp -r "$RUNNER_TEMP/v41-public-history" "$state/cache"
           fi
-          python "$RUNNER_TEMP/v41-runner/worker.py" --state "$state" --output "$RUNNER_TEMP/v41-snapshot"
+          # Retry only a disconnected weather transfer or a late ECMWF index.
+          # Reuse the verified weather cache and the same issue. Never reuse a snapshot.
+          python - "$state" <<'PY'
+          import os, re, subprocess, sys, time
+          from pathlib import Path
+
+          root = Path(os.environ["RUNNER_TEMP"])
+          output = root / "v41-snapshot"
+          worker = [sys.executable, str(root / "v41-runner/worker.py"),
+                    "--state", sys.argv[1], "--output", str(output)]
+          started = time.monotonic()
+          first = subprocess.run(worker, stderr=subprocess.PIPE)
+          if first.returncode:
+              log = first.stderr.decode("utf-8", errors="replace")
+              weather = re.search(r"^RuntimeError: (?:ECMWF download unavailable for |Required ECMWF index is unavailable: )"
+                                  r"\d{8}/(?:00|06|12|18)z/(?:ifs|aifs)/[A-Za-z0-9_./-]+\.(?:grib2|index)\b", log, re.M)
+              invalid = re.search(r"^(?:AssertionError|ValueError|PermissionError|FileExistsError)\b", log, re.M)
+              if (first.returncode != 1 or not weather or invalid or output.exists()
+                      or time.monotonic() - started > 600):
+                  sys.stderr.buffer.write(first.stderr)
+                  sys.exit(first.returncode)
+              print("ECMWF transfer interrupted. Retrying the same issue once in 60 seconds.", flush=True)
+              time.sleep(60)
+              subprocess.run(worker, check=True)
+          else:
+              sys.stderr.buffer.write(first.stderr)
+          PY
 
       - name: Save only public ECMWF lead-zero records
         if: steps.select.outputs.issue != ''
