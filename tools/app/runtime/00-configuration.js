@@ -724,7 +724,36 @@ function cloneStyleObject(value) {
       return makeEsriVectorLayerRemovable(L.esri.Vector.vectorTileLayer(ESRI_OSM_VECTOR_TILE_URL, options));
     }
 
+    // A failed Esri WebGL constructor leaves an empty layer listening to
+    // every pinch. Detach it before the existing raster fallback takes over.
+    function guardVectorZoom(layer) {
+      const attach = layer._asyncAdd;
+      if (typeof attach !== "function") return layer;
+      layer._asyncAdd = function () {
+        const target = this._map, renderer = this._maplibreGL;
+        if (!target || !target.hasLayer(this)) return;
+        try {
+          return attach.call(this);
+        } catch (error) {
+          if (renderer && target.hasLayer(renderer)) {
+            const remove = renderer.onRemove;
+            if (!renderer._glMap) {
+              renderer.onRemove = function () {
+                this._container?.remove();
+                this._container = null;
+              };
+            }
+            try { target.removeLayer(renderer); }
+            finally { renderer.onRemove = remove; }
+          }
+          this.fire("load-error", {error});
+        }
+      };
+      return layer;
+    }
+
     function makeEsriVectorLayerRemovable(layer) {
+      guardVectorZoom(layer);
       const { onAdd, onRemove } = layer;
       let pendingAdd;
       // Esri 4.3.2 cannot remove a vector layer until its metadata creates

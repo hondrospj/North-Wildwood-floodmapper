@@ -374,6 +374,7 @@ for (const startup of ['load-error', 'error', 'unsupported']) {
     },
   });
   Object.assign(context, {
+    installFloodMapZoom(view) { assert.equal(view, map); },
     map: null, basemapGrayLayer: null, basemapColorLayer: null, satelliteLayer: null,
     document: { getElementById: name => name === 'startupMapPreview' ? preview : null, body: { dataset: {} } },
     makeEsriBuildingBasemapLayer: () => vectorLayer && context.makeEsriVectorLayerRemovable(vectorLayer),
@@ -382,7 +383,7 @@ for (const startup of ['load-error', 'error', 'unsupported']) {
     updateParcelBoundaryResolution() {}, handleDepthQueryClick() {}, requestAnimationFrame() {},
     getBoundaryDrivenOverlayBounds: () => ({ getNorthWest: () => [0, 0], getSouthEast: () => [1, 1] }),
   });
-  vm.runInContext(['makeEsriVectorLayerRemovable', 'ensureMap'].map(extractFunction).join('\n'), context);
+  vm.runInContext(['guardVectorZoom', 'makeEsriVectorLayerRemovable', 'ensureMap'].map(extractFunction).join('\n'), context);
   context.ensureMap();
   if (vectorLayer) {
     assert.ok(layers.has(vectorLayer), 'The vector layer remains primary while initializing');

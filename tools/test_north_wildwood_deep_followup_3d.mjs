@@ -29,6 +29,7 @@ function startupFixture(){
  const MapNative=globalThis.Map;
  const c=vm.createContext({glMap:null,glMapPromise:null,glMapInitialization:null,glStyleReady:false,mapStylePromise:null,buildingDataPromise:null,window:{...timer,matchMedia:()=>({matches:false})},document:{body:{dataset:{},classList:{add:n=>classes.add(n),remove:n=>classes.delete(n)}},getElementById:()=>({})},map:{getCenter:()=>({lng:0,lat:0}),getZoom:()=>14,invalidateSize(){}},maplibregl:{Map},MAP_MAX_ZOOM:22,GRAPHICS_FALLBACK_NOTICE:'3D graphics unavailable',DEFAULT_PITCH:0,DEFAULT_BEARING:0,TERRAIN_EXAGGERATION:4,townAddressMarker:null,townAddressPopup:null,console:{warn(){}},requestAnimationFrame:cb=>queueMicrotask(cb),loadMapLibreRuntime:async()=>{},load3dStyle:()=>style(),syncBuildings3d:()=>build()});
  for(const name of ['schedulePersistentNavControlSync','syncFloodPresentationMode','syncPersistentNavControl','addCore3dLayers','wire3dInteractions','wire3dContextRecovery','syncBoundary3d','syncFloodLayer3d','syncSatellite3d','syncRoadLabels3d','syncParcels3d','syncNsi3d','updateDiagnostics','suspendLeafletVisualLayers'])c[name]=()=>{};
+ c.installFloodGlZoom=view=>assert.ok(maps.includes(view));
  c.disposePendingFloodFrame3d=()=>{};
  c.floodPlaneLayer=null;
  vm.runInContext(fn('ensure3dMap'),c);return{c,timer,styles,buildings,maps,classes,style:value=>{style=value;},build:value=>{build=value;}};

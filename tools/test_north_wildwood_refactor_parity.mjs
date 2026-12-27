@@ -160,6 +160,23 @@ function restoreReleaseBytes(bytes, entry, scope) {
   return restored;
 }
 
+const TWO_FINGER_ZOOM_PATH = "tools/fixtures/north-wildwood-20261226-two-finger-zoom.json";
+const priorTwoFingerZoomSnapshot = Boolean(process.env.NWW_PARITY_ROOT) && process.argv.includes("--prior-two-finger-zoom-snapshot");
+const twoFingerZoomText = fs.readFileSync(localPath(TWO_FINGER_ZOOM_PATH));
+assert.equal(hashReleaseBytes(twoFingerZoomText), "6c7d2dc7dbfe189e8944d0621daa3d88aaa257970b04e1bf043f07af3194bf40", "Retain the two-finger zoom inverse");
+const twoFingerZoom = JSON.parse(twoFingerZoomText);
+assert.equal(twoFingerZoom.schemaVersion, 1);
+assert.equal(twoFingerZoom.baselineCommit, "6cb96c0f361928026988f92d0be3070565f08398");
+const twoFingerZoomFiles = new Map(twoFingerZoom.files.map(entry => [entry.source, entry]));
+function readBeforeTwoFingerZoom(relative) {
+  const bytes = fs.readFileSync(localPath(relative));
+  const entry = twoFingerZoomFiles.get(relative);
+  return priorTwoFingerZoomSnapshot || !entry ? bytes : restoreReleaseBytes(bytes, entry, "two-finger zoom");
+}
+if (!priorTwoFingerZoomSnapshot) {
+  for (const entry of twoFingerZoom.files) readBeforeTwoFingerZoom(entry.source);
+}
+
 const MAP_INTERACTIONS_PATH = "tools/fixtures/north-wildwood-20261225-map-interactions.json";
 const priorMapInteractionsSnapshot = Boolean(process.env.NWW_PARITY_ROOT) && process.argv.includes("--prior-map-interactions-snapshot");
 const mapInteractionsText = fs.readFileSync(localPath(MAP_INTERACTIONS_PATH));
@@ -169,7 +186,7 @@ assert.equal(mapInteractions.schemaVersion, 1);
 assert.equal(mapInteractions.baselineCommit, "6ef8edf4e6ea541f43ff962a68213ff47d423012");
 const mapInteractionsFiles = new Map(mapInteractions.files.map(entry => [entry.source, entry]));
 function readBeforeMapInteractions(relative) {
-  const bytes = fs.readFileSync(localPath(relative));
+  const bytes = readBeforeTwoFingerZoom(relative);
   const entry = mapInteractionsFiles.get(relative);
   return priorMapInteractionsSnapshot || !entry ? bytes : restoreReleaseBytes(bytes, entry, "map interactions");
 }
@@ -3165,6 +3182,7 @@ if (process.argv.includes("--self-test")) {
       SHARED_APP_PATH, ...sharedApp.files.map(file => file.source), ...sharedApp.added.map(file => file.source),
       FIRST_MAP_PAINT_PATH, ...firstMapPaint.files.map(file => file.source), ...firstMapPaint.added.map(file => file.source),
       DATA_DELIVERY_PATH, ...dataDelivery.files.map(file => file.source), ...dataDelivery.added.map(file => file.source),
+      TWO_FINGER_ZOOM_PATH, ...twoFingerZoom.files.map(file => file.source),
       MAP_INTERACTIONS_PATH, ...mapInteractions.files.map(file => file.source),
       RUNTIME_FIXES_PATH, ...runtimeFixes.files.map(file => file.source),
       MAP_RELIABILITY_PATH, ...mapReliability.files.map(file => file.source),
@@ -3205,7 +3223,8 @@ if (process.argv.includes("--self-test")) {
     const runRelease = (args = []) => spawnSync(process.execPath, [fileURLToPath(import.meta.url), ...args], {
       env: { ...process.env, NWW_PARITY_ROOT: scratch }, encoding: "utf8"
     });
-    const runBeforeMapInteractions = (args = []) => runRelease(["--prior-map-interactions-snapshot", ...args]);
+    const runBeforeTwoFingerZoom = (args = []) => runRelease(["--prior-two-finger-zoom-snapshot", ...args]);
+    const runBeforeMapInteractions = (args = []) => runBeforeTwoFingerZoom(["--prior-map-interactions-snapshot", ...args]);
     const runBeforeRuntimeFixes = (args = []) => runBeforeMapInteractions(["--prior-runtime-fixes-snapshot", ...args]);
     const runBeforeMapReliability = (args = []) => runBeforeRuntimeFixes(["--prior-map-reliability-snapshot", ...args]);
     const runBeforeStableLayers = (args = []) => runBeforeMapReliability(["--prior-stable-layers-snapshot", ...args]);
@@ -3250,12 +3269,21 @@ if (process.argv.includes("--self-test")) {
       }
     };
     assertMutationsRejected([
+      ["altered two-finger zoom inverse", path.join(scratch, TWO_FINGER_ZOOM_PATH), Buffer.concat([twoFingerZoomText, Buffer.from(" ")])],
+      ...twoFingerZoom.files.map(entry => {
+        const target = path.join(scratch, entry.source);
+        return ["unreviewed two-finger zoom change in " + entry.source, target, Buffer.concat([fs.readFileSync(target), Buffer.from("\n")])];
+      })
+    ], runRelease);
+    for (const entry of twoFingerZoom.files) fs.writeFileSync(path.join(scratch, entry.source), readBeforeTwoFingerZoom(entry.source));
+    assert.equal(runBeforeTwoFingerZoom().status, 0, "The exact application before the two-finger zoom must pass");
+    assertMutationsRejected([
       ["altered map interactions inverse", path.join(scratch, MAP_INTERACTIONS_PATH), Buffer.concat([mapInteractionsText, Buffer.from(" ")])],
       ...mapInteractions.files.map(entry => {
         const target = path.join(scratch, entry.source);
         return ["unreviewed map interactions change in " + entry.source, target, Buffer.concat([fs.readFileSync(target), Buffer.from("\n")])];
       })
-    ], runRelease);
+    ], runBeforeTwoFingerZoom);
     for (const entry of mapInteractions.files) fs.writeFileSync(path.join(scratch, entry.source), readBeforeMapInteractions(entry.source));
     assert.equal(runBeforeMapInteractions().status, 0, "The exact application before the map interactions must pass");
     assertMutationsRejected([

@@ -29,6 +29,7 @@ for (const outcome of ['allocation-failure', 'native-failure', 'ready', 'no-wate
     window: { setTimeout, clearTimeout, matchMedia: () => ({ matches: false }) },
     document: { body: { dataset: {}, classList: { add: name => classes.add(name), remove: name => classes.delete(name) } }, getElementById: () => ({}) },
     map: { getCenter: () => ({ lng: 0, lat: 0 }), getZoom: () => 14, invalidateSize() {} },
+    installFloodGlZoom(view) { assert.ok(view instanceof Renderer); },
     maplibregl: { Map: Renderer }, MAP_MAX_ZOOM: 22, GRAPHICS_FALLBACK_NOTICE: 'fallback',
     DEFAULT_PITCH: 0, DEFAULT_BEARING: 0, TERRAIN_EXAGGERATION: 4,
     townAddressMarker: null, townAddressPopup: null, console: { warn() {} },

@@ -57,7 +57,7 @@ const geometryRuntime = fs.readFileSync(new URL('./app/runtime/10-map-geometry-a
 const disableBuildingInfo = geometryRuntime.match(/^    function disableBuildingInfo\([\s\S]+?^    }/m)?.[0];
 assert.ok(disableBuildingInfo, 'Exercise the shared building interaction cleanup');
 const esriFactories = ['makeEsriBuildingForegroundLayer', 'makeEsriBuildingBasemapLayer'];
-const layerFactories = ['hasEsriVectorRenderer', ...esriFactories, 'makeEsriVectorLayerRemovable'].map(name => {
+const layerFactories = ['hasEsriVectorRenderer', ...esriFactories, 'guardVectorZoom', 'makeEsriVectorLayerRemovable'].map(name => {
   const factory = configuration.match(new RegExp(`^    function ${name}\\([\\s\\S]+?^    }`, 'm'))?.[0];
   assert.ok(factory, `Exercise ${name}`);
   return factory;

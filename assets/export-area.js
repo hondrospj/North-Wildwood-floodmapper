@@ -222,6 +222,7 @@
         pickerMap = L.map("exportAreaMap", { zoomControl: true, attributionControl: true,
           minZoom: 0, maxZoom: 22, zoomSnap: 0, zoomAnimation: false, fadeAnimation: false,
           preferCanvas: true });
+        installFloodMapZoom(pickerMap);
         pickerMap.createPane("boundaryPane");
         pickerMap.getPane("boundaryPane").style.zIndex = 450;
         L.tileLayer(typeof FALLBACK_BASEMAP_URL !== "undefined" ? FALLBACK_BASEMAP_URL :

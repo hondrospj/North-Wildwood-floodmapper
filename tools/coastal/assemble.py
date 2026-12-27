@@ -51,7 +51,7 @@ def export_dialog(text, here):
 def extend_buildings():
  src=Path(__file__).resolve().parents[2]/'assets/3d/north-wildwood-3d.js'
  raw=src.read_bytes()
- if digest(raw)!='fdc8713ec6cdc478a57a77106b79e40e772013462d1bfaf3ebf1ec2086c08d66':
+ if digest(raw)!='905fc5c0788b0a9014138a9f4a200974c8fa33f1fe1628acd7ecbdd4f965a92e':
   raise ValueError('Review the new 3D popup routing')
  anchor=b'var popup = openPersistentFloodPopup(latlng, buildBuildingPopupHtml(properties), 380);'
  if raw.count(anchor)!=1:raise ValueError('Unexpected building popup')
@@ -90,7 +90,7 @@ def compose(base):
  controls=(here/'layer-controls.html').read_text()
  css=(here/'history/profile.css').read_text()
  feature=(here/'history/profile.js').read_text()
- module='./assets/3d/north-wildwood-3d.js?v=fdc8713ec6cdc478'
+ module='./assets/3d/north-wildwood-3d.js?v=905fc5c0788b0a90'
  if text.count(module)!=1 or text.count('<head>')!=1:raise ValueError('Unexpected 3D entry point')
  text=text.replace(module,'./assets/3d/north-wildwood-profile-3d.js?v='+digest(extend_buildings())[:16])
  text=text.replace('<head>','<head>\n<style id="nw-profile">'+css+'</style>')

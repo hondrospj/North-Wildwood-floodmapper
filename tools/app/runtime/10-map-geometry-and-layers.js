@@ -662,6 +662,217 @@ function normalizeBoundaryRingsFromArcGIS(rings, sourceWkid = 3857) {
       mapHasFit = true;
     }
 
+    // A 41% spread doubles the displayed scale. Use the same response for
+    // touchscreen pinches, WebKit gestures and trackpad Ctrl+wheel events.
+    const FLOOD_PINCH_RATE = 2;
+    function bindFloodTrackpadPinch(element, enabled, start, change, end) {
+      // Safari on macOS sends GestureEvents instead of Ctrl+wheel. On iOS
+      // the same motion also produces touches, which own the gesture.
+      let active = false, fingers = false;
+      const finish = () => {
+        if (!active) return;
+        active = false;
+        end();
+      };
+      const touches = event => {
+        fingers = event.touches.length >= 2;
+        if (fingers) finish();
+      };
+      const handle = event => {
+        if (!enabled()) return;
+        event.preventDefault();
+        if (fingers) return;
+        if (event.type === "gesturestart") {
+          finish();
+          active = true;
+          start(event);
+        } else if (active && event.type === "gesturechange") {
+          if (Number.isFinite(event.scale) && event.scale > 0) change(FLOOD_PINCH_RATE * Math.log2(event.scale));
+        } else finish();
+      };
+      const gestureEvents = ["gesturestart", "gesturechange", "gestureend"];
+      const touchEvents = ["touchstart", "touchend", "touchcancel"];
+      for (const type of gestureEvents) element.addEventListener(type, handle, {passive:false});
+      for (const type of touchEvents) element.addEventListener(type, touches, {passive:true});
+      window.addEventListener("blur", finish);
+      return () => {
+        for (const type of gestureEvents) element.removeEventListener(type, handle);
+        for (const type of touchEvents) element.removeEventListener(type, touches);
+        window.removeEventListener("blur", finish);
+        finish();
+      };
+    }
+
+    function installFloodMapZoom(view) {
+      const surface = view.getContainer();
+      let input, frame, timer;
+      // Leaflet 1.9's animated setZoomAround drops successive inputs for
+      // 250 ms. Use its continuous pinch path, with just one end event for
+      // heavy parcel/label work and at most one camera update per frame.
+      function render() {
+        frame = 0;
+        const {point, anchor, zoom} = input;
+        const offset = point.subtract(view.getSize().divideBy(2));
+        const center = view.unproject(view.project(anchor, zoom).subtract(offset), zoom);
+        if (!input.moving) {
+          input.moving = true;
+          view._moveStart(true);
+        }
+        view._move(center, zoom, {pinch:true, round:false});
+      }
+      function finish() {
+        clearTimeout(timer);
+        if (frame) {
+          cancelAnimationFrame(frame);
+          render();
+        }
+        const moved = input?.moving;
+        input = null;
+        if (moved) view._moveEnd(true);
+      }
+      function begin(type, point) {
+        finish();
+        if (view._animatingZoom) view._onZoomTransitionEnd();
+        view._stop();
+        const zoom = view.getZoom();
+        input = {type, point, anchor:view.containerPointToLatLng(point), zoom, start:zoom};
+      }
+      function update(zoom, point = input.point) {
+        if (!Number.isFinite(zoom)) return;
+        zoom = Math.min(view.getMaxZoom(), Math.max(view.getMinZoom(), zoom));
+        if (Math.abs(zoom - input.start) < 1e-9) zoom = input.start;
+        if (input.zoom === zoom && input.point.equals(point)) return;
+        input.point = point;
+        input.zoom = zoom;
+        if (!frame) frame = requestAnimationFrame(render);
+      }
+      function wheel(event) {
+        if (!event.deltaY || !Number.isFinite(event.deltaY)) return;
+        L.DomEvent.stop(event);
+        if (input && input.type !== "wheel") return;
+        const point = view.mouseEventToContainerPoint(event);
+        if (!input) begin("wheel", point);
+        else if (!input.point.equals(point)) {
+          input.anchor = view.containerPointToLatLng(point);
+          input.point = point;
+        }
+        // Pixel deltas are already CSS pixels. Dividing by display density
+        // again makes Retina trackpads much slower than other screens.
+        const unit = event.deltaMode === 1 ? 1/3 : event.deltaMode === 2 ? 1 :
+          event.ctrlKey ? FLOOD_PINCH_RATE / (100 * Math.LN2) : 1/100;
+        const delta = Math.max(-1, Math.min(1, -event.deltaY * unit));
+        update(input.zoom + delta);
+        clearTimeout(timer);
+        timer = setTimeout(finish, 100);
+      }
+      function pair(event) {
+        const a = view.mouseEventToContainerPoint(event.touches[0]);
+        const b = view.mouseEventToContainerPoint(event.touches[1]);
+        return {point:a.add(b).divideBy(2), distance:a.distanceTo(b)};
+      }
+      function stopTouch() {
+        L.DomEvent.off(document, "touchmove", moveTouch);
+        L.DomEvent.off(document, "touchend touchcancel", stopTouch);
+        if (input?.type === "touch") finish();
+      }
+      function moveTouch(event) {
+        if (event.touches.length !== 2 || input?.type !== "touch") return stopTouch();
+        L.DomEvent.preventDefault(event);
+        const {point, distance} = pair(event);
+        if (distance > 0) update(input.start + FLOOD_PINCH_RATE * Math.log2(distance / input.distance), point);
+      }
+      function startTouch(event) {
+        if (event.touches.length !== 2) return stopTouch();
+        const {point, distance} = pair(event);
+        if (!distance) return;
+        L.DomEvent.preventDefault(event);
+        begin("touch", point);
+        input.distance = distance;
+        L.DomEvent.on(document, "touchmove", moveTouch);
+        L.DomEvent.on(document, "touchend touchcancel", stopTouch);
+      }
+      // Keep Leaflet's enable/disable API for export-area drawing. No
+      // prototype patches or handlers on hidden image-rendering maps.
+      view.scrollWheelZoom.disable();
+      view.addHandler("scrollWheelZoom", L.Handler.extend({
+        addHooks() {
+          L.DomEvent.on(surface, "wheel", wheel);
+          this.unbind = bindFloodTrackpadPinch(surface, () => input?.type !== "touch", event => {
+            const point = Number.isFinite(event.clientX) && Number.isFinite(event.clientY) ?
+              view.mouseEventToContainerPoint(event) : view.getSize().divideBy(2);
+            begin("gesture", point);
+          }, delta => { if (input?.type === "gesture") update(input.start + delta); }, finish);
+        },
+        removeHooks() {
+          L.DomEvent.off(surface, "wheel", wheel);
+          this.unbind();
+          if (input?.type === "wheel") finish();
+        }
+      }));
+      view.touchZoom.disable();
+      view.addHandler("touchZoom", L.Handler.extend({
+        addHooks() {
+          L.DomUtil.addClass(surface, "leaflet-touch-zoom");
+          L.DomEvent.on(surface, "touchstart", startTouch);
+          L.DomEvent.on(window, "blur", stopTouch);
+        },
+        removeHooks() {
+          L.DomUtil.removeClass(surface, "leaflet-touch-zoom");
+          L.DomEvent.off(surface, "touchstart", startTouch);
+          L.DomEvent.off(window, "blur", stopTouch);
+          stopTouch();
+        }
+      }));
+      view.on("dragstart boxzoomstart", finish);
+    }
+
+    function installFloodGlZoom(scene) {
+      const touch = scene.touchZoomRotate, scroll = scene.scrollZoom;
+      touch?.setZoomRate?.(FLOOD_PINCH_RATE);
+      touch?.setZoomThreshold?.(0.02);
+      // MapLibre distinguishes trackpads from mouse wheels. Keep both
+      // responsive even when it classifies a coarse trackpad as a wheel.
+      const rate = ctrl => {
+        const factor = ctrl ? 0.04 : 0.016;
+        scroll.setZoomRate(factor);
+        scroll.setWheelZoomRate(factor);
+      };
+      if (!scroll?.setZoomRate || !scroll.setWheelZoomRate || !scene.getCanvas) return;
+      rate(false);
+      scene.on("wheel", event => rate(event.originalEvent.ctrlKey));
+      const canvas = scene.getCanvas();
+      // A quick spread of less than 30px per finger also qualifies as
+      // MapLibre's two-finger tap. Clear the pending tap only for a real
+      // pinch before the container processes touchend and zooms back out.
+      const resetTap = () => {
+        if (!touch?.isActive() || !scene.doubleClickZoom?.isEnabled()) return;
+        scene.doubleClickZoom.disable();
+        scene.doubleClickZoom.enable();
+      };
+      canvas.addEventListener("touchend", resetTap, {passive:true});
+      let startZoom, around, point;
+      const unbind = bindFloodTrackpadPinch(canvas, () => scroll.isEnabled(), event => {
+        const box = canvas.getBoundingClientRect();
+        startZoom = scene.getZoom();
+        point = Number.isFinite(event.clientX) && Number.isFinite(event.clientY) ?
+          [event.clientX - box.left, event.clientY - box.top] : [box.width / 2, box.height / 2];
+        around = scene.unproject(point);
+      }, delta => {
+        scene.zoomTo(startZoom + delta, {around, duration:0});
+        // MapLibre zooms around a flat surface. On sloping terrain keep
+        // the same ground location under the fingers as its height changes.
+        if (!scene.getPitch() || !scene.getTerrain()) return;
+        const target = scene.project(around);
+        const dx = target.x - point[0], dy = target.y - point[1];
+        if (Math.hypot(dx, dy) > 1) scene.panBy([dx, dy], {duration:0});
+      }, () => {});
+      scene.once("remove", () => {
+        canvas.removeEventListener("touchend", resetTap);
+        unbind();
+      });
+    }
+
+
     function ensureMap() {
       if (map) return;
 
@@ -676,6 +887,7 @@ function normalizeBoundaryRingsFromArcGIS(rings, sourceWkid = 3857) {
         preferCanvas: true
       });
 
+      installFloodMapZoom(map);
       map.attributionControl?.setPrefix(false);
       map.createPane("basemapGrayPane");
       map.createPane("basemapColorPane");
@@ -907,12 +1119,12 @@ function normalizeBoundaryRingsFromArcGIS(rings, sourceWkid = 3857) {
     // The live map keeps its soft gray style; exports can use stronger contrast.
     function createRoadLabelLayer(url, options) {
       if (!hasRoadLabelRenderer()) return null;
-      return window.ShorelyRoadLabels.createLayer({
+      return guardVectorZoom(window.ShorelyRoadLabels.createLayer({
         ...options,
         exportMode: Number(options?.minZoom) === 0,
         includeNames: Number(options?.minZoom) !== 0 || (TOWN_CONFIG.assets?.exportRoadFallback === true &&
           !window.NORTH_WILDWOOD_EXPORT_ROADS?.hasLocalNames?.())
-      });
+      }));
     }
 
     function updateRoadLayerAppearance({ retry3dRoads: retryRoadLabels = false } = {}) {
