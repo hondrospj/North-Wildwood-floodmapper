@@ -17,4 +17,4 @@ jobs:
     uses: hondrospj/North-Wildwood-floodmapper/.github/workflows/publish-pages-data.yml@main
     with:
       # Publish this tested UI together with the current validated forecast.
-      ui_sha: f778f0bf35e2897bf942c88b4c272321e21b7db7
+      ui_sha: c613d81704eb2a52ac64528582ed46dc432ef599
