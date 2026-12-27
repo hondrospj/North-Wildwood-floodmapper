@@ -25,7 +25,7 @@ jobs:
   forecast:
     if: github.repository == 'hondrospj/North-Wildwood-floodmapper' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
-    timeout-minutes: 36
+    timeout-minutes: 52
     outputs:
       issue: ${{ steps.select.outputs.issue }}
     env:
@@ -127,6 +127,42 @@ jobs:
           python - "$state" <<'PY'
           import os, re, subprocess, sys, time
           from pathlib import Path
+          import http.client
+          from datetime import datetime, timedelta
+
+
+          def wait_for_eps(issue, check, clock=time.monotonic, sleep=time.sleep, utc=time.time):
+              # A disconnected 00Z/12Z run needs the full 360 h archive. Give its
+              # second origin time to finish before resuming from the verified cache.
+              # All four model families and all files are still checked by the worker.
+              if issue.hour not in (0, 12):
+                  return
+              remaining = (issue + timedelta(hours=8, minutes=26)).timestamp() - utc()
+              if remaining <= 0:
+                  return
+              end = clock() + min(remaining, 29 * 60)
+              path = (f"/ecmwf-open-data/{issue:%Y%m%d/%Hz}/ifs/0p25/enfo/"
+                      f"{issue:%Y%m%d%H}0000-360h-enfo-ef.index")
+              for _ in range(30):
+                  if clock() >= end:
+                      break
+                  if check(path):
+                      print("The same issue's EPS mirror is ready.", flush=True)
+                      return
+                  sleep(min(60, max(0, end - clock())))
+              print("Readiness window ended. The original worker must verify availability.", flush=True)
+
+
+          def mirrored(path):
+              conn = http.client.HTTPSConnection("storage.googleapis.com", timeout=6)
+              try:
+                  conn.request("HEAD", path)
+                  return conn.getresponse().status == 200
+              except (OSError, http.client.HTTPException):
+                  return False
+              finally:
+                  conn.close()
+
 
           root = Path(os.environ["RUNNER_TEMP"])
           output = root / "v41-snapshot"
@@ -143,8 +179,13 @@ jobs:
                       or time.monotonic() - started > 600):
                   sys.stderr.buffer.write(first.stderr)
                   sys.exit(first.returncode)
-              print("ECMWF transfer interrupted. Retrying the same issue once in 60 seconds.", flush=True)
+              issue = datetime.fromisoformat(os.environ["V41_TEST_ISSUE"])
+              if (issue.utcoffset() != timedelta(0) or issue.hour % 6 or
+                      issue.minute or issue.second or issue.microsecond):
+                  raise ValueError("Expected a UTC model initialization")
+              print("ECMWF transfer interrupted. Retrying the same issue after checking readiness.", flush=True)
               time.sleep(60)
+              wait_for_eps(issue, mirrored)
               subprocess.run(worker, check=True)
           else:
               sys.stderr.buffer.write(first.stderr)
