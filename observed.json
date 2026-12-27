@@ -7,7 +7,7 @@
   "datum": "NAVD88",
   "timeZone": "America/New_York",
   "method": "Hourly maxima derived from the city-primary composite 15-minute archive; Stone Harbor supplies missing city anchors",
-  "lastProcessedISO": "2026-12-27T20:50:21Z",
+  "lastProcessedISO": "2026-12-27T20:52:50Z",
   "archiveStartDate": "2007-10-01",
   "archiveEndDate": "2026-12-27",
   "navd88OffsetFromMllwFt": -2.75,
@@ -1695066,8 +1695066,8 @@
     {
       "date": "2026-12-27",
       "classification": "none",
-      "peakNAVD88": 1.97,
-      "peakMLLW": 4.72,
+      "peakNAVD88": 2.66,
+      "peakMLLW": 5.41,
       "hours": [
         {
           "hourIndex": 0,
@@ -1695165,16 +1695165,76 @@
           "timeLocal": "2026-12-27T09:00",
           "timeEST": "2026-12-27T09:00",
           "displayTimeEST": "2026-12-27T09:00",
-          "navd88StageFt": 1.97,
-          "mllwStageFt": 4.72,
+          "navd88StageFt": 2.17,
+          "mllwStageFt": 4.92,
           "hydraulicPhase": "filling"
+        },
+        {
+          "hourIndex": 10,
+          "timeUtc": "2026-12-27T15:00:00Z",
+          "timeLocal": "2026-12-27T10:00",
+          "timeEST": "2026-12-27T10:00",
+          "displayTimeEST": "2026-12-27T10:00",
+          "navd88StageFt": 2.62,
+          "mllwStageFt": 5.37,
+          "hydraulicPhase": "filling"
+        },
+        {
+          "hourIndex": 11,
+          "timeUtc": "2026-12-27T16:00:00Z",
+          "timeLocal": "2026-12-27T11:00",
+          "timeEST": "2026-12-27T11:00",
+          "displayTimeEST": "2026-12-27T11:00",
+          "navd88StageFt": 2.66,
+          "mllwStageFt": 5.41,
+          "hydraulicPhase": "slack"
+        },
+        {
+          "hourIndex": 12,
+          "timeUtc": "2026-12-27T17:00:00Z",
+          "timeLocal": "2026-12-27T12:00",
+          "timeEST": "2026-12-27T12:00",
+          "displayTimeEST": "2026-12-27T12:00",
+          "navd88StageFt": 2.31,
+          "mllwStageFt": 5.06,
+          "hydraulicPhase": "draining"
+        },
+        {
+          "hourIndex": 13,
+          "timeUtc": "2026-12-27T18:00:00Z",
+          "timeLocal": "2026-12-27T13:00",
+          "timeEST": "2026-12-27T13:00",
+          "displayTimeEST": "2026-12-27T13:00",
+          "navd88StageFt": 1.42,
+          "mllwStageFt": 4.17,
+          "hydraulicPhase": "draining"
+        },
+        {
+          "hourIndex": 14,
+          "timeUtc": "2026-12-27T19:00:00Z",
+          "timeLocal": "2026-12-27T14:00",
+          "timeEST": "2026-12-27T14:00",
+          "displayTimeEST": "2026-12-27T14:00",
+          "navd88StageFt": 0.26,
+          "mllwStageFt": 3.01,
+          "hydraulicPhase": "draining"
+        },
+        {
+          "hourIndex": 15,
+          "timeUtc": "2026-12-27T20:00:00Z",
+          "timeLocal": "2026-12-27T15:00",
+          "timeEST": "2026-12-27T15:00",
+          "displayTimeEST": "2026-12-27T15:00",
+          "navd88StageFt": -0.97,
+          "mllwStageFt": 1.78,
+          "hydraulicPhase": "draining"
         }
       ]
     }
   ],
   "fullArchiveBuiltISO": "2026-06-29T21:25:49Z",
   "sourceUrlTemplate": "https://waterservices.usgs.gov/nwis/iv/?format=json&sites=01411360&parameterCd=72279&startDT=2026-06-27T21%3A00%3A00Z&endDT=2026-06-29T21%3A00%3A00Z&siteStatus=all",
-  "lastIncrementalUpdateISO": "2026-12-27T20:50:21Z",
+  "lastIncrementalUpdateISO": "2026-12-27T20:52:50Z",
   "schema": "north-wildwood-composite-gauge-hourly-v2",
   "jonasCalibration": {
     "date": "2016-01-23",
