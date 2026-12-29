@@ -77,11 +77,21 @@ try {
   assert.equal(await dialog.locator("header time span").evaluate(el=>getComputedStyle(el).display), "inline", "Keep the short forecast timestamp on one line at phone width");
   assert.ok(await dialog.locator("header time").evaluate(el=>el.clientWidth>=el.scrollWidth && el.clientHeight <= parseFloat(getComputedStyle(el).lineHeight)+1));
   assert.ok(await dialog.locator("header time").evaluate(el=>parseFloat(getComputedStyle(el).fontSize)>=20));
-  const stageChart = dialog.getByRole("button",{name:"Flood stage"});
+  const stageChart = dialog.getByRole("button",{name:"Town stage"});
   const depthChart = dialog.getByRole("button",{name:"Local depth"});
   const peakControl = dialog.getByRole("button",{name:"Show peak"});
   const band = dialog.locator(".point-band");
   const line = dialog.locator(".point-waterline");
+  const durations = () => dialog.locator(".point-duration b").allTextContents();
+  const heading = dialog.locator(".point-duration-heading");
+  assert.equal(await depthChart.getAttribute("aria-pressed"),"true","Open on this location");
+  assert.equal(await stageChart.getAttribute("aria-pressed"),"false");
+  assert.match(await heading.textContent(), /Time wet here by town stage/);
+  assert.deepEqual(await durations(),["0.3 h","0.3 h","0 h"],
+    "Intersect stage crossings with wet half-intervals at the clicked location");
+  assert.equal(await dialog.locator(".point-wet-strip").count(),3);
+  assert.equal(await dialog.locator("header time").getAttribute("datetime"),"2026-12-03T12:15:00.000Z");
+  await stageChart.click();
   assert.equal(await stageChart.getAttribute("aria-pressed"),"true");
   assert.equal(await band.textContent(),"Moderate");
   assert.equal(await dialog.locator(".point-level").textContent(),"7.00 ft MLLW");
@@ -94,6 +104,7 @@ try {
   assert.equal(await dialog.locator("strong").textContent(),"0.80 ft");
   await depthChart.click();
   assert.equal(await band.textContent(),"Major","Switching charts retains the time");
+  assert.deepEqual(await durations(),["0.3 h","0.3 h","0 h"],"Switching back restores point totals");
   assert.equal(await depthChart.getAttribute("aria-pressed"),"true");
   await peakControl.click();
   assert.equal(await band.textContent(),"Moderate","Local depth peaks at a different time");
@@ -146,6 +157,11 @@ try {
   assert.equal(await dialog.locator("strong").textContent(),"0.00 ft");
   assert.equal(await line.getAttribute("opacity"),"0","Dry selected property");
   assert.equal(await band.textContent(),"Moderate","A dry property can coincide with moderate town flooding");
+  assert.deepEqual(await durations(),["0 h","0 h","0 h"],"Do not copy the town durations to a dry property");
+  assert.equal(await dialog.locator(".point-wet-strip").count(),0);
+  await stageChart.click();
+  assert.deepEqual(await durations(),["0.4 h","0.3 h","0 h"]);
+  await depthChart.click();
   assert.ok(await dialog.locator("header time").evaluate(el=>parseFloat(getComputedStyle(el).fontSize)>=24));
   const desktopBox = await dialog.boundingBox();
   const desktopPlot = await dialog.locator(".point-forecast-plot svg").boundingBox();
@@ -165,19 +181,26 @@ try {
   await close();
   await page.evaluate(()=>{window.sampleDepthModel=async()=>null;});
   await selectWithPointer("First property");
-  assert.match(await dialog.textContent(), /Outside modeled coverage/);
+  assert.match(await dialog.textContent(), /outside modeled coverage/i);
+  assert.deepEqual(await durations(),["—","—","—"],"No point coverage is not dry");
+  assert.equal(await dialog.locator(".point-forecast-plot svg").count(),0,"No automatic fallback to the town graph");
+  await stageChart.click();
   assert.equal(await dialog.locator(".point-forecast-plot svg").count(),1,"Keep the town outlook when local coverage ends");
   assert.equal(await depthChart.isDisabled(),true);
   assert.equal(await band.textContent(),"Moderate");
   await close();
   await page.evaluate(()=>{window.sampleDepthModel=()=>new Promise(resolve=>{window.finishOldPoint=resolve;});});
   await open();
+  assert.deepEqual(await durations(),["—","—","—"],"No false zeroes while depth loads");
+  assert.equal(await dialog.locator(".point-forecast-plot svg").count(),0);
+  await stageChart.click();
   await peakControl.click();
   assert.equal(await band.textContent(),"Major","Read the town outlook before the point data arrive");
   assert.equal(await depthChart.isDisabled(),true);
   await page.evaluate(()=>window.finishOldPoint({}));
   await page.waitForFunction(()=>document.querySelector('[data-view="depth"]')?.disabled===false);
   assert.equal(await band.textContent(),"Major","Depth response preserves scrubbed time");
+  assert.equal(await stageChart.getAttribute("aria-pressed"),"true","Honor the view chosen while loading");
   assert.ok(await slider.evaluate(el=>el===document.activeElement));
   await close();
   await page.evaluate(()=>{delete window.finishOldPoint;});
@@ -211,12 +234,47 @@ try {
   await page.clock.setFixedTime(new Date("2026-12-03T13:20:00Z"));
   await page.evaluate(()=>{window.getPointDepthForHydraulicEntry=(_sample,entry)=>entry.value;});
   await open();
-  assert.deepEqual(await dialog.locator(".point-duration b").allTextContents(),["0.2 h","0 h","0 h"]);
+  assert.deepEqual(await durations(),["<0.1 h","0 h","0 h"],"Only 2.5 wet minutes remain after the cutoff");
+  await stageChart.click();
+  assert.deepEqual(await durations(),["0.2 h","0 h","0 h"]);
   await peakControl.click();
   assert.equal(await dialog.locator("header time").getAttribute("datetime"),"2026-12-03T13:30:00.000Z");
   assert.equal(await band.textContent(),"Minor");
   await depthChart.click();
   assert.equal(await dialog.locator(".point-peak").isDisabled(),true,"Do not jump back to an earlier flood after the water is gone");
+  await close();
+
+  // Crossing all thresholds on the rise and fall. The point turns wet
+  // halfway through the rise, then stays wet below minor on the ebb.
+  await page.clock.setFixedTime(new Date("2026-12-03T11:00:00Z"));
+  await page.evaluate(()=>{
+    const rows=[5,9,5,5].map((level,i)=>({
+      time:Date.UTC(2026,11,3,12+i),value:i ? .001 : 0,navd88StageFt:level-2.75,timelineIntervalMinutes:60
+    }));
+    window.currentFloodLayer._floodmapperFrame={dataMode:"forecast",entry:rows[1],series:rows};
+  });
+  await open();
+  assert.equal(await dialog.locator("strong").textContent(),"<0.1 in","Trace water remains distinguishable from dry");
+  assert.deepEqual(await durations(),["0.3 h","0.5 h","0.5 h"]);
+  assert.match(await heading.textContent(),/1.3 h wet below minor/);
+  await stageChart.click();
+  assert.deepEqual(await durations(),["0.5 h","0.5 h","0.5 h"]);
+  await close();
+
+  await page.evaluate(()=>{
+    const rows=window.currentFloodLayer._floodmapperFrame.series;
+    rows.forEach((row,i)=>{row.navd88StageFt=5.25;row.value=i%2 ? null : 0;});
+  });
+  await open();
+  assert.deepEqual(await durations(),["—","—","—"],"Isolated readings give no duration");
+  assert.match(await heading.textContent(),/Gaps excluded/);
+  await stageChart.click();
+  assert.deepEqual(await durations(),["0 h","0 h","3.0 h"],"Town coverage is independent of missing local depth");
+  await close();
+  await page.evaluate(()=>window.currentFloodLayer._floodmapperFrame.series.forEach(row=>{row.value=0;}));
+  await open();
+  assert.deepEqual(await durations(),["0 h","0 h","0 h"]);
+  assert.equal(await dialog.locator(".point-peak").textContent(),"Dry here");
   await close();
 
   // Selecting a monthly high can leave the calendar on a different date. The

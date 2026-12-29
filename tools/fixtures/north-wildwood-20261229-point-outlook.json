@@ -5,171 +5,171 @@
     {
       "source": "assets/point-depth-forecast.js",
       "beforeSha256": "ab17748cece791fff3c85138ef9d3d82e60e1b4d923993ea11f9c065f761eb91",
-      "afterSha256": "cbb265ff14dc0658820c14ece30ecfd49de490afba76399ec967565f6f3f8d27",
+      "afterSha256": "36ab3d3a29a09a43b6519fc0e729db93e0da239694455ff7cedd020df775903b",
       "edits": [
         [
           3,
-          82,
+          88,
           "Ground-level water depth at the clicked point for the series displayed on the map"
         ],
         [
-          687,
-          692,
+          693,
+          698,
           "Depth"
         ],
         [
-          2916,
-          9261,
+          2922,
+          10743,
           "  function writeReading(host, row, mode) {\n    const depth = Number.isFinite(row.depth) ? formatWaterDepth(row.depth)"
         ],
         [
-          10136,
-          10287,
+          11618,
+          11852,
           ""
         ],
         [
-          12360,
-          12565,
-          "electedTime, mode) {\n    const valid = rows.filter(row => Number.isFinite(row.depth"
+          13925,
+          15273,
+          "electedTime, mode) {\n    const valid = rows.filter(row => Number.isFinite(row.depth));"
         ],
         [
-          12619,
-          12666,
+          15324,
+          15371,
           ""
         ],
         [
-          12742,
-          12907,
+          15447,
+          15612,
           "'<div class=\"point-forecast-reading\"><strong></strong></div>';\n    if (valid.length === 1"
         ],
         [
-          12943,
-          13051,
+          15648,
+          15756,
           ""
         ],
         [
-          13085,
-          13148,
+          15790,
+          15853,
           "writeReading(host, row, mod"
         ],
         [
-          13459,
-          13490,
+          16164,
+          16195,
           "40, Math.min("
         ],
         [
-          13692,
-          14236,
-          "6, Math.min(146, Math.round(window.innerHeight * .36)))\n      : width < 400 ? 178 : 198;\n    const left = 50, right = width - 10, bottom = height - 29;\n    const top = Math.max(0.5, Math.ceil(Math.max(...valid.map(row => row.depth)) * 2) / 2)"
+          16364,
+          16950,
+          "shortLandscape\n      ? Math.max(86, Math.min(146, Math.round(window.innerHeight * .36)))\n      : width < 400 ? 178 : 198;\n    const left = 50, right = width - 10, bottom = height - 29;\n    const top = Math.max(0.5, Math.ceil(Math.max(...valid.map(row => row.depth)) * 2) / 2)"
         ],
         [
-          14407,
-          14470,
+          17121,
+          17184,
           "depth => bottom - (bottom - 12) * depth / top"
         ],
         [
-          14568,
-          14578,
+          17282,
+          17292,
           "row.depth"
         ],
         [
-          14633,
-          14680,
+          17347,
+          17394,
           "const previous = run[run.length - 1];\n      if (!previous || row.peak || previous.peak || row.time <= previous.time ||\n          row.time - previous.time > Math.min(row.interval, previous.interval) * 60000"
         ],
         [
-          14765,
-          14993,
+          17479,
+          17707,
           "const path = runs.map(segment =>"
         ],
         [
-          15345,
-          16849,
+          18059,
+          20055,
           ""
         ],
         [
-          16976,
-          17125,
+          20182,
+          20323,
           ""
         ],
         [
-          17344,
-          17375,
+          20542,
+          20573,
           "Estimated ground-level water depth in feet over time\">\n        ${[0,top/2,top].map(depth => `<line x1=\"${left}\" x2=\"${right}\" y1=\"${y(depth)}\" y2=\"${y(depth)}\" class=\"point-forecast-grid\"/><text x=\"${left-5}\" y=\"${y(depth)+4}\" text-anchor=\"end\">${Number(depth.toFixed(2))}${depth === top ? \" ft\" : \"\"}</text>`).join(\"\")"
         ],
         [
-          17529,
-          18017,
+          20727,
+          21215,
           "row.depth)}\" r=\"2\"/>`).join(\"\")}\n        <line class=\"point-forecast-guide\" y1=\"12\" y2=\"${bottom}\"/><circle class=\"point-forecast-dot point-forecast-marker\" r=\"4\"/>\n        <text x=\"${left}\" y=\"${height-6}\">${tick(start)}</text><text x=\"${right}\" y=\"${height-6}\" text-anchor=\"end\">${tick(end)}</text>"
         ],
         [
-          18571,
-          18671,
+          21769,
+          21869,
           "lider.setAttribute(\"aria-valuetext\", writeReading(host, row, mod"
         ],
         [
-          18811,
-          18874,
+          22009,
+          22072,
           "row.depth) ? \"\" : \"none\";\n      if (Number.isFinite(row.depth"
         ],
         [
-          18963,
-          18973,
+          22161,
+          22171,
           "row.depth"
         ],
         [
-          19786,
-          19807,
+          22984,
+          23005,
           ""
         ],
         [
-          20497,
-          21578,
+          23695,
+          25054,
           "electedTime) ? nearest(selectedTime) : 0);\n    return () => rows[selectedIndex].time;"
         ],
         [
-          23082,
-          23199,
+          26558,
+          26675,
           "currentForecastScenario"
         ],
         [
-          23264,
-          23341,
+          26740,
+          26817,
           ""
         ],
         [
-          23573,
-          23748,
+          27049,
+          27224,
           ""
         ],
         [
-          24428,
-          24486,
+          27904,
+          27962,
           ""
         ],
         [
-          24559,
-          25525,
+          28035,
+          29001,
           "sample = await sampleDepthModel(location.lat, location.lng, true);\n      if (!open()) return;\n      if (!sample) {\n        host.textContent = \"Outside modeled coverage"
         ],
         [
-          25559,
-          26121,
+          29035,
+          29576,
           "await prepareStreetRetentionSample(sample, location, entries);\n      if (!open()) return;\n      const rows = entries.map(row => ({\n        time: chartTime(row, mode), date: row.observedDate || date,\n        peak: mode === \"observed\" && isCrestOnly(row),\n        dailyPeak: row.observationInterval === \"daily\",\n        interval: row.timelineIntervalMinutes === 60 || row.observationInterval === \"1hour\" ? 60 : 15,\n        depth: row.isMissingTimelineFrame || row.isMissingObservedHour ? null : getPointDepthForHydraulicEntry(sample, row)\n      }));\n      let usable = rows.filter(row => Number.isFinite(row.time));\n      if (!usable.length) usable = rows.filter(row => row.peak && row.date && Number.isFinite(row.depth)).slice(0, 1);\n      host.removeAttribute(\"role\");\n      let readSelectedTime = plotPointDepths(host, usable, selectedTime, mode);\n      if (!readSelectedTime) return;"
         ],
         [
-          26263,
-          27238,
+          29718,
+          31113,
           "() => {"
         ],
         [
-          27280,
-          28706,
+          31155,
+          32789,
           "const sliderFocused = document.activeElement === host.querySelector(\"input\");\n          readSelectedTime = plotPointDepths(host, usable, readSelectedTime(), mode);\n          if (sliderFocused) host.querySelector(\"input\").focus({ preventScroll: true });\n        });\n      };\n      window.addEventListener(\"resize\", onResize);\n      dialog.addEventListener(\"close\", () => {\n        window.removeEventListener(\"resize\", onResize);\n        cancelAnimationFrame(resizeFrame);\n      }, { once: true });"
         ],
         [
-          28766,
-          28843,
+          32849,
+          32926,
           ""
         ]
       ]
@@ -211,11 +211,11 @@
     {
       "source": "tools/app/styles/style-070.css",
       "beforeSha256": "6849c99d2a6b78cd8de1196f3204be81b6d3f3b2d3437c05e291d8a025353399",
-      "afterSha256": "afef4a63227705f3115dedf3806046f302c7c8318c724241fd2160e2f06f0802",
+      "afterSha256": "6483e75bb32048d3a4bbe374031395ea0643b8d35e80686ac1c1ff7f26796f5f",
       "edits": [
         [
           6772,
-          19357,
+          20255,
           ""
         ]
       ]
@@ -223,11 +223,11 @@
     {
       "source": "assets/styles/app-05.css",
       "beforeSha256": "7daa72478b8caafc394776061dee07de4cdc3b801e293e59651d91c4a72b4f17",
-      "afterSha256": "289f20c214b18f8854651f91e0d7bdcddb9d33692930876e4783cf6060f1a7b7",
+      "afterSha256": "cab71054fcc71dfd42cec3dd6de39ed08fdd1f7e39eea7eca16fa49e89346d33",
       "edits": [
         [
           339579,
-          352164,
+          353062,
           ""
         ]
       ]
@@ -235,7 +235,7 @@
     {
       "source": "index.html",
       "beforeSha256": "a467acab55939cfb4c16f640fc5fd6a292615bce7d8aaa9478a1c03c8426ca88",
-      "afterSha256": "17c4346f4b622a18f1d8238d2a0df09c0ad533c898f87d809610cdbf94ca72e3",
+      "afterSha256": "89b4ddb6c84daa501aca9cab62fbba6ebfebc23a583132fd241136babb6b176f",
       "edits": [
         [
           42564,

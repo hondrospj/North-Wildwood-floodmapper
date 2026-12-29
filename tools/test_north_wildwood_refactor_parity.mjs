@@ -163,7 +163,7 @@ function restoreReleaseBytes(bytes, entry, scope) {
 const POINT_OUTLOOK_PATH = "tools/fixtures/north-wildwood-20261229-point-outlook.json";
 const priorPointOutlookSnapshot = Boolean(process.env.NWW_PARITY_ROOT) && process.argv.includes("--prior-point-outlook-snapshot");
 const pointOutlookText = fs.readFileSync(localPath(POINT_OUTLOOK_PATH));
-assert.equal(hashReleaseBytes(pointOutlookText), "f95d78f394de3195660ee72683689c1b501f140b050b759e2b9ca75f30c24271", "Retain the point outlook inverse");
+assert.equal(hashReleaseBytes(pointOutlookText), "0ab4ede52ff5cf7cc374f7416e83e36cf4cacde3829424f15da7d4b5edd6be5b", "Retain the point outlook inverse");
 const pointOutlook = JSON.parse(pointOutlookText);
 assert.equal(pointOutlook.schemaVersion, 1);
 assert.equal(pointOutlook.baselineCommit, "ee02885a5a3ba19642e12b3c53a50dcfaaacefbd");

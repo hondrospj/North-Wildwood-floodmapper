@@ -183,16 +183,21 @@ be needed to calibrate them. Gauge observations and forecasts retain their
 original water levels.
 
 Select a point or property and choose **Flood Forecast**. The panel opens
-at the time shown on the map for the selected forecast scenario.
+on **Local depth** at the map's selected time and forecast scenario. The
+ground depth and six-foot figure use the model cell at the popup location.
+Building and first-floor impacts have separate controls.
 
-- **Flood stage** uses the town’s water level and its flood thresholds in
-  the selected datum. The three totals count the time remaining in each
-  category when the panel opens. A crossing splits the interval between
-  categories. Gaps contribute no time.
-- **Local depth** shows modeled water above ground at the selected point.
-  The waterline on the six-foot figure follows that depth. A dry estimate
-  is zero. A missing estimate hides the figure and leaves a gap in the
-  depth chart. Building and first-floor impacts have separate controls.
+- **Local depth** counts time only when this cell has water above ground
+  during each Minor, Moderate or Major town flood stage. Colored intervals
+  on the chart match those totals. Time wet below Minor appears separately.
+  A point that stays dry shows zero hours, even during a town flood.
+- **Town stage** shows the water level in the selected datum and the full
+  time in each town flood stage, including periods when this point is dry.
+- Both views count the remaining forecast when the panel opens. Each
+  interval splits at linear town stage crossings. A change between zero
+  and positive depth is estimated halfway between adjacent local readings.
+  Missing readings and time gaps contribute no duration. A dash means
+  there are no usable intervals. Missing depth also hides the figure.
 - Drag either chart or use the slider to compare readings at the same time.
   **Show peak** selects the highest remaining sample in the active chart.
   The town stage and local depth can peak at different times.
