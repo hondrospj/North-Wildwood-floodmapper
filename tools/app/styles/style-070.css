@@ -315,6 +315,7 @@
   font-weight: 650;
 }
 .point-duration-heading span, .point-limit { color: var(--point-muted); font-weight: 500; }
+.point-duration-heading span { white-space: nowrap; }
 .point-duration {
   display: grid;
   grid-template-columns: 1fr auto;
@@ -436,6 +437,10 @@
 @media (max-width: 460px) {
   .point-outlook { padding: 14px 12px; }
   .point-summary { grid-template-columns: minmax(0,1.16fr) minmax(0,.89fr) auto; gap: 7px; padding: 9px 8px; }
+  /* Keep the longest stage and depth labels within the figure's height
+     while scrubbing, including before the map font loads. */
+  .point-stage, .point-summary .point-forecast-reading { gap: 3px; }
+  .point-summary .point-band { font-size: max(16px, 5.2vw); }
   .point-summary .point-depth-scale { height: 83px; }
   .point-summary .point-depth-scale text { font-size: 17px; }
   .point-band-label::before { display: none; }
@@ -452,8 +457,10 @@
   .point-outlook .point-forecast-plot svg { margin-top: 4px; }
   .point-outlook .point-forecast-plot svg text { font-size: 10px; }
   .point-limit { font-size: 11px; }
-  .point-summary .point-band, .point-summary .point-forecast-reading strong { font-size: 18px; }
+  .point-caption, .point-ground { font-size: clamp(11.25px, 3.5vw, 12px); letter-spacing: -.015em; }
+  .point-summary .point-forecast-reading strong { font-size: 18px; }
   .point-summary .point-forecast-reading.missing strong { font-size: 13px; }
+  .point-summary .missing .point-ground { font-size: 11.5px; }
   .point-summary .point-depth-scale { height: 72px; }
   .point-band-label { font-size: 13px; }
   .point-duration { padding: 5px 2px; }
@@ -477,6 +484,7 @@
   .point-stage, .point-summary .point-forecast-reading { gap: 1px; }
   .point-caption, .point-level, .point-ground { font-size: 11px; }
   .point-summary .point-band, .point-summary .point-forecast-reading strong { font-size: 18px; }
+  .point-summary .point-forecast-reading.missing strong { font-size: 15px; }
   .point-summary .point-depth-scale { height: 61px; }
   .point-outlook .point-forecast-body { display: grid; grid-template-columns: minmax(0,1fr) auto; gap: 5px 10px; }
   .point-durations { grid-column: 1; grid-row: 2; margin: 0; gap: 4px; }

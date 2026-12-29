@@ -211,11 +211,11 @@
     {
       "source": "tools/app/styles/style-070.css",
       "beforeSha256": "6849c99d2a6b78cd8de1196f3204be81b6d3f3b2d3437c05e291d8a025353399",
-      "afterSha256": "f082540d501dee9ea7efa49c5ca9f63b2d137f4fb203315c4cb3c4b926fd9e39",
+      "afterSha256": "afef4a63227705f3115dedf3806046f302c7c8318c724241fd2160e2f06f0802",
       "edits": [
         [
           6772,
-          18825,
+          19357,
           ""
         ]
       ]
@@ -223,11 +223,11 @@
     {
       "source": "assets/styles/app-05.css",
       "beforeSha256": "7daa72478b8caafc394776061dee07de4cdc3b801e293e59651d91c4a72b4f17",
-      "afterSha256": "538446f213d2abb18e6a7c76894d03c1da7dc354da82c796e8c2fe9873c2d87d",
+      "afterSha256": "289f20c214b18f8854651f91e0d7bdcddb9d33692930876e4783cf6060f1a7b7",
       "edits": [
         [
           339579,
-          351632,
+          352164,
           ""
         ]
       ]
@@ -235,7 +235,7 @@
     {
       "source": "index.html",
       "beforeSha256": "a467acab55939cfb4c16f640fc5fd6a292615bce7d8aaa9478a1c03c8426ca88",
-      "afterSha256": "60c10042ebbafe271cb57cd1ba02170ec581dec372b25b69fc697a8bc4d6f5b3",
+      "afterSha256": "17c4346f4b622a18f1d8238d2a0df09c0ad533c898f87d809610cdbf94ca72e3",
       "edits": [
         [
           42564,

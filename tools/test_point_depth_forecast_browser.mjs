@@ -109,6 +109,8 @@ try {
   const stableBox = await dialog.boundingBox();
   await slider.focus();
   await slider.press("Home");
+  assert.equal(await band.textContent(),"Below minor");
+  assert.deepEqual(await dialog.boundingBox(), stableBox, "The longest stage label must not shift the chart");
   await slider.press("ArrowRight");
   assert.match(await slider.getAttribute("aria-valuetext"), /1.00 ft/);
   await slider.press("ArrowRight");
