@@ -78,13 +78,44 @@
   font-weight: 750;
   line-height: 1.25;
   text-align: center;
-  text-transform: capitalize;
+  text-transform: none;
   white-space: normal;
   cursor: pointer;
 }
 
+.point-forecast-label {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: .4em;
+}
+html body .point-visualize-entry {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  width: 100%;
+  margin: 0;
+  padding: 0 !important;
+  gap: 12px;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  text-transform: none !important;
+}
+.point-visualize-entry .point-forecast-label {
+  padding: 10px 4px;
+  box-sizing: border-box;
+  min-height: 44px;
+  border: 1px solid #7ab6f8;
+  border-radius: 999px;
+  background: #b9dcff;
+  color: #0c2440;
+  font-size: clamp(15px, 3.8vw, 18px);
+}
+.point-visualize-entry .point-forecast-label span { font-size: 1.25em; line-height: 1; }
+
 @media (hover: hover) {
-  .point-forecast-action:hover:not(:disabled) {
+  .point-visualize-entry:hover .point-forecast-label { background: #dcf0ff; }
+  .point-forecast-action:not(.point-visualize-entry):hover:not(:disabled) {
     color: var(--accent-strong, #bfdbfe);
     border-color: currentColor;
     background: rgba(96, 165, 250, .24);
@@ -228,16 +259,15 @@
 /* Six-foot reference. The water is always a local depth, never a gauge height. */
 .point-depth-inline { display: flex; align-items: center; justify-content: space-between; gap: 4px; }
 .point-depth-inline:has(.point-depth-scale) .depth-query-value { font-size: clamp(28px, 8.75vw, 40px); gap: 4px; }
-.point-depth-inline .point-depth-scale, .point-summary .point-depth-scale {
+.point-depth-inline .point-depth-scale {
   display: block;
   flex: none;
   width: auto;
-  height: 108px;
+  height: 76px;
   margin: 0;
   overflow: visible;
   pointer-events: none;
 }
-.point-depth-inline .point-depth-scale { height: 76px; }
 .point-depth-scale .point-person { fill: #dce8fa; }
 .point-depth-scale text, .point-summary .point-depth-scale text { fill: #dce8fa; font: 650 15px system-ui, sans-serif; }
 .point-depth-inline .point-depth-scale text { font-size: 18px; }
@@ -270,26 +300,65 @@
 .point-outlook .point-forecast-body { margin-top: 16px; }
 .point-summary {
   display: grid;
-  --stage-size: minmax(0,1fr);
-  --depth-size: minmax(0,.8fr);
-  grid-template-columns: var(--stage-size) var(--depth-size) auto;
-  gap: clamp(12px, 3vw, 32px);
+  grid-template-columns: minmax(0,1fr) 50% minmax(0,1.12fr);
+  grid-template-areas: "reading scene peak" "stage scene peak";
+  gap: 10px clamp(10px, 1.8vw, 22px);
   align-items: center;
-  padding: 14px clamp(14px, 2.5vw, 28px);
+  padding: 16px 20px;
   background: var(--point-panel);
   border-radius: 15px;
   border: 1px solid var(--point-border);
+  line-height: 1.2;
 }
-.point-summary[data-viewing="depth"] {
-  grid-template-columns: var(--depth-size) auto var(--stage-size);
+.point-summary .point-scene {
+  grid-area: scene;
+  width: 100%;
+  height: auto;
+  max-height: 208px;
+  margin: 0;
+  align-self: center;
 }
-.point-summary[data-viewing="depth"] .point-forecast-reading { order: -2; }
-.point-summary[data-viewing="depth"] .point-depth-scale { order: -1; }
-.point-summary[data-viewing="depth"] .point-stage {
-  text-align: right;
-  border-right: 0;
-  border-left: 1px solid var(--point-border);
+.point-scene .point-water { fill: url(#point-water-fill); fill-opacity: 1; }
+.point-level-guide { fill: none; stroke: #94aecb; stroke-dasharray: 5 6; opacity: .35; }
+.point-summary .point-scene text { font-size: 17px; fill: #d2e2f5; font-weight: 600; }
+.point-summary .point-forecast-reading { grid-area: reading; }
+.point-summary .point-forecast-reading,
+.point-summary .point-local-peak, .point-stage {
+  display: grid;
+  align-content: center;
+  min-width: 0;
+  gap: 3px;
+  line-height: 1.2;
 }
+.point-stage { grid-area: stage; }
+.point-local-peak { grid-area: peak; text-align: right; }
+.point-caption, .point-level, .point-ground, .point-peak-time, .point-peak-note {
+  color: var(--point-muted);
+  font-size: clamp(13px, 1.35vw, 16px);
+  font-weight: 550;
+}
+.point-peak-note { font-size: 13px; }
+.point-level, .point-peak-time { color: var(--point-ink); }
+.point-peak-time { font-weight: 650; text-wrap: balance; }
+.point-peak-time span { white-space: nowrap; }
+.point-summary .point-forecast-reading strong, .point-summary .point-peak-depth {
+  font-size: clamp(26px, 3.2vw, 38px);
+  line-height: 1.12;
+  font-weight: 750;
+  letter-spacing: -.035em;
+}
+.point-summary .point-forecast-reading strong { color: var(--point-cyan); }
+.point-summary .point-band {
+  font-size: clamp(17px, 1.95vw, 23px);
+  color: var(--point-color,var(--point-ink));
+  font-weight: 700;
+  letter-spacing: -.025em;
+}
+.point-summary .point-forecast-reading.missing strong, .point-summary .no-peak {
+  color: var(--point-muted);
+  font-size: clamp(17px, 2.1vw, 25px);
+}
+.point-summary .missing .point-ground { font-size: 13px; }
 .point-local-message {
   grid-column: 1/-1;
   margin-top: 12px;
@@ -298,30 +367,6 @@
   font-size: 15px;
   color: var(--point-muted);
 }
-.point-stage, .point-summary .point-forecast-reading {
-  display: grid;
-  align-content: center;
-  gap: 4px;
-  line-height: 1.25;
-}
-.point-stage {
-  border-right: 1px solid var(--point-border);
-}
-.point-caption, .point-level, .point-ground {
-  color: var(--point-muted);
-  font-size: clamp(14px, 1.35vw, 17px);
-  font-weight: 550;
-}
-.point-level { color: var(--point-ink); }
-.point-summary .point-forecast-reading strong, .point-summary .point-band {
-  color: var(--point-color,var(--point-cyan));
-  font-size: clamp(26px, 3.25vw, 40px);
-  line-height: 1.13;
-  font-weight: 750;
-  letter-spacing: -.035em;
-}
-.point-summary .point-forecast-reading.missing strong { color: var(--point-muted); font-size: clamp(18px, 2.6vw, 30px); }
-.point-summary .missing .point-ground { font-size: 13px; }
 .point-durations {
   display: grid;
   grid-template-columns: repeat(3, minmax(0,1fr));
@@ -452,23 +497,34 @@
   .point-limit { font-size: 12px; }
   html body .point-outlook .point-views button { padding: 6px 10px !important; font-size: 14px !important; }
   .point-outlook .point-forecast-body { margin-top: 12px; }
-  .point-summary { gap: 8px; padding: 12px; }
-  .point-summary .point-depth-scale { height: 94px; }
-  .point-summary .point-band, .point-summary .point-forecast-reading strong { font-size: clamp(21px, 5.45vw, 29px); }
-  .point-summary .point-forecast-reading.missing strong { font-size: clamp(14px, 3.8vw, 18px); }
-  .point-caption, .point-level, .point-ground { font-size: clamp(12px, 3.35vw, 15px); }
+  .point-summary {
+    grid-template-areas: "reading peak" "scene scene" "stage stage";
+    grid-template-columns: minmax(0, 1fr) minmax(0,1.3fr);
+    gap: 7px;
+    padding: 11px 13px;
+  }
+  .point-summary .point-scene { max-height: 146px; }
+  .point-summary .point-local-peak { min-height: 84px; }
+  .point-summary .point-stage {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 3px 7px;
+    align-items: baseline;
+    border-top: 1px solid var(--point-border);
+    padding-top: 8px;
+  }
+  .point-stage .point-level { margin-left: auto; }
+  .point-summary .point-forecast-reading strong, .point-summary .point-peak-depth { font-size: clamp(22px, 6vw, 30px); }
+  .point-summary .point-band { font-size: 15px; }
+  .point-summary .point-forecast-reading.missing strong, .point-summary .no-peak { font-size: 17px; }
+  .point-caption, .point-level, .point-ground, .point-peak-time, .point-peak-note { font-size: clamp(12px, 3.3vw, 15px); }
   .point-outlook .point-forecast-plot svg text { font-size: 11px; }
   .point-outlook .point-forecast-plot svg g[data-band] text { font-size: 10px; }
 }
 @media (max-width: 460px) {
   .point-outlook { padding: 14px 12px; }
-  .point-summary { --stage-size: minmax(0,1.16fr); --depth-size: minmax(0,.89fr); gap: 7px; padding: 9px 8px; }
-  /* Keep the longest stage and depth labels within the figure's height
-     while scrubbing, including before the map font loads. */
-  .point-stage, .point-summary .point-forecast-reading { gap: 3px; }
-  .point-summary .point-band { font-size: max(16px, 5.2vw); }
-  .point-summary .point-depth-scale { height: 83px; }
-  .point-summary .point-depth-scale text { font-size: 17px; }
+  .point-summary { padding: 8px 10px; }
+  .point-summary .point-scene text { font-size: 18px; }
   .point-band-label::before { display: none; }
   .point-duration-heading { font-size: 14px; }
   .point-duration-heading span { display: block; margin-left: 0; font-size: 12px; }
@@ -485,10 +541,13 @@
   .point-outlook .point-forecast-plot svg text { font-size: 10px; }
   .point-limit { font-size: 11px; }
   .point-caption, .point-ground { font-size: clamp(11.25px, 3.5vw, 12px); letter-spacing: -.015em; }
-  .point-summary .point-forecast-reading strong { font-size: 18px; }
+  .point-summary .point-forecast-reading strong, .point-summary .point-peak-depth { font-size: 20px; }
   .point-summary .point-forecast-reading.missing strong { font-size: 13px; }
   .point-summary .missing .point-ground { font-size: 11.5px; }
-  .point-summary .point-depth-scale { height: 72px; }
+  .point-summary .point-local-peak { min-height: 74px; }
+  .point-summary .point-band { font-size: 13px; }
+  .point-summary .point-stage { padding-top: 5px; gap: 2px 5px; }
+  .point-peak-time, .point-peak-note { font-size: 11.5px; }
   .point-band-label { font-size: 13px; }
   .point-duration { padding: 5px 2px; }
   .point-duration b { font-size: 17px; }
@@ -497,7 +556,42 @@
   .point-depth-inline:has(.point-depth-scale) .depth-query-value { font-size: 25px; }
   .point-depth-inline .depth-query-unit { font-size: 15px; }
 }
-@media (max-height: 460px) and (orientation: landscape) {
+/* Keep the chart and slider in reach on compact phones. */
+@media (max-width: 760px) and (max-height: 780px) {
+  .point-outlook { padding: 7px 10px; }
+  .point-outlook .point-forecast-body { margin-top: 5px; }
+  .point-summary { gap: 4px; padding: 5px 8px; }
+  .point-summary .point-local-peak { min-height: 0; gap: 1px; }
+  .point-summary .point-scene { max-height: clamp(72px, 14.5vh, 102px); }
+  .point-summary .point-stage { padding-top: 4px; }
+  .point-outlook .point-durations { margin: 6px 0; gap: 4px; }
+  .point-duration { padding: 4px 2px; gap: 0; }
+  .point-duration-heading { font-size: 13px; }
+  .point-duration-heading span { font-size: 11px; }
+  .point-views [role="group"] { padding: 1px; }
+  .point-outlook .point-forecast-plot svg { margin-top: 3px; }
+}
+@media (max-width: 760px) and (max-height: 610px) {
+  .point-outlook { padding-block: 4px; }
+  .point-outlook .point-durations { margin: 4px 0; }
+  .point-duration { padding: 2px; }
+  .point-duration-heading { font-size: 12px; }
+  .point-duration-heading span { line-height: 1.15; }
+  .point-summary .point-forecast-reading strong, .point-summary .point-peak-depth { font-size: 19px; }
+  .point-summary .point-scene { max-height: 13vh; }
+  .point-summary .point-scene [text-anchor="middle"] text { font-size: 20px; }
+  .point-outlook .point-forecast-body input[type=range] { margin-top: 0; min-height: 36px; }
+}
+@media (min-width: 761px) and (max-height: 680px) {
+  .point-outlook { padding-block: 10px; }
+  .point-outlook .point-forecast-body { margin-top: 7px; }
+  .point-summary { padding-block: 6px; gap: 5px 14px; }
+  .point-summary .point-scene { max-height: 24vh; }
+  .point-summary .point-forecast-reading strong, .point-summary .point-peak-depth { font-size: 30px; }
+  .point-durations { margin: 8px 0; gap: 5px 10px; }
+  .point-duration { padding-block: 5px; }
+}
+@media (max-height: 540px) and (orientation: landscape) {
   .point-outlook { padding: 6px 12px; }
   .point-outlook header {
     grid-template-columns: auto 1fr auto;
@@ -507,14 +601,31 @@
   .point-outlook header h2 { font-size: 19px; }
   .point-outlook header time { font-size: 15px; text-align: right; }
   .point-outlook .point-forecast-body { margin-top: 4px; }
-  .point-summary { gap: 8px; padding: 4px 10px; }
-  .point-stage, .point-summary .point-forecast-reading { gap: 1px; }
-  .point-caption, .point-level, .point-ground { font-size: 11px; }
-  .point-summary .point-band, .point-summary .point-forecast-reading strong { font-size: 18px; }
-  .point-summary .point-forecast-reading.missing strong { font-size: 15px; }
-  .point-summary .point-depth-scale { height: 61px; }
+  .point-summary {
+    grid-template-areas: "reading scene peak" "stage scene peak";
+    grid-template-columns: minmax(0,1fr) minmax(0,1.9fr) minmax(0,1.2fr);
+    gap: 1px 6px;
+    padding: 3px 7px;
+  }
+  .point-summary .point-stage, .point-summary .point-forecast-reading, .point-summary .point-local-peak {
+    display: grid;
+    border: none;
+    min-height: 0;
+    padding: 0;
+    gap: 0;
+  }
+  .point-stage .point-level { margin-left: 0; }
+  .point-caption, .point-level, .point-ground, .point-peak-time, .point-peak-note { font-size: 11px; }
+  .point-summary .point-band { font-size: 13px; }
+  .point-summary .point-peak-depth, .point-summary .point-forecast-reading strong { font-size: 18px; }
+  .point-summary .point-forecast-reading.missing strong { font-size: 13px; }
+  .point-summary .point-scene { max-height: clamp(68px, 21vh, 96px); }
+  .point-summary .point-ground { display: none; }
+  .point-summary .point-peak-time span { display: block; }
+  .point-summary .point-scene [text-anchor="middle"] text { font-size: 20px; }
+  .point-views [role="group"] { flex-direction: column; align-items: stretch; gap: 0; }
   .point-outlook .point-forecast-body { display: grid; grid-template-columns: minmax(0,1fr) auto; gap: 5px 10px; }
-  .point-durations { grid-column: 1; grid-row: 2; margin: 0; gap: 4px; }
+  .point-outlook .point-durations { grid-column: 1; grid-row: 2; margin: 0; gap: 4px; }
   .point-duration-heading { font-size: 11px; }
   .point-duration-heading span { font-size: 11px; }
   .point-limit, .point-band-label::before { display: none; }
@@ -538,6 +649,6 @@
   .point-depth-scale { forced-color-adjust: none; }
   .point-depth-scale .point-person, .point-depth-scale text, .point-summary .point-depth-scale text { fill: CanvasText; }
   .point-depth-rule { stroke: CanvasText; }
-  .point-water { fill: Highlight; }
+  .point-water, .point-scene .point-water { fill: Highlight; fill-opacity: .8; }
   .point-waterline { stroke: Highlight; }
 }

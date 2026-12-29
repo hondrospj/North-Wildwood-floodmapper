@@ -160,6 +160,23 @@ function restoreReleaseBytes(bytes, entry, scope) {
   return restored;
 }
 
+const FLOOD_VISUALIZATION_PATH = "tools/fixtures/north-wildwood-20261229-flood-visualization.json";
+const priorFloodVisualizationSnapshot = Boolean(process.env.NWW_PARITY_ROOT) && process.argv.includes("--prior-flood-visualization-snapshot");
+const floodVisualizationText = fs.readFileSync(localPath(FLOOD_VISUALIZATION_PATH));
+assert.equal(hashReleaseBytes(floodVisualizationText), "029cb4b4760a35af4a21381979c582f11cd56f7dcb790cfad422c698ebb62e84", "Retain the flood visualization inverse");
+const floodVisualization = JSON.parse(floodVisualizationText);
+assert.equal(floodVisualization.schemaVersion, 1);
+assert.equal(floodVisualization.baselineCommit, "373e26ac4e16dde18badc2bfe4592c6a89381dbe");
+const floodVisualizationFiles = new Map(floodVisualization.files.map(entry => [entry.source, entry]));
+function readBeforeFloodVisualization(relative) {
+  const bytes = fs.readFileSync(localPath(relative));
+  const entry = floodVisualizationFiles.get(relative);
+  return priorFloodVisualizationSnapshot || !entry ? bytes : restoreReleaseBytes(bytes, entry, "flood visualization");
+}
+if (!priorFloodVisualizationSnapshot) {
+  for (const entry of floodVisualization.files) readBeforeFloodVisualization(entry.source);
+}
+
 const POINT_OUTLOOK_PATH = "tools/fixtures/north-wildwood-20261229-point-outlook.json";
 const priorPointOutlookSnapshot = Boolean(process.env.NWW_PARITY_ROOT) && process.argv.includes("--prior-point-outlook-snapshot");
 const pointOutlookText = fs.readFileSync(localPath(POINT_OUTLOOK_PATH));
@@ -169,7 +186,7 @@ assert.equal(pointOutlook.schemaVersion, 1);
 assert.equal(pointOutlook.baselineCommit, "ee02885a5a3ba19642e12b3c53a50dcfaaacefbd");
 const pointOutlookFiles = new Map(pointOutlook.files.map(entry => [entry.source, entry]));
 function readBeforePointOutlook(relative) {
-  const bytes = fs.readFileSync(localPath(relative));
+  const bytes = readBeforeFloodVisualization(relative);
   const entry = pointOutlookFiles.get(relative);
   return priorPointOutlookSnapshot || !entry ? bytes : restoreReleaseBytes(bytes, entry, "point outlook");
 }
@@ -3199,6 +3216,7 @@ if (process.argv.includes("--self-test")) {
       SHARED_APP_PATH, ...sharedApp.files.map(file => file.source), ...sharedApp.added.map(file => file.source),
       FIRST_MAP_PAINT_PATH, ...firstMapPaint.files.map(file => file.source), ...firstMapPaint.added.map(file => file.source),
       DATA_DELIVERY_PATH, ...dataDelivery.files.map(file => file.source), ...dataDelivery.added.map(file => file.source),
+      FLOOD_VISUALIZATION_PATH, ...floodVisualization.files.map(file => file.source),
       POINT_OUTLOOK_PATH, ...pointOutlook.files.map(file => file.source),
       TWO_FINGER_ZOOM_PATH, ...twoFingerZoom.files.map(file => file.source),
       MAP_INTERACTIONS_PATH, ...mapInteractions.files.map(file => file.source),
@@ -3241,7 +3259,8 @@ if (process.argv.includes("--self-test")) {
     const runRelease = (args = []) => spawnSync(process.execPath, [fileURLToPath(import.meta.url), ...args], {
       env: { ...process.env, NWW_PARITY_ROOT: scratch }, encoding: "utf8"
     });
-    const runBeforePointOutlook = (args = []) => runRelease(["--prior-point-outlook-snapshot", ...args]);
+    const runBeforeFloodVisualization = (args = []) => runRelease(["--prior-flood-visualization-snapshot", ...args]);
+    const runBeforePointOutlook = (args = []) => runBeforeFloodVisualization(["--prior-point-outlook-snapshot", ...args]);
     const runBeforeTwoFingerZoom = (args = []) => runBeforePointOutlook(["--prior-two-finger-zoom-snapshot", ...args]);
     const runBeforeMapInteractions = (args = []) => runBeforeTwoFingerZoom(["--prior-map-interactions-snapshot", ...args]);
     const runBeforeRuntimeFixes = (args = []) => runBeforeMapInteractions(["--prior-runtime-fixes-snapshot", ...args]);
@@ -3288,12 +3307,21 @@ if (process.argv.includes("--self-test")) {
       }
     };
     assertMutationsRejected([
+      ["altered flood visualization inverse", path.join(scratch, FLOOD_VISUALIZATION_PATH), Buffer.concat([floodVisualizationText, Buffer.from(" ")])],
+      ...floodVisualization.files.map(entry => {
+        const target = path.join(scratch, entry.source);
+        return ["unreviewed flood visualization change in " + entry.source, target, Buffer.concat([fs.readFileSync(target), Buffer.from("\n")])];
+      })
+    ], runRelease);
+    for (const entry of floodVisualization.files) fs.writeFileSync(path.join(scratch, entry.source), readBeforeFloodVisualization(entry.source));
+    assert.equal(runBeforeFloodVisualization().status, 0, "The exact application before the flood visualization must pass");
+    assertMutationsRejected([
       ["altered point outlook inverse", path.join(scratch, POINT_OUTLOOK_PATH), Buffer.concat([pointOutlookText, Buffer.from(" ")])],
       ...pointOutlook.files.map(entry => {
         const target = path.join(scratch, entry.source);
         return ["unreviewed point outlook change in " + entry.source, target, Buffer.concat([fs.readFileSync(target), Buffer.from("\n")])];
       })
-    ], runRelease);
+    ], runBeforeFloodVisualization);
     for (const entry of pointOutlook.files) fs.writeFileSync(path.join(scratch, entry.source), readBeforePointOutlook(entry.source));
     assert.equal(runBeforePointOutlook().status, 0, "The exact application before the point outlook must pass");
     assertMutationsRejected([

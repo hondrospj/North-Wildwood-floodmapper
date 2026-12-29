@@ -305,10 +305,13 @@
       }
     }
 
-    function buildPointDepthChartActionHtml() {
+    function buildPointDepthChartActionHtml(reading = "") {
       if (typeof getPointDepthChartTitle !== "function") return "";
-      return '<button class="point-forecast-action" type="button" aria-haspopup="dialog" data-focus-restore-key="point-forecast">' +
-        escapeTownAddressHtml(getPointDepthChartTitle()) + ' <span aria-hidden="true">↗</span></button>';
+      const label = escapeTownAddressHtml(getPointDepthChartTitle());
+      // One focus target lets the numeric reading and the action open the same point.
+      return '<button class="point-forecast-action' + (reading ? ' point-visualize-entry' : '') +
+        '" type="button" aria-haspopup="dialog" data-focus-restore-key="point-forecast">' + reading +
+        '<span class="point-forecast-label">' + label + ' <span aria-hidden="true">→</span></span></button>';
     }
 
     function buildHouseAlertPopup(feature) {

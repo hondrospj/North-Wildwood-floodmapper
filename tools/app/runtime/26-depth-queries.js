@@ -505,10 +505,13 @@
     function buildDepthQueryPopupHtml(depth) {
       const value = formatDepthQueryValue(depth);
       const scale = typeof getPointDepthScaleHtml === "function" ? getPointDepthScaleHtml(depth) : "";
+      const reading = '<span class="point-depth-inline"><span class="depth-query-value">' +
+        buildDepthQueryValueHtml(value) + '</span>' + scale + '</span>';
+      const forecast = (currentFloodLayer?._floodmapperFrame?.dataMode || currentDataMode) === "forecast";
+      const action = buildPointDepthChartActionHtml(forecast ? reading : "");
       return '<div class="depth-query-popup" role="status" aria-live="polite">' +
-        '<h3>' + getDepthQueryPopupHeading() + '</h3><div class="point-depth-inline">' +
-        '<div class="depth-query-value">' + buildDepthQueryValueHtml(value) + '</div>' + scale + '</div>' +
-        buildPointDepthChartActionHtml() + '</div>';
+        '<h3>' + getDepthQueryPopupHeading() + '</h3>' +
+        (forecast && action ? action : reading + action) + '</div>';
     }
 
     function updatePersistentDepthQueryPopup(options = {}) {

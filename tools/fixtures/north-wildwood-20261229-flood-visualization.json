@@ -1,0 +1,390 @@
+{
+  "schemaVersion": 1,
+  "baselineCommit": "373e26ac4e16dde18badc2bfe4592c6a89381dbe",
+  "files": [
+    {
+      "source": "assets/point-depth-forecast.js",
+      "beforeSha256": "36ab3d3a29a09a43b6519fc0e729db93e0da239694455ff7cedd020df775903b",
+      "afterSha256": "40ec626e019af499009a0c93152e57313291229e56e9c03f46678aa32f447e7a",
+      "edits": [
+        [
+          693,
+          713,
+          "Flood Forecast"
+        ],
+        [
+          4408,
+          10970,
+          ""
+        ],
+        [
+          14437,
+          14809,
+          "${depthScale(null, "
+        ],
+        [
+          17302,
+          17443,
+          "return \"Town flood stage \" + band.textContent + (level ? \", \" + level : \"\")"
+        ],
+        [
+          17510,
+          17620,
+          "trace = mode === \"forecast\" && row.depth > 0 && row.depth * 12 < .05;\n    const depth = trace ? \"<0.1 in\" : Number.isFinite(row.depth) ? formatWaterDepth(row.depth"
+        ],
+        [
+          18191,
+          18258,
+          "stamp.dateTime = new Date(row.time).toISOString();\n    const label = formatFixedESTFromUtc(stamp.dateTime, mode === \"observed\");\n    const [date, clock] = label.split(/ (?=\\d{1,2}:)/);\n    stamp.textContent = date;\n    if (clock) {\n      const timeOfDay = document.createElement(\"span\");\n      timeOfDay.textContent = clock;\n      stamp.append(\" \", timeOfDay);\n    }"
+        ],
+        [
+          22919,
+          22989,
+          ""
+        ],
+        [
+          28208,
+          28443,
+          ""
+        ],
+        [
+          28496,
+          28516,
+          ""
+        ],
+        [
+          28693,
+          28741,
+          ""
+        ],
+        [
+          28882,
+          29583,
+          ""
+        ],
+        [
+          31440,
+          31446,
+          ""
+        ],
+        [
+          31630,
+          31760,
+          "if (fittedHeight === undefined && height > 88"
+        ],
+        [
+          31974,
+          31983,
+          "88"
+        ],
+        [
+          32048,
+          32048,
+          "      const peak = valid.reduce((best, row) => {\n        if (row.time < state.from || (!stage && value(row) === 0)) return best;\n        return !best || value(row) > value(best) ? row : best;\n      }, null);\n      const shortcut = host.querySelector(\".point-peak\");\n      if (!peak) {\n        shortcut.textContent = !stage && state.local.dry && max === 0 ? \"Dry here\" : \"No peak\";\n        if (!stage && state.local.dry) shortcut.title = \"No water forecast at this point for the rest of the forecast\";\n        shortcut.disabled = true;\n        return;\n      }\n      shortcut.title = stage ? \"Highest remaining town water level\" : \"Deepest remaining water at this spot\";\n"
+        ],
+        [
+          32105,
+          32443,
+          "select(rows.indexOf(peak));"
+        ],
+        [
+          34246,
+          34264,
+          "flood forecas"
+        ],
+        [
+          35521,
+          35947,
+          ""
+        ],
+        [
+          39863,
+          39896,
+          ""
+        ],
+        [
+          40392,
+          40403,
+          "depthScale(null, "
+        ]
+      ]
+    },
+    {
+      "source": "tools/app/runtime/24-alerts-and-projections.js",
+      "beforeSha256": "e6b56f93321c596cad25fd110897e083353194d2edddaca5a7c8c17494eb5547",
+      "afterSha256": "9ae905d2c0e73ab744fa4ca2ea04a1da423824803df8b2de1ff778f2d15e74c0",
+      "edits": [
+        [
+          15378,
+          15390,
+          ""
+        ],
+        [
+          15468,
+          15912,
+          "return '<button class=\"point-forecast-action\" type=\"button\" aria-haspopup=\"dialog\" data-focus-restore-key=\"point-forecast\">' +\n        escapeTownAddressHtml(getPointDepthChartTitle()) + ' <span aria-hidden=\"true\">↗"
+        ]
+      ]
+    },
+    {
+      "source": "tools/app/runtime/26-depth-queries.js",
+      "beforeSha256": "33f834fc22e0743f7d4de5470878e518a78079e2643bcb95031c21044ec74036",
+      "afterSha256": "0b0450347cee2ad2324518ec541157e5ae2122f4e38e4395fa07b9048a14fe04",
+      "edits": [
+        [
+          22940,
+          23290,
+          ""
+        ],
+        [
+          23425,
+          23484,
+          "<div class=\"point-depth-inline\">' +\n        '<div class=\"depth-query-value\">' + buildDepthQueryValueHtml(value) + '</div>' + scale + '</div>' +\n        buildPointDepthChartActionHtml("
+        ]
+      ]
+    },
+    {
+      "source": "assets/app/runtime.js",
+      "beforeSha256": "4abf26988cea04b8c084c5ebc8b1cf76af9a0d8d6a5142670078b7cfe54c8500",
+      "afterSha256": "614aaee4bc69ccac821daa5e03c69825fabce429a7693d63c72e7d99055d786f",
+      "edits": [
+        [
+          601524,
+          601536,
+          ""
+        ],
+        [
+          601614,
+          602058,
+          "return '<button class=\"point-forecast-action\" type=\"button\" aria-haspopup=\"dialog\" data-focus-restore-key=\"point-forecast\">' +\n        escapeTownAddressHtml(getPointDepthChartTitle()) + ' <span aria-hidden=\"true\">↗"
+        ],
+        [
+          673841,
+          674191,
+          ""
+        ],
+        [
+          674326,
+          674385,
+          "<div class=\"point-depth-inline\">' +\n        '<div class=\"depth-query-value\">' + buildDepthQueryValueHtml(value) + '</div>' + scale + '</div>' +\n        buildPointDepthChartActionHtml("
+        ]
+      ]
+    },
+    {
+      "source": "tools/app/styles/style-070.css",
+      "beforeSha256": "6483e75bb32048d3a4bbe374031395ea0643b8d35e80686ac1c1ff7f26796f5f",
+      "afterSha256": "a3e34e8df35c218f43f8e140d66fa8d839aaca243e5f95f4b193dbc6f604de45",
+      "edits": [
+        [
+          2210,
+          2213,
+          "capitaliz"
+        ],
+        [
+          2261,
+          2972,
+          ""
+        ],
+        [
+          3005,
+          3126,
+          "forecast-action"
+        ],
+        [
+          7922,
+          7922,
+          ", .point-summary .point-depth-scale"
+        ],
+        [
+          7982,
+          7984,
+          "108"
+        ],
+        [
+          8048,
+          8048,
+          ".point-depth-inline .point-depth-scale { height: 76px; }\n"
+        ],
+        [
+          9433,
+          9588,
+          "--stage-size: minmax(0,1fr);\n  --depth-size: minmax(0,.8fr);\n  grid-template-columns: var(--stage-size) var(--depth-size) auto;\n  gap: clamp(12px, 3vw, 3"
+        ],
+        [
+          9629,
+          9637,
+          "4px clamp(14px, 2.5vw, 28px)"
+        ],
+        [
+          9737,
+          11504,
+          "}\n.point-summary[data-viewing=\"depth\"] {\n  grid-template-columns: var(--depth-size) auto var(--stage-size);\n}\n.point-summary[data-viewing=\"depth\"] .point-forecast-reading { order: -2; }\n.point-summary[data-viewing=\"depth\"] .point-depth-scale { order: -1; }\n.point-summary[data-viewing=\"depth\"] .point-stage {\n  text-align: right;\n  border-right: 0;\n  border-left: 1px solid var(--point-border);\n"
+        ],
+        [
+          11665,
+          11665,
+          ".point-stage, .point-summary .point-forecast-reading {\n  display: grid;\n  align-content: center;\n  gap: 4px;\n  line-height: 1.25;\n}\n.point-stage {\n  border-right: 1px solid var(--point-border);\n}\n.point-caption, .point-level, .point-ground {\n  color: var(--point-muted);\n  font-size: clamp(14px, 1.35vw, 17px);\n  font-weight: 550;\n}\n.point-level { color: var(--point-ink); }\n.point-summary .point-forecast-reading strong, .point-summary .point-band {\n  color: var(--point-color,var(--point-cyan));\n  font-size: clamp(26px, 3.25vw, 40px);\n  line-height: 1.13;\n  font-weight: 750;\n  letter-spacing: -.035em;\n}\n.point-summary .point-forecast-reading.missing strong { color: var(--point-muted); font-size: clamp(18px, 2.6vw, 30px); }\n.point-summary .missing .point-ground { font-size: 13px; }\n"
+        ],
+        [
+          16131,
+          17036,
+          " gap: 8px; padding: 12px; }\n  .point-summary .point-depth-scale { height: 94px; }\n  .point-summary .point-band, .point-summary .point-forecast-reading strong { font-size: clamp(21px, 5.45vw, 29px); }\n  .point-summary .point-forecast-reading.missing strong { font-size: clamp(14px, 3.8vw, 18px); }\n  .point-caption, .point-level, .point-ground { font-size: clamp(12px, 3.35"
+        ],
+        [
+          17288,
+          17359,
+          "--stage-size: minmax(0,1.16fr); --depth-size: minmax(0,.89fr); gap: 7px; padding: 9px 8px; }\n  /* Keep the longest stage and depth labels within the figure's height\n     while scrubbing, including before the map font loads. */\n  .point-stage, .point-summary .point-forecast-reading { gap: 3px; }\n  .point-summary .point-band { font-size: max(16px, 5.2vw); }\n  .point-summary .point-depth-scale { height: 83px; }\n  .point-summary .point-depth-scale text { font-size: 17"
+        ],
+        [
+          18317,
+          18367,
+          " { font-size: 18"
+        ],
+        [
+          18537,
+          18740,
+          "depth-scale { height: 72"
+        ],
+        [
+          19184,
+          21052,
+          "@media (max-height: 46"
+        ],
+        [
+          21454,
+          22557,
+          " gap: 8px; padding: 4px 10px; }\n  .point-stage, .point-summary .point-forecast-reading { gap: 1px; }\n  .point-caption, .point-level, .point-ground { font-size: 11px; }\n  .point-summary .point-band, .point-summary .point-forecast-reading strong { font-size: 18px; }\n  .point-summary .point-forecast-reading.missing strong { font-size: 15px; }\n  .point-summary .point-depth-scale { height: 61px"
+        ],
+        [
+          22685,
+          22700,
+          ""
+        ],
+        [
+          24393,
+          24456,
+          " { fill: Highlight"
+        ]
+      ]
+    },
+    {
+      "source": "assets/styles/app-05.css",
+      "beforeSha256": "cab71054fcc71dfd42cec3dd6de39ed08fdd1f7e39eea7eca16fa49e89346d33",
+      "afterSha256": "ce2273bb036e84711a221fcd8962e61ea6712ffa828b4daf1848b2b3292f8053",
+      "edits": [
+        [
+          335016,
+          335019,
+          "capitaliz"
+        ],
+        [
+          335067,
+          335778,
+          ""
+        ],
+        [
+          335811,
+          335932,
+          "forecast-action"
+        ],
+        [
+          340728,
+          340728,
+          ", .point-summary .point-depth-scale"
+        ],
+        [
+          340788,
+          340790,
+          "108"
+        ],
+        [
+          340854,
+          340854,
+          ".point-depth-inline .point-depth-scale { height: 76px; }\n"
+        ],
+        [
+          342239,
+          342394,
+          "--stage-size: minmax(0,1fr);\n  --depth-size: minmax(0,.8fr);\n  grid-template-columns: var(--stage-size) var(--depth-size) auto;\n  gap: clamp(12px, 3vw, 3"
+        ],
+        [
+          342435,
+          342443,
+          "4px clamp(14px, 2.5vw, 28px)"
+        ],
+        [
+          342543,
+          344310,
+          "}\n.point-summary[data-viewing=\"depth\"] {\n  grid-template-columns: var(--depth-size) auto var(--stage-size);\n}\n.point-summary[data-viewing=\"depth\"] .point-forecast-reading { order: -2; }\n.point-summary[data-viewing=\"depth\"] .point-depth-scale { order: -1; }\n.point-summary[data-viewing=\"depth\"] .point-stage {\n  text-align: right;\n  border-right: 0;\n  border-left: 1px solid var(--point-border);\n"
+        ],
+        [
+          344471,
+          344471,
+          ".point-stage, .point-summary .point-forecast-reading {\n  display: grid;\n  align-content: center;\n  gap: 4px;\n  line-height: 1.25;\n}\n.point-stage {\n  border-right: 1px solid var(--point-border);\n}\n.point-caption, .point-level, .point-ground {\n  color: var(--point-muted);\n  font-size: clamp(14px, 1.35vw, 17px);\n  font-weight: 550;\n}\n.point-level { color: var(--point-ink); }\n.point-summary .point-forecast-reading strong, .point-summary .point-band {\n  color: var(--point-color,var(--point-cyan));\n  font-size: clamp(26px, 3.25vw, 40px);\n  line-height: 1.13;\n  font-weight: 750;\n  letter-spacing: -.035em;\n}\n.point-summary .point-forecast-reading.missing strong { color: var(--point-muted); font-size: clamp(18px, 2.6vw, 30px); }\n.point-summary .missing .point-ground { font-size: 13px; }\n"
+        ],
+        [
+          348937,
+          349842,
+          " gap: 8px; padding: 12px; }\n  .point-summary .point-depth-scale { height: 94px; }\n  .point-summary .point-band, .point-summary .point-forecast-reading strong { font-size: clamp(21px, 5.45vw, 29px); }\n  .point-summary .point-forecast-reading.missing strong { font-size: clamp(14px, 3.8vw, 18px); }\n  .point-caption, .point-level, .point-ground { font-size: clamp(12px, 3.35"
+        ],
+        [
+          350094,
+          350165,
+          "--stage-size: minmax(0,1.16fr); --depth-size: minmax(0,.89fr); gap: 7px; padding: 9px 8px; }\n  /* Keep the longest stage and depth labels within the figure's height\n     while scrubbing, including before the map font loads. */\n  .point-stage, .point-summary .point-forecast-reading { gap: 3px; }\n  .point-summary .point-band { font-size: max(16px, 5.2vw); }\n  .point-summary .point-depth-scale { height: 83px; }\n  .point-summary .point-depth-scale text { font-size: 17"
+        ],
+        [
+          351123,
+          351173,
+          " { font-size: 18"
+        ],
+        [
+          351343,
+          351546,
+          "depth-scale { height: 72"
+        ],
+        [
+          351990,
+          353858,
+          "@media (max-height: 46"
+        ],
+        [
+          354260,
+          355363,
+          " gap: 8px; padding: 4px 10px; }\n  .point-stage, .point-summary .point-forecast-reading { gap: 1px; }\n  .point-caption, .point-level, .point-ground { font-size: 11px; }\n  .point-summary .point-band, .point-summary .point-forecast-reading strong { font-size: 18px; }\n  .point-summary .point-forecast-reading.missing strong { font-size: 15px; }\n  .point-summary .point-depth-scale { height: 61px"
+        ],
+        [
+          355491,
+          355506,
+          ""
+        ],
+        [
+          357199,
+          357262,
+          " { fill: Highlight"
+        ]
+      ]
+    },
+    {
+      "source": "index.html",
+      "beforeSha256": "89b4ddb6c84daa501aca9cab62fbba6ebfebc23a583132fd241136babb6b176f",
+      "afterSha256": "eb70445dde94dbe591d4a25627c91f06a037e1948a16010b1a2daf24cab82d12",
+      "edits": [
+        [
+          42565,
+          42580,
+          "ab71054fcc71dfd"
+        ],
+        [
+          73213,
+          73228,
+          "ab71054fcc71dfd"
+        ],
+        [
+          118616,
+          118716,
+          "4abf26988cea04b8\"></script>\n  <script defer src=\"./assets/point-depth-forecast.js?v=36ab3d3a29a09a43"
+        ]
+      ]
+    }
+  ]
+}

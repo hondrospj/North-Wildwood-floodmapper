@@ -51,14 +51,23 @@ assert.deepEqual(JSON.parse(JSON.stringify(vm.runInContext(legend[1], context)))
 for (const name of ['formatDepthQueryValue', 'getDepthQueryPopupHeading', 'buildDepthQueryValueHtml', 'buildPointDepthChartActionHtml', 'buildDepthQueryPopupHtml']) load(name);
 
 function displayedDepth(markup) {
-  const match = markup.match(/<div class="depth-query-value">([\s\S]*?)<\/div>/);
+  const match = markup.match(/<(span|div) class="depth-query-value">(<span class="depth-query-number">[^<]+<\/span>(?: <span class="depth-query-unit">(?:in|ft)<\/span>)?)<\/\1>/);
   assert.ok(match, 'The popup must contain a depth reading');
-  return match[1].replace(/<[^>]+>/g, '');
+  return match[2].replace(/<[^>]+>/g, '');
 }
 
 for (const [depth, text] of [[0, '0 in'], [0.5, '6 in'], [1, '1.00 ft'], [null, 'N/A']]) {
   assert.equal(displayedDepth(context.buildDepthQueryPopupHtml(depth)), text);
 }
+context.getPointDepthChartTitle = () => 'Visualize this flood';
+const action = context.buildDepthQueryPopupHtml(0.5);
+assert.equal(displayedDepth(action), '6 in');
+assert.equal(action.match(/<button/g)?.length, 1, 'The depth and action share one focus stop');
+assert.match(action, /<button class="point-forecast-action point-visualize-entry"[^>]+aria-haspopup="dialog"[^>]*>[^]*depth-query-number[^]*Visualize this flood[^]*→[^]*<\/button>/);
+context.currentFloodLayer = {_floodmapperFrame:{dataMode:'observed'}};
+assert.doesNotMatch(context.buildDepthQueryPopupHtml(0.5), /point-visualize-entry/);
+context.currentFloodLayer = null;
+delete context.getPointDepthChartTitle;
 assert.equal(context.formatDepthQueryValue(0.1), '0–1.2 in');
 assert.equal(context.formatDepthQueryValue(0.10001), '1.2 in');
 load('finiteStructureNumber');

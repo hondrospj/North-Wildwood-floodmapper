@@ -13,7 +13,7 @@ try {
     <button type="button" data-location="0">First property</button>
     <button type="button" data-location="1">Second property</button>
     <div class="leaflet-popup"><a class="leaflet-popup-close-button" aria-label="Close map popup">×</a><section class="building-info-card"><h3>10 Example St</h3>
-      <button class="point-forecast-action">Flood Forecast</button></section></div></main>`);
+      <button class="point-forecast-action">Visualize this flood</button></section></div></main>`);
   await page.addScriptTag({path:fileURLToPath(new URL("../assets/modal-focus.js",import.meta.url))});
   for (const sheet of ["style-053.css", "style-070.css"]) {
     await page.addStyleTag({path:fileURLToPath(new URL("./app/styles/" + sheet,import.meta.url))});
@@ -55,10 +55,10 @@ try {
     });
   });
   await page.addScriptTag({path:fileURLToPath(new URL("../assets/point-depth-forecast.js",import.meta.url))});
-  const open = () => page.locator("#app").getByRole("button",{name:"Flood Forecast"}).click();
+  const open = () => page.locator("#app").getByRole("button",{name:"Visualize this flood"}).click();
   const close = () => page.getByRole("dialog").getByRole("button",{name:/close (forecast|chart)/i}).click();
   await open();
-  const dialog = page.getByRole("dialog",{name:"Flood Forecast"});
+  const dialog = page.getByRole("dialog",{name:"Visualize this flood"});
   await dialog.locator(".point-forecast-plot svg").waitFor();
   assert.doesNotMatch(await dialog.textContent(), /10 Example St|39\.001|-74\.801|Mean|Likely/i);
   assert.equal(await dialog.locator("small").count(), 0);
@@ -80,10 +80,20 @@ try {
   const stageChart = dialog.getByRole("button",{name:"Town stage"});
   const depthChart = dialog.getByRole("button",{name:"Local depth"});
   const peakControl = dialog.getByRole("button",{name:"Show peak"});
+  const townPeak = dialog.getByRole("button",{name:"Town peak"});
+  const slider = dialog.getByRole("slider");
+  const peakTime = dialog.locator(".point-peak-time");
+  const peakDepth = dialog.locator(".point-peak-depth");
+  const peakNote = dialog.locator(".point-peak-note");
   const band = dialog.locator(".point-band");
   const line = dialog.locator(".point-waterline");
   const durations = () => dialog.locator(".point-duration b").allTextContents();
   const heading = dialog.locator(".point-duration-heading");
+  assert.equal(await dialog.locator(".point-scene .point-car").isVisible(),true);
+  assert.equal(await dialog.locator(".point-scene .point-person").isVisible(),true);
+  assert.equal(await peakTime.getAttribute("datetime"),"2026-12-03T12:15:00.000Z");
+  assert.equal(await peakDepth.textContent(),"1.00 ft");
+  assert.equal(await peakNote.textContent(),"Gaps in forecast");
   assert.equal(await depthChart.getAttribute("aria-pressed"),"true","Open on this location");
   assert.equal(await stageChart.getAttribute("aria-pressed"),"false");
   assert.match(await heading.textContent(), /Time wet here by town stage/);
@@ -99,18 +109,27 @@ try {
   assert.deepEqual(await dialog.locator(".point-duration b").allTextContents(),["0.4 h","0.3 h","0 h"],
     "Split at actual threshold crossings, omitting gaps and isolated instants");
   assert.match(await dialog.locator(".point-duration-heading").textContent(), /Gaps excluded/);
-  await peakControl.click();
+  await townPeak.click();
   assert.equal(await band.textContent(),"Major");
   assert.equal(await dialog.locator("strong").textContent(),"0.80 ft");
   await depthChart.click();
   assert.equal(await band.textContent(),"Major","Switching charts retains the time");
   assert.deepEqual(await durations(),["0.3 h","0.3 h","0 h"],"Switching back restores point totals");
   assert.equal(await depthChart.getAttribute("aria-pressed"),"true");
+  assert.equal(await peakTime.getAttribute("datetime"),"2026-12-03T12:30:00.000Z",
+    "A later selection excludes the earlier, higher reading at this point");
+  assert.equal(await peakDepth.textContent(),"0.80 ft");
+  assert.equal(await dialog.locator(".point-peak").isDisabled(),true);
+  await slider.press("Home");
+  assert.equal(await peakTime.getAttribute("datetime"),"2026-12-03T12:15:00.000Z");
   await peakControl.click();
   assert.equal(await band.textContent(),"Moderate","Local depth peaks at a different time");
+  assert.equal(await line.getAttribute("y1"),"100");
+  await dialog.getByRole("button",{name:"Go back"}).click();
+  assert.equal(await dialog.locator("header time").getAttribute("datetime"),"2026-12-03T12:00:00.000Z");
+  await peakControl.click();
   assert.match(await dialog.locator(".point-forecast-line").getAttribute("d"), /C/, "Smooth contiguous depth without joining across missing observations");
   assert.equal((await dialog.locator(".point-forecast-line").getAttribute("d")).match(/M/g).length, 2, "Do not draw across missing samples");
-  const slider = dialog.getByRole("slider");
   assert.match(await slider.getAttribute("aria-valuetext"), /1.00 ft/);
   assert.equal(await dialog.locator("header time").getAttribute("datetime"), "2026-12-03T12:15:00.000Z",
     "Open on the forecast time actually displayed on the map");
@@ -128,6 +147,8 @@ try {
   await slider.press("ArrowRight");
   assert.match(await slider.getAttribute("aria-valuetext"), /Unavailable/);
   assert.equal(await band.textContent(),"Unavailable");
+  assert.equal(await peakTime.getAttribute("datetime"),"2026-12-03T13:15:00.000Z");
+  assert.equal(await peakNote.textContent(),"Gaps in forecast");
   assert.equal(await dialog.locator(".point-depth-scale").isVisible(),false,"Missing is not zero");
   assert.equal(await dialog.locator(".point-forecast-marker").isVisible(),false);
   assert.deepEqual(await dialog.boundingBox(), stableBox, "Scrubbing keeps the dialog still");
@@ -194,7 +215,7 @@ try {
   assert.deepEqual(await durations(),["—","—","—"],"No false zeroes while depth loads");
   assert.equal(await dialog.locator(".point-forecast-plot svg").count(),0);
   await stageChart.click();
-  await peakControl.click();
+  await townPeak.click();
   assert.equal(await band.textContent(),"Major","Read the town outlook before the point data arrive");
   assert.equal(await depthChart.isDisabled(),true);
   await page.evaluate(()=>window.finishOldPoint({}));
@@ -237,7 +258,7 @@ try {
   assert.deepEqual(await durations(),["<0.1 h","0 h","0 h"],"Only 2.5 wet minutes remain after the cutoff");
   await stageChart.click();
   assert.deepEqual(await durations(),["0.2 h","0 h","0 h"]);
-  await peakControl.click();
+  await townPeak.click();
   assert.equal(await dialog.locator("header time").getAttribute("datetime"),"2026-12-03T13:30:00.000Z");
   assert.equal(await band.textContent(),"Minor");
   await depthChart.click();
@@ -275,6 +296,33 @@ try {
   await open();
   assert.deepEqual(await durations(),["0 h","0 h","0 h"]);
   assert.equal(await dialog.locator(".point-peak").textContent(),"Dry here");
+  assert.equal(await peakTime.getAttribute("datetime"),null);
+  assert.equal(await peakDepth.textContent(),"Dry");
+  await close();
+
+  // The local peak follows the selected time, including the first tied maximum.
+  await page.evaluate(()=>{
+    const frame=window.currentFloodLayer._floodmapperFrame;
+    frame.series.forEach((r,i)=>{ r.value=[5,.1,.75,.75][i]; });
+  });
+  await open();
+  assert.equal(await peakDepth.textContent(),"0.75 ft");
+  assert.equal(await peakTime.getAttribute("datetime"),"2026-12-03T14:00:00.000Z");
+  assert.equal(await peakNote.textContent(),"1 h later");
+  await peakControl.click();
+  assert.equal(await peakNote.textContent(),"At peak");
+  assert.equal(await line.getAttribute("y1"),"105");
+  await slider.press("End");
+  assert.equal(await peakTime.getAttribute("datetime"),"2026-12-03T15:00:00.000Z");
+  assert.equal(await peakNote.textContent(),"At peak");
+  await close();
+  await page.evaluate(()=>{
+    const frame=window.currentFloodLayer._floodmapperFrame;
+    frame.entry={...frame.entry,time:frame.entry.time+60000};
+  });
+  await open();
+  assert.match(await dialog.textContent(), /forecast time is unavailable/i);
+  assert.equal(await dialog.locator(".point-scene").count(),0,"Never silently show another timestamp");
   await close();
 
   // Selecting a monthly high can leave the calendar on a different date. The

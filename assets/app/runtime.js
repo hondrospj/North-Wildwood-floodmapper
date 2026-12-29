@@ -12895,10 +12895,13 @@ function formatSelectedObservedDate(dateStr) {
       }
     }
 
-    function buildPointDepthChartActionHtml() {
+    function buildPointDepthChartActionHtml(reading = "") {
       if (typeof getPointDepthChartTitle !== "function") return "";
-      return '<button class="point-forecast-action" type="button" aria-haspopup="dialog" data-focus-restore-key="point-forecast">' +
-        escapeTownAddressHtml(getPointDepthChartTitle()) + ' <span aria-hidden="true">↗</span></button>';
+      const label = escapeTownAddressHtml(getPointDepthChartTitle());
+      // One focus target lets the numeric reading and the action open the same point.
+      return '<button class="point-forecast-action' + (reading ? ' point-visualize-entry' : '') +
+        '" type="button" aria-haspopup="dialog" data-focus-restore-key="point-forecast">' + reading +
+        '<span class="point-forecast-label">' + label + ' <span aria-hidden="true">→</span></span></button>';
     }
 
     function buildHouseAlertPopup(feature) {
@@ -14324,10 +14327,13 @@ function formatSelectedObservedDate(dateStr) {
     function buildDepthQueryPopupHtml(depth) {
       const value = formatDepthQueryValue(depth);
       const scale = typeof getPointDepthScaleHtml === "function" ? getPointDepthScaleHtml(depth) : "";
+      const reading = '<span class="point-depth-inline"><span class="depth-query-value">' +
+        buildDepthQueryValueHtml(value) + '</span>' + scale + '</span>';
+      const forecast = (currentFloodLayer?._floodmapperFrame?.dataMode || currentDataMode) === "forecast";
+      const action = buildPointDepthChartActionHtml(forecast ? reading : "");
       return '<div class="depth-query-popup" role="status" aria-live="polite">' +
-        '<h3>' + getDepthQueryPopupHeading() + '</h3><div class="point-depth-inline">' +
-        '<div class="depth-query-value">' + buildDepthQueryValueHtml(value) + '</div>' + scale + '</div>' +
-        buildPointDepthChartActionHtml() + '</div>';
+        '<h3>' + getDepthQueryPopupHeading() + '</h3>' +
+        (forecast && action ? action : reading + action) + '</div>';
     }
 
     function updatePersistentDepthQueryPopup(options = {}) {

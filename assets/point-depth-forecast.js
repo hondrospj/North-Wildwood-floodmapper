@@ -12,7 +12,7 @@
   window.getPointDepthChartTitle = function (mode = displayedMode()) {
     if (mode === "observed") return "Depth Reanalysis";
     if (mode === "return-interval") return "Modeled Depth";
-    return "Flood Forecast";
+    return "Visualize this flood";
   };
 
   function isCrestOnly(entry) {
@@ -85,6 +85,123 @@
     if (displayedMode() !== "forecast" || !Number.isFinite(depth)) return "";
     return depthScale(depth, depth);
   };
+
+  // The car, person and water all share one linear scale. Ground is y=120.
+  // One foot is 20 SVG units. Extend above head height for deeper forecasts.
+  function floodScene(ceiling) {
+    const extra = Math.max(0, ceiling - 6) * 20;
+    const wheel = x => `<g transform="translate(${x} 99)">
+      <circle r="21" fill="#081221"/><circle r="15" fill="#9db1c9"/>
+      <circle r="12.5" fill="#293e59"/>
+      <path d="M0-12V12M-12 0H12M-8.5-8.5L8.5 8.5M8.5-8.5L-8.5 8.5" stroke="#bdcbde" stroke-width="3"/>
+      <circle r="4.5" fill="#637995" stroke="#e3eefb" stroke-width="1.5"/>
+    </g>`;
+    return `<svg class="point-depth-scale point-scene" viewBox="0 ${-extra - 7} 478 ${extra + 159}"
+        role="img" aria-label="Depth compared with a 4.8 foot sedan and a six-foot person" focusable="false">
+      <defs>
+        <linearGradient id="point-paint" x2="0" y2="1">
+          <stop stop-color="#f5f9ff"/><stop offset=".55" stop-color="#cbdcec"/>
+          <stop offset=".61" stop-color="#ecf5ff"/><stop offset="1" stop-color="#7994b2"/>
+        </linearGradient>
+        <linearGradient id="point-glass" x2=".15" y2="1">
+          <stop stop-color="#59728d"/><stop offset=".72" stop-color="#263d57"/><stop offset="1" stop-color="#112237"/>
+        </linearGradient>
+        <linearGradient id="point-water-fill" x2="0" y2="1">
+          <stop stop-color="#12c9f5" stop-opacity=".68"/><stop offset="1" stop-color="#057bd4" stop-opacity=".88"/>
+        </linearGradient>
+      </defs>
+      <path class="point-depth-rule" d="M47 ${-extra}V120M40 0H47M43 20H47M43 40H47M40 60H47M43 80H47M43 100H47M40 120H472"/>
+      <g text-anchor="end"><text x="36" y="6">6 ft</text><text x="36" y="66">3 ft</text><text x="36" y="126">0</text></g>
+      <path class="point-level-guide" d="M51 0H474 M51 60H474"/>
+      <g class="point-car">
+        <path fill="#0a1425" d="M73 73H349V103H73Z"/>
+        <path fill="url(#point-paint)" d="M64 79L67 56Q68 52 82 52L110 49L151 29Q160 24 185 24H219Q246 24 268 39L295 56Q327 59 350 68L359 78L360 95Q357 101 338 102H329A25 25 0 0 0 279 102H151A25 25 0 0 0 101 102L72 97Q62 95 62 88Z"/>
+        <path fill="url(#point-glass)" stroke="#465d78" stroke-width="2.5" d="M111 54L156 33Q165 29 185 29H220Q244 29 262 41L286 56L160 56Z"/>
+        <path fill="#182b43" d="M186 29H195L199 56H183ZM143 39L149 36L158 56H150Z"/>
+        <path fill="#aecde9" opacity=".34" d="M161 33L179 30L163 55H155L151 39ZM202 30H233L215 55H194Z"/>
+        <path d="M124 58L134 66L157 91H264L272 67L267 58M191 58L193 91" fill="none" stroke="#829ab4" stroke-width="1.5"/>
+        <path d="M162 66H176M213 66H227M158 97H271" stroke="#58708b" stroke-width="3" stroke-linecap="round"/>
+        <path fill="#263e58" d="M257 57L254 50Q254 46 263 47Q271 47 270 53L266 58ZM338 89H360V97H342Z"/>
+        <path fill="#ff756a" d="M66 60L99 61L91 70H65Z"/>
+        <path fill="#fff5bf" d="M320 66L350 70L357 78L334 76Z"/>
+        ${wheel(126)}${wheel(304)}
+      </g>
+      <g class="point-person" transform="translate(416 0)">
+        <path fill="#e6b999" d="M-7 8Q-7 0 0 0T7 8L6 13L4 16V21H-4V16L-6 13Z"/>
+        <path fill="#4e392e" d="M-7 10Q-10 0 0 0T7 10L5 6L-4 5Z"/>
+        <path fill="#a9bdd9" d="M-13 57H13L11 83L9 114H2L0 71L-2 114H-10L-12 83Z"/>
+        <path fill="#f7fafc" d="M-10 113H-2V120H-17Q-18 116-10 113M2 113H10Q18 116 17 120H2Z"/>
+        <path fill="#e6b999" d="M-21 53H-16L-15 67Q-20 68-21 62ZM21 53H16L15 67Q20 68 21 62Z"/>
+        <path fill="#f0f6ff" d="M-5 18L0 22L5 18L14 21Q18 22 19 29L22 58H15L12 36L13 61H-13L-12 36L-15 58H-22L-19 29Q-18 22-14 21Z"/>
+        <path fill="#b7ccdf" d="M-12 34L-6 57L12 56V61H-13Z"/>
+      </g>
+      <rect class="point-water" x="47" y="120" width="426" height="0"/>
+      <line class="point-waterline" x1="40" x2="473" y1="120" y2="120" opacity="0"/>
+      <g text-anchor="middle"><text x="210" y="145">4.8 ft sedan</text><text x="416" y="145">6 ft person</text></g>
+    </svg>`;
+  }
+
+  // One maximum per suffix of the local time series. Later selections never
+  // pick an earlier crest. Ties retain the first matching timestamp.
+  function indexPointPeaks(rows) {
+    let peak = null, gap = false;
+    for (let i = rows.length - 1; i >= 0; i--) {
+      const row = rows[i];
+      if (!Number.isFinite(row.depth) || (i + 1 < rows.length && !continuous(row, rows[i + 1]))) gap = true;
+      if (row.depth > 0 && (!peak || row.depth >= peak.depth)) peak = row;
+      row.high = peak;
+      row.gap = gap;
+    }
+  }
+
+  function depthText(depth) {
+    return depth > 0 && depth * 12 < .05 ? "<0.1 in" : formatWaterDepth(depth);
+  }
+
+  function writeTimestamp(stamp, time, includeYear = false) {
+    stamp.dateTime = new Date(time).toISOString();
+    const label = formatFixedESTFromUtc(stamp.dateTime, includeYear);
+    const [date, clock] = label.split(/ (?=\d{1,2}:)/);
+    stamp.textContent = date;
+    if (clock) {
+      const timeOfDay = document.createElement("span");
+      timeOfDay.textContent = clock;
+      stamp.append(" ", timeOfDay);
+    }
+    return label;
+  }
+
+  function timeToPeak(ms) {
+    if (!ms) return "At peak";
+    const minutes = Math.round(ms / 60000);
+    const days = Math.floor(minutes / 1440);
+    const hours = Math.floor(minutes / 60) % 24;
+    const rest = minutes % 60;
+    return [days ? days + " d" : "", hours ? hours + " h" : "", rest ? rest + " min" : "", "later"].filter(Boolean).join(" ");
+  }
+
+  function writePeak(host, row, state) {
+    const peak = row.high;
+    const when = host.querySelector(".point-peak-time");
+    const height = host.querySelector(".point-peak-depth");
+    const caption = host.querySelector(".point-peak-label");
+    const note = host.querySelector(".point-peak-note");
+    const waiting = state.depthNote === "Loading…";
+    const unknown = !state.hasDepth || row.gap;
+    caption.textContent = peak && row.gap ? "Highest known" : "Peak depth here";
+    height.textContent = peak ? depthText(peak.depth) : waiting ? "Loading…" : unknown ? "Unknown" : "Dry";
+    height.classList.toggle("no-peak", !peak);
+    if (peak) {
+      writeTimestamp(when, peak.time);
+      note.textContent = row.gap ? "Gaps in forecast" : timeToPeak(peak.time - row.time);
+    } else {
+      when.removeAttribute("datetime");
+      when.textContent = waiting ? "" : !state.hasDepth ? "No local estimate" :
+        row.gap ? "Gaps in forecast" : "No flooding here";
+      note.textContent = unknown ? "" : "From selected time";
+    }
+    return [caption.textContent, height.textContent, when.textContent, note.textContent].filter(Boolean).join(", ");
+  }
 
   function continuous(a, b) {
     const gap = b.time - a.time;
@@ -168,7 +285,13 @@
         <span class="point-caption">Depth here</span>
         <strong></strong><span class="point-ground">Above ground</span>
       </div>
-      ${depthScale(null, state.ceiling)}
+      <div class="point-local-peak" role="group" aria-label="Highest depth here from the selected time through the end of the forecast">
+        <span class="point-caption point-peak-label">Peak depth here</span>
+        <b class="point-peak-depth"></b>
+        <time class="point-peak-time"></time>
+        <span class="point-peak-note"></span>
+      </div>
+      ${floodScene(state.ceiling)}
     </div>
     <div class="point-durations" role="group" aria-label="${local ? "Time this point is forecast to be wet during each town flood stage" : "Time remaining at each town flood stage"}">
       <div class="point-duration-heading">${heading}${note ? ` <span>${note}</span>` : ""}</div>
@@ -212,12 +335,12 @@
       : state.depthNote === "Loading…" ? "At this point"
       : state.depthNote === "Outside modeled coverage" ? "Off grid" : state.depthNote;
     host.querySelector(".point-forecast-reading").classList.toggle("missing", !hasDepth);
-    return "Town flood stage " + band.textContent + (level ? ", " + level : "");
+    const summary = writePeak(host, row, state);
+    return "Town flood stage " + band.textContent + (level ? ", " + level : "") + ", " + summary;
   }
 
   function writeReading(host, row, mode, state) {
-    const trace = mode === "forecast" && row.depth > 0 && row.depth * 12 < .05;
-    const depth = trace ? "<0.1 in" : Number.isFinite(row.depth) ? formatWaterDepth(row.depth)
+    const depth = Number.isFinite(row.depth) ? (mode === "forecast" ? depthText(row.depth) : formatWaterDepth(row.depth))
       : state.depthNote === "Loading…" ? "Loading…" : "Unavailable";
     host.querySelector("strong").textContent = depth;
     const stamp = host.closest("dialog").querySelector("header time");
@@ -231,15 +354,7 @@
       stamp.textContent = formatSelectedObservedDate(row.date);
       return stamp.textContent + ", " + depth;
     }
-    stamp.dateTime = new Date(row.time).toISOString();
-    const label = formatFixedESTFromUtc(stamp.dateTime, mode === "observed");
-    const [date, clock] = label.split(/ (?=\d{1,2}:)/);
-    stamp.textContent = date;
-    if (clock) {
-      const timeOfDay = document.createElement("span");
-      timeOfDay.textContent = clock;
-      stamp.append(" ", timeOfDay);
-    }
+    const label = writeTimestamp(stamp, row.time, mode === "observed");
     if (mode === "forecast") {
       const stage = writeOutlook(host, row, state);
       return state.field === "depth" ? label + ", depth here " + depth + ", " + stage
@@ -337,7 +452,8 @@
       return;
     }
     const width = Math.max(230, Math.min(forecast ? 1040 : 620, Math.round(host.clientWidth) || 430));
-    const shortLandscape = window.matchMedia("(max-height: 460px) and (orientation: landscape)").matches;
+    const shortLandscape = window.matchMedia(forecast ? "(max-height: 540px) and (orientation: landscape)"
+      : "(max-height: 460px) and (orientation: landscape)").matches;
     const height = fittedHeight ?? (shortLandscape
       ? Math.max(80, Math.min(146, Math.round(window.innerHeight * (forecast ? .29 : .36))))
       : forecast ? (width < 400 ? (window.innerHeight < 610 ? 146 : 168) : 210) : width < 400 ? 178 : 198);
@@ -423,14 +539,30 @@
     const slider = host.querySelector("input");
     const marker = host.querySelector(".point-forecast-marker");
     const guide = host.querySelector(".point-forecast-guide");
+    const shortcut = host.querySelector(".point-peak");
+    const townPeak = stage && valid.reduce((best, row) => {
+      if (row.time < state.from) return best;
+      return !best || row.stage > best.stage ? row : best;
+    }, null);
     let selectedIndex = -1;
-    function select(index) {
+    function select(index, keepReturn = false) {
       const row = rows[index];
       slider.value = end > start ? (rows.length - 1) * (row.time - start) / (end - start) : index;
       if (index === selectedIndex) return;
+      if (!keepReturn) delete state.beforePeak;
       selectedIndex = index;
       state.time = row.time;
       slider.setAttribute("aria-valuetext", writeReading(host, row, mode, state));
+      if (shortcut) {
+        const target = stage ? townPeak : row.high;
+        const restore = !stage && state.beforePeak !== undefined && row.time !== state.beforePeak;
+        const same = target === row && !stage;
+        shortcut.disabled = !restore && (!target || same);
+        shortcut.textContent = restore ? "Go back" : same ? (row.gap ? "Highest" : "At peak") :
+          target ? (stage ? "Town peak" : "Show peak") : !stage && !row.gap ? "Dry here" : "No peak";
+        shortcut.title = restore ? "Return to the previous time" : stage ? "Highest remaining town water level" :
+          target ? "Highest available depth here from the selected time" : "No local peak available";
+      }
       guide.setAttribute("x1", x(row.time));
       guide.setAttribute("x2", x(row.time));
       marker.style.display = Number.isFinite(value(row)) ? "" : "none";
@@ -465,32 +597,29 @@
       selectAt(event);
     });
     svg.addEventListener("pointermove", event => { if (svg.hasPointerCapture(event.pointerId)) selectAt(event); });
-    select(Number.isFinite(state.time) ? nearest(state.time) : 0);
+    select(Number.isFinite(state.time) ? nearest(state.time) : 0, true);
     if (forecast) {
       // A note about wet time below minor or a wrapped date can use another
       // line. Fit the chart once, leaving the slider and tap targets intact.
-      if (fittedHeight === undefined && height > 88) {
+      const minHeight = shortLandscape || window.innerHeight < 610 ? 76 : 88;
+      if (fittedHeight === undefined && height > minHeight) {
         const dialog = host.closest("dialog");
         const overflow = dialog.scrollHeight - dialog.clientHeight;
         if (overflow > 0) {
-          return plotPointDepths(host, rows, state, mode, Math.max(88, height - overflow - 2));
+          return plotPointDepths(host, rows, state, mode, Math.max(minHeight, height - overflow - 2));
         }
       }
       selectView();
-      const peak = valid.reduce((best, row) => {
-        if (row.time < state.from || (!stage && value(row) === 0)) return best;
-        return !best || value(row) > value(best) ? row : best;
-      }, null);
-      const shortcut = host.querySelector(".point-peak");
-      if (!peak) {
-        shortcut.textContent = !stage && state.local.dry && max === 0 ? "Dry here" : "No peak";
-        if (!stage && state.local.dry) shortcut.title = "No water forecast at this point for the rest of the forecast";
-        shortcut.disabled = true;
-        return;
-      }
-      shortcut.title = stage ? "Highest remaining town water level" : "Deepest remaining water at this spot";
       shortcut.addEventListener("click", () => {
-        select(rows.indexOf(peak));
+        const row = rows[selectedIndex];
+        if (!stage && state.beforePeak !== undefined) {
+          select(nearest(state.beforePeak));
+        } else {
+          const peak = stage ? townPeak : row.high;
+          if (!peak) return;
+          if (!stage) state.beforePeak = row.time;
+          select(rows.indexOf(peak), !stage);
+        }
         slider.focus({preventScroll:true});
       });
     }
@@ -520,7 +649,7 @@
     const scenario = entry?.coastalScenario || currentForecastScenario;
     if (mode === "forecast") dialog.classList.add("point-outlook");
     const host = dialog.querySelector(".point-forecast-body");
-    if (mode === "forecast") host.textContent = "Loading flood forecast…";
+    if (mode === "forecast") host.textContent = "Loading depth at this point…";
     (document.fullscreenElement || document.body).appendChild(dialog);
     dialog.querySelector("button").addEventListener("click", () => dialog.close());
     dialog.addEventListener("close", () => dialog.remove(), { once: true });
@@ -544,6 +673,12 @@
         return;
       }
       const forecast = mode === "forecast";
+      if (forecast && (!Number.isFinite(selectedTime) || !entries.some(row => chartTime(row, mode) === selectedTime) ||
+          entries.some(row => (entry?.coastalRun && row.coastalRun && row.coastalRun !== entry.coastalRun) ||
+            (row.coastalScenario && row.coastalScenario !== scenario)))) {
+        host.textContent = "This forecast time is unavailable. Choose another time on the map.";
+        return;
+      }
       const rows = entries.map(entry => {
         const missing = entry.isMissingTimelineFrame || entry.isMissingObservedHour;
         const stage = forecast && !missing ? getStageValue(entry) : null;
@@ -628,6 +763,7 @@
       state.hasDepth = usable.some(row => Number.isFinite(row.depth));
       state.ceiling = Math.max(6, ...usable.map(row => row.depth ?? 0));
       if (forecast) {
+        indexPointPeaks(usable);
         state.local = floodOutlook(usable, state.from, state.limits, true);
         if (state.field === "depth") {
           render();
@@ -637,7 +773,7 @@
         // while the local point table was loading.
         const toggle = host.querySelector('[data-view="depth"]');
         if (toggle) toggle.disabled = !state.hasDepth;
-        if (state.ceiling > 6) host.querySelector(".point-depth-scale").outerHTML = depthScale(null, state.ceiling);
+        if (state.ceiling > 6) host.querySelector(".point-depth-scale").outerHTML = floodScene(state.ceiling);
         const row = usable.find(item => item.time === state.time) || usable[0];
         const value = writeReading(host, row, mode, state);
         host.querySelector("input")?.setAttribute("aria-valuetext", value);
