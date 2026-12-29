@@ -160,6 +160,23 @@ function restoreReleaseBytes(bytes, entry, scope) {
   return restored;
 }
 
+const SELECTED_DEPTH_PATH = "tools/fixtures/north-wildwood-20261229-selected-depth.json";
+const priorSelectedDepthSnapshot = Boolean(process.env.NWW_PARITY_ROOT) && process.argv.includes("--prior-selected-depth-snapshot");
+const selectedDepthText = fs.readFileSync(localPath(SELECTED_DEPTH_PATH));
+assert.equal(hashReleaseBytes(selectedDepthText), "cf4edcc3472a255b67869d15c96e533417d39ef251c94491add71725a9bdc0d9", "Retain the selected depth inverse");
+const selectedDepth = JSON.parse(selectedDepthText);
+assert.equal(selectedDepth.schemaVersion, 1);
+assert.equal(selectedDepth.baselineCommit, "dad369d3ab075f06344c4b46ec0e0426534eb6df");
+const selectedDepthFiles = new Map(selectedDepth.files.map(entry => [entry.source, entry]));
+function readBeforeSelectedDepth(relative) {
+  const bytes = fs.readFileSync(localPath(relative));
+  const entry = selectedDepthFiles.get(relative);
+  return priorSelectedDepthSnapshot || !entry ? bytes : restoreReleaseBytes(bytes, entry, "selected depth");
+}
+if (!priorSelectedDepthSnapshot) {
+  for (const entry of selectedDepth.files) readBeforeSelectedDepth(entry.source);
+}
+
 const FLOOD_VISUALIZATION_PATH = "tools/fixtures/north-wildwood-20261229-flood-visualization.json";
 const priorFloodVisualizationSnapshot = Boolean(process.env.NWW_PARITY_ROOT) && process.argv.includes("--prior-flood-visualization-snapshot");
 const floodVisualizationText = fs.readFileSync(localPath(FLOOD_VISUALIZATION_PATH));
@@ -169,7 +186,7 @@ assert.equal(floodVisualization.schemaVersion, 1);
 assert.equal(floodVisualization.baselineCommit, "373e26ac4e16dde18badc2bfe4592c6a89381dbe");
 const floodVisualizationFiles = new Map(floodVisualization.files.map(entry => [entry.source, entry]));
 function readBeforeFloodVisualization(relative) {
-  const bytes = fs.readFileSync(localPath(relative));
+  const bytes = readBeforeSelectedDepth(relative);
   const entry = floodVisualizationFiles.get(relative);
   return priorFloodVisualizationSnapshot || !entry ? bytes : restoreReleaseBytes(bytes, entry, "flood visualization");
 }
@@ -3216,6 +3233,7 @@ if (process.argv.includes("--self-test")) {
       SHARED_APP_PATH, ...sharedApp.files.map(file => file.source), ...sharedApp.added.map(file => file.source),
       FIRST_MAP_PAINT_PATH, ...firstMapPaint.files.map(file => file.source), ...firstMapPaint.added.map(file => file.source),
       DATA_DELIVERY_PATH, ...dataDelivery.files.map(file => file.source), ...dataDelivery.added.map(file => file.source),
+      SELECTED_DEPTH_PATH, ...selectedDepth.files.map(file => file.source),
       FLOOD_VISUALIZATION_PATH, ...floodVisualization.files.map(file => file.source),
       POINT_OUTLOOK_PATH, ...pointOutlook.files.map(file => file.source),
       TWO_FINGER_ZOOM_PATH, ...twoFingerZoom.files.map(file => file.source),
@@ -3259,7 +3277,8 @@ if (process.argv.includes("--self-test")) {
     const runRelease = (args = []) => spawnSync(process.execPath, [fileURLToPath(import.meta.url), ...args], {
       env: { ...process.env, NWW_PARITY_ROOT: scratch }, encoding: "utf8"
     });
-    const runBeforeFloodVisualization = (args = []) => runRelease(["--prior-flood-visualization-snapshot", ...args]);
+    const runBeforeSelectedDepth = (args = []) => runRelease(["--prior-selected-depth-snapshot", ...args]);
+    const runBeforeFloodVisualization = (args = []) => runBeforeSelectedDepth(["--prior-flood-visualization-snapshot", ...args]);
     const runBeforePointOutlook = (args = []) => runBeforeFloodVisualization(["--prior-point-outlook-snapshot", ...args]);
     const runBeforeTwoFingerZoom = (args = []) => runBeforePointOutlook(["--prior-two-finger-zoom-snapshot", ...args]);
     const runBeforeMapInteractions = (args = []) => runBeforeTwoFingerZoom(["--prior-map-interactions-snapshot", ...args]);
@@ -3307,12 +3326,21 @@ if (process.argv.includes("--self-test")) {
       }
     };
     assertMutationsRejected([
+      ["altered selected depth inverse", path.join(scratch, SELECTED_DEPTH_PATH), Buffer.concat([selectedDepthText, Buffer.from(" ")])],
+      ...selectedDepth.files.map(entry => {
+        const target = path.join(scratch, entry.source);
+        return ["unreviewed selected depth change in " + entry.source, target, Buffer.concat([fs.readFileSync(target), Buffer.from("\n")])];
+      })
+    ], runRelease);
+    for (const entry of selectedDepth.files) fs.writeFileSync(path.join(scratch, entry.source), readBeforeSelectedDepth(entry.source));
+    assert.equal(runBeforeSelectedDepth().status, 0, "The exact application before the selected depth must pass");
+    assertMutationsRejected([
       ["altered flood visualization inverse", path.join(scratch, FLOOD_VISUALIZATION_PATH), Buffer.concat([floodVisualizationText, Buffer.from(" ")])],
       ...floodVisualization.files.map(entry => {
         const target = path.join(scratch, entry.source);
         return ["unreviewed flood visualization change in " + entry.source, target, Buffer.concat([fs.readFileSync(target), Buffer.from("\n")])];
       })
-    ], runRelease);
+    ], runBeforeSelectedDepth);
     for (const entry of floodVisualization.files) fs.writeFileSync(path.join(scratch, entry.source), readBeforeFloodVisualization(entry.source));
     assert.equal(runBeforeFloodVisualization().status, 0, "The exact application before the flood visualization must pass");
     assertMutationsRejected([

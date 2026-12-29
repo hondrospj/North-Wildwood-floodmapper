@@ -504,10 +504,12 @@
 
     function buildDepthQueryPopupHtml(depth) {
       const value = formatDepthQueryValue(depth);
-      const scale = typeof getPointDepthScaleHtml === "function" ? getPointDepthScaleHtml(depth) : "";
-      const reading = '<span class="point-depth-inline"><span class="depth-query-value">' +
-        buildDepthQueryValueHtml(value) + '</span>' + scale + '</span>';
       const forecast = (currentFloodLayer?._floodmapperFrame?.dataMode || currentDataMode) === "forecast";
+      // Carry the actual reading, including sub-inch depths, without parsing a rounded label.
+      const snapshot = forecast && Number.isFinite(depth) && depth >= 0 && typeof lastRenderToken === "number"
+        ? ` data-depth-ft="${depth}" data-depth-frame="${lastRenderToken}"` : "";
+      const reading = '<span class="point-depth-inline"' + snapshot + '><span class="depth-query-value">' +
+        buildDepthQueryValueHtml(value) + '</span></span>';
       const action = buildPointDepthChartActionHtml(forecast ? reading : "");
       return '<div class="depth-query-popup" role="status" aria-live="polite">' +
         '<h3>' + getDepthQueryPopupHeading() + '</h3>' +

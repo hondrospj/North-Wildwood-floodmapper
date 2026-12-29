@@ -93,7 +93,9 @@ try {
   await page.keyboard.press("Tab");
   await expectFocus(page, forecast);
   await page.keyboard.press("Enter");
-  await expectFocus(page, "dialog.point-forecast-dialog[open] button[aria-label='Close chart']");
+  const closeLabel = await page.locator(forecast).evaluate(button =>
+    button.textContent.includes("Visualize this flood") ? "Close visualization" : "Close chart");
+  await expectFocus(page, `dialog.point-forecast-dialog[open] button[aria-label='${closeLabel}']`);
   await page.keyboard.press("Escape");
   await expectFocus(page, forecast);
   await page.keyboard.press("Tab");

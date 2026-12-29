@@ -1,0 +1,358 @@
+{
+  "schemaVersion": 1,
+  "baselineCommit": "dad369d3ab075f06344c4b46ec0e0426534eb6df",
+  "files": [
+    {
+      "source": "assets/point-depth-forecast.js",
+      "beforeSha256": "40ec626e019af499009a0c93152e57313291229e56e9c03f46678aa32f447e7a",
+      "afterSha256": "91de73cd17aeeee65bd50782208119b21c7341dd7a21281f1bc9206bd460cc7b",
+      "edits": [
+        [
+          3,
+          90,
+          "Forecast depth and wet time at the exact selected point, with town stages for context"
+        ],
+        [
+          2930,
+          3602,
+          "\n  const bandNames = { none: \"Below minor\", minor: \"Minor\", moderate: \"Moderate\", major: \"Major\" };\n  const bands = [\"minor\", \"moderate\", \"major\"];\n\n  // The silhouette runs from y=0 to y=120. Both the ruler and the waterline\n  // use 20 units per foot. Extend the view above the head for deeper water.\n  function depthScale(depth, ceiling = 6) {\n    const extra = Math.max(0, ceiling - 6) * 20;\n    const level = Number.isFinite(depth) ? Math.max(0, depth) * 20 : 0;\n    return `<svg class=\"point-depth-scale\" viewBox=\"0 ${-extra - 6} 92 ${extra + 132}\" aria-hidden=\"true\" focusable=\"false\">\n      <path class=\"point-depth-rule\" d=\"M37 0V120 M29 0H40 M32 20H37 M32 40H37 M29 60H37 M32 80H37 M32 100H37 M29 120H90\"/>\n      <text x=\"24\" y=\"5\" text-anchor=\"end\">6 ft</text>\n      <g class=\"point-person\">\n        <circle cx=\"63\" cy=\"8\" r=\"8\"/>\n        <path d=\"M59 16.5Q63 18 67 16.5L78 20Q82 21 83 27L87 58Q87 63 83 63Q80 63 79 59L74 32L74 61L73 113L78 116Q80 120 76 120H66L64 67H62L60 120H50Q46 120 48 116L53 113L52 61V32L47 59Q46 63 43 63Q39 63 39 58L43 27Q44 21 48 20Z\"/>\n      </g>\n      <rect class=\"point-water\" x=\"37\" y=\"${120-level}\" width=\"53\" height=\"${level}\"/>\n      <line class=\"point-waterline\" x1=\"32\" x2=\"90\" y1=\"${120-level}\" y2=\"${120-level}\" opacity=\"${level ? 1 : 0}\"/>\n    </svg>`;\n  }\n\n  window.getPointDepthScaleHtml = function (depth) {\n    if (displayedMode() !== \"forecast\" || !Number.isFinite(depth)) return \"\";\n    return depthScale(depth, depth);\n  };\n\n  // The car, person and water all share one linear scale. Ground is y=120.\n  // One foot is 20 SVG units. Extend above head height for deeper forecasts.\n  function floodScene(ceiling) {\n    const extra = Math.max(0, ceiling - 6) * 20;\n    const wheel = x => `<g transform=\"translate(${x} 99)\">\n      <circle r=\"21\" fill=\"#081221\"/><circle r=\"15\" fill=\"#9db1c9\"/>\n      <circle r=\"12.5\" fill=\"#293e59\"/>\n      <path d=\"M0-12V12M-12 0H12M-8.5-8.5L8.5 8.5M8.5-8.5L-8.5 8.5\" stroke=\"#bdcbde\" stroke-width=\"3\"/>\n      <circle r=\"4.5\" fill=\"#637995\" stroke=\"#e3eefb\" stroke-width=\"1.5\"/>\n    </g>`;\n    return `<svg class=\"point-depth-scale point-scene\" viewBox=\"0 ${-extra - 7} 478 ${extra + 159}\"\n        role=\"img\" aria-label=\"Depth compared with a 4.8 foot sedan"
+        ],
+        [
+          3692,
+          3880,
+          "paint\" x2=\"0\" y2=\"1\">\n          <stop stop-color=\"#f5f9ff\"/><stop offset=\".55\" stop-color=\"#cbdcec\"/>\n          <stop offset=\".61\" stop-color=\"#ecf5ff\"/><stop offset=\"1\" stop-color=\"#7994b2"
+        ],
+        [
+          3952,
+          4540,
+          "2=\".15\" y2=\"1\">\n          <stop stop-color=\"#59728d\"/><stop offset=\".72\" stop-color=\"#263d57\"/><stop offset=\"1\" stop-color=\"#112237"
+        ],
+        [
+          4660,
+          4743,
+          "12c9f5\" stop-opacity=\".68\"/><stop offset=\"1\" stop-color=\"#057bd4\" stop-opacity=\".88"
+        ],
+        [
+          4799,
+          8034,
+          "class=\"point-depth-rule\" d=\"M47 ${-extra}V120M40 0H47M43 20H47M43 40H47M40 60H47M43 80H47M43 100H47M40 120H472\"/>\n      <g text-anchor=\"end\"><text x=\"36\" y=\"6\">6 ft</text><text x=\"36\" y=\"66\">3 ft</text><text x=\"36\" y=\"126\">0</text></g>\n      <path class=\"point-level-guide\" d=\"M51 0H474 M51 60H474\"/>\n      <g class=\"point-car\">\n        <path fill=\"#0a1425\" d=\"M73 73H349V103H73Z\"/>\n        <path fill=\"url(#point-paint)\" d=\"M64 79L67 56Q68 52 82 52L110 49L151 29Q160 24 185 24H219Q246 24 268 39L295 56Q327 59 350 68L359 78L360 95Q357 101 338 102H329A25 25 0 0 0 279 102H151A25 25 0 0 0 101 102L72 97Q62 95 62 88Z\"/>\n        <path fill=\"url(#point-glass)\" stroke=\"#465d78\" stroke-width=\"2.5\" d=\"M111 54L156 33Q165 29 185 29H220Q244 29 262 41L286 56L160 56Z\"/>\n        <path fill=\"#182b43\" d=\"M186 29H195L199 56H183ZM143 39L149 36L158 56H150Z\"/>\n        <path fill=\"#aecde9\" opacity=\".34\" d=\"M161 33L179 30L163 55H155L151 39ZM202 30H233L215 55H194Z\"/>\n        <path d=\"M124 58L134 66L157 91H264L272 67L267 58M191 58L193 91\" fill=\"none\" stroke=\"#829ab4\" stroke-width=\"1.5\"/>\n        <path d=\"M162 66H176M213 66H227M158 97H271\" stroke=\"#58708b\" stroke-width=\"3\" stroke-linecap=\"round\"/>\n        <path fill=\"#263e58\" d=\"M257 57L254 50Q254 46 263 47Q271 47 270 53L266 58ZM338 89H360V97H342Z\"/>\n        <path fill=\"#ff756a\" d=\"M66 60L99 61L91 70H65Z\"/>\n        <path fill=\"#fff5bf\" d=\"M320 66L350 70L357 78L334 76Z\"/>\n        ${wheel(126)}${wheel(304)}"
+        ],
+        [
+          8097,
+          9703,
+          "416 0)\">\n        <path fill=\"#e6b999\" d=\"M-7 8Q-7 0 0 0T7 8L6 13L4 16V21H-4V16L-6 13Z\"/>\n        <path fill=\"#4e392e\" d=\"M-7 10Q-10 0 0 0T7 10L5 6L-4 5Z\"/>\n        <path fill=\"#a9bdd9\" d=\"M-13 57H13L11 83L9 114H2L0 71L-2 114H-10L-12 83Z\"/>\n        <path fill=\"#f7fafc\" d=\"M-10 113H-2V120H-17Q-18 116-10 113M2 113H10Q18 116 17 120H2Z\"/>\n        <path fill=\"#e6b999\" d=\"M-21 53H-16L-15 67Q-20 68-21 62ZM21 53H16L15 67Q20 68 21 62Z\"/>\n        <path fill=\"#f0f6ff\" d=\"M-5 18L0 22L5 18L14 21Q18 22 19 29L22 58H15L12 36L13 61H-13L-12 36L-15 58H-22L-19 29Q-18 22-14 21Z\"/>\n        <path fill=\"#b7ccdf\" d=\"M-12 34L-6 57L12 56V61H-13Z"
+        ],
+        [
+          9750,
+          9984,
+          "x=\"47\" y=\"120\" width=\"426\" height=\"0\"/>\n      <line class=\"point-waterline\" x1=\"40\" x2=\"473\" y1=\"120\" y2=\"120\" opacity=\"0\"/>\n      <g text-anchor=\"middle\"><text x=\"210\" y=\"145\">4.8 ft sedan</text><text x=\"416\" y=\"145\">6 ft person</text></g"
+        ],
+        [
+          9999,
+          9999,
+          "  }\n\n  // One maximum per suffix of the local time series. Later selections never\n  // pick an earlier crest. Ties retain the first matching timestamp.\n  function indexPointPeaks(rows) {\n    let peak = null, gap = false;\n    for (let i = rows.length - 1; i >= 0; i--) {\n      const row = rows[i];\n      if (!Number.isFinite(row.depth) || (i + 1 < rows.length && !continuous(row, rows[i + 1]))) gap = true;\n      if (row.depth > 0 && (!peak || row.depth >= peak.depth)) peak = row;\n      row.high = peak;\n      row.gap = gap;\n    }\n  }\n\n  function depthText(depth) {\n    return depth > 0 && depth * 12 < .05 ? \"<0.1 in\" : formatWaterDepth(depth);\n"
+        ],
+        [
+          10448,
+          10448,
+          "  function timeToPeak(ms) {\n    if (!ms) return \"At peak\";\n    const minutes = Math.round(ms / 60000);\n    const days = Math.floor(minutes / 1440);\n    const hours = Math.floor(minutes / 60) % 24;\n    const rest = minutes % 60;\n    return [days ? days + \" d\" : \"\", hours ? hours + \" h\" : \"\", rest ? rest + \" min\" : \"\", \"later\"].filter(Boolean).join(\" \");\n  }\n\n  function writePeak(host, row, state) {\n    const peak = row.high;\n    const when = host.querySelector(\".point-peak-time\");\n    const height = host.querySelector(\".point-peak-depth\");\n    const caption = host.querySelector(\".point-peak-label\");\n    const note = host.querySelector(\".point-peak-note\");\n    const waiting = state.depthNote === \"Loading…\";\n    const unknown = !state.hasDepth || row.gap;\n    caption.textContent = peak && row.gap ? \"Highest known\" : \"Peak depth here\";\n    height.textContent = peak ? depthText(peak.depth) : waiting ? \"Loading…\" : unknown ? \"Unknown\" : \"Dry\";\n    height.classList.toggle(\"no-peak\", !peak);\n    if (peak) {\n      writeTimestamp(when, peak.time);\n      note.textContent = row.gap ? \"Gaps in forecast\" : timeToPeak(peak.time - row.time);\n    } else {\n      when.removeAttribute(\"datetime\");\n      when.textContent = waiting ? \"\" : !state.hasDepth ? \"No local estimate\" :\n        row.gap ? \"Gaps in forecast\" : \"No flooding here\";\n      note.textContent = unknown ? \"\" : \"From selected time\";\n    }\n    return [caption.textContent, height.textContent, when.textContent, note.textContent].filter(Boolean).join(\", \");\n  }\n\n"
+        ],
+        [
+          10620,
+          10726,
+          "duration(ms) {\n    if (ms <= 0) return \"0 h\";\n    return ms < .05 * hour ? \"&lt;0.1 h\" : `${(ms / hour).toFixed(1)} h`;\n  }\n\n  // Town stage changes at each linear water-level crossing. Wet/dry is a\n  // sampled property of the selected cell. A change takes effect halfway\n  // between readings, matching the nearest reading shown by the slider.\n  function floodOutlook(rows, from, limits, local) {\n    const totals = [0, 0, 0, 0]; // Below minor, minor, moderate, major.\n    const windows = [];\n    let covered = 0;\n    for (let i = 1; i < rows.length; i++) {\n      const a = rows[i-1], b = rows[i];\n      if (b.time <= from || !continuous(a, b) ||\n          !Number.isFinite(a.stage) || !Number.isFinite(b.stage)) continue;\n      if (local && (!Number.isFinite(a.depth) || !Number.isFinite(b.depth))) continue;\n\n      let start = Math.max(a.time, from), end = b.time;\n      covered += end - start;\n      const span = b.time - a.time;\n      if (local) {\n        if (a.depth === 0 && b.depth === 0) continue;\n        const halfway = a.time + span / 2;\n        if (a.depth === 0) start = Math.max(start, halfway);\n        if (b.depth === 0) end = halfway;\n        if (end <= start) continue;\n      }\n\n      const cuts = [start, end];\n      if (a.stage !== b.stage) {\n        for (const level of limits) {\n          const at = a.time + span * (level - a.stage) / (b.stage - a.stage);\n          if (at > start && at < end) cuts.push(at);\n        }\n        if (cuts.length > 2) cuts.sort((x, y) => x - y);\n      }\n      for (let j = 1; j < cuts.length; j++) {\n        const lo = cuts[j-1], hi = cuts[j];\n        const mid = a.stage + (b.stage - a.stage) * ((lo + hi) / 2 - a.time) / span;\n        const band = mid < limits[0] ? 0 : mid < limits[1] ? 1 : mid < limits[2] ? 2 : 3;\n        totals[band] += hi - lo;\n        if (!local || !band) continue;\n        const prior = windows.at(-1);\n        if (prior?.end === lo && prior.band === band) prior.end = hi;\n        else windows.push({start:lo, end:hi, band});\n      }\n    }\n    return {\n      hours: totals.slice(1).map(ms => covered ? duration(ms) : \"—\"),\n      below: local && totals[0] > 0 ? duration(totals[0]) : \"\",\n      partial: covered < rows.at(-1).time - from,\n      dry: local && covered > 0 && covered === rows.at(-1).time - from && totals.every(ms => ms === 0),\n      windows\n    };\n  }\n\n  function outlookMarkup(state) {\n    const local = state.field === \"depth\";\n    const {limits,datum} = state;\n    const summary = local ? state.local : state.town;\n    const hours = summary?.hours || [\"—\",\"—\",\"—\"];\n    const note = [\n      summary?.below ? `${summary.below} wet below minor` : \"\",\n      summary?.partial && (!local || state.hasDepth) ? \"Gaps excluded\" : \"\"\n    ].filter(Boolean).join(\" · \");\n    const heading = local ? \"Time wet here by town stage\" : \"Time left at each town stage\";\n    return `<div class=\"point-summary\" data-viewing=\"${state.field}\">\n      <div class=\"point-stage\">\n        <span class=\"point-caption\">Town stage</span>\n        <b class=\"point-band\"></b>\n        <span class=\"point-level\"></span>\n      </div>\n      <div class=\"point-forecast-reading\">\n        <span class=\"point-caption\">Depth here</span>\n        <strong></strong><span class=\"point-ground\">Above ground</span>\n      </div>\n      <div class=\"point-local-peak\" role=\"group\" aria-label=\"Highest depth here from the selected time through the end of the forecast\">\n        <span class=\"point-caption point-peak-label\">Peak depth here</span>\n        <b class=\"point-peak-depth\"></b>\n        <time class=\"point-peak-time\"></time>\n        <span class=\"point-peak-note\"></span>\n      </div>\n      ${floodScene(state.ceiling)}\n    </div>\n    <div class=\"point-durations\" role=\"group\" aria-label=\"${local ? \"Time this point is forecast to be wet during each town flood stage\" : \"Time remaining at each town flood stage\"}\">\n      <div class=\"point-duration-heading\">${heading}${note ? ` <span>${note}</span>` : \"\"}</div>\n      ${bands.map((key,i) => `<div class=\"point-duration\" data-band=\"${key}\">\n        <span class=\"point-band-label\">${bandNames[key]}</span>\n        <b>${hours[i]}</b>\n        <span class=\"point-limit\">${Number(limits[i].toFixed(2))} ft ${datum}</span>\n      </div>`).join(\"\")}\n    </div>\n    <div class=\"point-views\">\n      <div role=\"group\" aria-label=\"Chart view\">\n        <button type=\"button\" data-view=\"depth\" aria-pressed=\"${local}\" ${state.hasDepth ? \"\" : \"disabled\"}>Local depth</button>\n        <button type=\"button\" data-view=\"stage\" aria-pressed=\"${!local}\">Town stage</button>\n      </div>\n      <button type=\"button\" class=\"point-peak\">Show peak</button>\n    </div>`;\n  }\n\n  function writeOutlook(host, row, state) {\n    const band = host.querySelector(\".point-band\");\n    const known = Number.isFinite(row.stage);\n    band.dataset.band = known ? row.band : \"\";\n    band.textContent = known ? bandNames[row.band] : \"Unavailable\";\n    const rounded = known && row.stage.toFixed(2);\n    // Avoid rounding an almost-at-threshold level into the next category.\n    const edge = known && state.limits.some(limit => row.stage < limit && Number(rounded) >= limit);\n    const level = known ? `${edge ? \"<\" : \"\"}${rounded} ft ${state.datum}` : \"\";\n    host.querySelector(\".point-level\").textContent = level;\n    const hasDepth = Number.isFinite(row.depth);\n    const scale = host.querySelector(\".point-depth-scale\");\n    scale.style.visibility = hasDepth ? \"\" : \"hidden\";\n    const height = hasDepth ? 20 * row.depth : 0;\n    const water = scale.querySelector(\".point-water\");\n    water.setAttribute(\"y\", 120 - height);\n    water.setAttribute(\"height\", height);\n    const line = scale.querySelector(\".point-waterline\");\n    line.setAttribute(\"y1\", 120 - height);\n    line.setAttribute(\"y2\", 120 - height);\n    line.setAttribute(\"opacity\", height > 0 ? 1 : 0);\n    host.querySelector(\".point-ground\").textContent = hasDepth ? \"Above ground\"\n      : state.depthNote === \"Loading…\" ? \"At this point\"\n      : state.depthNote === \"Outside modeled coverage\" ? \"Off grid\" : state.depthNote;\n    host.querySelector(\".point-forecast-reading\").classList.toggle(\"missing\", !hasDepth);\n    const summary = writePeak(host, row, state);\n    return \"Town flood stage \" + band.textContent + (level ? \", \" + level : \"\") + \", \" + summary;\n  }\n\n  function writeReading(host, row, mode, state) {\n    const depth = Number.isFinite(row.depth) ? (mode === \"forecast\" ? depthText(row.depth) : formatWaterDepth(row.depth))\n      : state.depthNote === \"Loading…\" ? \"Loading…\""
+        ],
+        [
+          11308,
+          11308,
+          "    if (mode === \"forecast\") {\n      const stage = writeOutlook(host, row, state);\n      return state.field === \"depth\" ? label + \", depth here \" + depth + \", \" + stage\n        : label + \", \" + stage + \", local depth \" + depth;\n    }\n"
+        ],
+        [
+          13337,
+          13606,
+          "function plotPointDepths(host, rows, state, mode, fittedHeight) {\n    const forecast = mode === \"forecast\";\n    const stage = state.field === \"stage\";\n    const value = row => row[state.field];\n    const valid = rows.filter(row => Number.isFinite(value(row)));\n    const selectView = () => {\n      for (const button of host.querySelectorAll(\"[data-view]\")) {\n        button.addEventListener(\"click\", () => {\n          if (button.dataset.view === state.field) return;\n          state.field = button.dataset.view;\n          plotPointDepths(host, rows, state, mode);\n          host.querySelector('button[data-view][aria-pressed=\"true\"]')?.focus({preventScroll:true});\n        });\n      }\n    };\n    if (forecast && !stage && !valid.length) {\n      // Never silently substitute a town forecast for a missing point.\n      host.innerHTML = outlookMarkup(state) + '<div class=\"point-local-message\" role=\"status\"></div>';\n      host.querySelector(\".point-local-message\").textContent = state.depthNote === \"Loading…\"\n        ? \"Loading depth at this point…\" : state.depthNote === \"Outside modeled coverage\"\n          ? \"This point is outside modeled coverage.\" : \"Depth at this point is unavailable.\";\n      host.querySelector(\".point-peak\").disabled = true;\n      selectView();\n      writeReading(host, rows.find(row => row.time === state.time) || rows[0], mode, state)"
+        ],
+        [
+          13632,
+          13737,
+          "if (!valid.length) {\n      host.textContent = forecast ? \"No forecast for this selection.\" : \"No depth estimate at this point.\";\n      return;\n    }\n    const reading = forecast ? outlookMarkup(state)\n      : '<div class=\"point-forecast-reading\"><strong></strong></div>';\n    if (rows.length === 1 || (!forecast && valid.length === 1)"
+        ],
+        [
+          13773,
+          13773,
+          "      host.querySelector(\".point-views\")?.remove();\n      host.querySelector(\".point-durations\")?.remove();\n"
+        ],
+        [
+          13864,
+          13864,
+          ", state"
+        ],
+        [
+          14187,
+          14669,
+          "forecast ? 1040 : 620, Math.round(host.clientWidth) || 430));\n    const shortLandscape = window.matchMedia(forecast ? \"(max-height: 540px) and (orientation: landscape)\"\n      : \"(max-height: 460px) and (orientation: landscape)\").matches;\n    const height = fittedHeight ?? (shortLandscape\n      ? Math.max(80, Math.min(146, Math.round(window.innerHeight * (forecast ? .29 : .36))))\n      : forecast ? (width < 400 ? (window.innerHeight < 610 ? 146 : 168) : 210) : width < 400 ? 178 : 198);\n    const left = stage ? 37 : 50, right = width - 10, bottom = height - (shortLandscape ? 21 : 28);\n    const limits = state.limits;\n    const max = Math.max(...valid.map(value));\n    const top = stage ? Math.max(limits[2] + .7, max + .35) : Math.max(.5, Math.ceil(max * 2) / 2);\n    const base = stage ? Math.floor(Math.min(0, ...valid.map(value))) : 0"
+        ],
+        [
+          14874,
+          14885,
+          "(level - base) / (top - base)"
+        ],
+        [
+          14983,
+          14992,
+          "value(row)"
+        ],
+        [
+          15179,
+          15211,
+          "// Linear water levels match the threshold crossings used in the hour totals.\n    const path = runs.map(segment => stage\n      ? \"M\" + segment.map(row => `${x(row.time).toFixed(2)} ${y(row.stage).toFixed(2)}`).join(\" L\")\n      :"
+        ],
+        [
+          15577,
+          15957,
+          "Line = (level, label, kind = \"\") =>\n      `<g data-band=\"${kind}\"><line x1=\"${left}\" x2=\"${right}\" y1=\"${y(level)}\" y2=\"${y(level)}\" class=\"point-forecast-grid\"/>${label === \"\" ? \"\" : `<text x=\"${left-6}\" y=\"${y(level)+4}\" text-anchor=\"end\">${label}</text>`}</g>`;\n    let grid;\n    if (stage) {\n      const spacing = y(limits[0]) - y(limits[1]);\n      const ticks = [base, (base + limits[0])/2];\n      grid = ticks.map(v => gridLine(v, Number(v.toFixed(1)))).join(\"\");\n      grid += limits.map((level, i) => {\n        const nextY = y(limits[i+1] ?? top);\n        const label = spacing >= 10 || i === 0 || (i === 2 && spacing >= 6) ? level : \"\";\n        return `<rect data-band=\"${bands[i]}\" class=\"point-shade\" x=\"${left}\" y=\"${nextY}\" width=\"${right-left}\" height=\"${y(level)-nextY}\"/>` +\n          gridLine(level, label, bands[i]);\n      }).join(\"\");\n    } else {\n      grid = [0,top/2,top].map(v => gridLine(v, Number(v.toFixed(2)) + (v === top ? \" ft\" : \"\"))).join(\"\");\n    }\n    if (forecast && !stage) {\n      // Shade precisely the wet intervals counted by the three cards.\n      grid += state.local.windows.map(window => {\n        const x0 = x(window.start), span = x(window.end) - x0;\n        return `<g data-band=\"${bands[window.band-1]}\" aria-hidden=\"true\">\n          <rect class=\"point-shade\" x=\"${x0}\" y=\"10\" width=\"${span}\" height=\"${bottom-10}\"/>\n          <rect class=\"point-wet-strip\" x=\"${x0}\" y=\"10\" width=\"${span}\" height=\"3\"/>\n        </g>`;\n      }).join(\"\");\n    }\n    const ticks = [start];\n    if (forecast && end - start >= 2 * 86400000) {\n      const day = 86400000;\n      const days = Math.round((end - start) / day);\n      const step = Math.ceil(days / Math.max(1, Math.floor((right - left) / 83)));\n      for (let i = step; i < days; i += step) {\n        if (right - x(start + i * day) >= 70) ticks.push(start + i * day);\n      }\n    }\n    ticks.push(end);\n    const elapsed = forecast && state.from > start ? x(Math.min(end, state.from)) - left : 0;\n    const sliderLabel = mode === \"observed\" ? \"Reanalysis time\" : mode === \"return-interval\" ? \"Storm time\" : \"Forecast time\";\n    const description = stage ? `Forecast town water level in feet ${state.datum}` :"
+        ],
+        [
+          16418,
+          16449,
+          "value(row))}\" r=\"2\"/>`).join(\"\")}\n        ${elapsed > 0 ? `<rect class=\"point-elapsed\" x=\"${left}\" y=\"10\" width=\"${elapsed}\" height=\"${bottom-10}\"><title>Earlier forecast hours</title></rect>` : \"\""
+        ],
+        [
+          16593,
+          16605,
+          "ticks"
+        ],
+        [
+          17035,
+          17035,
+          "    const shortcut = host.querySelector(\".point-peak\");\n    const townPeak = stage && valid.reduce((best, row) => {\n      if (row.time < state.from) return best;\n      return !best || row.stage > best.stage ? row : best;\n    }, null);\n"
+        ],
+        [
+          17088,
+          17088,
+          ", keepReturn = false"
+        ],
+        [
+          17265,
+          17265,
+          "      if (!keepReturn) delete state.beforePeak;\n"
+        ],
+        [
+          17395,
+          17398,
+          ", state));\n      if (shortcut) {\n        const target = stage ? townPeak : row.high;\n        const restore = !stage && state.beforePeak !== undefined && row.time !== state.beforePeak;\n        const same = target === row && !stage;\n        shortcut.disabled = !restore && (!target || same);\n        shortcut.textContent = restore ? \"Go back\" : same ? (row.gap ? \"Highest\" : \"At peak\") :\n          target ? (stage ? \"Town peak\" : \"Show peak\") : !stage && !row.gap ? \"Dry here\" : \"No peak\";\n        shortcut.title = restore ? \"Return to the previous time\" : stage ? \"Highest remaining town water level\" :\n          target ? \"Highest available depth here from the selected time\" : \"No local peak available\";\n      }"
+        ],
+        [
+          17534,
+          17595,
+          "value(row)) ? \"\" : \"none\";\n      if (Number.isFinite(value(row)"
+        ],
+        [
+          17684,
+          17693,
+          "value(row)"
+        ],
+        [
+          19253,
+          21025,
+          ", true);\n    if (forecast) {\n      // A note about wet time below minor or a wrapped date can use another\n      // line. Fit the chart once, leaving the slider and tap targets intact.\n      const minHeight = shortLandscape || window.innerHeight < 610 ? 76 : 88;\n      if (fittedHeight === undefined && height > minHeight) {\n        const dialog = host.closest(\"dialog\");\n        const overflow = dialog.scrollHeight - dialog.clientHeight;\n        if (overflow > 0) {\n          return plotPointDepths(host, rows, state, mode, Math.max(minHeight, height - overflow - 2));\n        }\n      }\n      selectView();\n      shortcut.addEventListener(\"click\", () => {\n        const row = rows[selectedIndex];\n        if (!stage && state.beforePeak !== undefined) {\n          select(nearest(state.beforePeak));\n        } else {\n          const peak = stage ? townPeak : row.high;\n          if (!peak) return;\n          if (!stage) state.beforePeak = row.time;\n          select(rows.indexOf(peak), !stage);\n        }\n        slider.focus({preventScroll:true});\n      });\n    }"
+        ],
+        [
+          21862,
+          21886,
+          ""
+        ],
+        [
+          21991,
+          22102,
+          "// Native dialog focus management also restores interaction when the chart closes"
+        ],
+        [
+          22155,
+          22847,
+          "dialog.setAttribute(\"aria-labelledby\", \"point-forecast-title\");\n    dialog.innerHTML = '<header><h2 id=\"point-forecast-title\"></h2><time></time><button class=\"centered-close-control\" type=\"button\" autofocus aria-label=\"Close chart\">×</button></header><div class=\"point-forecast-body\" role=\"status\">Loading depth…</div>';\n    dialog.querySelector(\"h2\").textContent = window.getPointDepthChartTitle(mode);"
+        ],
+        [
+          22920,
+          22920,
+          "    if (mode === \"forecast\") dialog.classList.add(\"point-outlook\");\n"
+        ],
+        [
+          22983,
+          22983,
+          "    if (mode === \"forecast\") host.textContent = \"Loading depth at this point…\";\n"
+        ],
+        [
+          23492,
+          23500,
+          "mode === \"forecast\""
+        ],
+        [
+          24184,
+          24296,
+          "const forecast = mode === \"forecast\";\n      if (forecast && (!Number.isFinite(selectedTime) || !entries.some(row => chartTime(row, mode) === selectedTime) ||\n          entries.some(row => (entry?.coastalRun && row.coastalRun && row.coastalRun !== entry.coastalRun) ||\n            (row.coastalScenario && row.coastalScenario !== scenario)))) {\n        host.textContent = \"This forecast time is unavailable. Choose another time on the map.\""
+        ],
+        [
+          24322,
+          24625,
+          ""
+        ],
+        [
+          24681,
+          24813,
+          "missing = entry.isMissingTimelineFrame || entry.isMissingObservedHour;\n        const stage = forecast && !missing ? getStageValue(entry) : null"
+        ],
+        [
+          25144,
+          25202,
+          "stage: Number.isFinite(stage) ? convertStageForDisplay(stage) : null,\n          band: Number.isFinite(stage) ? classifyFloodStageForDisplay(stage) : null,\n          depth: null, missing"
+        ],
+        [
+          25300,
+          25450,
+          "forecast && !usable.some(row => Number.isFinite(row.stage))) {\n        host.textContent = \"No forecast for this selection.\";\n        return;\n      }\n      const state = {time: selectedTime, field: \"depth\", ceiling: 6, depthNote: \"Loading…\""
+        ],
+        [
+          25522,
+          25592,
+          "active = document.activeElement;\n        const focus = !host.contains(active) ? null : active.matches(\"input\") ? \"input\"\n          : active.dataset.view ? `[data-view=\"${active.dataset.view}\"]` : \".point-peak\""
+        ],
+        [
+          25696,
+          25792,
+          "focus) host.querySelector(focus)?.focus({preventScroll:true});\n      }"
+        ],
+        [
+          25958,
+          26174,
+          "function watchSize() {\n        window.addEventListener(\"resize\", onResize);\n        dialog.addEventListener(\"close\", () => {\n          window.removeEventListener(\"resize\", onResize);\n          cancelAnimationFrame(resizeFrame);\n        }, { once: true });\n      }\n\n      // The town forecast does not depend on the selected cell's depth table.\n      // Keep it usable even when that table is slow, missing or outside the grid.\n      if (forecast) {\n        state.from = Math.max(Date.now(), usable[0].time);\n        state.datum = getDatumLabel();\n        const thresholds = getCurrentFloodThresholdsForDatum();\n        state.limits = bands.map(key => Number(thresholds[key]));\n        if (state.limits.some((v,i) => !Number.isFinite(v) || (i && v <= state.limits[i-1]))) {\n          throw new Error(\"Invalid town flood stages\");\n        }\n        state.town = floodOutlook(usable, state.from, state.limits, false);\n        render();\n        watchSize();\n      }\n      try {\n        const sample = await sampleDepthModel(location.lat, location.lng, true);\n        if (!open()) return;\n        if (!sample) {\n          if (!forecast) {\n            host.textContent = \"Outside modeled coverage.\";\n            return;\n          }\n          state.depthNote = \"Outside modeled coverage\";\n        } else {\n          await prepareStreetRetentionSample(sample, location, entries);\n          if (!open()) return;\n          rows.forEach((row, i) => {\n            if (row.missing || (forecast && !Number.isFinite(row.stage))) return;\n            const depth = getPointDepthForHydraulicEntry(sample, entries[i]);\n            if (Number.isFinite(depth) && depth >= 0) row.depth = depth;\n          });\n          state.depthNote = \"No estimate\";\n        }\n      } catch (error) {\n        if (!forecast) throw error;\n        state.depthNote = \"Depth unavailable\";\n        console.warn(\"Local forecast depth could not be loaded.\", error);\n      }\n      if (!open()) return;\n      if (!usable.length) usable = rows.filter(row => row.peak && row.date && Number.isFinite(row.depth)).slice(0, 1);\n      state.hasDepth = usable.some(row => Number.isFinite(row.depth));\n      state.ceiling = Math.max(6, ...usable.map(row => row.depth ?? 0));\n      if (forecast) {\n        indexPointPeaks(usable);\n        state.local = floodOutlook(usable, state.from, state.limits, true);\n        if (state.field === \"depth\") {\n          render();\n          return;\n        }\n        // Keep the user's time, focus and slider if they opened Town stage\n        // while the local point table was loading.\n        const toggle = host.querySelector('[data-view=\"depth\"]');\n        if (toggle) toggle.disabled = !state.hasDepth;\n        if (state.ceiling > 6) host.querySelector(\".point-depth-scale\").outerHTML = floodScene(state.ceiling);\n        const row = usable.find(item => item.time === state.time) || usable[0];\n        const value = writeReading(host, row, mode, state);\n        host.querySelector(\"input\")?.setAttribute(\"aria-valuetext\", value);\n      } else {\n        render();\n        watchSize();\n      }"
+        ],
+        [
+          26379,
+          26385,
+          "-depth chart"
+        ]
+      ]
+    },
+    {
+      "source": "tools/app/runtime/26-depth-queries.js",
+      "beforeSha256": "0b0450347cee2ad2324518ec541157e5ae2122f4e38e4395fa07b9048a14fe04",
+      "afterSha256": "9f1c5652a3eeb30c8c179c7f11730bbc6191e32177d33ea46788ab89f69f01ca",
+      "edits": [
+        [
+          22837,
+          22837,
+          "      const scale = typeof getPointDepthScaleHtml === \"function\" ? getPointDepthScaleHtml(depth) : \"\";\n      const reading = '<span class=\"point-depth-inline\"><span class=\"depth-query-value\">' +\n        buildDepthQueryValueHtml(value) + '</span>' + scale + '</span>';\n"
+        ],
+        [
+          22944,
+          23400,
+          ""
+        ]
+      ]
+    },
+    {
+      "source": "assets/app/runtime.js",
+      "beforeSha256": "614aaee4bc69ccac821daa5e03c69825fabce429a7693d63c72e7d99055d786f",
+      "afterSha256": "7939125e0832a4b80ffb3374fa15c652c489597525e247f6d1733ba4703f75b4",
+      "edits": [
+        [
+          673738,
+          673738,
+          "      const scale = typeof getPointDepthScaleHtml === \"function\" ? getPointDepthScaleHtml(depth) : \"\";\n      const reading = '<span class=\"point-depth-inline\"><span class=\"depth-query-value\">' +\n        buildDepthQueryValueHtml(value) + '</span>' + scale + '</span>';\n"
+        ],
+        [
+          673845,
+          674301,
+          ""
+        ]
+      ]
+    },
+    {
+      "source": "tools/app/styles/style-070.css",
+      "beforeSha256": "a3e34e8df35c218f43f8e140d66fa8d839aaca243e5f95f4b193dbc6f604de45",
+      "afterSha256": "a977ac253605fce4df4c16ff520c8055994d130cec965d13237d9325672a0d6a",
+      "edits": [
+        [
+          7587,
+          9028,
+          "Six-foot reference. The water is always a local depth, never a gauge height. */\n.point-depth-inline { display: flex; align-items: center; justify-content: space-between; gap: 4px; }\n.point-depth-inline:has(.point-depth-scale) .depth-query-value { font-size: clamp(28px, 8.75vw, 40px); gap: 4px; }\n.point-depth-inline .point-depth-scale {\n  display: block;\n  flex: none;\n  width: auto;\n  height: 76px;"
+        ],
+        [
+          9044,
+          9245,
+          "overflow: visible;\n  pointer-events: none;\n}\n.point-depth-scale .point-person { fill: #dce8fa; }\n.point-depth-scale text, .point-summary .point-depth-scale text { fill: #dce8fa; font: 650 15px system-ui, sans-serif; }\n.point-depth-inline .point-depth-scale text { font-size: 18px; }\n.point-depth-rule { fill: none; stroke: #a0b2cb; stroke-width: 1.5; }\n.point-water { fill: #039ddc; fill-opacity: .85; }\n.point-waterline { stroke: #7df9ff; stroke-width: 2.5; }\n\n/* Point outlook shares the map's native dialog, date, close control and slider. */\n.point-outlook {\n  --point-border: rgba(174,201,241,.21);\n  --point-muted: #bdcde2;\n  --point-cyan: #7df9ff;\n  --point-panel: #162337;\n  --point-ink: #f0f6ff;\n  background: #0c1626;\n  color: var(--point-ink);\n  padding: clamp(14px, 2.25vw, 28px);\n}\n.point-outlook [data-band=\"none\"] { --point-color: #73e0b8; }\n.point-outlook [data-band=\"minor\"] { --point-color: #fbbf24; }\n.point-outlook [data-band=\"moderate\"] { --point-color: #fb8293; }\n.point-outlook [data-band=\"major\"] { --point-color: #b69bff; }\n.point-outlook header {\n  grid-template-columns: auto minmax(0, 1fr) auto;\n  grid-template-areas: \"title stamp close\";\n  gap: 16px;\n}\n.point-outlook header h2 { font-size: clamp(23px, 2.2vw, 31px); }\n.point-outlook header time { text-align: right; font-size: clamp(18px, 1.9vw, 24px); }\n.point-outlook .point-forecast-body { margin-top: 16px; }\n.point-summary {\n  display: grid;\n  grid-template-columns: minmax(0,1fr) 50% minmax(0,1.12fr);\n  grid-template-areas: \"reading scene peak\" \"stage scene peak\";\n  gap: 10px clamp(10px, 1.8vw, 22px);\n  align-items: center;\n  padding: 16px 20px;\n  background: var(--point-panel);\n  border-radius: 15px;\n  border: 1px solid var(--point-border);\n  line-height: 1.2;\n}\n.point-summary .point-scene {\n  grid-area: scene;\n  width: 100%;\n  height: auto;\n  max-height: 208px;\n  margin: 0;\n  align-self: center;\n}\n.point-scene .point-water { fill: url(#point-water-fill); fill-opacity: 1; }\n.point-level-guide { fill: none; stroke: #94aecb; stroke-dasharray: 5 6; opacity: .35; }\n.point-summary .point-scene text { font-size: 17px; fill: #d2e2f5; font-weight: 600; }\n.point-summary .point-forecast-reading { grid-area: reading; }\n.point-summary .point-forecast-reading,\n.point-summary .point-local-peak, .point-stage {\n  display: grid;\n  align-content: center;\n  min-width: 0;\n  gap: 3px;\n  line-height: 1.2;\n}\n.point-stage { grid-area: stage; }\n.point-local-peak { grid-area: peak; text-align: right; }\n.point-caption, .point-level, .point-ground, .point-peak-time, .point-peak-note {\n  color: var(--point-muted);\n  font-size: clamp(13px, 1.35vw, 16px);\n  font-weight: 550;\n}\n.point-peak-note { font-size: 13px; }\n.point-level, .point-peak-time { color: var(--point-ink); }\n.point-peak-time { font-weight: 650; text-wrap: balance; }\n.point-peak-time span { white-space: nowrap; }\n.point-summary .point-forecast-reading strong, .point-summary .point-peak-depth {\n  font-size: clamp(26px, 3.2vw, 38px);\n  line-height: 1.12;\n  font-weight: 750;\n  letter-spacing: -.035em;\n}\n.point-summary .point-forecast-reading strong { color: var(--point-cyan); }\n.point-summary .point-band {\n  font-size: clamp(17px, 1.95vw, 23px);\n  color: var(--point-color,var(--point-ink));\n  font-weight: 700;\n  letter-spacing: -.025em;\n}\n.point-summary .point-forecast-reading.missing strong, .point-summary .no-peak {\n  color: var(--point-muted);\n  font-size: clamp(17px, 2.1vw, 25px);\n}\n.point-summary .missing .point-ground { font-size: 13px; }\n.point-local-message {\n  grid-column: 1/-1;\n  margin-top: 12px;\n  padding: 1.5rem 8px;\n  text-align: center;\n  font-size: 15px;\n  color: var(--point-muted);\n}\n.point-durations {\n  display: grid;\n  grid-template-columns: repeat(3, minmax(0,1fr));\n  gap: 8px 12px;\n  margin: 16px 0 20px;\n}\n.point-duration-heading {\n  grid-column: 1 / -1;\n  font-size: 15px;\n  line-height: 1.35;\n  font-weight: 650;\n}\n.point-duration-heading span, .point-limit { color: var(--point-muted); font-weight: 500; }\n.point-duration-heading span {\n  display: inline-block;\n  margin-left: .35em;\n  font-size: .94em;\n  text-wrap: balance;\n}\n.point-duration {\n  display: grid;\n  grid-template-columns: 1fr auto;\n  align-items: center;\n  gap: 1px 4px;\n  padding: 10px 13px;\n  border: 1px solid var(--point-border);\n  border-radius: 11px;\n  line-height: 1.25;\n}\n.point-band-label {\n  font-size: 16px;\n  color: var(--point-color);\n  font-weight: 700;\n}\n.point-band-label::before {\n  content: \"\";\n  display: inline-block;\n  width: .6em;\n  height: .6em;\n  border-radius: 50%;\n  margin-right: .45em;\n  background: currentColor;\n  vertical-align: .06em;\n}\n.point-duration b { grid-column: 2; grid-row: 1/3; font-size: clamp(17px, 1.9vw, 24px); }\n.point-limit { font-size: 14px; }\n.point-views, .point-views [role=\"group\"] { display: flex; align-items: center; gap: 4px; }\n.point-views { justify-content: space-between; }\n.point-views [role=\"group\"] {\n  padding: 3px;\n  border-radius: 12px;\n  background: var(--point-panel);\n  border: 1px solid var(--point-border);\n}\n.point-views button {\n  font: inherit;\n  line-height: 1.1;\n  font-weight: 650;\n  font-size: 15px !important;\n  border-radius: 9px !important;\n  border: 0;\n  margin: 0;\n  min-width: 0;\n  min-height: 40px !important;\n  padding: 6px 16px !important;\n  background: transparent;\n  color: var(--point-muted);\n  box-shadow: none;\n  cursor: pointer;\n  touch-action: manipulation;\n}\n.point-views button[aria-pressed=\"true\"] { background: #bfdbfe; color: #0a2442; }\n.point-views button:disabled { color: #899aae; cursor: default; }\n.point-views .point-peak {\n  border: 1px solid var(--point-border);\n  color: #bfdbfe;\n}\n@media (hover: hover) {\n  .point-views button:enabled:not([aria-pressed=\"true\"]):hover { background: #243956; color: white; transform: none; }\n}\n.point-outlook .point-forecast-plot svg { cursor: crosshair; }\n.point-outlook .point-forecast-plot svg text { fill: var(--point-muted); font-weight: 500; font-size: 13px; }\n.point-outlook .point-forecast-plot svg [data-band] text { font-size: 12px; fill: var(--point-color,var(--point-muted)); }\n.point-outlook .point-forecast-plot [data-band] line { stroke: var(--point-color,var(--point-border)); opacity: .78; }\n.point-elapsed { fill: #071120; fill-opacity: .53; }\n.point-shade { fill: var(--point-color); fill-opacity: .12; }\n.point-wet-strip { fill: var(--point-color); }\n.point-outlook .point-forecast-line { stroke-width: 2.5; }\n.point-outlook .point-forecast-guide { stroke: #e8f4ff; stroke-width: 1.3; }\n.point-outlook .point-forecast-marker { stroke: var(--point-cyan); stroke-width: 2.5; fill: #0c1626; r: 5px; }\n.point-outlook .point-forecast-body input[type=range] {\n  appearance: none;\n  background: transparent;\n  accent-color: var(--point-cyan);\n}\n.point-outlook input::-webkit-slider-runnable-track { height: 5px; border-radius: 5px; background: #546989; }\n.point-outlook input::-moz-range-track { height: 5px; border-radius: 5px; background: #546989; }\n.point-outlook input::-webkit-slider-thumb {\n  appearance: none;\n  margin-top: -6px;\n  width: 17px;\n  height: 17px;\n  background: var(--point-cyan);\n  border-radius: 50%;\n  box-shadow: 0 0 0 3px #0c1626;\n}\n.point-outlook input::-moz-range-thumb {\n  width: 17px;\n  height: 17px;\n  background: var(--point-cyan);\n  border: 0;\n  border-radius: 50%;\n  box-shadow: 0 0 0 3px #0c1626;\n}\n\n@media (max-width: 760px) {"
+        ],
+        [
+          9276,
+          9581,
+          "grid-template-columns: minmax(0,1fr) auto;\n    grid-template-areas: \"title close\" \"stamp stamp\";\n    gap: 3px 8px;\n  }\n  .point-outlook header time { text-align: left; font-size: 20px; }\n  .point-outlook header time > span { display: inline; }\n  .point-durations { gap: 6px; margin: 12px 0; }\n  .point-duration { grid-template-columns: 1fr; padding: 8px 4px; text-align: center; gap: 3px; }\n  .point-duration b { grid-row: auto; grid-column: 1; font-size: 20px; }\n  .point-band-label { font-size: 14px; }\n  .point-limit { font-size: 12px; }\n  html body .point-outlook .point-views button { padding: 6px 10px !important; font-size: 14px !important; }\n  .point-outlook .point-forecast-body { margin-top: 12px; }\n  .point-summary {\n    grid-template-areas: \"reading peak\" \"scene scene\" \"stage stage\";\n    grid-template-columns: minmax(0, 1fr) minmax(0,1.3fr);\n    gap: 7px;\n    padding: 11px 13px;\n  }\n  .point-summary .point-scene { max-height: 146px; }\n  .point-summary .point-local-peak { min-height: 84px; }\n  .point-summary .point-stage {\n    display: flex;\n    flex-wrap: wrap;\n    gap: 3px 7px;\n    align-items: baseline;\n    border-top: 1px solid var(--point-border);\n    padding-top: 8px;\n  }\n  .point-stage .point-level { margin-left: auto; }\n  .point-summary .point-forecast-reading strong, .point-summary .point-peak-depth { font-size: clamp(22px, 6vw, 30px); }\n  .point-summary .point-band { font-size: 15px; }\n  .point-summary .point-forecast-reading.missing strong, .point-summary .no-peak { font-size: 17px; }\n  .point-caption, .point-level, .point-ground, .point-peak-time, .point-peak-note { font-size: clamp(12px, 3.3vw, 15px); }\n  .point-outlook .point-forecast-plot svg text { font-size: 11px; }\n  .point-outlook .point-forecast-plot svg g[data-band] text { font-size: 10px; }\n}\n@media (max-width: 460px) {\n  .point-outlook { padding: 14px 12px; }\n  .point-summary { padding: 8px 10px; }\n  .point-summary .point-scene text { font-size: 18px; }\n  .point-band-label::before { display: none; }\n  .point-duration-heading { font-size: 14px; }\n  .point-duration-heading span { display: block; margin-left: 0; font-size: 12px; }\n  html body .point-outlook .point-views button { padding: 6px 8px !important; font-size: 13px !important; }\n  .point-views [role=\"group\"] { gap: 0; }\n  .point-depth-inline:has(.point-depth-scale) .depth-query-value { font-size: 28px; }\n}\n@media (max-width: 365px) {\n  .point-outlook { padding: 10px; }\n  .point-summary { padding: 6px; gap: 6px; }\n  .point-outlook .point-forecast-body { margin-top: 6px; }\n  .point-outlook .point-durations { margin: 7px 0; }\n  .point-outlook .point-forecast-plot svg { margin-top: 4px; }\n  .point-outlook .point-forecast-plot svg text { font-size: 10px; }\n  .point-limit { font-size: 11px; }\n  .point-caption, .point-ground { font-size: clamp(11.25px, 3.5vw, 12px); letter-spacing: -.015em; }\n  .point-summary .point-forecast-reading strong, .point-summary .point-peak-depth { font-size: 20px; }\n  .point-summary .point-forecast-reading.missing strong { font-size: 13px; }\n  .point-summary .missing .point-ground { font-size: 11.5px; }\n  .point-summary .point-local-peak { min-height: 74px; }\n  .point-summary .point-band { font-size: 13px; }\n  .point-summary .point-stage { padding-top: 5px; gap: 2px 5px; }\n  .point-peak-time, .point-peak-note { font-size: 11.5px; }\n  .point-band-label { font-size: 13px; }\n  .point-duration { padding: 5px 2px; }\n  .point-duration b { font-size: 17px; }\n  html body .point-outlook .point-views button { font-size: 12px !important; padding: 5px 6px !important; }\n  .point-depth-inline .point-depth-scale { height: 66px; }\n  .point-depth-inline:has(.point-depth-scale) .depth-query-value { font-size: 25px; }\n  .point-depth-inline .depth-query-unit { font-size: 15px; }\n}\n/* Keep the chart and slider in reach on compact phones. */\n@media (max-width: 760px) and (max-height: 780px) {\n  .point-outlook { padding: 7px 10px; }\n  .point-outlook .point-forecast-body { margin-top: 5px; }\n  .point-summary { gap: 4px; padding: 5px 8px; }\n  .point-summary .point-local-peak { min-height: 0; gap: 1px; }\n  .point-summary .point-scene { max-height: clamp(72px, 14.5vh, 102px); }\n  .point-summary .point-stage { padding-top: 4px; }\n  .point-outlook .point-durations { margin: 6px 0; gap: 4px; }\n  .point-duration { padding: 4px 2px; gap: 0; }\n  .point-duration-heading { font-size: 13px; }\n  .point-duration-heading span { font-size: 11px; }\n  .point-views [role=\"group\"] { padding: 1px; }\n  .point-outlook .point-forecast-plot svg { margin-top: 3px; }\n}\n@media (max-width: 760px) and (max-height: 610px) {\n  .point-outlook { padding-block: 4px; }\n  .point-outlook .point-durations { margin: 4px 0; }\n  .point-duration { padding: 2px; }\n  .point-duration-heading { font-size: 12px; }\n  .point-duration-heading span { line-height: 1.15; }\n  .point-summary .point-forecast-reading strong, .point-summary .point-peak-depth { font-size: 19px; }\n  .point-summary .point-scene { max-height: 13vh; }\n  .point-summary .point-scene [text-anchor=\"middle\"] text { font-size: 20px; }\n  .point-outlook .point-forecast-body input[type=range] { margin-top: 0; min-height: 36px; }\n}\n@media (min-width: 761px) and (max-height: 680px) {\n  .point-outlook { padding-block: 10px; }\n  .point-outlook .point-forecast-body { margin-top: 7px; }\n  .point-summary { padding-block: 6px; gap: 5px 14px; }\n  .point-summary .point-scene { max-height: 24vh; }\n  .point-summary .point-forecast-reading strong, .point-summary .point-peak-depth { font-size: 30px; }\n  .point-durations { margin: 8px 0; gap: 5px 10px; }\n  .point-duration { padding-block: 5px; }\n}\n@media (max-height: 540px) and (orientation: landscape) {\n  .point-outlook { padding: 6px 12px; }\n  .point-outlook header {\n    grid-template-columns: auto 1fr auto;\n    grid-template-areas: \"title stamp close\";\n    gap: 6px;\n  }\n  .point-outlook header h2 { font-size: 19px; }\n  .point-outlook header time { font-size: 15px; text-align: right"
+        ],
+        [
+          9653,
+          9782,
+          "summary {\n    grid-template-areas: \"reading scene peak\" \"stage scene peak\";\n    grid-template-columns: minmax(0,1fr) minmax(0,1.9fr) minmax(0,1.2fr);\n    gap: 1px 6px;\n    padding: 3px 7px;\n  }\n  .point-summary .point-stage, .point-summary .point-forecast-reading, .point-summary .point-local-peak {\n    display: grid;\n    border: none;\n    min-height: 0;\n    padding: 0;\n    gap: 0;\n  }\n  .point-stage .point-level { margin-left: 0; }\n  .point-caption, .point-level, .point-ground, .point-peak-time, .point-peak-note { font-size: 11px; }\n  .point-summary .point-band { font-size: 13px; }\n  .point-summary .point-peak-depth, .point-summary .point-forecast-reading strong { font-size: 18px; }\n  .point-summary .point-forecast-reading.missing strong { font-size: 13px; }\n  .point-summary .point-scene { max-height: clamp(68px, 21vh, 96px); }\n  .point-summary .point-ground { display: none; }\n  .point-summary .point-peak-time span { display: block; }\n  .point-summary .point-scene [text-anchor=\"middle\"] text { font-size: 20px; }\n  .point-views [role=\"group\"] { flex-direction: column; align-items: stretch; gap: 0; }\n  .point-outlook .point-forecast-body { display: grid; grid-template-columns: minmax(0,1fr) auto; gap: 5px 10px; }\n  .point-outlook .point-durations { grid-column: 1; grid-row: 2; margin: 0; gap: 4px; }\n  .point-duration-heading { font-size: 11px; }\n  .point-duration-heading span { font-size: 11px; }\n  .point-limit, .point-band-label::before { display: none; }\n  .point-duration { display: flex; justify-content: center; flex-wrap: wrap; gap: 2px 4px; padding: 2px; }\n  .point-duration b,.point-band-label { font-size: 11px; }\n  .point-views { grid-column: 2; grid-row: 1/3; flex-direction: column; gap: 2px; align-self: center; }\n  html body .point-outlook .point-views button { padding: 4px 7px !important; min-height: 33px !important; font-size: 12px !important; }\n  .point-views .point-peak { width: 100%; }\n  .point-outlook .point-forecast-plot { grid-column: 1/-1; }\n  .point-outlook .point-forecast-plot svg { margin: 0; }\n  .point-outlook .point-forecast-plot svg text { font-size: 10px; }\n  .point-outlook .point-forecast-body input[type=range] { min-height: 32px; margin-top: 0;"
+        ],
+        [
+          9839,
+          10013,
+          "--point-border: CanvasText; --point-ink: CanvasText; --point-muted: CanvasText; }\n  .point-outlook [data-band] { --point-color: CanvasText; }\n  .point-views button[aria-pressed=\"true\"] { outline: 2px solid Highlight; }\n  .point-outlook .point-forecast-plot .point-forecast-marker { fill: Canvas; stroke: Highlight; }\n  .point-elapsed { fill: Canvas; fill-opacity: .3; }\n  .point-outlook .point-forecast-plot .point-forecast-guide { stroke: Highlight; }\n  .point-depth-scale { forced-color-adjust: none; }\n  .point-depth-scale .point-person, .point-depth-scale text, .point-summary .point-depth-scale text { fill: CanvasText; }\n  .point-depth-rule { stroke: CanvasText; }\n  .point-water, .point-scene .point-water { fill: Highlight; fill-opacity: .8; }\n  .point-waterline { stroke: Highlight"
+        ]
+      ]
+    },
+    {
+      "source": "assets/styles/app-05.css",
+      "beforeSha256": "ce2273bb036e84711a221fcd8962e61ea6712ffa828b4daf1848b2b3292f8053",
+      "afterSha256": "154269bb542d710fb2d8b52a64e5574a81ca35f801e469cefe3c89020477b208",
+      "edits": [
+        [
+          340393,
+          341834,
+          "Six-foot reference. The water is always a local depth, never a gauge height. */\n.point-depth-inline { display: flex; align-items: center; justify-content: space-between; gap: 4px; }\n.point-depth-inline:has(.point-depth-scale) .depth-query-value { font-size: clamp(28px, 8.75vw, 40px); gap: 4px; }\n.point-depth-inline .point-depth-scale {\n  display: block;\n  flex: none;\n  width: auto;\n  height: 76px;"
+        ],
+        [
+          341850,
+          342051,
+          "overflow: visible;\n  pointer-events: none;\n}\n.point-depth-scale .point-person { fill: #dce8fa; }\n.point-depth-scale text, .point-summary .point-depth-scale text { fill: #dce8fa; font: 650 15px system-ui, sans-serif; }\n.point-depth-inline .point-depth-scale text { font-size: 18px; }\n.point-depth-rule { fill: none; stroke: #a0b2cb; stroke-width: 1.5; }\n.point-water { fill: #039ddc; fill-opacity: .85; }\n.point-waterline { stroke: #7df9ff; stroke-width: 2.5; }\n\n/* Point outlook shares the map's native dialog, date, close control and slider. */\n.point-outlook {\n  --point-border: rgba(174,201,241,.21);\n  --point-muted: #bdcde2;\n  --point-cyan: #7df9ff;\n  --point-panel: #162337;\n  --point-ink: #f0f6ff;\n  background: #0c1626;\n  color: var(--point-ink);\n  padding: clamp(14px, 2.25vw, 28px);\n}\n.point-outlook [data-band=\"none\"] { --point-color: #73e0b8; }\n.point-outlook [data-band=\"minor\"] { --point-color: #fbbf24; }\n.point-outlook [data-band=\"moderate\"] { --point-color: #fb8293; }\n.point-outlook [data-band=\"major\"] { --point-color: #b69bff; }\n.point-outlook header {\n  grid-template-columns: auto minmax(0, 1fr) auto;\n  grid-template-areas: \"title stamp close\";\n  gap: 16px;\n}\n.point-outlook header h2 { font-size: clamp(23px, 2.2vw, 31px); }\n.point-outlook header time { text-align: right; font-size: clamp(18px, 1.9vw, 24px); }\n.point-outlook .point-forecast-body { margin-top: 16px; }\n.point-summary {\n  display: grid;\n  grid-template-columns: minmax(0,1fr) 50% minmax(0,1.12fr);\n  grid-template-areas: \"reading scene peak\" \"stage scene peak\";\n  gap: 10px clamp(10px, 1.8vw, 22px);\n  align-items: center;\n  padding: 16px 20px;\n  background: var(--point-panel);\n  border-radius: 15px;\n  border: 1px solid var(--point-border);\n  line-height: 1.2;\n}\n.point-summary .point-scene {\n  grid-area: scene;\n  width: 100%;\n  height: auto;\n  max-height: 208px;\n  margin: 0;\n  align-self: center;\n}\n.point-scene .point-water { fill: url(#point-water-fill); fill-opacity: 1; }\n.point-level-guide { fill: none; stroke: #94aecb; stroke-dasharray: 5 6; opacity: .35; }\n.point-summary .point-scene text { font-size: 17px; fill: #d2e2f5; font-weight: 600; }\n.point-summary .point-forecast-reading { grid-area: reading; }\n.point-summary .point-forecast-reading,\n.point-summary .point-local-peak, .point-stage {\n  display: grid;\n  align-content: center;\n  min-width: 0;\n  gap: 3px;\n  line-height: 1.2;\n}\n.point-stage { grid-area: stage; }\n.point-local-peak { grid-area: peak; text-align: right; }\n.point-caption, .point-level, .point-ground, .point-peak-time, .point-peak-note {\n  color: var(--point-muted);\n  font-size: clamp(13px, 1.35vw, 16px);\n  font-weight: 550;\n}\n.point-peak-note { font-size: 13px; }\n.point-level, .point-peak-time { color: var(--point-ink); }\n.point-peak-time { font-weight: 650; text-wrap: balance; }\n.point-peak-time span { white-space: nowrap; }\n.point-summary .point-forecast-reading strong, .point-summary .point-peak-depth {\n  font-size: clamp(26px, 3.2vw, 38px);\n  line-height: 1.12;\n  font-weight: 750;\n  letter-spacing: -.035em;\n}\n.point-summary .point-forecast-reading strong { color: var(--point-cyan); }\n.point-summary .point-band {\n  font-size: clamp(17px, 1.95vw, 23px);\n  color: var(--point-color,var(--point-ink));\n  font-weight: 700;\n  letter-spacing: -.025em;\n}\n.point-summary .point-forecast-reading.missing strong, .point-summary .no-peak {\n  color: var(--point-muted);\n  font-size: clamp(17px, 2.1vw, 25px);\n}\n.point-summary .missing .point-ground { font-size: 13px; }\n.point-local-message {\n  grid-column: 1/-1;\n  margin-top: 12px;\n  padding: 1.5rem 8px;\n  text-align: center;\n  font-size: 15px;\n  color: var(--point-muted);\n}\n.point-durations {\n  display: grid;\n  grid-template-columns: repeat(3, minmax(0,1fr));\n  gap: 8px 12px;\n  margin: 16px 0 20px;\n}\n.point-duration-heading {\n  grid-column: 1 / -1;\n  font-size: 15px;\n  line-height: 1.35;\n  font-weight: 650;\n}\n.point-duration-heading span, .point-limit { color: var(--point-muted); font-weight: 500; }\n.point-duration-heading span {\n  display: inline-block;\n  margin-left: .35em;\n  font-size: .94em;\n  text-wrap: balance;\n}\n.point-duration {\n  display: grid;\n  grid-template-columns: 1fr auto;\n  align-items: center;\n  gap: 1px 4px;\n  padding: 10px 13px;\n  border: 1px solid var(--point-border);\n  border-radius: 11px;\n  line-height: 1.25;\n}\n.point-band-label {\n  font-size: 16px;\n  color: var(--point-color);\n  font-weight: 700;\n}\n.point-band-label::before {\n  content: \"\";\n  display: inline-block;\n  width: .6em;\n  height: .6em;\n  border-radius: 50%;\n  margin-right: .45em;\n  background: currentColor;\n  vertical-align: .06em;\n}\n.point-duration b { grid-column: 2; grid-row: 1/3; font-size: clamp(17px, 1.9vw, 24px); }\n.point-limit { font-size: 14px; }\n.point-views, .point-views [role=\"group\"] { display: flex; align-items: center; gap: 4px; }\n.point-views { justify-content: space-between; }\n.point-views [role=\"group\"] {\n  padding: 3px;\n  border-radius: 12px;\n  background: var(--point-panel);\n  border: 1px solid var(--point-border);\n}\n.point-views button {\n  font: inherit;\n  line-height: 1.1;\n  font-weight: 650;\n  font-size: 15px !important;\n  border-radius: 9px !important;\n  border: 0;\n  margin: 0;\n  min-width: 0;\n  min-height: 40px !important;\n  padding: 6px 16px !important;\n  background: transparent;\n  color: var(--point-muted);\n  box-shadow: none;\n  cursor: pointer;\n  touch-action: manipulation;\n}\n.point-views button[aria-pressed=\"true\"] { background: #bfdbfe; color: #0a2442; }\n.point-views button:disabled { color: #899aae; cursor: default; }\n.point-views .point-peak {\n  border: 1px solid var(--point-border);\n  color: #bfdbfe;\n}\n@media (hover: hover) {\n  .point-views button:enabled:not([aria-pressed=\"true\"]):hover { background: #243956; color: white; transform: none; }\n}\n.point-outlook .point-forecast-plot svg { cursor: crosshair; }\n.point-outlook .point-forecast-plot svg text { fill: var(--point-muted); font-weight: 500; font-size: 13px; }\n.point-outlook .point-forecast-plot svg [data-band] text { font-size: 12px; fill: var(--point-color,var(--point-muted)); }\n.point-outlook .point-forecast-plot [data-band] line { stroke: var(--point-color,var(--point-border)); opacity: .78; }\n.point-elapsed { fill: #071120; fill-opacity: .53; }\n.point-shade { fill: var(--point-color); fill-opacity: .12; }\n.point-wet-strip { fill: var(--point-color); }\n.point-outlook .point-forecast-line { stroke-width: 2.5; }\n.point-outlook .point-forecast-guide { stroke: #e8f4ff; stroke-width: 1.3; }\n.point-outlook .point-forecast-marker { stroke: var(--point-cyan); stroke-width: 2.5; fill: #0c1626; r: 5px; }\n.point-outlook .point-forecast-body input[type=range] {\n  appearance: none;\n  background: transparent;\n  accent-color: var(--point-cyan);\n}\n.point-outlook input::-webkit-slider-runnable-track { height: 5px; border-radius: 5px; background: #546989; }\n.point-outlook input::-moz-range-track { height: 5px; border-radius: 5px; background: #546989; }\n.point-outlook input::-webkit-slider-thumb {\n  appearance: none;\n  margin-top: -6px;\n  width: 17px;\n  height: 17px;\n  background: var(--point-cyan);\n  border-radius: 50%;\n  box-shadow: 0 0 0 3px #0c1626;\n}\n.point-outlook input::-moz-range-thumb {\n  width: 17px;\n  height: 17px;\n  background: var(--point-cyan);\n  border: 0;\n  border-radius: 50%;\n  box-shadow: 0 0 0 3px #0c1626;\n}\n\n@media (max-width: 760px) {"
+        ],
+        [
+          342082,
+          342387,
+          "grid-template-columns: minmax(0,1fr) auto;\n    grid-template-areas: \"title close\" \"stamp stamp\";\n    gap: 3px 8px;\n  }\n  .point-outlook header time { text-align: left; font-size: 20px; }\n  .point-outlook header time > span { display: inline; }\n  .point-durations { gap: 6px; margin: 12px 0; }\n  .point-duration { grid-template-columns: 1fr; padding: 8px 4px; text-align: center; gap: 3px; }\n  .point-duration b { grid-row: auto; grid-column: 1; font-size: 20px; }\n  .point-band-label { font-size: 14px; }\n  .point-limit { font-size: 12px; }\n  html body .point-outlook .point-views button { padding: 6px 10px !important; font-size: 14px !important; }\n  .point-outlook .point-forecast-body { margin-top: 12px; }\n  .point-summary {\n    grid-template-areas: \"reading peak\" \"scene scene\" \"stage stage\";\n    grid-template-columns: minmax(0, 1fr) minmax(0,1.3fr);\n    gap: 7px;\n    padding: 11px 13px;\n  }\n  .point-summary .point-scene { max-height: 146px; }\n  .point-summary .point-local-peak { min-height: 84px; }\n  .point-summary .point-stage {\n    display: flex;\n    flex-wrap: wrap;\n    gap: 3px 7px;\n    align-items: baseline;\n    border-top: 1px solid var(--point-border);\n    padding-top: 8px;\n  }\n  .point-stage .point-level { margin-left: auto; }\n  .point-summary .point-forecast-reading strong, .point-summary .point-peak-depth { font-size: clamp(22px, 6vw, 30px); }\n  .point-summary .point-band { font-size: 15px; }\n  .point-summary .point-forecast-reading.missing strong, .point-summary .no-peak { font-size: 17px; }\n  .point-caption, .point-level, .point-ground, .point-peak-time, .point-peak-note { font-size: clamp(12px, 3.3vw, 15px); }\n  .point-outlook .point-forecast-plot svg text { font-size: 11px; }\n  .point-outlook .point-forecast-plot svg g[data-band] text { font-size: 10px; }\n}\n@media (max-width: 460px) {\n  .point-outlook { padding: 14px 12px; }\n  .point-summary { padding: 8px 10px; }\n  .point-summary .point-scene text { font-size: 18px; }\n  .point-band-label::before { display: none; }\n  .point-duration-heading { font-size: 14px; }\n  .point-duration-heading span { display: block; margin-left: 0; font-size: 12px; }\n  html body .point-outlook .point-views button { padding: 6px 8px !important; font-size: 13px !important; }\n  .point-views [role=\"group\"] { gap: 0; }\n  .point-depth-inline:has(.point-depth-scale) .depth-query-value { font-size: 28px; }\n}\n@media (max-width: 365px) {\n  .point-outlook { padding: 10px; }\n  .point-summary { padding: 6px; gap: 6px; }\n  .point-outlook .point-forecast-body { margin-top: 6px; }\n  .point-outlook .point-durations { margin: 7px 0; }\n  .point-outlook .point-forecast-plot svg { margin-top: 4px; }\n  .point-outlook .point-forecast-plot svg text { font-size: 10px; }\n  .point-limit { font-size: 11px; }\n  .point-caption, .point-ground { font-size: clamp(11.25px, 3.5vw, 12px); letter-spacing: -.015em; }\n  .point-summary .point-forecast-reading strong, .point-summary .point-peak-depth { font-size: 20px; }\n  .point-summary .point-forecast-reading.missing strong { font-size: 13px; }\n  .point-summary .missing .point-ground { font-size: 11.5px; }\n  .point-summary .point-local-peak { min-height: 74px; }\n  .point-summary .point-band { font-size: 13px; }\n  .point-summary .point-stage { padding-top: 5px; gap: 2px 5px; }\n  .point-peak-time, .point-peak-note { font-size: 11.5px; }\n  .point-band-label { font-size: 13px; }\n  .point-duration { padding: 5px 2px; }\n  .point-duration b { font-size: 17px; }\n  html body .point-outlook .point-views button { font-size: 12px !important; padding: 5px 6px !important; }\n  .point-depth-inline .point-depth-scale { height: 66px; }\n  .point-depth-inline:has(.point-depth-scale) .depth-query-value { font-size: 25px; }\n  .point-depth-inline .depth-query-unit { font-size: 15px; }\n}\n/* Keep the chart and slider in reach on compact phones. */\n@media (max-width: 760px) and (max-height: 780px) {\n  .point-outlook { padding: 7px 10px; }\n  .point-outlook .point-forecast-body { margin-top: 5px; }\n  .point-summary { gap: 4px; padding: 5px 8px; }\n  .point-summary .point-local-peak { min-height: 0; gap: 1px; }\n  .point-summary .point-scene { max-height: clamp(72px, 14.5vh, 102px); }\n  .point-summary .point-stage { padding-top: 4px; }\n  .point-outlook .point-durations { margin: 6px 0; gap: 4px; }\n  .point-duration { padding: 4px 2px; gap: 0; }\n  .point-duration-heading { font-size: 13px; }\n  .point-duration-heading span { font-size: 11px; }\n  .point-views [role=\"group\"] { padding: 1px; }\n  .point-outlook .point-forecast-plot svg { margin-top: 3px; }\n}\n@media (max-width: 760px) and (max-height: 610px) {\n  .point-outlook { padding-block: 4px; }\n  .point-outlook .point-durations { margin: 4px 0; }\n  .point-duration { padding: 2px; }\n  .point-duration-heading { font-size: 12px; }\n  .point-duration-heading span { line-height: 1.15; }\n  .point-summary .point-forecast-reading strong, .point-summary .point-peak-depth { font-size: 19px; }\n  .point-summary .point-scene { max-height: 13vh; }\n  .point-summary .point-scene [text-anchor=\"middle\"] text { font-size: 20px; }\n  .point-outlook .point-forecast-body input[type=range] { margin-top: 0; min-height: 36px; }\n}\n@media (min-width: 761px) and (max-height: 680px) {\n  .point-outlook { padding-block: 10px; }\n  .point-outlook .point-forecast-body { margin-top: 7px; }\n  .point-summary { padding-block: 6px; gap: 5px 14px; }\n  .point-summary .point-scene { max-height: 24vh; }\n  .point-summary .point-forecast-reading strong, .point-summary .point-peak-depth { font-size: 30px; }\n  .point-durations { margin: 8px 0; gap: 5px 10px; }\n  .point-duration { padding-block: 5px; }\n}\n@media (max-height: 540px) and (orientation: landscape) {\n  .point-outlook { padding: 6px 12px; }\n  .point-outlook header {\n    grid-template-columns: auto 1fr auto;\n    grid-template-areas: \"title stamp close\";\n    gap: 6px;\n  }\n  .point-outlook header h2 { font-size: 19px; }\n  .point-outlook header time { font-size: 15px; text-align: right"
+        ],
+        [
+          342459,
+          342588,
+          "summary {\n    grid-template-areas: \"reading scene peak\" \"stage scene peak\";\n    grid-template-columns: minmax(0,1fr) minmax(0,1.9fr) minmax(0,1.2fr);\n    gap: 1px 6px;\n    padding: 3px 7px;\n  }\n  .point-summary .point-stage, .point-summary .point-forecast-reading, .point-summary .point-local-peak {\n    display: grid;\n    border: none;\n    min-height: 0;\n    padding: 0;\n    gap: 0;\n  }\n  .point-stage .point-level { margin-left: 0; }\n  .point-caption, .point-level, .point-ground, .point-peak-time, .point-peak-note { font-size: 11px; }\n  .point-summary .point-band { font-size: 13px; }\n  .point-summary .point-peak-depth, .point-summary .point-forecast-reading strong { font-size: 18px; }\n  .point-summary .point-forecast-reading.missing strong { font-size: 13px; }\n  .point-summary .point-scene { max-height: clamp(68px, 21vh, 96px); }\n  .point-summary .point-ground { display: none; }\n  .point-summary .point-peak-time span { display: block; }\n  .point-summary .point-scene [text-anchor=\"middle\"] text { font-size: 20px; }\n  .point-views [role=\"group\"] { flex-direction: column; align-items: stretch; gap: 0; }\n  .point-outlook .point-forecast-body { display: grid; grid-template-columns: minmax(0,1fr) auto; gap: 5px 10px; }\n  .point-outlook .point-durations { grid-column: 1; grid-row: 2; margin: 0; gap: 4px; }\n  .point-duration-heading { font-size: 11px; }\n  .point-duration-heading span { font-size: 11px; }\n  .point-limit, .point-band-label::before { display: none; }\n  .point-duration { display: flex; justify-content: center; flex-wrap: wrap; gap: 2px 4px; padding: 2px; }\n  .point-duration b,.point-band-label { font-size: 11px; }\n  .point-views { grid-column: 2; grid-row: 1/3; flex-direction: column; gap: 2px; align-self: center; }\n  html body .point-outlook .point-views button { padding: 4px 7px !important; min-height: 33px !important; font-size: 12px !important; }\n  .point-views .point-peak { width: 100%; }\n  .point-outlook .point-forecast-plot { grid-column: 1/-1; }\n  .point-outlook .point-forecast-plot svg { margin: 0; }\n  .point-outlook .point-forecast-plot svg text { font-size: 10px; }\n  .point-outlook .point-forecast-body input[type=range] { min-height: 32px; margin-top: 0;"
+        ],
+        [
+          342645,
+          342819,
+          "--point-border: CanvasText; --point-ink: CanvasText; --point-muted: CanvasText; }\n  .point-outlook [data-band] { --point-color: CanvasText; }\n  .point-views button[aria-pressed=\"true\"] { outline: 2px solid Highlight; }\n  .point-outlook .point-forecast-plot .point-forecast-marker { fill: Canvas; stroke: Highlight; }\n  .point-elapsed { fill: Canvas; fill-opacity: .3; }\n  .point-outlook .point-forecast-plot .point-forecast-guide { stroke: Highlight; }\n  .point-depth-scale { forced-color-adjust: none; }\n  .point-depth-scale .point-person, .point-depth-scale text, .point-summary .point-depth-scale text { fill: CanvasText; }\n  .point-depth-rule { stroke: CanvasText; }\n  .point-water, .point-scene .point-water { fill: Highlight; fill-opacity: .8; }\n  .point-waterline { stroke: Highlight"
+        ]
+      ]
+    },
+    {
+      "source": "index.html",
+      "beforeSha256": "eb70445dde94dbe591d4a25627c91f06a037e1948a16010b1a2daf24cab82d12",
+      "afterSha256": "f968786c13be5d679aade1ee342b1084c6e2e669871df4e090c920ecf9492ddf",
+      "edits": [
+        [
+          42564,
+          42580,
+          "ce2273bb036e8471"
+        ],
+        [
+          73212,
+          73228,
+          "ce2273bb036e8471"
+        ],
+        [
+          118616,
+          118716,
+          "614aaee4bc69ccac\"></script>\n  <script defer src=\"./assets/point-depth-forecast.js?v=40ec626e019af499"
+        ]
+      ]
+    }
+  ]
+}

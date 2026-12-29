@@ -60,12 +60,20 @@ for (const [depth, text] of [[0, '0 in'], [0.5, '6 in'], [1, '1.00 ft'], [null, 
   assert.equal(displayedDepth(context.buildDepthQueryPopupHtml(depth)), text);
 }
 context.getPointDepthChartTitle = () => 'Visualize this flood';
+context.lastRenderToken = 12;
+context.getPointDepthScaleHtml = () => { throw Error("No graphic belongs in the initial popup"); };
 const action = context.buildDepthQueryPopupHtml(0.5);
+assert.match(action, /<h3>Forecast Water Depth<\/h3>/);
+assert.doesNotMatch(action, /<svg|point-person|point-car|point-depth-scale/i);
+assert.match(action, /data-depth-ft="0.5" data-depth-frame="12"/);
+assert.match(context.buildDepthQueryPopupHtml(0), /data-depth-ft="0"/);
+assert.match(context.buildDepthQueryPopupHtml(0.001), /data-depth-ft="0.001"/);
+assert.doesNotMatch(context.buildDepthQueryPopupHtml(null), /data-depth-ft/);
 assert.equal(displayedDepth(action), '6 in');
 assert.equal(action.match(/<button/g)?.length, 1, 'The depth and action share one focus stop');
 assert.match(action, /<button class="point-forecast-action point-visualize-entry"[^>]+aria-haspopup="dialog"[^>]*>[^]*depth-query-number[^]*Visualize this flood[^]*→[^]*<\/button>/);
 context.currentFloodLayer = {_floodmapperFrame:{dataMode:'observed'}};
-assert.doesNotMatch(context.buildDepthQueryPopupHtml(0.5), /point-visualize-entry/);
+assert.doesNotMatch(context.buildDepthQueryPopupHtml(0.5), /point-visualize-entry|data-depth-ft/);
 context.currentFloodLayer = null;
 delete context.getPointDepthChartTitle;
 assert.equal(context.formatDepthQueryValue(0.1), '0–1.2 in');
