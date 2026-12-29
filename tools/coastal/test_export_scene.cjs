@@ -5,6 +5,47 @@ const { readFileSync } = require("node:fs");
 const { join } = require("node:path");
 const source = readFileSync(join(__dirname, "export-scene.js"), "utf8");
 
+function testPreviewControls() {
+  const controls = readFileSync(join(__dirname, "export-pan.js"), "utf8");
+  const canMove = new Function("displayedView", "getDownloadExtentValue", controls + "\nreturn canMovePreview;");
+  const tilted = { move() {} };
+  const perspective = () => "perspective";
+  const flat = () => "viewport";
+  assert.equal(canMove(null, perspective)("loading"), false, "Wait for the first view");
+  assert.equal(canMove(tilted, perspective)("loading"), true, "Accept fast consecutive button taps");
+  assert.equal(canMove(tilted, perspective)("error"), false);
+  assert.equal(canMove(tilted, flat)("loading"), false, "Ignore the old view while switching to 2D");
+  assert.equal(canMove({}, perspective)("loading"), false, "Ignore the old view while switching to 3D");
+  assert.equal(canMove({}, flat)("loading"), false);
+  assert.equal(canMove({}, flat)("ready"), true);
+}
+
+function testPreviewPan() {
+  const controller = readFileSync(join(__dirname, "export-3d.js"), "utf8");
+  // Use projected world pixels as test coordinates so displacement can be
+  // checked independently of map latitude and the Mercator implementation.
+  const world = 512 * 2 ** 14;
+  const maplibregl = { MercatorCoordinate: { fromLngLat: ([x, y]) => ({
+    x: x / world, y: y / world,
+    toLngLat() { return { wrap: () => ({ toArray: () => [this.x * world, this.y * world] }) }; }
+  }) } };
+  const fragment = controller.slice(0, controller.indexOf("function installPerspectiveExport"));
+  const pan = new Function("maplibregl", "MAP_MAX_ZOOM", "MAPLIBRE_TILE_SIZE",
+    fragment + "\nreturn panExportCamera;")(maplibregl, 22, 512);
+  const camera = { width: 800, height: 600, center: [1000, 1000], zoom: 14, pitch: 60, bearing: 0 };
+  const square = { width: 300, height: 300 };
+  assert.deepEqual(pan(camera, square, 0.1, 0), [940, 1000], "Drag relative to the cropped map width");
+  assert.deepEqual(pan({ ...camera, bearing: 90 }, square, 0.1, 0), [1000, 940]);
+  assert.deepEqual(pan({ ...camera, zoom: 15 }, square, 0.1, 0), [970, 1000]);
+  assert.deepEqual(pan(camera, { width: 1600, height: 1200 }, 0.1, 0), [920, 1000]);
+  const far = pan(camera, square, 0.1, 0, [0.5, 0.25]);
+  const near = pan(camera, square, 0.1, 0, [0.5, 0.75]);
+  assert.ok(far[0] < 940 && near[0] > 940, "Distant streets move farther than foreground streets");
+  assert.ok(pan(camera, square, 0, 0.1)[1] < 900, "A downward drag reveals more of the north");
+  assert.ok(pan({ ...camera, pitch: 85 }, square, 0, -0.5).every(Number.isFinite));
+  assert.deepEqual(camera.center, [1000, 1000], "The original viewpoint is reusable after reset");
+}
+
 function testLivePreview(camera) {
   const controller = readFileSync(join(__dirname, "export-3d.js"), "utf8");
   const match = /  function matchesLiveView\([\s\S]+?(?=  function previewLiveView\()/.exec(controller);
@@ -46,6 +87,8 @@ function harness(live, preference = null) {
     getTerrain() { return this.getStyle().terrain; }
     getLayer(id) { return this.getStyle().layers.find(layer => layer.id === id); }
     addLayer(plane, before) { this.plane = plane; this.before = before; state.uploads++; }
+    jumpTo(pose) { this.pose = pose; }
+    moveLayer(id, before) { assert.equal(id, this.plane.id); this.before = before; }
     loaded() { return true; }
     areTilesLoaded() { return true; }
     triggerRepaint() {
@@ -84,6 +127,7 @@ function harness(live, preference = null) {
     TERRAIN_TILEJSON_URL: "terrain.json", makeExportCancelledError: () => new DOMException("Cancelled", "AbortError"),
     createFlatFloodPlane: options => ({
       ...options, textureReady: true, committedUrl: options.url, whenReady: async () => true,
+      setDepthTest(value) { this.useDepthTest = value; },
       loadTexture(url) {
         state.uploads++;
         this.committedUrl = url;
@@ -97,6 +141,8 @@ function harness(live, preference = null) {
 }
 
 async function testExportScene() {
+  testPreviewControls();
+  testPreviewPan();
   const camera = { center: [-74.8, 39], bearing: 43, zoom: 16, pitch: 62, width: 800, height: 600 };
   const rect = { x: 0, y: 0, width: 600, height: 600 };
   const state = harness(true, true);
@@ -157,6 +203,31 @@ async function testExportScene() {
   assert.equal(repeat.uploads, 2, "Different raster at the same stage requires an upload");
   reused.dispose();
   assert.equal(copies.at(-1).canvas.height, 1);
+
+  // Moving the camera must invalidate the bitmap even when the selected
+  // hour, flood texture and elevation remain identical.
+  const nav = harness(true, true);
+  const moving = await nav.create(camera);
+  const renderer = nav.maps[0];
+  await moving.draw(image, 4, capture, rect, true, true);
+  const first = copies.at(-1).canvas;
+  const overview = { ...camera, center: [-74.79, 39.01], zoom: 14, pitch: 52, bearing: -15 };
+  await moving.draw(image, 4, capture, rect, true, true, overview);
+  const changed = copies.at(-1).canvas;
+  assert.notEqual(first, changed);
+  assert.equal(first.width, 1);
+  assert.deepEqual(renderer.pose, { center: overview.center, zoom: 14, pitch: 52, bearing: -15 });
+  assert.equal(renderer.plane.useDepthTest, false);
+  assert.equal(renderer.before, "nw-3d-buildings");
+  await moving.draw(image, 4, capture, rect, true, false, overview);
+  assert.equal(copies.at(-1).canvas, changed, "The file uses the selected camera");
+  await moving.draw(image, 4, capture, rect, true, true, camera);
+  assert.equal(renderer.plane.useDepthTest, true);
+  assert.equal(renderer.before, "nw-2d-buildings");
+  assert.equal(nav.uploads, 1, "Changing the viewpoint reuses the flood texture");
+  assert.equal(nav.maps.length, 1);
+  moving.dispose();
+  assert.equal(nav.containers.size, 0);
 
   const small = harness(false);
   const scalable = await small.create({ ...camera, pixelRatio: 2 }, null, true);

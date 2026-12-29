@@ -22,7 +22,7 @@
     const parcels = layerVisible("parcelsToggle", false);
     const opacity = overlayOpacity;
     const coordinates = activeFloodCoordinates();
-    const detailed = camera.zoom >= FLOOD_DEPTH_DETAIL_MIN_ZOOM;
+    let detailed = camera.zoom >= FLOOD_DEPTH_DETAIL_MIN_ZOOM;
     let scene, plane, pending, failure, cached, uploadedImage;
     const fullRatio = camera.pixelRatio || 1;
     let renderRatio = fullRatio;
@@ -78,8 +78,33 @@
       });
     }
 
-    async function draw(image, stage, ctx, rect, remember = false, preview = false) {
+    function waterLayerAnchor() {
+      const layers = scene.getStyle().layers.filter(layer => layer.id !== "nw-export-water");
+      const index = layers.findIndex(layer => layer.id === "nw-3d-buildings");
+      const before = index < 0 ? layers.find(layer => layer.id === "nw-boundary-mask")
+        : layers[index + (detailed ? 1 : 0)];
+      return before?.id;
+    }
+
+    async function draw(image, stage, ctx, rect, remember = false, preview = false, target = camera) {
       check();
+      // Reuse the private map, decoded flood texture and loaded tiles, but
+      // never a bitmap captured before the user moved the preview camera.
+      if (target !== camera) {
+        releaseBitmap();
+        camera = target;
+        scene.jumpTo({ center: camera.center, zoom: camera.zoom, pitch: camera.pitch, bearing: camera.bearing });
+        const detail = camera.zoom >= FLOOD_DEPTH_DETAIL_MIN_ZOOM;
+        if (detail !== detailed) {
+          detailed = detail;
+          if (plane) {
+            plane.setDepthTest(detailed);
+            scene.moveLayer(plane.id, waterLayerAnchor());
+          }
+        }
+        await waitFor("idle");
+        check();
+      }
       // Increase the backing resolution once, before the first file frame.
       // The CSS viewport and pitch remain fixed, preserving geographic bounds.
       if (!preview && renderRatio < fullRatio) {
@@ -109,11 +134,7 @@
         });
         // At overview scales render behind buildings. At street scales test
         // against roofs and walls before blending the submerged fragments.
-        const layers = scene.getStyle().layers;
-        const index = layers.findIndex(layer => layer.id === "nw-3d-buildings");
-        const before = index < 0 ? layers.find(layer => layer.id === "nw-boundary-mask")
-          : layers[index + (detailed ? 1 : 0)];
-        scene.addLayer(plane, before?.id);
+        scene.addLayer(plane, waterLayerAnchor());
       } else if (sameImage) {
         if (plane.altitudeMeters !== altitudeMeters) {
           plane.altitudeMeters = altitudeMeters;

@@ -22,7 +22,12 @@ document.addEventListener("DOMContentLoaded", () => {
     download: "M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5",
     reset: "M4 5v6h6M4.5 11A8 8 0 1 1 6 17",
     expand: "M9 4H4v5m11-5h5v5M4 15v5h5m11-5v5h-5",
-    shrink: "M4 9h5V4m6 0v5h5M4 15h5v5m6 0v-5h5"
+    shrink: "M4 9h5V4m6 0v5h5M4 15h5v5m6 0v-5h5",
+    left: "M3 4v6h6M3.5 10a8.5 8.5 0 1 1 1.6 7",
+    right: "M21 4v6h-6m5.5 0a8.5 8.5 0 1 0-1.6 7",
+    down: "M4 7h16l2 5H2l2-5m3 9 5 5 5-5",
+    up: "M4 12h16l2 6H2l2-6m3-4 5-5 5 5",
+    center: "M12 2v4m0 12v4M2 12h4m12 0h4M20 12a8 8 0 1 1-16 0 8 8 0 1 1 16 0M14 12a2 2 0 1 1-4 0 2 2 0 1 1 4 0"
   };
   function icon(name) {
     const svg = document.createElementNS("http://www.w3.org/2000/svg","svg");
@@ -101,6 +106,26 @@ document.addEventListener("DOMContentLoaded", () => {
   enlarge.append(icon("expand"),icon("shrink"));
   const frame = byId("exportPreviewCanvas");
   area.prepend(controls,hint);
+  for (const [label, actions] of [
+    ["Rotate view", [["left", "Rotate left"], ["right", "Rotate right"]]],
+    ["Tilt view", [["down", "Decrease tilt"], ["up", "Increase tilt"]]],
+    ["Restore view", [["reset", "Reset 3D view"]]]
+  ]) {
+    const tools = create("div", "export-preview-zoom export-camera-tools");
+    tools.setAttribute("role", "group");
+    tools.setAttribute("aria-label", label);
+    for (const [action, title] of actions) {
+      const button = create("button", "");
+      button.type = "button";
+      button.dataset.camera = action;
+      button.title = title;
+      button.setAttribute("aria-label", title);
+      button.setAttribute("aria-disabled", "true");
+      button.append(icon(action === "reset" ? "center" : action));
+      tools.append(button);
+    }
+    hint.before(tools);
+  }
   byId("downloadModalCloseBtn").before(enlarge);
   function expand(on) {
     modal.toggleAttribute("data-expanded",on);

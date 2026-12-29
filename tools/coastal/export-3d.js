@@ -1,6 +1,36 @@
 // Installed in the production 3D module after the export area and preview
-// controllers. Keep the preview, GIF palette and downloaded frames on the
-// same frozen camera. The live map never steps through the requested times.
+// controllers. Only the export preview moves. Once submitted, the palette
+// and every downloaded frame use the same camera.
+const exportCameraLimits = { minZoom: 11, maxZoom: MAP_MAX_ZOOM, minPitch: 15, maxPitch: 85 };
+
+// Invert the centered crop used by copyExportMap, then intersect both pointer
+// positions with the camera's ground plane. At a tilt, the same drag covers
+// more ground near the top of the frame. The footer is outside this rectangle.
+function panExportCamera(camera, rect, dx, dy, origin = [0.5, 0.5]) {
+  const { width, height, zoom, pitch, bearing } = camera;
+  const scale = Math.max(rect.width / width, rect.height / height);
+  const angle = pitch * Math.PI / 180;
+  const cos = Math.cos(angle), sin = Math.sin(angle);
+  const ground = (x, y) => {
+    const u = (x - 0.5) * rect.width / scale;
+    const v = (y - 0.5) * rect.height / scale;
+    // MapLibre's default camera distance is 1.5 viewport heights. Limit
+    // motion at the horizon where a ray can be parallel to the ground.
+    const divisor = Math.max(0.2, cos + v * sin / (1.5 * height));
+    return [u * cos / divisor, v / divisor];
+  };
+  const from = ground(...origin);
+  const to = ground(origin[0] + dx, origin[1] + dy);
+  const x = from[0] - to[0], y = from[1] - to[1];
+  const heading = bearing * Math.PI / 180;
+  const world = MAPLIBRE_TILE_SIZE * 2 ** zoom;
+  const center = maplibregl.MercatorCoordinate.fromLngLat(camera.center);
+  center.x += (x * Math.cos(heading) - y * Math.sin(heading)) / world;
+  center.y += (x * Math.sin(heading) + y * Math.cos(heading)) / world;
+  center.y = Math.max(0, Math.min(1, center.y));
+  return center.toLngLat().wrap().toArray();
+}
+
 function installPerspectiveExport() {
   const byId = id => document.getElementById(id);
   const basic = byId("exportBasicFields");
@@ -18,12 +48,12 @@ function installPerspectiveExport() {
   const style = document.createElement("style");
   style.textContent = `
     #downloadModal #exportViewControl {width:100%;grid-template-columns:1fr 1fr}
-    #downloadModal[data-view="3d"] :is(.export-framing-field,.export-preview-area) {display:none!important}
-    #downloadModal[data-view="3d"] #exportPreviewCanvas {cursor:default!important;touch-action:auto}
   `;
   document.head.appendChild(style);
 
   let camera = null;
+  let initialCamera = null;
+  let savedCamera = null;
   let scene = null;
   let frame = null;
   let chrome = null;
@@ -106,19 +136,60 @@ function installPerspectiveExport() {
     };
   }
 
+  function setCamera(next) {
+    camera = next;
+    if (camera) savedCamera = camera;
+    group.dataset.pose = camera ? JSON.stringify(camera) : "";
+  }
+
   function chooseView(tilted) {
     releaseScene();
-    camera = tilted ? readCamera() : null;
-    group.dataset.pose = camera ? JSON.stringify(camera) : "";
+    if (tilted && !initialCamera) initialCamera = readCamera();
+    setCamera(tilted ? savedCamera || initialCamera : null);
     modal.dataset.view = camera ? "3d" : "2d";
     for (const button of group.children) {
       const active = (button.id === "exportView3dBtn") === tilted;
       button.classList.toggle("active", active);
       button.setAttribute("aria-pressed", String(active));
     }
-    // A 2D drag rectangle cannot describe a pitched camera.
-    byId("exportPreviewCanvas").inert = tilted;
+    byId("exportPreviewCanvas").setAttribute("aria-label", tilted
+      ? "3D export preview. Drag or use arrow keys to pan, plus and minus to zoom, Shift and arrows to rotate or tilt, Home to reset."
+      : "Pan the export area with the arrow keys");
   }
+
+  // A cached preview can outlive its WebGL scene. Keep only numeric camera
+  // state in the preview and apply changes to the renderer on its next draw.
+  window.FLOODMAPPER_EXPORT_PREVIEW.perspectiveView = config => {
+    const rect = getExportFooterLayout(config.width, config.height).map;
+    const { minZoom, maxZoom, minPitch, maxPitch } = exportCameraLimits;
+    return { config, mapHeight: rect.height,
+      get zoom() { return camera?.zoom; },
+      get pitch() { return camera?.pitch; },
+      ...exportCameraLimits,
+      move(delta, dx, dy, { action, origin }) {
+        if (!camera || exportInProgress || !isDownloadModalOpen()) return;
+        const next = { ...camera };
+        if (delta) next.zoom = Math.max(minZoom, Math.min(maxZoom, camera.zoom + delta));
+        if (dx || dy) next.center = panExportCamera(camera, rect, dx, dy, origin);
+        if (action === "left" || action === "right") {
+          next.bearing = normalizeBearing(camera.bearing + (action === "left" ? -15 : 15) + 180) - 180;
+        }
+        if (action === "up" || action === "down") {
+          next.pitch = Math.max(minPitch, Math.min(maxPitch, camera.pitch + (action === "up" ? 10 : -10)));
+        }
+        const target = action === "reset" ? initialCamera : next;
+        if (JSON.stringify(target) === group.dataset.pose) return;
+        setCamera(target);
+        updateDownloadSummary();
+      }
+    };
+  };
+
+  byId("downloadResetBtn").addEventListener("click", () => {
+    if (exportInProgress) return;
+    savedCamera = initialCamera;
+    if (camera) setCamera(initialCamera);
+  }, true);
 
   group.addEventListener("click", event => {
     const button = event.target.closest("button");
@@ -131,6 +202,7 @@ function installPerspectiveExport() {
 
   setDownloadModalOpen = function (open, options) {
     if (open && !isDownloadModalOpen() && !options?.preserveRange) {
+      initialCamera = savedCamera = null;
       chooseView(Boolean(glMap && glStyleReady && glMap.getPitch() > 10));
     }
     const result = flat.open(open, options);
@@ -145,8 +217,7 @@ function installPerspectiveExport() {
     finally { if (!busy) releaseScene(); }
   };
 
-  // The preview cache includes the framing mode. A camera is immutable
-  // until close, when the preview controller clears its bitmap cache.
+  // The assembled preview cache includes the entire camera pose.
   getDownloadExtentValue = () => camera ? "perspective" : flat.extent();
   getExportBaseName = items => flat.name(items) + (camera ? "-3d" : "");
   getExportAspectConfig = function (aspect) {
@@ -215,7 +286,7 @@ function installPerspectiveExport() {
         }, 100);
       } else {
         const view = await awaitRasterRequest(ensureScene(active, preview));
-        await awaitRasterRequest(view.draw(image, stage, ctx, rect, remember, preview));
+        await awaitRasterRequest(view.draw(image, stage, ctx, rect, remember, preview, camera));
       }
       if (active !== scene) throw makeExportCancelledError();
       throwIfExportCancelled();

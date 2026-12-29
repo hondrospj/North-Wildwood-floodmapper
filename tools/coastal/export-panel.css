@@ -68,7 +68,6 @@
     margin:0!important;min-width:0; top:auto!important;display:flex!important;
     flex-direction:column; justify-content:center;
   }
-  #downloadModal[data-view="3d"] #exportPreview {padding-bottom:var(--pad)!important}
   #downloadModal .export-preview-image {
     position:relative!important; width:100%!important; aspect-ratio:auto!important;
     height:clamp(420px,61dvh,650px)!important;max-height:none!important;
@@ -95,17 +94,23 @@
   }
   #downloadModal .export-enlarge:hover {background:#2c415e!important;border-color:#88b8e8!important}
   #downloadModal:not([data-expanded]) .export-shrink,#downloadModal[data-expanded] .export-expand {display:none!important}
+  /* Phone layouts inset the dialog on all sides. Fit the preview and its
+     controls to the actual dialog, including in landscape orientation. */
+  #downloadModal[data-expanded] {padding:0!important}
   #downloadModal[data-expanded] .download-modal-card {
-    width:100vw!important; height:100dvh!important;max-height:none!important;
+    width:100%!important;height:100%!important;max-height:100%!important;
     border:0!important;border-radius:0!important;
+    display:grid!important;grid-template-rows:auto minmax(0,1fr)!important;
   }
   #downloadModal[data-expanded] :is(#downloadResetBtn,#downloadModalCloseBtn,.export-preview-layout>.download-grid) {display:none!important}
-  #downloadModal[data-expanded] .export-preview-layout {grid-template-columns:minmax(0,1fr)!important}
+  #downloadModal[data-expanded] .export-preview-layout {
+    grid-template-columns:minmax(0,1fr)!important;grid-template-rows:minmax(0,1fr)!important;
+  }
   #downloadModal[data-expanded] .download-modal-head {height:60px!important;padding:0 14px!important}
-  #downloadModal[data-expanded] #exportPreview {position:relative!important;padding:10px 12px 0!important}
-  #downloadModal[data-expanded] .export-preview-image {height:calc(100dvh - 132px)!important}
-  #downloadModal[data-expanded][data-view="3d"] #exportPreview {padding-bottom:10px!important}
-  #downloadModal[data-expanded][data-view="3d"] .export-preview-image {height:calc(100dvh - 82px)!important}
+  #downloadModal[data-expanded] #exportPreview {
+    position:relative!important;padding:10px 12px 0!important;min-height:0!important;align-self:stretch!important;
+  }
+  #downloadModal[data-expanded] .export-preview-image {height:auto!important;flex:1 1 0}
   #downloadModal[data-expanded] .export-enlarge {color:#a5d8ff!important;background:#203e5c!important}
   #downloadModal .export-preview-zoom {
     position:static!important;display:flex!important;flex-direction:row-reverse!important;
@@ -117,6 +122,17 @@
     color:white!important;font-size:23px!important;font-weight:475!important;
   }
   #downloadModal #exportPreviewZoomIn {border-left-color:#40536b!important;border-radius:0 6px 6px 0!important}
+  #downloadModal .export-preview-area {container-type:inline-size}
+  #downloadModal .export-camera-tools {flex-direction:row!important}
+  #downloadModal .export-camera-tools button + button {border-left-color:#40536b!important;border-radius:0 6px 6px 0!important}
+  #downloadModal .export-camera-tools svg.export-symbol {width:20px!important;height:20px!important}
+  #downloadModal .export-preview-zoom button[aria-disabled="true"] {opacity:.5!important;cursor:default!important}
+  @container (max-width:515px) {
+    #downloadModal[data-view="3d"] .export-pan-hint {display:none!important}
+  }
+  @container (max-width:349px) {
+    #downloadModal[data-view="3d"] .export-preview-zoom button {width:clamp(32px,12cqw,42px)!important;min-width:0!important;padding:0!important}
+  }
   #downloadModal .export-pan-feedback {
     position:absolute;pointer-events:none;overflow:hidden;
     background:repeating-linear-gradient(135deg,#263749 0 1px,#203041 1px 10px);
@@ -256,7 +272,8 @@
   #downloadModal #exportPreviewCanvas:focus-visible {outline-offset:-3px!important}
   #downloadModal [hidden],#downloadModal #downloadResetBtn[hidden],#downloadModal #exportReviewBackBtn[hidden],
   #downloadModal .export-step-fields[hidden],#downloadModal #gifSpeedField[hidden],#downloadModal .export-spec[hidden],
-  #downloadModal[data-view="3d"] :is(.export-framing-field,.export-preview-area),
+  #downloadModal[data-view="3d"] .export-framing-field,
+  #downloadModal:not([data-view="3d"]) .export-camera-tools,
   #downloadModal .export-calendar-button[hidden] {display:none!important}
   #downloadModal .download-modal-card :is(.export-extent-help,#exportAreaStatus,#downloadModalSub,#exportDataRangeText,#downloadSummary) {display:none!important}
   #exportProgressOverlay .export-progress-card,#exportOrderModal .export-order-modal-card,#exportAreaModal .export-area-card {

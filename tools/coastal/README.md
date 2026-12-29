@@ -101,10 +101,15 @@ bytes in cache and applies the bed once when reading each depth. A missing frame
 ## North Wildwood 3D exports
 
 Open **Export Map** and choose **3D View** for an animated GIF, a single PNG,
-or a ZIP of PNGs. The control follows the current map view. For a custom
-angle, tilt and rotate the map first. A flat map starts the export at 60°
-and respects any explicit choice to hide buildings. **Map view** keeps the
-camera framing. Other layouts crop the center, with a separate footer.
+or a ZIP of PNGs. Drag the preview to pan. The buttons below it zoom, rotate,
+tilt and restore the starting view. With the preview focused, use the arrow
+keys to pan, + and − to zoom, Shift with the arrows to rotate or tilt, and
+Home to reset. Switching between 2D and 3D keeps each view until you reset
+or close the dialog. Adjusting the preview leaves the main map in place.
+
+The preview starts at the current 3D angle. A flat map starts the 3D export
+at 60° and respects any explicit choice to hide buildings. **Map View** keeps
+the camera framing. Other layouts crop the center, with a separate footer.
 
 The coastal assembler includes export-scene.js and export-3d.js in the
 versioned profile renderer. The extra MapLibre instance holds the camera

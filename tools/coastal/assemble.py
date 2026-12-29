@@ -17,10 +17,19 @@ def export_dialog(text, here):
  code=change(code,'dimensions: [config.width, config.height], extent,',
   'dimensions: [getDownloadAspectValue(), Math.round(100 * config.width / config.height)], extent,\n'
   '        camera: extent === "perspective" ? node("exportViewControl").dataset.pose : null,')
- code=change(code,'function bindPreviewMap() {',(here/'export-pan.js').read_text()+'\n  function bindPreviewMap() {')
+ code=change(code,'function bindPreviewMap() {',(here/'export-pan.js').read_text()+'\n  function bindPreviewMap() {\n    bindCameraControls();')
+ code=change(code,'function movePreview(delta, offsetX = 0, offsetY = 0) {\n'
+  '    if (!available() || node("exportPreview")?.dataset.state !== "ready" || !displayedView) return;',
+  'function movePreview(delta, offsetX = 0, offsetY = 0, gesture = {}) {\n'
+  '    if (!available() || !canMovePreview(node("exportPreview")?.dataset.state)) return;\n'
+  '    if (displayedView.move) return displayedView.move(delta, offsetX, offsetY, gesture);')
+ code=change(code,'const usable = state === "ready" && Boolean(displayedView);',
+  'const usable = canMovePreview(state);\n    updateCameraControls(usable);')
  code=change(code,'mount.setPointerCapture(event.pointerId);','mount.setPointerCapture(event.pointerId);\n      beginFeedback(mount, canvas, left, top, width, height);')
+ code=change(code,'const { x, y, width, height } = panGesture;',
+  'const { x, y, width, height, origin } = panGesture;')
  code=change(code,'if (Math.hypot(dx, dy) >= 5) movePreview(0, dx / width, dy / height);',
-  'if (Math.hypot(dx, dy) >= 5) movePreview(0, dx / width, dy / height);\n'
+  'if (Math.hypot(dx, dy) >= 5) movePreview(0, dx / width, dy / height, { origin });\n'
   '      if (node("exportPreview").dataset.state !== "loading") endFeedback();')
  code=change(code,'preview.dataset.state = state;',
   'if (state !== "loading" && !(state === "ready" && panGesture)) endFeedback();\n    preview.dataset.state = state;')
@@ -31,7 +40,8 @@ def export_dialog(text, here):
  code=change(code,'settingsReviewed ? "Download" : "More options"',
   'settingsReviewed ? "Download " + getDownloadFormatValue().toUpperCase() : "Continue To Layout"')
  code=change(code,'const view = capturePreviewView(renderConfig, config);',
-  'const view = getDownloadExtentValue() === "perspective" ? null : capturePreviewView(renderConfig, config);')
+  'const view = getDownloadExtentValue() === "perspective"\n'
+  '      ? window.FLOODMAPPER_EXPORT_PREVIEW.perspectiveView(renderConfig) : capturePreviewView(renderConfig, config);')
  tag='<script defer src="assets/export-preview.js?v=375e73e5091c3716" id="floodmapper-export-preview"></script>'
  text=change(text,tag,'<script type="module" id="floodmapper-export-preview">\n'+code+'\n</script>')
  # Keep the severity text identical in the field, picker and accessible names.
