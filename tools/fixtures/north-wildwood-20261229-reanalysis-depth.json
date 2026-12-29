@@ -214,9 +214,21 @@
       ]
     },
     {
+      "source": "tools/app/runtime/28-tutorial-and-events.js",
+      "beforeSha256": "2914d5c32932e5d0381a590fc52ace19b2e7df59adbe8afad8d9e816d54fa3a4",
+      "afterSha256": "13911e308f06e051aa6306b0eb67b1959e4aac04e78e18b097f636beda23b179",
+      "edits": [
+        [
+          45695,
+          45703,
+          ""
+        ]
+      ]
+    },
+    {
       "source": "assets/app/runtime.js",
       "beforeSha256": "7939125e0832a4b80ffb3374fa15c652c489597525e247f6d1733ba4703f75b4",
-      "afterSha256": "d2f5623b07a770725e5628874cd56f237b2fa26b5a82a46358427b9572e78fe2",
+      "afterSha256": "3ef27d78b828acb7789f822d94e465a9450c1642c4e9a48f54906cc03a802e95",
       "edits": [
         [
           673043,
@@ -246,6 +258,11 @@
         [
           683016,
           683396,
+          ""
+        ],
+        [
+          762992,
+          763000,
           ""
         ]
       ]
@@ -287,7 +304,7 @@
     {
       "source": "index.html",
       "beforeSha256": "f968786c13be5d679aade1ee342b1084c6e2e669871df4e090c920ecf9492ddf",
-      "afterSha256": "fa4fa2641181065be40f38d7aa561221fe676346878357346e747106b3779390",
+      "afterSha256": "33c93ebcbafb9628e04d262ff55c3616b637da300333edee58ee20ba34a7fe9f",
       "edits": [
         [
           42564,

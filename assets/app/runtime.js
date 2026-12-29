@@ -16246,7 +16246,7 @@ document.querySelectorAll("#downloadExtentControl button[data-extent]").forEach(
       document.addEventListener("keydown", e => {
         if (e.defaultPrevented) return;
         if (currentDataMode !== "observed" || !currentSeriesHours.length) return;
-        if (e.target?.closest?.('[role="dialog"], #calendarPopover, #mapperTutorial')) return;
+        if (e.target?.closest?.('dialog, [role="dialog"], #calendarPopover, #mapperTutorial')) return;
         const tag = String(document.activeElement?.tagName || "").toLowerCase();
         if (tag === "input" || tag === "select" || tag === "textarea") return;
         if (e.key === "ArrowRight") {

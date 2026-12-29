@@ -93,6 +93,26 @@ try{
  await page.keyboard.press('ArrowRight');
  await page.waitForFunction(()=>currentHourIndex===1&&floodFrameState==='ready'&&!pendingTimelineSelection&&!requestedTimelineSelection,{},{timeout:60000});
  result.checks.push('The actual timeline slider still handles ArrowRight exactly once');
+ // Exercise a native <dialog> without an explicit role. Opening a point
+ // reading must isolate the map shortcuts until the dialog closes.
+ await page.evaluate(()=>{
+  const popup=openPersistentFloodPopup(map.getCenter(),buildDepthQueryPopupHtml(1.25),300);
+  popup.getElement().querySelector('.point-forecast-action').click();
+ });
+ const scene=page.getByRole('dialog',{name:'Visualize this flood'});
+ await scene.locator('.point-scene').waitFor();
+ assert.ok(await scene.getByRole('button',{name:'Close visualization'}).evaluate(b=>b===document.activeElement));
+ const timeBefore=await page.evaluate(()=>[lastRenderToken,currentHourIndex,currentFloodLayer._floodmapperFrame.entry.timeUtc]);
+ for(const key of ['ArrowLeft','ArrowRight']){
+  await page.keyboard.press(key);
+  await ready('observed');
+  assert.deepEqual(await page.evaluate(()=>[lastRenderToken,currentHourIndex,currentFloodLayer._floodmapperFrame.entry.timeUtc]),
+   timeBefore,'Arrow keys in the depth visualization must leave the Past map alone');
+ }
+ await page.keyboard.press('Escape');
+ await scene.waitFor({state:'hidden'});
+ await page.evaluate(()=>{persistentFloodPopup?.remove();});
+ result.checks.push('Reanalysis keeps its selected time through both arrow keys and closes with Escape');
  await page.evaluate(()=>document.activeElement.blur());
  assert.equal(await page.evaluate(()=>document.activeElement===document.body),true);
  await page.keyboard.press('ArrowRight');

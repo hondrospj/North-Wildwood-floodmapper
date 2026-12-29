@@ -163,7 +163,7 @@ function restoreReleaseBytes(bytes, entry, scope) {
 const REANALYSIS_DEPTH_PATH = "tools/fixtures/north-wildwood-20261229-reanalysis-depth.json";
 const priorReanalysisDepthSnapshot = Boolean(process.env.NWW_PARITY_ROOT) && process.argv.includes("--prior-reanalysis-depth-snapshot");
 const reanalysisDepthText = fs.readFileSync(localPath(REANALYSIS_DEPTH_PATH));
-assert.equal(hashReleaseBytes(reanalysisDepthText), "c51c50ba751cc2ad58cd56149894032e56e18303ba2b864ce3aa7a7f54b6e50c", "Retain the reanalysis depth inverse");
+assert.equal(hashReleaseBytes(reanalysisDepthText), "4ce64512ca1285fd7ce43fc0f52588b7597e36c448c25875fed24cfbe260bbfc", "Retain the reanalysis depth inverse");
 const reanalysisDepth = JSON.parse(reanalysisDepthText);
 assert.equal(reanalysisDepth.schemaVersion, 1);
 assert.equal(reanalysisDepth.baselineCommit, "a300acce4854c77e0a2eed82958616f97bdf0d58");
