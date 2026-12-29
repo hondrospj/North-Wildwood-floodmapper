@@ -1,0 +1,310 @@
+{
+  "schemaVersion": 1,
+  "baselineCommit": "a300acce4854c77e0a2eed82958616f97bdf0d58",
+  "files": [
+    {
+      "source": "assets/point-depth-forecast.js",
+      "beforeSha256": "91de73cd17aeeee65bd50782208119b21c7341dd7a21281f1bc9206bd460cc7b",
+      "afterSha256": "4496d16fcd5baa7a1bf69f5cd5e1cb18885e6c67f2152d270dd9ef151e8d2bf3",
+      "edits": [
+        [
+          3,
+          90,
+          "Show one selected forecast depth. Historical and modeled views retain their time series"
+        ],
+        [
+          117,
+          117,
+          "  const tickDate = new Intl.DateTimeFormat(\"en-US\", { timeZone: \"America/New_York\", month: \"short\", day: \"numeric\" });\n  const tickTime = new Intl.DateTimeFormat(\"en-US\", { timeZone: \"America/New_York\", hour: \"numeric\", minute: \"2-digit\" });\n"
+        ],
+        [
+          325,
+          325,
+          "    if (mode === \"observed\") return \"Depth Reanalysis\";\n"
+        ],
+        [
+          428,
+          782,
+          "function isCrestOnly(entry) {\n    return entry?.isDailyPeakOnly || entry?.observationInterval === \"crest\" || entry?.topTideDateOnly;\n  }\n\n  function chartTime(entry, mode) {\n    if (!entry) return null;\n    if (mode === \"return-interval\") return Number.isFinite(entry.offsetHours) ? entry.offsetHours * hour : null;\n    if (mode === \"observed\" && isCrestOnly(entry) && !entry.peakTimeKnown && !entry.crestTimeKnown) return null;\n    return entryTimeMs(entry)"
+        ],
+        [
+          948,
+          948,
+          "  }\n\n  async function observedEntries(entries, entry, date) {\n    // A ranked storm can carry a calibrated replay or a documented crest.\n    // Keep that event's recorded stages, including any gaps.\n    if (entries.some(row => row.topTideHourIndex != null)) return entries;\n    if (!/^\\d{4}-\\d{2}-\\d{2}$/.test(date || \"\")) return [];\n    const sameDay = entries.filter(row => row.observedDate === date);\n    if (sameDay.length > 1 || (sameDay.length === 1 && isCrestOnly(sameDay[0]))) return sameDay;\n    await ensureObservedArchiveForDate(date, { refreshRecent: false }).catch(() => false);\n    const day = getObservedDayRecord(date);\n    if (day) {\n      const detailed = buildObservedCanonicalSeries(day, date);\n      if (detailed.some(row => Number.isFinite(getStageValue(row)))) return detailed;\n    }\n    if (sameDay.length) return sameDay;\n    return isCrestOnly(entry) && entry.observedDate === date ? [entry] : [];\n"
+        ],
+        [
+          9099,
+          9099,
+          "    return label;\n"
+        ],
+        [
+          9178,
+          9281,
+          "!a.peak && !b.peak && gap > 0 && gap <= Math.min(a.interval, b.interval) * 60000;\n  }\n\n  function writeReading(host, row, mode"
+        ],
+        [
+          9506,
+          9575,
+          "if (mode === \"return-interval\") {\n      stamp.removeAttribute(\"datetime\");\n      stamp.textContent = stormTime(row.time);\n      return stamp.textContent + \", \" + depth;\n    }\n    if (!Number.isFinite(row.time)) {\n      stamp.dateTime = row.date;\n      stamp.textContent = formatSelectedObservedDate(row.date);\n      return stamp.textContent + \", \" + depth;\n    }\n    const label = writeTimestamp(stamp, row.time, mode === \"observed\");\n    return label"
+        ],
+        [
+          11588,
+          11629,
+          "// The timeline below is only for reanalysis and modeled storms.\n  function plotPointDepths(host, rows, state, mod"
+        ],
+        [
+          12019,
+          12043,
+          "Reading(host, row, mode);\n      if (row.peak) {\n        const note = document.createElement(\"small\");\n        note.textContent = (row.dailyPeak ? \"Daily maximum only\" : \"Crest only\") +\n          (Number.isFinite(row.time) ? \"\" : \" · time unknown\");\n        host.append(note);\n      }"
+        ],
+        [
+          13293,
+          13351,
+          "{\n      if (mode === \"return-interval\") return time === 0 ? \"Peak\" : stormTime(time).replace(\" peak\", \"\");\n      return (end - start < 86400000 ? tickTime : tickDate).format(time);\n    }"
+        ],
+        [
+          13644,
+          13644,
+          "    const sliderLabel = mode === \"observed\" ? \"Reanalysis time\" : \"Storm time\";\n"
+        ],
+        [
+          14544,
+          14554,
+          "${sliderLabel}"
+        ],
+        [
+          15078,
+          15100,
+          "Reading(host, row, mode"
+        ],
+        [
+          16971,
+          17244,
+          "A depth popup already owns the reading. A building popup has only a\n  // location, so sample just the selected frame, without downloading a series.\n  async function showSelectedDepth(host, trigger, location, entry, time, entries, scenario) {"
+        ],
+        [
+          17315,
+          17939,
+          "if (!Number.isFinite(time) || !entries.some(row => chartTime(row, \"forecast\") === time &&\n        !row.isMissingTimelineFrame && Number.isFinite(getStageValue(row))) ||\n        entries.some(row => (entry.coastalRun && row.coastalRun && row.coastalRun !== entry.coastalRun) ||\n          (row.coastalScenario && row.coastalScenario !== scenario"
+        ],
+        [
+          18083,
+          18098,
+          "\"This forecast time is unavailable."
+        ],
+        [
+          18157,
+          18516,
+          "const header = host.closest(\"dialog\").querySelector(\"header\");\n    writeTimestamp(header.querySelector(\"time\"), time);"
+        ],
+        [
+          18565,
+          18629,
+          "Number(reading.dataset.depthFt)"
+        ],
+        [
+          18981,
+          19151,
+          ""
+        ],
+        [
+          19998,
+          19998,
+          "    const selectedTime = chartTime(entry, mode);\n"
+        ],
+        [
+          20094,
+          20094,
+          "    const date = entry?.observedDate || selectedObservedDate;\n"
+        ],
+        [
+          20329,
+          20382,
+          "forecast = mode === \"forecast"
+        ],
+        [
+          20585,
+          20679,
+          "forecast ? \"Close visualization\" : \"Close chart\";\n    dialog.innerHTML = `<header>${forecast"
+        ],
+        [
+          20958,
+          20967,
+          "forecast"
+        ],
+        [
+          21207,
+          21207,
+          "    const scenario = entry?.coastalScenario || currentForecastScenario;\n"
+        ],
+        [
+          21779,
+          22944,
+          "forecast && (entry?.isPhysicsForecast || entry?.physicsFrame || entry?.physicsDailyMaximum)) {\n        host.textContent = \"Point forecast unavailable for this physics cycle.\""
+        ],
+        [
+          22976,
+          23049,
+          "let entries;\n      if (mode === \"observed\") entries = await observedEntries(rawSeries, entry, date);\n      else if (mode === \"return-interval\") entries = rawSeries.filter(row => Number.isFinite(row.offsetHours));\n      else entries = await forecastEntries(rawSeries, scenario);\n      if (!open()) return"
+        ],
+        [
+          23107,
+          23142,
+          "mode === \"forecast\" ? \"No forecast for this selection.\" : \"No depth data for this selection.\";\n        return;\n      }\n      if (forecast) {\n        await showSelectedDepth(host, trigger, location, entry, selectedTime, entries, scenario)"
+        ],
+        [
+          23694,
+          23718,
+          "chartTime(entry, mode), date: entry.observedDate || date,\n          peak: mode === \"observed\" && isCrestOnly(entry),\n          dailyPeak: entry.observationInterval === \"daily\""
+        ],
+        [
+          23925,
+          24016,
+          "let usable = rows.filter(row => Number.isFinite(row.time));\n      if (!usable.length) usable = rows.filter(row => row.peak && row.date && Number.isFinite(row.depth)).slice(0, 1);\n      const state = { time: selectedTime"
+        ],
+        [
+          24211,
+          24239,
+          "PointDepths(host, usable, state, mod"
+        ]
+      ]
+    },
+    {
+      "source": "tools/app/runtime/26-depth-queries.js",
+      "beforeSha256": "9f1c5652a3eeb30c8c179c7f11730bbc6191e32177d33ea46788ab89f69f01ca",
+      "afterSha256": "73d1338bd82d5462748667f3d4ef1cd3c173e131f288ce3c986cdee507877bdb",
+      "edits": [
+        [
+          22142,
+          22158,
+          "Water Depth"
+        ],
+        [
+          22854,
+          22993,
+          "forecast = (currentFloodLayer?._floodmapperFrame?.dataMode || currentDataMode) === \"forecast"
+        ],
+        [
+          23114,
+          23123,
+          "forecast"
+        ],
+        [
+          23505,
+          23514,
+          "forecast"
+        ],
+        [
+          23680,
+          23689,
+          "forecast"
+        ]
+      ]
+    },
+    {
+      "source": "tools/app/runtime/27-mobile-and-address.js",
+      "beforeSha256": "c5fc1d1e7b51a441b11356bd8a51c6f0d89f90c9552586e41253ca0899246825",
+      "afterSha256": "efd2621cc0f5b612f8ed412a382d8f91adb88d6c70434913e464618c3ed95939",
+      "edits": [
+        [
+          633,
+          1013,
+          ""
+        ]
+      ]
+    },
+    {
+      "source": "assets/app/runtime.js",
+      "beforeSha256": "7939125e0832a4b80ffb3374fa15c652c489597525e247f6d1733ba4703f75b4",
+      "afterSha256": "d2f5623b07a770725e5628874cd56f237b2fa26b5a82a46358427b9572e78fe2",
+      "edits": [
+        [
+          673043,
+          673059,
+          "Water Depth"
+        ],
+        [
+          673755,
+          673894,
+          "forecast = (currentFloodLayer?._floodmapperFrame?.dataMode || currentDataMode) === \"forecast"
+        ],
+        [
+          674015,
+          674024,
+          "forecast"
+        ],
+        [
+          674406,
+          674415,
+          "forecast"
+        ],
+        [
+          674581,
+          674590,
+          "forecast"
+        ],
+        [
+          683016,
+          683396,
+          ""
+        ]
+      ]
+    },
+    {
+      "source": "tools/app/styles/style-070.css",
+      "beforeSha256": "a977ac253605fce4df4c16ff520c8055994d130cec965d13237d9325672a0d6a",
+      "afterSha256": "0c0813b0a3533e41077449c100e9144d1e2cdaa17fda5d280d84ffe609abfedb",
+      "edits": [
+        [
+          8288,
+          8416,
+          ""
+        ],
+        [
+          9489,
+          9519,
+          ""
+        ]
+      ]
+    },
+    {
+      "source": "assets/styles/app-05.css",
+      "beforeSha256": "154269bb542d710fb2d8b52a64e5574a81ca35f801e469cefe3c89020477b208",
+      "afterSha256": "b3e1e56395dbc658fa99100d791937d96675c04e61b6196e6bba6e1cdde06e48",
+      "edits": [
+        [
+          341094,
+          341222,
+          ""
+        ],
+        [
+          342295,
+          342325,
+          ""
+        ]
+      ]
+    },
+    {
+      "source": "index.html",
+      "beforeSha256": "f968786c13be5d679aade1ee342b1084c6e2e669871df4e090c920ecf9492ddf",
+      "afterSha256": "fa4fa2641181065be40f38d7aa561221fe676346878357346e747106b3779390",
+      "edits": [
+        [
+          42564,
+          42580,
+          "154269bb542d710f"
+        ],
+        [
+          73212,
+          73228,
+          "154269bb542d710f"
+        ],
+        [
+          118616,
+          118716,
+          "7939125e0832a4b8\"></script>\n  <script defer src=\"./assets/point-depth-forecast.js?v=91de73cd17aeeee6"
+        ]
+      ]
+    }
+  ]
+}

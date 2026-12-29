@@ -73,7 +73,17 @@ assert.equal(displayedDepth(action), '6 in');
 assert.equal(action.match(/<button/g)?.length, 1, 'The depth and action share one focus stop');
 assert.match(action, /<button class="point-forecast-action point-visualize-entry"[^>]+aria-haspopup="dialog"[^>]*>[^]*depth-query-number[^]*Visualize this flood[^]*→[^]*<\/button>/);
 context.currentFloodLayer = {_floodmapperFrame:{dataMode:'observed'}};
-assert.doesNotMatch(context.buildDepthQueryPopupHtml(0.5), /point-visualize-entry|data-depth-ft/);
+const past = context.buildDepthQueryPopupHtml(0.5);
+assert.equal(past, action.replace("Forecast Water Depth", "Depth Reanalysis"),
+  "Past and Forecast have the same numeric button, timestamp ownership and visualization");
+assert.match(context.buildDepthQueryPopupHtml(0), /data-depth-ft="0" data-depth-frame="12"/);
+assert.match(context.buildDepthQueryPopupHtml(0.001), /data-depth-ft="0.001"/);
+assert.doesNotMatch(context.buildDepthQueryPopupHtml(null), /data-depth-ft/);
+context.currentFloodLayer._floodmapperFrame.dataMode = "return-interval";
+context.getPointDepthChartTitle = () => "Modeled Depth";
+const synthetic = context.buildDepthQueryPopupHtml(0.5);
+assert.match(synthetic, /Modeled Depth/);
+assert.doesNotMatch(synthetic, /point-visualize-entry|data-depth-ft/);
 context.currentFloodLayer = null;
 delete context.getPointDepthChartTitle;
 assert.equal(context.formatDepthQueryValue(0.1), '0–1.2 in');

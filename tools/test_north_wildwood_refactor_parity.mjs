@@ -160,6 +160,23 @@ function restoreReleaseBytes(bytes, entry, scope) {
   return restored;
 }
 
+const REANALYSIS_DEPTH_PATH = "tools/fixtures/north-wildwood-20261229-reanalysis-depth.json";
+const priorReanalysisDepthSnapshot = Boolean(process.env.NWW_PARITY_ROOT) && process.argv.includes("--prior-reanalysis-depth-snapshot");
+const reanalysisDepthText = fs.readFileSync(localPath(REANALYSIS_DEPTH_PATH));
+assert.equal(hashReleaseBytes(reanalysisDepthText), "c51c50ba751cc2ad58cd56149894032e56e18303ba2b864ce3aa7a7f54b6e50c", "Retain the reanalysis depth inverse");
+const reanalysisDepth = JSON.parse(reanalysisDepthText);
+assert.equal(reanalysisDepth.schemaVersion, 1);
+assert.equal(reanalysisDepth.baselineCommit, "a300acce4854c77e0a2eed82958616f97bdf0d58");
+const reanalysisDepthFiles = new Map(reanalysisDepth.files.map(entry => [entry.source, entry]));
+function readBeforeReanalysisDepth(relative) {
+  const bytes = fs.readFileSync(localPath(relative));
+  const entry = reanalysisDepthFiles.get(relative);
+  return priorReanalysisDepthSnapshot || !entry ? bytes : restoreReleaseBytes(bytes, entry, "reanalysis depth");
+}
+if (!priorReanalysisDepthSnapshot) {
+  for (const entry of reanalysisDepth.files) readBeforeReanalysisDepth(entry.source);
+}
+
 const SELECTED_DEPTH_PATH = "tools/fixtures/north-wildwood-20261229-selected-depth.json";
 const priorSelectedDepthSnapshot = Boolean(process.env.NWW_PARITY_ROOT) && process.argv.includes("--prior-selected-depth-snapshot");
 const selectedDepthText = fs.readFileSync(localPath(SELECTED_DEPTH_PATH));
@@ -169,7 +186,7 @@ assert.equal(selectedDepth.schemaVersion, 1);
 assert.equal(selectedDepth.baselineCommit, "dad369d3ab075f06344c4b46ec0e0426534eb6df");
 const selectedDepthFiles = new Map(selectedDepth.files.map(entry => [entry.source, entry]));
 function readBeforeSelectedDepth(relative) {
-  const bytes = fs.readFileSync(localPath(relative));
+  const bytes = readBeforeReanalysisDepth(relative);
   const entry = selectedDepthFiles.get(relative);
   return priorSelectedDepthSnapshot || !entry ? bytes : restoreReleaseBytes(bytes, entry, "selected depth");
 }
@@ -3233,6 +3250,7 @@ if (process.argv.includes("--self-test")) {
       SHARED_APP_PATH, ...sharedApp.files.map(file => file.source), ...sharedApp.added.map(file => file.source),
       FIRST_MAP_PAINT_PATH, ...firstMapPaint.files.map(file => file.source), ...firstMapPaint.added.map(file => file.source),
       DATA_DELIVERY_PATH, ...dataDelivery.files.map(file => file.source), ...dataDelivery.added.map(file => file.source),
+      REANALYSIS_DEPTH_PATH, ...reanalysisDepth.files.map(file => file.source),
       SELECTED_DEPTH_PATH, ...selectedDepth.files.map(file => file.source),
       FLOOD_VISUALIZATION_PATH, ...floodVisualization.files.map(file => file.source),
       POINT_OUTLOOK_PATH, ...pointOutlook.files.map(file => file.source),
@@ -3277,7 +3295,8 @@ if (process.argv.includes("--self-test")) {
     const runRelease = (args = []) => spawnSync(process.execPath, [fileURLToPath(import.meta.url), ...args], {
       env: { ...process.env, NWW_PARITY_ROOT: scratch }, encoding: "utf8"
     });
-    const runBeforeSelectedDepth = (args = []) => runRelease(["--prior-selected-depth-snapshot", ...args]);
+    const runBeforeReanalysisDepth = (args = []) => runRelease(["--prior-reanalysis-depth-snapshot", ...args]);
+    const runBeforeSelectedDepth = (args = []) => runBeforeReanalysisDepth(["--prior-selected-depth-snapshot", ...args]);
     const runBeforeFloodVisualization = (args = []) => runBeforeSelectedDepth(["--prior-flood-visualization-snapshot", ...args]);
     const runBeforePointOutlook = (args = []) => runBeforeFloodVisualization(["--prior-point-outlook-snapshot", ...args]);
     const runBeforeTwoFingerZoom = (args = []) => runBeforePointOutlook(["--prior-two-finger-zoom-snapshot", ...args]);
@@ -3326,12 +3345,21 @@ if (process.argv.includes("--self-test")) {
       }
     };
     assertMutationsRejected([
+      ["altered reanalysis depth inverse", path.join(scratch, REANALYSIS_DEPTH_PATH), Buffer.concat([reanalysisDepthText, Buffer.from(" ")])],
+      ...reanalysisDepth.files.map(entry => {
+        const target = path.join(scratch, entry.source);
+        return ["unreviewed reanalysis depth change in " + entry.source, target, Buffer.concat([fs.readFileSync(target), Buffer.from("\n")])];
+      })
+    ], runRelease);
+    for (const entry of reanalysisDepth.files) fs.writeFileSync(path.join(scratch, entry.source), readBeforeReanalysisDepth(entry.source));
+    assert.equal(runBeforeReanalysisDepth().status, 0, "The exact application before the reanalysis depth must pass");
+    assertMutationsRejected([
       ["altered selected depth inverse", path.join(scratch, SELECTED_DEPTH_PATH), Buffer.concat([selectedDepthText, Buffer.from(" ")])],
       ...selectedDepth.files.map(entry => {
         const target = path.join(scratch, entry.source);
         return ["unreviewed selected depth change in " + entry.source, target, Buffer.concat([fs.readFileSync(target), Buffer.from("\n")])];
       })
-    ], runRelease);
+    ], runBeforeReanalysisDepth);
     for (const entry of selectedDepth.files) fs.writeFileSync(path.join(scratch, entry.source), readBeforeSelectedDepth(entry.source));
     assert.equal(runBeforeSelectedDepth().status, 0, "The exact application before the selected depth must pass");
     assertMutationsRejected([

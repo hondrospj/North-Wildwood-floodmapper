@@ -275,6 +275,8 @@ html body .point-visualize-entry {
   position: relative;
   grid-template-columns: minmax(0, 1fr);
   grid-template-areas: "reading" "stamp";
+  /* Clear the close button and its focus ring, even with a year in the date. */
+  grid-template-rows: minmax(48px, auto) auto;
   text-align: center;
   gap: 4px;
 }
@@ -317,6 +319,7 @@ html body .point-visualize-entry {
     min-height: 42px;
     align-items: center;
     grid-template-areas: "reading stamp";
+    grid-template-rows: auto;
     grid-template-columns: auto auto;
     justify-content: center;
     gap: 12px;

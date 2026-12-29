@@ -7,6 +7,12 @@
         document.getElementById(id)?.addEventListener("click", () => {
           if (cancelPendingTownAddressLookup()) setTownAddressStatus("");
           setMapClickMode(mode);
+          // Start the shared terrain lookup only when the user chooses Depth in Past.
+          // A tap reuses this promise. A failed preload can retry at the point.
+          if (mode === "depth" && currentDataMode === "observed" &&
+              window.coastalRasterMap && !window.navigator.connection?.saveData) {
+            getDepthQueryGrid().catch(() => {});
+          }
         });
       }
       document.getElementById("structuralImpactsKeyClose")?.addEventListener("click", () => {

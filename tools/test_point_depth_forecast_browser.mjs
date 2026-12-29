@@ -44,7 +44,7 @@ try {
       getForecastFreshness:()=>({state:null}), getForecastScenarioHours:()=>[{},{}],
       isV41Forecast:()=>true, formatWaterDepth: v=>v.toFixed(2)+" ft",
       formatSelectedObservedDate:date=>date,
-      formatFixedESTFromUtc:t=>"Dec 3, 7:" + new Date(t).getUTCMinutes().toString().padStart(2,"0") + " AM EST",
+      formatFixedESTFromUtc:(t,year)=>(year ? "Dec 3, 2026, " : "Dec 3, ")+"7:" + new Date(t).getUTCMinutes().toString().padStart(2,"0") + " AM EST",
       buildForecastCanonicalSeries:()=>forecastEntries,
       entryTimeMs:entry=>entry.time,
       prepared:[],sampleCount:0,
@@ -80,14 +80,14 @@ try {
   const scene = dialog.locator(".point-scene");
   const line = scene.locator(".point-waterline");
   const forecastAction = page.locator("#app button.point-forecast-action");
-  async function verifyScene(depth) {
+  async function verifyScene(depth, expectedTime = "2026-12-03T12:15:00.000Z") {
     await scene.waitFor();
     assert.equal(await dialog.getByRole("img").count(), 1);
     assert.equal(await dialog.getByRole("button").count(), 1, "Only the close button belongs in the scene");
     assert.equal(await dialog.locator("input,select,canvas,svg text,.point-forecast-plot,.point-peak,.point-durations,.point-stage,[data-view]").count(), 0);
     assert.equal(await scene.locator(".point-car").count(),1);
     assert.equal(await scene.locator(".point-person").count(),1);
-    assert.equal(await stamp.getAttribute("datetime"),"2026-12-03T12:15:00.000Z");
+    assert.equal(await stamp.getAttribute("datetime"),expectedTime);
     const sizes = await scene.evaluate(svg => {
       const box = selector => svg.querySelector(selector).getBBox();
       const car = box(".point-car"), person = box(".point-person");
@@ -205,8 +205,9 @@ try {
   await verifyScene(.5);
   await close();
 
-  // Selecting a monthly high can leave the calendar on a different date. The
-  // chart must use the committed frame's day and retain its observation gaps.
+  await page.setViewportSize({width:320,height:568});
+  // A selected daily high can be absent from the raw series. An archive
+  // lookup would be both slow and liable to substitute a different reading.
   await page.evaluate(() => {
     const start = Date.UTC(2026,11,3,12), day = "2026-12-03";
     const readings = [0.7,1.2,null,0.4].map((value,index) => ({
@@ -215,35 +216,101 @@ try {
     }));
     window.archiveDates = [];
     window.ensureObservedArchiveForDate = async date => {window.archiveDates.push(date);};
-    window.getObservedDayRecord = date => date === day ? {readings} : null;
-    window.buildObservedCanonicalSeries = record => record.readings;
+    window.prepared = [];
+    window.sampleCount = 0;
     window.getPointDepthForHydraulicEntry = (_sample,entry) => entry.value;
-    window.currentFloodLayer._floodmapperFrame = {dataMode:"observed",entry:readings[1],series:[readings[1]]};
+    window.currentFloodLayer._floodmapperFrame = {dataMode:"observed",entry:readings[1],series:readings};
   });
   const popupAction = page.locator(".leaflet-popup:not(.retired) .point-forecast-action");
+  assert.equal(await page.evaluate(()=>getPointDepthChartTitle()), "Visualize this flood");
   await popupAction.click();
-  const observed = page.getByRole("dialog",{name:"Depth Reanalysis"});
-  await observed.locator("svg").waitFor();
-  assert.deepEqual(await page.evaluate(()=>window.archiveDates),["2026-12-03"]);
-  assert.equal(await observed.locator("strong").textContent(),"1.20 ft");
-  assert.equal((await observed.locator("path").getAttribute("d")).match(/M/g).length,2);
-  await observed.getByRole("slider").press("ArrowRight");
-  assert.equal(await observed.locator("strong").textContent(),"Unavailable");
-  assert.equal(await observed.locator(".point-forecast-marker").isVisible(),false);
+  await verifyScene(1.2);
+  assert.equal(await reading.textContent(),"1.20 ft");
+  assert.equal(await stamp.textContent(),"Dec 3, 2026, 7:15 AM EST");
+  const [stampBox, closeBox] = await Promise.all([stamp.boundingBox(),dialog.getByRole("button").boundingBox()]);
+  assert.ok(stampBox.y >= closeBox.y + closeBox.height + 4, "Leave room for the close button on small screens");
+  assert.deepEqual(await page.evaluate(()=>window.prepared), [[Date.UTC(2026,11,3,12,15)]],
+    "Only one selected frame is needed from a property popup");
   await close();
 
-  await page.evaluate(() => {
-    const peak = {observedDate:"1962-03-06", time:Date.UTC(1962,2,6,17), value:2.3,
-      isDailyPeakOnly:true, peakTimeKnown:false, observationInterval:"crest"};
-    window.currentFloodLayer._floodmapperFrame = {dataMode:"observed",entry:peak,series:[peak]};
+  await popupAction.evaluate(el=>{
+    el.insertAdjacentHTML("afterbegin",'<span class="point-depth-inline" data-depth-frame="4" data-depth-ft="0.074"></span>');
+    const f=currentFloodLayer._floodmapperFrame;
+    f.entry={...f.entry,time:Date.UTC(2026,11,3,12,18),isDailyMaximum:true,observationInterval:"daily"};
+    f.series=[f.series[0]];
+    window.sampleCount=0;
+    window.prepared=[];
   });
   await popupAction.click();
-  await observed.locator("strong").waitFor();
-  assert.equal(await observed.locator("strong").textContent(),"2.30 ft");
-  assert.equal(await observed.locator("header time").getAttribute("datetime"),"1962-03-06");
-  assert.match(await observed.innerText(),/time unknown|time unavailable|unknown time/i);
-  assert.equal(await observed.locator("svg,input").count(),0,"No intraday chart for a date-only crest");
+  await verifyScene(.074,"2026-12-03T12:18:00.000Z");
+  assert.equal(await reading.textContent(),"0–1.2 in");
+  assert.equal(await stamp.textContent(),"Dec 3, 2026, 7:18 AM EST");
   await close();
+  await popupAction.evaluate(el=>{
+    el.querySelector(".point-depth-inline").dataset.depthFt="0";
+    currentFloodLayer._floodmapperFrame.entry.topTideHourIndex=12;
+  });
+  await popupAction.click();
+  await verifyScene(0,"2026-12-03T12:18:00.000Z");
+  await close();
+  for (const flag of ["isMissingTimelineFrame","isMissingObservedHour","coastalRun"]) {
+    await page.evaluate(k=>currentFloodLayer._floodmapperFrame.entry[k]=true,flag);
+    await expectUnavailable(/reanalysis time is unavailable/i);
+    await page.evaluate(k=>delete currentFloodLayer._floodmapperFrame.entry[k],flag);
+  }
+  await page.evaluate(()=>window.lastRenderToken++);
+  await expectUnavailable(/reanalysis time is unavailable/i);
+  await popupAction.evaluate(el=>{
+    const snapshot = el.querySelector(".point-depth-inline");
+    snapshot.dataset.depthFrame=String(lastRenderToken);
+    delete snapshot.dataset.depthFt;
+  });
+  await expectUnavailable(/depth at this point is unavailable/i);
+  assert.deepEqual(await page.evaluate(()=>[window.archiveDates,window.sampleCount,window.prepared]), [[],0,[]],
+    "An existing reading must open without fetching, sampling, or processing any other hour");
+
+  // Never display an archive's placeholder noon as an actual crest time.
+  await popupAction.evaluate(el=>{
+    const peak={observedDate:"1962-03-06",time:Date.UTC(1962,2,6,17),value:2.3,
+      isDailyPeakOnly:true,peakTimeKnown:false,observationInterval:"crest"};
+    window.currentFloodLayer._floodmapperFrame={dataMode:"observed",entry:peak,series:[peak]};
+    el.querySelector(".point-depth-inline").dataset.depthFt="2.3";
+  });
+  await popupAction.click();
+  await verifyScene(2.3,"1962-03-06");
+  assert.equal(await reading.textContent(),"2.30 ft");
+  assert.match(await stamp.textContent(),/time unknown/i);
+  assert.doesNotMatch(await stamp.textContent(),/\d:\d\d/);
+  await close();
+  await page.evaluate(()=>{
+    const crest={observedDate:"2026-12-03",time:Date.UTC(2026,11,3,12,23),value:2.3,
+      observationInterval:"crest",crestTimeKnown:true,topTideDateOnly:true};
+    window.currentFloodLayer._floodmapperFrame={dataMode:"observed",entry:crest,series:[crest]};
+  });
+  await popupAction.click();
+  await verifyScene(2.3,"2026-12-03T12:23:00.000Z");
+  assert.equal(await stamp.textContent(),"Dec 3, 2026, 7:23 AM EST");
+  await close();
+  await popupAction.locator(".point-depth-inline").evaluate(el=>el.remove());
+
+  // If playback advances during a property sample, do not show the newer
+  // depth next to the earlier historical timestamp.
+  await page.evaluate(()=>{
+    window.finishSample=null;
+    window.sampleDepthModel=()=>new Promise(resolve=>{window.finishSample=resolve;});
+  });
+  await popupAction.click();
+  await page.waitForFunction(()=>!!window.finishSample);
+  await page.evaluate(()=>{
+    const frame=currentFloodLayer._floodmapperFrame;
+    currentFloodLayer._floodmapperFrame={...frame,entry:{...frame.entry,time:frame.entry.time+900000}};
+    window.sampleDepthModel=window.originalSample;
+    window.finishSample({});
+  });
+  await dialog.getByText(/map time changed/i).waitFor();
+  assert.equal(await scene.count(),0);
+  await close();
+  await page.setViewportSize({width:1280,height:540});
 
   // A MapLibre popup delegates to the same chart only while its paired
   // Leaflet popup owns the clicked location.
@@ -272,5 +339,5 @@ try {
   assert.match(await storm.locator("header time").textContent(),/after/i);
   await close();
   assert.deepEqual(errors,[]);
-  console.log("Selected forecast scene, archived readings, date-only crests, storm depths, keyboard, mobile layout and popup ownership passed.");
+  console.log("Forecast and reanalysis scenes, archived readings, date-only crests, storm depths, keyboard, mobile layout and popup ownership passed.");
 } finally { await browser.close(); }

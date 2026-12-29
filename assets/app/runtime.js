@@ -14307,7 +14307,7 @@ function formatSelectedObservedDate(dateStr) {
     function getDepthQueryPopupHeading() {
       const displayedMode = currentFloodLayer?._floodmapperFrame?.dataMode || currentDataMode;
       if (displayedMode === "forecast") return "Forecast Water Depth";
-      if (displayedMode === "observed") return "Water Depth";
+      if (displayedMode === "observed") return "Depth Reanalysis";
       return "Modeled Water Depth";
     }
 
@@ -14326,16 +14326,17 @@ function formatSelectedObservedDate(dateStr) {
 
     function buildDepthQueryPopupHtml(depth) {
       const value = formatDepthQueryValue(depth);
-      const forecast = (currentFloodLayer?._floodmapperFrame?.dataMode || currentDataMode) === "forecast";
+      const mode = currentFloodLayer?._floodmapperFrame?.dataMode || currentDataMode;
+      const visualize = mode === "forecast" || mode === "observed";
       // Carry the actual reading, including sub-inch depths, without parsing a rounded label.
-      const snapshot = forecast && Number.isFinite(depth) && depth >= 0 && typeof lastRenderToken === "number"
+      const snapshot = visualize && Number.isFinite(depth) && depth >= 0 && typeof lastRenderToken === "number"
         ? ` data-depth-ft="${depth}" data-depth-frame="${lastRenderToken}"` : "";
       const reading = '<span class="point-depth-inline"' + snapshot + '><span class="depth-query-value">' +
         buildDepthQueryValueHtml(value) + '</span></span>';
-      const action = buildPointDepthChartActionHtml(forecast ? reading : "");
+      const action = buildPointDepthChartActionHtml(visualize ? reading : "");
       return '<div class="depth-query-popup" role="status" aria-live="polite">' +
         '<h3>' + getDepthQueryPopupHeading() + '</h3>' +
-        (forecast && action ? action : reading + action) + '</div>';
+        (visualize && action ? action : reading + action) + '</div>';
     }
 
     function updatePersistentDepthQueryPopup(options = {}) {
@@ -14500,6 +14501,12 @@ function formatSelectedObservedDate(dateStr) {
         document.getElementById(id)?.addEventListener("click", () => {
           if (cancelPendingTownAddressLookup()) setTownAddressStatus("");
           setMapClickMode(mode);
+          // Start the shared terrain lookup only when the user chooses Depth in Past.
+          // A tap reuses this promise. A failed preload can retry at the point.
+          if (mode === "depth" && currentDataMode === "observed" &&
+              window.coastalRasterMap && !window.navigator.connection?.saveData) {
+            getDepthQueryGrid().catch(() => {});
+          }
         });
       }
       document.getElementById("structuralImpactsKeyClose")?.addEventListener("click", () => {

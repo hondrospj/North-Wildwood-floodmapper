@@ -1,8 +1,6 @@
-// Show one selected forecast depth. Historical and modeled views retain their time series.
+// Forecast and Past share one selected depth. Only synthetic storms have a point timeline.
 (() => {
   "use strict";
-  const tickDate = new Intl.DateTimeFormat("en-US", { timeZone: "America/New_York", month: "short", day: "numeric" });
-  const tickTime = new Intl.DateTimeFormat("en-US", { timeZone: "America/New_York", hour: "numeric", minute: "2-digit" });
   const hour = 3600000;
 
   function displayedMode() {
@@ -10,42 +8,21 @@
   }
 
   window.getPointDepthChartTitle = function (mode = displayedMode()) {
-    if (mode === "observed") return "Depth Reanalysis";
     if (mode === "return-interval") return "Modeled Depth";
     return "Visualize this flood";
   };
 
-  function isCrestOnly(entry) {
-    return entry?.isDailyPeakOnly || entry?.observationInterval === "crest" || entry?.topTideDateOnly;
-  }
-
-  function chartTime(entry, mode) {
-    if (!entry) return null;
-    if (mode === "return-interval") return Number.isFinite(entry.offsetHours) ? entry.offsetHours * hour : null;
-    if (mode === "observed" && isCrestOnly(entry) && !entry.peakTimeKnown && !entry.crestTimeKnown) return null;
-    return entryTimeMs(entry);
+  // Some archives use midnight or noon solely to sort date-only records.
+  // A timestamp on such a row is not a measured time.
+  function dateOnly(entry) {
+    if (entry.isDailyPeakOnly) return entry.peakTimeKnown !== true;
+    return (entry.topTideDateOnly || entry.observationInterval === "crest") &&
+      !entry.peakTimeKnown && !entry.crestTimeKnown;
   }
 
   function stormTime(time) {
     if (time === 0) return "At storm peak";
     return Math.abs(time / hour) + " h " + (time < 0 ? "before" : "after") + " peak";
-  }
-
-  async function observedEntries(entries, entry, date) {
-    // A ranked storm can carry a calibrated replay or a documented crest.
-    // Keep that event's recorded stages, including any gaps.
-    if (entries.some(row => row.topTideHourIndex != null)) return entries;
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(date || "")) return [];
-    const sameDay = entries.filter(row => row.observedDate === date);
-    if (sameDay.length > 1 || (sameDay.length === 1 && isCrestOnly(sameDay[0]))) return sameDay;
-    await ensureObservedArchiveForDate(date, { refreshRecent: false }).catch(() => false);
-    const day = getObservedDayRecord(date);
-    if (day) {
-      const detailed = buildObservedCanonicalSeries(day, date);
-      if (detailed.some(row => Number.isFinite(getStageValue(row)))) return detailed;
-    }
-    if (sameDay.length) return sameDay;
-    return isCrestOnly(entry) && entry.observedDate === date ? [entry] : [];
   }
 
   async function forecastEntries(entries, scenario) {
@@ -161,30 +138,19 @@
       timeOfDay.textContent = clock;
       stamp.append(" ", timeOfDay);
     }
-    return label;
   }
 
   function continuous(a, b) {
     const gap = b.time - a.time;
-    return !a.peak && !b.peak && gap > 0 && gap <= Math.min(a.interval, b.interval) * 60000;
+    return gap > 0 && gap <= Math.min(a.interval, b.interval) * 60000;
   }
 
-  function writeReading(host, row, mode) {
+  function writeStormReading(host, row) {
     const depth = Number.isFinite(row.depth) ? formatWaterDepth(row.depth) : "Unavailable";
     host.querySelector("strong").textContent = depth;
     const stamp = host.closest("dialog").querySelector("header time");
-    if (mode === "return-interval") {
-      stamp.removeAttribute("datetime");
-      stamp.textContent = stormTime(row.time);
-      return stamp.textContent + ", " + depth;
-    }
-    if (!Number.isFinite(row.time)) {
-      stamp.dateTime = row.date;
-      stamp.textContent = formatSelectedObservedDate(row.date);
-      return stamp.textContent + ", " + depth;
-    }
-    const label = writeTimestamp(stamp, row.time, mode === "observed");
-    return label + ", " + depth;
+    stamp.textContent = stormTime(row.time);
+    return stamp.textContent + ", " + depth;
   }
 
   // Shape-preserving cubic Hermite interpolation (PCHIP) on one uninterrupted run.
@@ -228,8 +194,7 @@
     return commands.join(" ");
   }
 
-  // The timeline below is only for reanalysis and modeled storms.
-  function plotPointDepths(host, rows, state, mode) {
+  function plotStormDepths(host, rows, state) {
     const valid = rows.filter(row => Number.isFinite(row.depth));
     if (!valid.length) {
       host.textContent = "No depth estimate at this point.";
@@ -240,13 +205,7 @@
       host.innerHTML = reading;
       const row = valid[0];
       state.time = row.time;
-      writeReading(host, row, mode);
-      if (row.peak) {
-        const note = document.createElement("small");
-        note.textContent = (row.dailyPeak ? "Daily maximum only" : "Crest only") +
-          (Number.isFinite(row.time) ? "" : " · time unknown");
-        host.append(note);
-      }
+      writeStormReading(host, row);
       return;
     }
     const width = Math.max(230, Math.min(620, Math.round(host.clientWidth) || 430));
@@ -274,14 +233,10 @@
     }
     const path = runs.map(segment => depthCurvePath(segment, x, y)).join(" ");
     const singletons = runs.filter(segment => segment.length === 1).map(segment => segment[0]);
-    const tick = time => {
-      if (mode === "return-interval") return time === 0 ? "Peak" : stormTime(time).replace(" peak", "");
-      return (end - start < 86400000 ? tickTime : tickDate).format(time);
-    };
+    const tick = time => time === 0 ? "Peak" : stormTime(time).replace(" peak", "");
     const grid = [0, top / 2, top].map(level =>
       `<line x1="${left}" x2="${right}" y1="${y(level)}" y2="${y(level)}" class="point-forecast-grid"/>
        <text x="${left-6}" y="${y(level)+4}" text-anchor="end">${Number(level.toFixed(2))}${level === top ? " ft" : ""}</text>`).join("");
-    const sliderLabel = mode === "observed" ? "Reanalysis time" : "Storm time";
     const description = "Estimated ground-level water depth in feet over time";
     host.innerHTML = `${reading}
       <div class="point-forecast-plot" style="--plot-left:${100*left/width}%;--plot-width:${100*(right-left)/width}%">
@@ -291,7 +246,7 @@
         ${singletons.map(row => `<circle class="point-forecast-dot" cx="${x(row.time)}" cy="${y(row.depth)}" r="2"/>`).join("")}
         <line class="point-forecast-guide" y1="10" y2="${bottom}"/><circle class="point-forecast-dot point-forecast-marker" r="4"/>
         ${[start, end].map(t => `<text x="${x(t)}" y="${height - 5}" text-anchor="${t===start ? "start" : t===end ? "end" : "middle"}">${tick(t)}</text>`).join("")}
-      </svg><input type="range" min="0" max="${rows.length-1}" step="any" aria-label="${sliderLabel}"></div>`;
+      </svg><input type="range" min="0" max="${rows.length-1}" step="any" aria-label="Storm time"></div>`;
     const slider = host.querySelector("input");
     const marker = host.querySelector(".point-forecast-marker");
     const guide = host.querySelector(".point-forecast-guide");
@@ -302,7 +257,7 @@
       if (index === selectedIndex) return;
       selectedIndex = index;
       state.time = row.time;
-      slider.setAttribute("aria-valuetext", writeReading(host, row, mode));
+      slider.setAttribute("aria-valuetext", writeStormReading(host, row));
       guide.setAttribute("x1", x(row.time));
       guide.setAttribute("x2", x(row.time));
       marker.style.display = Number.isFinite(row.depth) ? "" : "none";
@@ -340,23 +295,34 @@
     select(Number.isFinite(state.time) ? nearest(state.time) : 0);
   }
 
-  // A depth popup already owns the reading. A building popup has only a
-  // location, so sample just the selected frame, without downloading a series.
-  async function showSelectedDepth(host, trigger, location, entry, time, entries, scenario) {
+  // Read the exact displayed frame. A Past daily maximum or ranked crest can
+  // be absent from the day's quarter-hour series, or have no recorded time.
+  async function showSelectedDepth(host, trigger, location, entry, mode, frame) {
+    const observed = mode === "observed";
     const reading = trigger.querySelector(".point-depth-inline");
-    if (!Number.isFinite(time) || !entries.some(row => chartTime(row, "forecast") === time &&
-        !row.isMissingTimelineFrame && Number.isFinite(getStageValue(row))) ||
-        entries.some(row => (entry.coastalRun && row.coastalRun && row.coastalRun !== entry.coastalRun) ||
-          (row.coastalScenario && row.coastalScenario !== scenario)) ||
+    const header = host.closest("dialog").querySelector("header");
+    const stamp = header.querySelector("time");
+    const onlyDate = observed && entry && dateOnly(entry);
+    const time = entry && !onlyDate ? entryTimeMs(entry) : null;
+    const unavailable = observed ? "This reanalysis time is unavailable." : "This forecast time is unavailable.";
+    if (!entry || entry.isMissingTimelineFrame || entry.isMissingObservedHour ||
+        (observed && (!frame?.entry || entry.coastalRun)) || !Number.isFinite(getStageValue(entry)) ||
+        (onlyDate ? !/^\d{4}-\d{2}-\d{2}$/.test(entry.observedDate) : !Number.isFinite(time)) ||
         (reading?.hasAttribute("data-depth-frame") && Number(reading.dataset.depthFrame) !== lastRenderToken)) {
-      host.textContent = "This forecast time is unavailable. Choose another time on the map.";
+      host.textContent = unavailable + " Choose another time on the map.";
       return;
     }
-    const header = host.closest("dialog").querySelector("header");
-    writeTimestamp(header.querySelector("time"), time);
+    if (onlyDate) {
+      stamp.dateTime = entry.observedDate;
+      stamp.textContent = formatSelectedObservedDate(entry.observedDate) + " · time unknown";
+    } else {
+      writeTimestamp(stamp, time, observed);
+    }
+    // A depth popup already owns an unrounded reading. Only location-only
+    // popups need a sample, and then only for the selected frame.
     let depth;
     if (reading) {
-      depth = Number(reading.dataset.depthFt);
+      depth = reading.dataset.depthFt ? Number(reading.dataset.depthFt) : null;
     } else {
       const sample = await sampleDepthModel(location.lat, location.lng, true);
       if (!host.isConnected) return;
@@ -366,6 +332,10 @@
       }
       await prepareStreetRetentionSample(sample, location, [entry]);
       if (!host.isConnected) return;
+      if (currentFloodLayer?._floodmapperFrame !== frame) {
+        host.textContent = "The map time changed. Close and select the point again.";
+        return;
+      }
       depth = getPointDepthForHydraulicEntry(sample, entry);
     }
     if (!Number.isFinite(depth) || depth < 0) {
@@ -385,30 +355,27 @@
     const frame = currentFloodLayer?._floodmapperFrame;
     const mode = displayedMode();
     const entry = frame?.entry || currentSeriesHours[currentHourIndex];
-    const selectedTime = chartTime(entry, mode);
     const rawSeries = frame?.series || (mode === currentDataMode ? currentRawSeriesHours : []);
-    const date = entry?.observedDate || selectedObservedDate;
     const previous = document.querySelector("dialog.point-forecast-dialog");
     previous?.close();
     previous?.remove();
     const dialog = document.createElement("dialog");
     dialog.className = "point-forecast-dialog";
-    const forecast = mode === "forecast";
+    const visualize = mode === "forecast" || mode === "observed";
     // Native dialog focus management restores the popup control on close.
     dialog.setAttribute("aria-modal", "true");
     const title = window.getPointDepthChartTitle(mode);
-    const hostLabel = forecast ? "Close visualization" : "Close chart";
-    dialog.innerHTML = `<header>${forecast ? "<strong></strong>" : '<h2 id="point-forecast-title"></h2>'}<time></time>
+    const hostLabel = visualize ? "Close visualization" : "Close chart";
+    dialog.innerHTML = `<header>${visualize ? "<strong></strong>" : '<h2 id="point-forecast-title"></h2>'}<time></time>
       <button class="centered-close-control" type="button" autofocus aria-label="${hostLabel}">×</button></header>
       <div class="point-forecast-body" role="status">Loading depth…</div>`;
-    if (forecast) {
+    if (visualize) {
       dialog.classList.add("point-outlook");
       dialog.setAttribute("aria-label", title);
     } else {
       dialog.setAttribute("aria-labelledby", "point-forecast-title");
       dialog.querySelector("h2").textContent = title;
     }
-    const scenario = entry?.coastalScenario || currentForecastScenario;
     const host = dialog.querySelector(".point-forecast-body");
     (document.fullscreenElement || document.body).appendChild(dialog);
     dialog.querySelector("button").addEventListener("click", () => dialog.close());
@@ -419,21 +386,34 @@
     dialog.showModal();
     const open = () => dialog.open && dialog.isConnected;
     try {
-      if (forecast && (entry?.isPhysicsForecast || entry?.physicsFrame || entry?.physicsDailyMaximum)) {
-        host.textContent = "Point forecast unavailable for this physics cycle.";
+      if (mode === "forecast") {
+        if (entry?.isPhysicsForecast || entry?.physicsFrame || entry?.physicsDailyMaximum) {
+          host.textContent = "Point forecast unavailable for this physics cycle.";
+          return;
+        }
+        const scenario = entry?.coastalScenario || currentForecastScenario;
+        const entries = await forecastEntries(rawSeries, scenario);
+        if (!open()) return;
+        if (!entries.length) {
+          host.textContent = "No forecast for this selection.";
+          return;
+        }
+        const time = entry && entryTimeMs(entry);
+        if (!Number.isFinite(time) || !entries.some(row => entryTimeMs(row) === time &&
+            !row.isMissingTimelineFrame && Number.isFinite(getStageValue(row))) ||
+            entries.some(row => (entry.coastalRun && row.coastalRun && row.coastalRun !== entry.coastalRun) ||
+              (row.coastalScenario && row.coastalScenario !== scenario))) {
+          host.textContent = "This forecast time is unavailable. Choose another time on the map.";
+          return;
+        }
+      }
+      if (visualize) {
+        await showSelectedDepth(host, trigger, location, entry, mode, frame);
         return;
       }
-      let entries;
-      if (mode === "observed") entries = await observedEntries(rawSeries, entry, date);
-      else if (mode === "return-interval") entries = rawSeries.filter(row => Number.isFinite(row.offsetHours));
-      else entries = await forecastEntries(rawSeries, scenario);
-      if (!open()) return;
+      const entries = rawSeries.filter(row => Number.isFinite(row.offsetHours));
       if (!entries.length) {
-        host.textContent = mode === "forecast" ? "No forecast for this selection." : "No depth data for this selection.";
-        return;
-      }
-      if (forecast) {
-        await showSelectedDepth(host, trigger, location, entry, selectedTime, entries, scenario);
+        host.textContent = "No depth data for this selection.";
         return;
       }
       const sample = await sampleDepthModel(location.lat, location.lng, true);
@@ -448,21 +428,17 @@
         const depth = entry.isMissingTimelineFrame || entry.isMissingObservedHour ? null
           : getPointDepthForHydraulicEntry(sample, entry);
         return {
-          time: chartTime(entry, mode), date: entry.observedDate || date,
-          peak: mode === "observed" && isCrestOnly(entry),
-          dailyPeak: entry.observationInterval === "daily",
+          time: entry.offsetHours * hour,
           interval: entry.timelineIntervalMinutes === 60 || entry.observationInterval === "1hour" ? 60 : 15,
           depth: Number.isFinite(depth) && depth >= 0 ? depth : null
         };
       });
-      let usable = rows.filter(row => Number.isFinite(row.time));
-      if (!usable.length) usable = rows.filter(row => row.peak && row.date && Number.isFinite(row.depth)).slice(0, 1);
-      const state = { time: selectedTime };
+      const state = { time: Number.isFinite(entry?.offsetHours) ? entry.offsetHours * hour : null };
       function render() {
         if (!open()) return;
         const restoreSlider = document.activeElement === host.querySelector("input");
         host.removeAttribute("role");
-        plotPointDepths(host, usable, state, mode);
+        plotStormDepths(host, rows, state);
         if (restoreSlider) host.querySelector("input")?.focus({preventScroll:true});
       }
       render();
