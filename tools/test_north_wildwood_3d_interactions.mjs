@@ -33,7 +33,7 @@ function classList() {
 // Missing building inputs stay unknown, and the summary card omits estimates.
 const popup = load({
   getSelectedStageNavd88: () => 5,
-  buildPointDepthChartActionHtml: () => '<button class="point-forecast-action">Depth Forecast</button>',
+  buildPointDepthChartActionHtml: () => '<button class="point-forecast-action">Flood Forecast</button>',
   escapeTownAddressHtml: value => String(value).replaceAll('<', '&lt;'),
   formatWaterDepth: value => value.toFixed(1) + ' ft'
 }, ['finiteBuildingNumber', 'buildBuildingPopupHtml']);

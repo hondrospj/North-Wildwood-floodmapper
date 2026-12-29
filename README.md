@@ -182,10 +182,20 @@ These durations are modeling assumptions. Local drainage measurements would
 be needed to calibrate them. Gauge observations and forecasts retain their
 original water levels.
 
-Select a point or property and choose **Depth forecast** to plot estimated
-water depth above ground at that location for the active forecast scenario.
-A dry estimate is zero. Missing estimates appear as gaps. Building and
-first-floor flood information remains in the property's separate impact controls.
+Select a point or property and choose **Flood Forecast**. The panel opens
+at the time shown on the map for the selected forecast scenario.
+
+- **Flood stage** uses the town’s water level and its flood thresholds in
+  the selected datum. The three totals count the time remaining in each
+  category when the panel opens. A crossing splits the interval between
+  categories. Gaps contribute no time.
+- **Local depth** shows modeled water above ground at the selected point.
+  The waterline on the six-foot figure follows that depth. A dry estimate
+  is zero. A missing estimate hides the figure and leaves a gap in the
+  depth chart. Building and first-floor impacts have separate controls.
+- Drag either chart or use the slider to compare readings at the same time.
+  **Show peak** selects the highest remaining sample in the active chart.
+  The town stage and local depth can peak at different times.
 
 Build the parcel and NSI impact assets described under **Parcel House Alerts**
 independently from the hydraulic terrain. The main hydraulic builders are:

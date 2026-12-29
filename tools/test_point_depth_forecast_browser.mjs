@@ -5,6 +5,7 @@ const { chromium } = await import(process.env.PLAYWRIGHT_MODULE || "playwright")
 const browser = await chromium.launch({ headless: true, executablePath: process.env.CHROME_PATH });
 try {
   const page = await browser.newPage({ viewport: { width: 320, height: 568 } });
+  await page.clock.setFixedTime(new Date("2026-12-03T11:00:00Z"));
   const errors = [];
   page.on("pageerror", error => errors.push(String(error)));
   page.setDefaultTimeout(5000);
@@ -12,7 +13,7 @@ try {
     <button type="button" data-location="0">First property</button>
     <button type="button" data-location="1">Second property</button>
     <div class="leaflet-popup"><a class="leaflet-popup-close-button" aria-label="Close map popup">×</a><section class="building-info-card"><h3>10 Example St</h3>
-      <button class="point-forecast-action">Depth forecast</button></section></div></main>`);
+      <button class="point-forecast-action">Flood Forecast</button></section></div></main>`);
   await page.addScriptTag({path:fileURLToPath(new URL("../assets/modal-focus.js",import.meta.url))});
   for (const sheet of ["style-053.css", "style-070.css"]) {
     await page.addStyleTag({path:fileURLToPath(new URL("./app/styles/" + sheet,import.meta.url))});
@@ -32,13 +33,16 @@ try {
       });
     }
     const forecastEntries = [0,15,30,45,75,90].map((v,i)=>({
-      time:start+v*60000, value:[0,1,0.8,null,0.5,0][i], timelineIntervalMinutes:15
+      time:start+v*60000, value:[0,1,0.8,null,0.5,0][i], navd88StageFt:[2.25,4.25,5.25,null,3.25,3.25][i], timelineIntervalMinutes:15
     }));
     Object.assign(window, {
       persistentFloodPopup:{ getLatLng:()=>property, getElement:()=>document.querySelector(".leaflet-popup") },
       currentFloodLayer:{_floodmapperFrame:{dataMode:"forecast",entry:forecastEntries[1],series:forecastEntries}},
       currentDataMode:"forecast",currentHourIndex:1,currentSeriesHours:forecastEntries,currentRawSeriesHours:forecastEntries,
-      selectedObservedDate:"2026-11-01",surrogateStationId:()=>"8557380",getStageValue:entry=>entry.value,
+      selectedObservedDate:"2026-11-01",surrogateStationId:()=>"8557380",getStageValue:entry=>entry.navd88StageFt ?? entry.value,
+      getDatumLabel:()=>"MLLW", convertStageForDisplay:v=>v+2.75,
+      getCurrentFloodThresholdsForDatum:()=>({minor:6,moderate:7,major:8}),
+      classifyFloodStageForDisplay:v=>v>=5.25?"major":v>=4.25?"moderate":v>=3.25?"minor":"none",
       currentForecastScenario:"mean", forecastData:{},
       getForecastFreshness:()=>({state:null}), getForecastScenarioHours:()=>[{},{}],
       isV41Forecast:()=>true, formatWaterDepth: v=>v.toFixed(2)+" ft",
@@ -51,12 +55,12 @@ try {
     });
   });
   await page.addScriptTag({path:fileURLToPath(new URL("../assets/point-depth-forecast.js",import.meta.url))});
-  const open = () => page.getByRole("button",{name:"Depth forecast"}).click();
+  const open = () => page.locator("#app").getByRole("button",{name:"Flood Forecast"}).click();
   const close = () => page.getByRole("dialog").getByRole("button",{name:/close (forecast|chart)/i}).click();
   await open();
-  const dialog = page.getByRole("dialog",{name:"Depth Forecast"});
-  await dialog.locator("svg").waitFor();
-  assert.doesNotMatch(await dialog.textContent(), /10 Example St|39\.001|-74\.801|Mean|Likely|Peak/i);
+  const dialog = page.getByRole("dialog",{name:"Flood Forecast"});
+  await dialog.locator(".point-forecast-plot svg").waitFor();
+  assert.doesNotMatch(await dialog.textContent(), /10 Example St|39\.001|-74\.801|Mean|Likely/i);
   assert.equal(await dialog.locator("small").count(), 0);
   const closeStyle = selector => page.locator(selector).evaluate(button => {
     const frame = getComputedStyle(button);
@@ -70,15 +74,36 @@ try {
   }
   await expectSharedCloseStyle();
   assert.equal(await dialog.locator("header time span").textContent(), "7:15 AM EST");
-  assert.equal(await dialog.locator("header time span").evaluate(el=>getComputedStyle(el).display), "block");
+  assert.equal(await dialog.locator("header time span").evaluate(el=>getComputedStyle(el).display), "inline", "Keep the short forecast timestamp on one line at phone width");
+  assert.ok(await dialog.locator("header time").evaluate(el=>el.clientWidth>=el.scrollWidth && el.clientHeight <= parseFloat(getComputedStyle(el).lineHeight)+1));
   assert.ok(await dialog.locator("header time").evaluate(el=>parseFloat(getComputedStyle(el).fontSize)>=20));
-  assert.match(await dialog.locator("path").getAttribute("d"), /C/, "Smooth contiguous depth without joining across missing observations");
-  assert.equal((await dialog.locator("path").getAttribute("d")).match(/M/g).length, 2, "Do not draw across missing samples");
+  const stageChart = dialog.getByRole("button",{name:"Flood stage"});
+  const depthChart = dialog.getByRole("button",{name:"Local depth"});
+  const peakControl = dialog.getByRole("button",{name:"Show peak"});
+  const band = dialog.locator(".point-band");
+  const line = dialog.locator(".point-waterline");
+  assert.equal(await stageChart.getAttribute("aria-pressed"),"true");
+  assert.equal(await band.textContent(),"Moderate");
+  assert.equal(await dialog.locator(".point-level").textContent(),"7.00 ft MLLW");
+  assert.equal(await line.getAttribute("y1"),"100","One foot is one sixth of the figure");
+  assert.deepEqual(await dialog.locator(".point-duration b").allTextContents(),["0.4 h","0.3 h","0 h"],
+    "Split at actual threshold crossings, omitting gaps and isolated instants");
+  assert.match(await dialog.locator(".point-duration-heading").textContent(), /Gaps excluded/);
+  await peakControl.click();
+  assert.equal(await band.textContent(),"Major");
+  assert.equal(await dialog.locator("strong").textContent(),"0.80 ft");
+  await depthChart.click();
+  assert.equal(await band.textContent(),"Major","Switching charts retains the time");
+  assert.equal(await depthChart.getAttribute("aria-pressed"),"true");
+  await peakControl.click();
+  assert.equal(await band.textContent(),"Moderate","Local depth peaks at a different time");
+  assert.match(await dialog.locator(".point-forecast-line").getAttribute("d"), /C/, "Smooth contiguous depth without joining across missing observations");
+  assert.equal((await dialog.locator(".point-forecast-line").getAttribute("d")).match(/M/g).length, 2, "Do not draw across missing samples");
   const slider = dialog.getByRole("slider");
   assert.match(await slider.getAttribute("aria-valuetext"), /1.00 ft/);
   assert.equal(await dialog.locator("header time").getAttribute("datetime"), "2026-12-03T12:15:00.000Z",
     "Open on the forecast time actually displayed on the map");
-  const plotBox = await dialog.locator("svg").boundingBox();
+  const plotBox = await dialog.locator(".point-forecast-plot svg").boundingBox();
   await page.mouse.click(plotBox.x + plotBox.width - 11, plotBox.y + 80);
   assert.match(await slider.getAttribute("aria-valuetext"), /0.00 ft/);
   const stableBox = await dialog.boundingBox();
@@ -89,6 +114,9 @@ try {
   await slider.press("ArrowRight");
   await slider.press("ArrowRight");
   assert.match(await slider.getAttribute("aria-valuetext"), /Unavailable/);
+  assert.equal(await band.textContent(),"Unavailable");
+  assert.equal(await dialog.locator(".point-depth-scale").isVisible(),false,"Missing is not zero");
+  assert.equal(await dialog.locator(".point-forecast-marker").isVisible(),false);
   assert.deepEqual(await dialog.boundingBox(), stableBox, "Scrubbing keeps the dialog still");
   const box=await dialog.boundingBox();
   assert.ok(box.x>=0 && box.x+box.width<=320 && box.y>=0 && box.y+box.height<=568);
@@ -105,18 +133,20 @@ try {
   await page.setViewportSize({width:1280,height:800});
   await selectWithPointer("Second property");
   assert.equal(await dialog.locator("strong").textContent(),"0.00 ft");
+  assert.equal(await line.getAttribute("opacity"),"0","Dry selected property");
+  assert.equal(await band.textContent(),"Moderate","A dry property can coincide with moderate town flooding");
   assert.ok(await dialog.locator("header time").evaluate(el=>parseFloat(getComputedStyle(el).fontSize)>=24));
   const desktopBox = await dialog.boundingBox();
-  const desktopPlot = await dialog.locator("svg").boundingBox();
+  const desktopPlot = await dialog.locator(".point-forecast-plot svg").boundingBox();
   assert.ok(desktopBox.width >= 1000 && desktopPlot.width >= 900, "Make room for a substantially wider chart on desktop");
   await expectSharedCloseStyle();
   const desktopTime = await dialog.locator("header time").getAttribute("datetime");
   await slider.focus();
   await page.setViewportSize({width:568,height:320});
-  await page.waitForFunction(() => document.querySelector(".point-forecast-dialog svg").viewBox.baseVal.height < 146);
+  await page.waitForFunction(() => document.querySelector(".point-forecast-plot svg").viewBox.baseVal.height < 146);
   assert.equal(await dialog.locator("header time").getAttribute("datetime"), desktopTime);
   assert.ok(await slider.evaluate(el=>el===document.activeElement));
-  assert.ok((await dialog.locator("svg").boundingBox()).width >= 500, "Use the room available across landscape screens");
+  assert.ok((await dialog.locator(".point-forecast-plot svg").boundingBox()).width >= 500, "Use the room available across landscape screens");
   const landscapeBox = await dialog.boundingBox();
   assert.ok(landscapeBox.x >= 0 && landscapeBox.x + landscapeBox.width <= 568 &&
     landscapeBox.y >= 0 && landscapeBox.y + landscapeBox.height <= 320);
@@ -125,15 +155,27 @@ try {
   await page.evaluate(()=>{window.sampleDepthModel=async()=>null;});
   await selectWithPointer("First property");
   assert.match(await dialog.textContent(), /Outside modeled coverage/);
-  assert.equal(await dialog.locator("svg").count(),0);
+  assert.equal(await dialog.locator(".point-forecast-plot svg").count(),1,"Keep the town outlook when local coverage ends");
+  assert.equal(await depthChart.isDisabled(),true);
+  assert.equal(await band.textContent(),"Moderate");
   await close();
   await page.evaluate(()=>{window.sampleDepthModel=()=>new Promise(resolve=>{window.finishOldPoint=resolve;});});
+  await open();
+  await peakControl.click();
+  assert.equal(await band.textContent(),"Major","Read the town outlook before the point data arrive");
+  assert.equal(await depthChart.isDisabled(),true);
+  await page.evaluate(()=>window.finishOldPoint({}));
+  await page.waitForFunction(()=>document.querySelector('[data-view="depth"]')?.disabled===false);
+  assert.equal(await band.textContent(),"Major","Depth response preserves scrubbed time");
+  assert.ok(await slider.evaluate(el=>el===document.activeElement));
+  await close();
+  await page.evaluate(()=>{delete window.finishOldPoint;});
   await open();
   await page.waitForFunction(()=>typeof window.finishOldPoint==="function");
   await close();
   await page.evaluate(()=>{window.sampleDepthModel=()=>({});});
   await open();
-  await dialog.locator("svg").waitFor();
+  await page.waitForFunction(()=>document.querySelector('[data-view="depth"]')?.disabled===false);
   await page.evaluate(()=>window.finishOldPoint(null));
   assert.equal(await dialog.locator("strong").textContent(),"0.00 ft");
   await close();
@@ -144,6 +186,27 @@ try {
     obsolete.querySelector("button").click();
   });
   assert.equal(await page.getByRole("dialog").count(),0,"Ignore clicks on the previous property while its popup fades");
+
+  // For depths over the reference height, scale the whole view, not the value.
+  await page.evaluate(()=>{window.getPointDepthForHydraulicEntry=()=>7.5;});
+  await open();
+  await page.waitForFunction(()=>document.querySelector('[data-view="depth"]')?.disabled===false);
+  assert.equal(await line.getAttribute("y1"),"-30");
+  assert.equal(await dialog.locator("strong").textContent(),"7.50 ft");
+  assert.ok(await dialog.locator(".point-depth-scale").evaluate(s=>s.viewBox.baseVal.y < -30));
+  await close();
+  // Only time from now counts. The former major peak and the first 5 min
+  // of the last minor segment are already past. Unknown intervals stay unknown.
+  await page.clock.setFixedTime(new Date("2026-12-03T13:20:00Z"));
+  await page.evaluate(()=>{window.getPointDepthForHydraulicEntry=(_sample,entry)=>entry.value;});
+  await open();
+  assert.deepEqual(await dialog.locator(".point-duration b").allTextContents(),["0.2 h","0 h","0 h"]);
+  await peakControl.click();
+  assert.equal(await dialog.locator("header time").getAttribute("datetime"),"2026-12-03T13:30:00.000Z");
+  assert.equal(await band.textContent(),"Minor");
+  await depthChart.click();
+  assert.equal(await dialog.locator(".point-peak").isDisabled(),true,"Do not jump back to an earlier flood after the water is gone");
+  await close();
 
   // Selecting a monthly high can leave the calendar on a different date. The
   // chart must use the committed frame's day and retain its observation gaps.

@@ -160,6 +160,23 @@ function restoreReleaseBytes(bytes, entry, scope) {
   return restored;
 }
 
+const POINT_OUTLOOK_PATH = "tools/fixtures/north-wildwood-20261229-point-outlook.json";
+const priorPointOutlookSnapshot = Boolean(process.env.NWW_PARITY_ROOT) && process.argv.includes("--prior-point-outlook-snapshot");
+const pointOutlookText = fs.readFileSync(localPath(POINT_OUTLOOK_PATH));
+assert.equal(hashReleaseBytes(pointOutlookText), "ce828d716ac142bb98537b36e1b72ecac85f54b02970817bd295fb05fcc11c83", "Retain the point outlook inverse");
+const pointOutlook = JSON.parse(pointOutlookText);
+assert.equal(pointOutlook.schemaVersion, 1);
+assert.equal(pointOutlook.baselineCommit, "ee02885a5a3ba19642e12b3c53a50dcfaaacefbd");
+const pointOutlookFiles = new Map(pointOutlook.files.map(entry => [entry.source, entry]));
+function readBeforePointOutlook(relative) {
+  const bytes = fs.readFileSync(localPath(relative));
+  const entry = pointOutlookFiles.get(relative);
+  return priorPointOutlookSnapshot || !entry ? bytes : restoreReleaseBytes(bytes, entry, "point outlook");
+}
+if (!priorPointOutlookSnapshot) {
+  for (const entry of pointOutlook.files) readBeforePointOutlook(entry.source);
+}
+
 const TWO_FINGER_ZOOM_PATH = "tools/fixtures/north-wildwood-20261226-two-finger-zoom.json";
 const priorTwoFingerZoomSnapshot = Boolean(process.env.NWW_PARITY_ROOT) && process.argv.includes("--prior-two-finger-zoom-snapshot");
 const twoFingerZoomText = fs.readFileSync(localPath(TWO_FINGER_ZOOM_PATH));
@@ -169,7 +186,7 @@ assert.equal(twoFingerZoom.schemaVersion, 1);
 assert.equal(twoFingerZoom.baselineCommit, "6cb96c0f361928026988f92d0be3070565f08398");
 const twoFingerZoomFiles = new Map(twoFingerZoom.files.map(entry => [entry.source, entry]));
 function readBeforeTwoFingerZoom(relative) {
-  const bytes = fs.readFileSync(localPath(relative));
+  const bytes = readBeforePointOutlook(relative);
   const entry = twoFingerZoomFiles.get(relative);
   return priorTwoFingerZoomSnapshot || !entry ? bytes : restoreReleaseBytes(bytes, entry, "two-finger zoom");
 }
@@ -3182,6 +3199,7 @@ if (process.argv.includes("--self-test")) {
       SHARED_APP_PATH, ...sharedApp.files.map(file => file.source), ...sharedApp.added.map(file => file.source),
       FIRST_MAP_PAINT_PATH, ...firstMapPaint.files.map(file => file.source), ...firstMapPaint.added.map(file => file.source),
       DATA_DELIVERY_PATH, ...dataDelivery.files.map(file => file.source), ...dataDelivery.added.map(file => file.source),
+      POINT_OUTLOOK_PATH, ...pointOutlook.files.map(file => file.source),
       TWO_FINGER_ZOOM_PATH, ...twoFingerZoom.files.map(file => file.source),
       MAP_INTERACTIONS_PATH, ...mapInteractions.files.map(file => file.source),
       RUNTIME_FIXES_PATH, ...runtimeFixes.files.map(file => file.source),
@@ -3223,7 +3241,8 @@ if (process.argv.includes("--self-test")) {
     const runRelease = (args = []) => spawnSync(process.execPath, [fileURLToPath(import.meta.url), ...args], {
       env: { ...process.env, NWW_PARITY_ROOT: scratch }, encoding: "utf8"
     });
-    const runBeforeTwoFingerZoom = (args = []) => runRelease(["--prior-two-finger-zoom-snapshot", ...args]);
+    const runBeforePointOutlook = (args = []) => runRelease(["--prior-point-outlook-snapshot", ...args]);
+    const runBeforeTwoFingerZoom = (args = []) => runBeforePointOutlook(["--prior-two-finger-zoom-snapshot", ...args]);
     const runBeforeMapInteractions = (args = []) => runBeforeTwoFingerZoom(["--prior-map-interactions-snapshot", ...args]);
     const runBeforeRuntimeFixes = (args = []) => runBeforeMapInteractions(["--prior-runtime-fixes-snapshot", ...args]);
     const runBeforeMapReliability = (args = []) => runBeforeRuntimeFixes(["--prior-map-reliability-snapshot", ...args]);
@@ -3269,12 +3288,21 @@ if (process.argv.includes("--self-test")) {
       }
     };
     assertMutationsRejected([
+      ["altered point outlook inverse", path.join(scratch, POINT_OUTLOOK_PATH), Buffer.concat([pointOutlookText, Buffer.from(" ")])],
+      ...pointOutlook.files.map(entry => {
+        const target = path.join(scratch, entry.source);
+        return ["unreviewed point outlook change in " + entry.source, target, Buffer.concat([fs.readFileSync(target), Buffer.from("\n")])];
+      })
+    ], runRelease);
+    for (const entry of pointOutlook.files) fs.writeFileSync(path.join(scratch, entry.source), readBeforePointOutlook(entry.source));
+    assert.equal(runBeforePointOutlook().status, 0, "The exact application before the point outlook must pass");
+    assertMutationsRejected([
       ["altered two-finger zoom inverse", path.join(scratch, TWO_FINGER_ZOOM_PATH), Buffer.concat([twoFingerZoomText, Buffer.from(" ")])],
       ...twoFingerZoom.files.map(entry => {
         const target = path.join(scratch, entry.source);
         return ["unreviewed two-finger zoom change in " + entry.source, target, Buffer.concat([fs.readFileSync(target), Buffer.from("\n")])];
       })
-    ], runRelease);
+    ], runBeforePointOutlook);
     for (const entry of twoFingerZoom.files) fs.writeFileSync(path.join(scratch, entry.source), readBeforeTwoFingerZoom(entry.source));
     assert.equal(runBeforeTwoFingerZoom().status, 0, "The exact application before the two-finger zoom must pass");
     assertMutationsRejected([

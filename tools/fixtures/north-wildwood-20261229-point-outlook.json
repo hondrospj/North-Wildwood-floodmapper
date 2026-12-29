@@ -1,0 +1,253 @@
+{
+  "schemaVersion": 1,
+  "baselineCommit": "ee02885a5a3ba19642e12b3c53a50dcfaaacefbd",
+  "files": [
+    {
+      "source": "assets/point-depth-forecast.js",
+      "beforeSha256": "ab17748cece791fff3c85138ef9d3d82e60e1b4d923993ea11f9c065f761eb91",
+      "afterSha256": "fdbd3f0e3db89e741c48a1d1057eb43ffedf7d839e87377f9c21a3ba8f9e0330",
+      "edits": [
+        [
+          3,
+          82,
+          "Ground-level water depth at the clicked point for the series displayed on the map"
+        ],
+        [
+          687,
+          692,
+          "Depth"
+        ],
+        [
+          2916,
+          9261,
+          "  function writeReading(host, row, mode) {\n    const depth = Number.isFinite(row.depth) ? formatWaterDepth(row.depth)"
+        ],
+        [
+          10136,
+          10287,
+          ""
+        ],
+        [
+          12360,
+          12565,
+          "electedTime, mode) {\n    const valid = rows.filter(row => Number.isFinite(row.depth"
+        ],
+        [
+          12619,
+          12666,
+          ""
+        ],
+        [
+          12742,
+          12907,
+          "'<div class=\"point-forecast-reading\"><strong></strong></div>';\n    if (valid.length === 1"
+        ],
+        [
+          12943,
+          13051,
+          ""
+        ],
+        [
+          13085,
+          13148,
+          "writeReading(host, row, mod"
+        ],
+        [
+          13459,
+          13490,
+          "40, Math.min("
+        ],
+        [
+          13692,
+          14236,
+          "6, Math.min(146, Math.round(window.innerHeight * .36)))\n      : width < 400 ? 178 : 198;\n    const left = 50, right = width - 10, bottom = height - 29;\n    const top = Math.max(0.5, Math.ceil(Math.max(...valid.map(row => row.depth)) * 2) / 2)"
+        ],
+        [
+          14407,
+          14470,
+          "depth => bottom - (bottom - 12) * depth / top"
+        ],
+        [
+          14568,
+          14578,
+          "row.depth"
+        ],
+        [
+          14633,
+          14680,
+          "const previous = run[run.length - 1];\n      if (!previous || row.peak || previous.peak || row.time <= previous.time ||\n          row.time - previous.time > Math.min(row.interval, previous.interval) * 60000"
+        ],
+        [
+          14765,
+          14993,
+          "const path = runs.map(segment =>"
+        ],
+        [
+          15345,
+          16849,
+          ""
+        ],
+        [
+          16976,
+          17125,
+          ""
+        ],
+        [
+          17344,
+          17375,
+          "Estimated ground-level water depth in feet over time\">\n        ${[0,top/2,top].map(depth => `<line x1=\"${left}\" x2=\"${right}\" y1=\"${y(depth)}\" y2=\"${y(depth)}\" class=\"point-forecast-grid\"/><text x=\"${left-5}\" y=\"${y(depth)+4}\" text-anchor=\"end\">${Number(depth.toFixed(2))}${depth === top ? \" ft\" : \"\"}</text>`).join(\"\")"
+        ],
+        [
+          17529,
+          18017,
+          "row.depth)}\" r=\"2\"/>`).join(\"\")}\n        <line class=\"point-forecast-guide\" y1=\"12\" y2=\"${bottom}\"/><circle class=\"point-forecast-dot point-forecast-marker\" r=\"4\"/>\n        <text x=\"${left}\" y=\"${height-6}\">${tick(start)}</text><text x=\"${right}\" y=\"${height-6}\" text-anchor=\"end\">${tick(end)}</text>"
+        ],
+        [
+          18571,
+          18671,
+          "lider.setAttribute(\"aria-valuetext\", writeReading(host, row, mod"
+        ],
+        [
+          18811,
+          18874,
+          "row.depth) ? \"\" : \"none\";\n      if (Number.isFinite(row.depth"
+        ],
+        [
+          18963,
+          18973,
+          "row.depth"
+        ],
+        [
+          19786,
+          19807,
+          ""
+        ],
+        [
+          20497,
+          21578,
+          "electedTime) ? nearest(selectedTime) : 0);\n    return () => rows[selectedIndex].time;"
+        ],
+        [
+          23082,
+          23199,
+          "currentForecastScenario"
+        ],
+        [
+          23264,
+          23341,
+          ""
+        ],
+        [
+          24253,
+          24311,
+          ""
+        ],
+        [
+          24384,
+          25350,
+          "sample = await sampleDepthModel(location.lat, location.lng, true);\n      if (!open()) return;\n      if (!sample) {\n        host.textContent = \"Outside modeled coverage"
+        ],
+        [
+          25384,
+          25946,
+          "await prepareStreetRetentionSample(sample, location, entries);\n      if (!open()) return;\n      const rows = entries.map(row => ({\n        time: chartTime(row, mode), date: row.observedDate || date,\n        peak: mode === \"observed\" && isCrestOnly(row),\n        dailyPeak: row.observationInterval === \"daily\",\n        interval: row.timelineIntervalMinutes === 60 || row.observationInterval === \"1hour\" ? 60 : 15,\n        depth: row.isMissingTimelineFrame || row.isMissingObservedHour ? null : getPointDepthForHydraulicEntry(sample, row)\n      }));\n      let usable = rows.filter(row => Number.isFinite(row.time));\n      if (!usable.length) usable = rows.filter(row => row.peak && row.date && Number.isFinite(row.depth)).slice(0, 1);\n      host.removeAttribute(\"role\");\n      let readSelectedTime = plotPointDepths(host, usable, selectedTime, mode);\n      if (!readSelectedTime) return;"
+        ],
+        [
+          26088,
+          27063,
+          "() => {"
+        ],
+        [
+          27105,
+          28531,
+          "const sliderFocused = document.activeElement === host.querySelector(\"input\");\n          readSelectedTime = plotPointDepths(host, usable, readSelectedTime(), mode);\n          if (sliderFocused) host.querySelector(\"input\").focus({ preventScroll: true });\n        });\n      };\n      window.addEventListener(\"resize\", onResize);\n      dialog.addEventListener(\"close\", () => {\n        window.removeEventListener(\"resize\", onResize);\n        cancelAnimationFrame(resizeFrame);\n      }, { once: true });"
+        ],
+        [
+          28591,
+          28668,
+          ""
+        ]
+      ]
+    },
+    {
+      "source": "tools/app/runtime/26-depth-queries.js",
+      "beforeSha256": "140e34321dccd7773d0338a12ee2c5bd6fdbe2ea1eeb93a8f98ad8bffed7e665",
+      "afterSha256": "33f834fc22e0743f7d4de5470878e518a78079e2643bcb95031c21044ec74036",
+      "edits": [
+        [
+          22837,
+          22940,
+          ""
+        ],
+        [
+          23087,
+          23205,
+          "depth-query-value\">' +\n        buildDepthQueryValueHtml(value)"
+        ]
+      ]
+    },
+    {
+      "source": "assets/app/runtime.js",
+      "beforeSha256": "a934ced757e54b92d364290db454d2186a140c13e9a7f8449566001829b64a3b",
+      "afterSha256": "4abf26988cea04b8c084c5ebc8b1cf76af9a0d8d6a5142670078b7cfe54c8500",
+      "edits": [
+        [
+          673498,
+          673601,
+          ""
+        ],
+        [
+          673748,
+          673866,
+          "depth-query-value\">' +\n        buildDepthQueryValueHtml(value)"
+        ]
+      ]
+    },
+    {
+      "source": "tools/app/styles/style-070.css",
+      "beforeSha256": "6849c99d2a6b78cd8de1196f3204be81b6d3f3b2d3437c05e291d8a025353399",
+      "afterSha256": "f082540d501dee9ea7efa49c5ca9f63b2d137f4fb203315c4cb3c4b926fd9e39",
+      "edits": [
+        [
+          6772,
+          18825,
+          ""
+        ]
+      ]
+    },
+    {
+      "source": "assets/styles/app-05.css",
+      "beforeSha256": "7daa72478b8caafc394776061dee07de4cdc3b801e293e59651d91c4a72b4f17",
+      "afterSha256": "538446f213d2abb18e6a7c76894d03c1da7dc354da82c796e8c2fe9873c2d87d",
+      "edits": [
+        [
+          339579,
+          351632,
+          ""
+        ]
+      ]
+    },
+    {
+      "source": "index.html",
+      "beforeSha256": "a467acab55939cfb4c16f640fc5fd6a292615bce7d8aaa9478a1c03c8426ca88",
+      "afterSha256": "8ef0486a71933e5393aab8d37c4be827ea5258b45d3423aa4d1810c608b7f1d4",
+      "edits": [
+        [
+          42564,
+          42580,
+          "7daa72478b8caafc"
+        ],
+        [
+          73212,
+          73228,
+          "7daa72478b8caafc"
+        ],
+        [
+          118616,
+          118716,
+          "a934ced757e54b92\"></script>\n  <script defer src=\"./assets/point-depth-forecast.js?v=ab17748cece791ff"
+        ]
+      ]
+    }
+  ]
+}

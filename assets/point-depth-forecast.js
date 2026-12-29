@@ -1,4 +1,4 @@
-// Ground-level water depth at the clicked point for the series displayed on the map.
+// Pair the displayed town forecast with modeled water depth at the selected point.
 (() => {
   "use strict";
   const tickDate = new Intl.DateTimeFormat("en-US", { timeZone: "America/New_York", month: "short", day: "numeric" });
@@ -12,7 +12,7 @@
   window.getPointDepthChartTitle = function (mode = displayedMode()) {
     if (mode === "observed") return "Depth Reanalysis";
     if (mode === "return-interval") return "Modeled Depth";
-    return "Depth Forecast";
+    return "Flood Forecast";
   };
 
   function isCrestOnly(entry) {
@@ -60,8 +60,130 @@
     return buildForecastCanonicalSeries(getForecastScenarioHours(data, scenario));
   }
 
-  function writeReading(host, row, mode) {
-    const depth = Number.isFinite(row.depth) ? formatWaterDepth(row.depth) : "Unavailable";
+
+  const bandNames = { none: "Below minor", minor: "Minor", moderate: "Moderate", major: "Major" };
+  const bands = ["minor", "moderate", "major"];
+
+  // The silhouette runs from y=0 to y=120. Both the ruler and the waterline
+  // use 20 units per foot. Extend the view above the head for deeper water.
+  function depthScale(depth, ceiling = 6) {
+    const extra = Math.max(0, ceiling - 6) * 20;
+    const level = Number.isFinite(depth) ? Math.max(0, depth) * 20 : 0;
+    return `<svg class="point-depth-scale" viewBox="0 ${-extra - 6} 92 ${extra + 132}" aria-hidden="true" focusable="false">
+      <path class="point-depth-rule" d="M37 0V120 M29 0H40 M32 20H37 M32 40H37 M29 60H37 M32 80H37 M32 100H37 M29 120H90"/>
+      <text x="24" y="5" text-anchor="end">6 ft</text>
+      <g class="point-person">
+        <circle cx="63" cy="8" r="8"/>
+        <path d="M59 16.5Q63 18 67 16.5L78 20Q82 21 83 27L87 58Q87 63 83 63Q80 63 79 59L74 32L74 61L73 113L78 116Q80 120 76 120H66L64 67H62L60 120H50Q46 120 48 116L53 113L52 61V32L47 59Q46 63 43 63Q39 63 39 58L43 27Q44 21 48 20Z"/>
+      </g>
+      <rect class="point-water" x="37" y="${120-level}" width="53" height="${level}"/>
+      <line class="point-waterline" x1="32" x2="90" y1="${120-level}" y2="${120-level}" opacity="${level ? 1 : 0}"/>
+    </svg>`;
+  }
+
+  window.getPointDepthScaleHtml = function (depth) {
+    if (displayedMode() !== "forecast" || !Number.isFinite(depth)) return "";
+    return depthScale(depth, depth);
+  };
+
+  function continuous(a, b) {
+    const gap = b.time - a.time;
+    return !a.peak && !b.peak && gap > 0 && gap <= Math.min(a.interval, b.interval) * 60000;
+  }
+
+  // Sum the part of each line segment above each threshold, then subtract the
+  // next higher band. No extrapolation before, after, or across missing data.
+  function floodOutlook(rows) {
+    const from = Math.max(Date.now(), rows[0].time);
+    const thresholds = getCurrentFloodThresholdsForDatum();
+    const limits = bands.map(name => Number(thresholds[name]));
+    if (limits.some((v,i) => !Number.isFinite(v) || (i && v <= limits[i-1]))) {
+      throw new Error("Invalid town flood stages");
+    }
+    const above = [0, 0, 0];
+    let covered = 0;
+    for (let i = 1; i < rows.length; i++) {
+      const a = rows[i-1], b = rows[i];
+      if (!continuous(a, b) || !Number.isFinite(a.stage) || !Number.isFinite(b.stage)) continue;
+      if (b.time <= from) continue;
+      const span = b.time - Math.max(a.time, from);
+      covered += span;
+      const initial = a.time >= from ? a.stage : b.stage + (a.stage - b.stage) * span / (b.time - a.time);
+      const low = Math.min(initial, b.stage), high = Math.max(initial, b.stage);
+      limits.forEach((limit, j) => {
+        if (low >= limit) above[j] += span;
+        else if (high > limit) above[j] += span * (high - limit) / (high - low);
+      });
+    }
+    const hours = above.map((ms, i) => {
+      if (!covered) return "—";
+      const value = (ms - (above[i+1] || 0)) / hour;
+      if (value <= 0) return "0 h";
+      return value < .05 ? "&lt;0.1 h" : `${value.toFixed(1)} h`;
+    });
+    return { limits, hours, from, partial: covered < rows.at(-1).time - from, datum: getDatumLabel() };
+  }
+
+  function outlookMarkup(state) {
+    const {hours, partial, limits, datum} = state.outlook;
+    return `<div class="point-summary">
+      <div class="point-stage">
+        <span class="point-caption">Town flood stage</span>
+        <b class="point-band"></b>
+        <span class="point-level"></span>
+      </div>
+      <div class="point-forecast-reading">
+        <span class="point-caption">Depth here</span>
+        <strong></strong><span class="point-ground">Above ground</span>
+      </div>
+      ${depthScale(null, state.ceiling)}
+    </div>
+    <div class="point-durations" role="group" aria-label="Time remaining at each town flood stage">
+      <div class="point-duration-heading">Time left at each stage${partial ? " <span>· Gaps excluded</span>" : ""}</div>
+      ${bands.map((key,i) => `<div class="point-duration" data-band="${key}">
+        <span class="point-band-label">${bandNames[key]}</span>
+        <b>${hours[i]}</b>
+        <span class="point-limit">${Number(limits[i].toFixed(2))} ft ${datum}</span>
+      </div>`).join("")}
+    </div>
+    <div class="point-views">
+      <div role="group" aria-label="Chart view">
+        <button type="button" data-view="stage" aria-pressed="${state.field === "stage"}">Flood stage</button>
+        <button type="button" data-view="depth" aria-pressed="${state.field === "depth"}" ${state.hasDepth ? "" : "disabled"}>Local depth</button>
+      </div>
+      <button type="button" class="point-peak">Show peak</button>
+    </div>`;
+  }
+
+  function writeOutlook(host, row, state) {
+    const band = host.querySelector(".point-band");
+    const known = Number.isFinite(row.stage);
+    band.dataset.band = known ? row.band : "";
+    band.textContent = known ? bandNames[row.band] : "Unavailable";
+    const rounded = known && row.stage.toFixed(2);
+    // Avoid rounding an almost-at-threshold level into the next category.
+    const edge = known && state.outlook.limits.some(limit => row.stage < limit && Number(rounded) >= limit);
+    const level = known ? `${edge ? "<" : ""}${rounded} ft ${state.outlook.datum}` : "";
+    host.querySelector(".point-level").textContent = level;
+    const hasDepth = Number.isFinite(row.depth);
+    const scale = host.querySelector(".point-depth-scale");
+    scale.style.visibility = hasDepth ? "" : "hidden";
+    const height = hasDepth ? 20 * row.depth : 0;
+    const water = scale.querySelector(".point-water");
+    water.setAttribute("y", 120 - height);
+    water.setAttribute("height", height);
+    const line = scale.querySelector(".point-waterline");
+    line.setAttribute("y1", 120 - height);
+    line.setAttribute("y2", 120 - height);
+    line.setAttribute("opacity", height > 0 ? 1 : 0);
+    host.querySelector(".point-ground").textContent = hasDepth ? "Above ground" : state.depthNote;
+    host.querySelector(".point-forecast-reading").classList.toggle("missing", !hasDepth);
+    return "Town flood stage " + band.textContent + (level ? ", " + level : "");
+  }
+
+  function writeReading(host, row, mode, state) {
+    const depth = Number.isFinite(row.depth) ? formatWaterDepth(row.depth)
+      : state.depthNote === "Loading…" ? "Loading…" : "Unavailable";
     host.querySelector("strong").textContent = depth;
     const stamp = host.closest("dialog").querySelector("header time");
     if (mode === "return-interval") {
@@ -82,6 +204,10 @@
       const timeOfDay = document.createElement("span");
       timeOfDay.textContent = clock;
       stamp.append(" ", timeOfDay);
+    }
+    if (mode === "forecast") {
+      const stage = writeOutlook(host, row, state);
+      return label + ", " + stage + ", local depth " + depth;
     }
     return label + ", " + depth;
   }
@@ -127,17 +253,24 @@
     return commands.join(" ");
   }
 
-  function plotPointDepths(host, rows, selectedTime, mode) {
-    const valid = rows.filter(row => Number.isFinite(row.depth));
+  function plotPointDepths(host, rows, state, mode) {
+    const forecast = mode === "forecast";
+    const stage = state.field === "stage";
+    const value = row => row[state.field];
+    const valid = rows.filter(row => Number.isFinite(value(row)));
     if (!valid.length) {
-      host.textContent = "No depth estimate at this point.";
+      host.textContent = forecast ? "No forecast for this selection." : "No depth estimate at this point.";
       return;
     }
-    const reading = '<div class="point-forecast-reading"><strong></strong></div>';
-    if (valid.length === 1) {
+    const reading = forecast ? outlookMarkup(state)
+      : '<div class="point-forecast-reading"><strong></strong></div>';
+    if (rows.length === 1 || (!forecast && valid.length === 1)) {
       host.innerHTML = reading;
+      host.querySelector(".point-views")?.remove();
+      host.querySelector(".point-durations")?.remove();
       const row = valid[0];
-      writeReading(host, row, mode);
+      state.time = row.time;
+      writeReading(host, row, mode, state);
       if (row.peak) {
         const note = document.createElement("small");
         note.textContent = (row.dailyPeak ? "Daily maximum only" : "Crest only") +
@@ -146,46 +279,79 @@
       }
       return;
     }
-    const width = Math.max(240, Math.min(620, Math.round(host.clientWidth) || 430));
+    const width = Math.max(230, Math.min(forecast ? 1040 : 620, Math.round(host.clientWidth) || 430));
     const shortLandscape = window.matchMedia("(max-height: 460px) and (orientation: landscape)").matches;
     const height = shortLandscape
-      ? Math.max(86, Math.min(146, Math.round(window.innerHeight * .36)))
-      : width < 400 ? 178 : 198;
-    const left = 50, right = width - 10, bottom = height - 29;
-    const top = Math.max(0.5, Math.ceil(Math.max(...valid.map(row => row.depth)) * 2) / 2);
+      ? Math.max(80, Math.min(146, Math.round(window.innerHeight * (forecast ? .29 : .36))))
+      : forecast ? (width < 400 ? (window.innerHeight < 610 ? 146 : 168) : 210) : width < 400 ? 178 : 198;
+    const left = stage ? 37 : 50, right = width - 10, bottom = height - (shortLandscape ? 21 : 28);
+    const limits = state.outlook?.limits;
+    const max = Math.max(...valid.map(value));
+    const top = stage ? Math.max(limits[2] + .7, max + .35) : Math.max(.5, Math.ceil(max * 2) / 2);
+    const base = stage ? Math.floor(Math.min(0, ...valid.map(value))) : 0;
     const start = rows[0].time, end = rows[rows.length - 1].time;
     const x = time => left + (time - start) / Math.max(1, end - start) * (right - left);
-    const y = depth => bottom - (bottom - 12) * depth / top;
+    const y = level => bottom - (bottom - 10) * (level - base) / (top - base);
     const runs = [];
     let run = [];
     for (const row of rows) {
-      if (!Number.isFinite(row.depth)) {
+      if (!Number.isFinite(value(row))) {
         run = [];
         continue;
       }
-      const previous = run[run.length - 1];
-      if (!previous || row.peak || previous.peak || row.time <= previous.time ||
-          row.time - previous.time > Math.min(row.interval, previous.interval) * 60000) {
+      if (!run.length || !continuous(run.at(-1), row)) {
         run = [];
         runs.push(run);
       }
       run.push(row);
     }
-    const path = runs.map(segment => depthCurvePath(segment, x, y)).join(" ");
+    // Linear water levels match the threshold crossings used in the hour totals.
+    const path = runs.map(segment => stage
+      ? "M" + segment.map(row => `${x(row.time).toFixed(2)} ${y(row.stage).toFixed(2)}`).join(" L")
+      : depthCurvePath(segment, x, y)).join(" ");
     const singletons = runs.filter(segment => segment.length === 1).map(segment => segment[0]);
     const tick = time => {
       if (mode === "return-interval") return time === 0 ? "Peak" : stormTime(time).replace(" peak", "");
       return (end - start < 86400000 ? tickTime : tickDate).format(time);
     };
+    const gridLine = (level, label, kind = "") =>
+      `<g data-band="${kind}"><line x1="${left}" x2="${right}" y1="${y(level)}" y2="${y(level)}" class="point-forecast-grid"/>${label === "" ? "" : `<text x="${left-6}" y="${y(level)+4}" text-anchor="end">${label}</text>`}</g>`;
+    let grid;
+    if (stage) {
+      const spacing = y(limits[0]) - y(limits[1]);
+      const ticks = [base, (base + limits[0])/2];
+      grid = ticks.map(v => gridLine(v, Number(v.toFixed(1)))).join("");
+      grid += limits.map((level, i) => {
+        const nextY = y(limits[i+1] ?? top);
+        const label = spacing >= 10 || i === 0 || (i === 2 && spacing >= 6) ? level : "";
+        return `<rect data-band="${bands[i]}" class="point-shade" x="${left}" y="${nextY}" width="${right-left}" height="${y(level)-nextY}"/>` +
+          gridLine(level, label, bands[i]);
+      }).join("");
+    } else {
+      grid = [0,top/2,top].map(v => gridLine(v, Number(v.toFixed(2)) + (v === top ? " ft" : ""))).join("");
+    }
+    const ticks = [start];
+    if (forecast && end - start >= 2 * 86400000) {
+      const day = 86400000;
+      const days = Math.round((end - start) / day);
+      const step = Math.ceil(days / Math.max(1, Math.floor((right - left) / 83)));
+      for (let i = step; i < days; i += step) {
+        if (right - x(start + i * day) >= 70) ticks.push(start + i * day);
+      }
+    }
+    ticks.push(end);
+    const elapsed = forecast && state.outlook.from > start ? x(Math.min(end, state.outlook.from)) - left : 0;
     const sliderLabel = mode === "observed" ? "Reanalysis time" : mode === "return-interval" ? "Storm time" : "Forecast time";
+    const description = stage ? `Forecast town water level in feet ${state.outlook.datum}` : "Estimated ground-level water depth in feet over time";
     host.innerHTML = `${reading}
       <div class="point-forecast-plot" style="--plot-left:${100*left/width}%;--plot-width:${100*(right-left)/width}%">
-      <svg viewBox="0 0 ${width} ${height}" role="img" aria-label="Estimated ground-level water depth in feet over time">
-        ${[0,top/2,top].map(depth => `<line x1="${left}" x2="${right}" y1="${y(depth)}" y2="${y(depth)}" class="point-forecast-grid"/><text x="${left-5}" y="${y(depth)+4}" text-anchor="end">${Number(depth.toFixed(2))}${depth === top ? " ft" : ""}</text>`).join("")}
+      <svg viewBox="0 0 ${width} ${height}" role="img" aria-label="${description}">
+        ${grid}
         <path class="point-forecast-line" d="${path}"/>
-        ${singletons.map(row => `<circle class="point-forecast-dot" cx="${x(row.time)}" cy="${y(row.depth)}" r="2"/>`).join("")}
-        <line class="point-forecast-guide" y1="12" y2="${bottom}"/><circle class="point-forecast-dot point-forecast-marker" r="4"/>
-        <text x="${left}" y="${height-6}">${tick(start)}</text><text x="${right}" y="${height-6}" text-anchor="end">${tick(end)}</text>
+        ${singletons.map(row => `<circle class="point-forecast-dot" cx="${x(row.time)}" cy="${y(value(row))}" r="2"/>`).join("")}
+        ${elapsed > 0 ? `<rect class="point-elapsed" x="${left}" y="10" width="${elapsed}" height="${bottom-10}"><title>Earlier forecast hours</title></rect>` : ""}
+        <line class="point-forecast-guide" y1="10" y2="${bottom}"/><circle class="point-forecast-dot point-forecast-marker" r="4"/>
+        ${ticks.map(t => `<text x="${x(t)}" y="${height - 5}" text-anchor="${t===start ? "start" : t===end ? "end" : "middle"}">${tick(t)}</text>`).join("")}
       </svg><input type="range" min="0" max="${rows.length-1}" step="any" aria-label="${sliderLabel}"></div>`;
     const slider = host.querySelector("input");
     const marker = host.querySelector(".point-forecast-marker");
@@ -196,13 +362,14 @@
       slider.value = end > start ? (rows.length - 1) * (row.time - start) / (end - start) : index;
       if (index === selectedIndex) return;
       selectedIndex = index;
-      slider.setAttribute("aria-valuetext", writeReading(host, row, mode));
+      state.time = row.time;
+      slider.setAttribute("aria-valuetext", writeReading(host, row, mode, state));
       guide.setAttribute("x1", x(row.time));
       guide.setAttribute("x2", x(row.time));
-      marker.style.display = Number.isFinite(row.depth) ? "" : "none";
-      if (Number.isFinite(row.depth)) {
+      marker.style.display = Number.isFinite(value(row)) ? "" : "none";
+      if (Number.isFinite(value(row))) {
         marker.setAttribute("cx", x(row.time));
-        marker.setAttribute("cy", y(row.depth));
+        marker.setAttribute("cy", y(value(row)));
       }
     }
     const nearest = time => rows.reduce((best, row, index) =>
@@ -217,7 +384,7 @@
       event.preventDefault();
       select(Math.max(0, Math.min(rows.length - 1, next)));
     });
-    const svg = host.querySelector("svg");
+    const svg = host.querySelector(".point-forecast-plot svg");
     function selectAt(event) {
       const transform = svg.getScreenCTM();
       if (!transform) return;
@@ -231,8 +398,32 @@
       selectAt(event);
     });
     svg.addEventListener("pointermove", event => { if (svg.hasPointerCapture(event.pointerId)) selectAt(event); });
-    select(Number.isFinite(selectedTime) ? nearest(selectedTime) : 0);
-    return () => rows[selectedIndex].time;
+    select(Number.isFinite(state.time) ? nearest(state.time) : 0);
+    if (forecast) {
+      for (const button of host.querySelectorAll("[data-view]")) {
+        button.addEventListener("click", () => {
+          if (button.dataset.view === state.field) return;
+          state.field = button.dataset.view;
+          plotPointDepths(host, rows, state, mode);
+          host.querySelector('[aria-pressed="true"]').focus({preventScroll:true});
+        });
+      }
+      const peak = valid.reduce((best, row) => {
+        if (row.time < state.outlook.from || (!stage && value(row) === 0)) return best;
+        return !best || value(row) > value(best) ? row : best;
+      }, null);
+      const shortcut = host.querySelector(".point-peak");
+      if (!peak) {
+        shortcut.textContent = "No peak";
+        shortcut.disabled = true;
+        return;
+      }
+      shortcut.title = stage ? "Highest remaining town water level" : "Deepest remaining water at this spot";
+      shortcut.addEventListener("click", () => {
+        select(rows.indexOf(peak));
+        slider.focus({preventScroll:true});
+      });
+    }
   }
 
   async function openPointChart(trigger) {
@@ -256,8 +447,10 @@
     dialog.setAttribute("aria-labelledby", "point-forecast-title");
     dialog.innerHTML = '<header><h2 id="point-forecast-title"></h2><time></time><button class="centered-close-control" type="button" autofocus aria-label="Close chart">×</button></header><div class="point-forecast-body" role="status">Loading depth…</div>';
     dialog.querySelector("h2").textContent = window.getPointDepthChartTitle(mode);
-    const scenario = currentForecastScenario;
+    const scenario = entry?.coastalScenario || currentForecastScenario;
+    if (mode === "forecast") dialog.classList.add("point-outlook");
     const host = dialog.querySelector(".point-forecast-body");
+    if (mode === "forecast") host.textContent = "Loading flood forecast…";
     (document.fullscreenElement || document.body).appendChild(dialog);
     dialog.querySelector("button").addEventListener("click", () => dialog.close());
     dialog.addEventListener("close", () => dialog.remove(), { once: true });
@@ -274,46 +467,101 @@
       else entries = await forecastEntries(rawSeries, scenario);
       if (!open()) return;
       if (!entries.length) {
-        host.textContent = "No depth data for this selection.";
+        host.textContent = mode === "forecast" ? "No forecast for this selection." : "No depth data for this selection.";
         return;
       }
-      const sample = await sampleDepthModel(location.lat, location.lng, true);
-      if (!open()) return;
-      if (!sample) {
-        host.textContent = "Outside modeled coverage.";
-        return;
-      }
-      await prepareStreetRetentionSample(sample, location, entries);
-      if (!open()) return;
-      const rows = entries.map(row => ({
-        time: chartTime(row, mode), date: row.observedDate || date,
-        peak: mode === "observed" && isCrestOnly(row),
-        dailyPeak: row.observationInterval === "daily",
-        interval: row.timelineIntervalMinutes === 60 || row.observationInterval === "1hour" ? 60 : 15,
-        depth: row.isMissingTimelineFrame || row.isMissingObservedHour ? null : getPointDepthForHydraulicEntry(sample, row)
-      }));
+      const forecast = mode === "forecast";
+      const rows = entries.map(entry => {
+        const missing = entry.isMissingTimelineFrame || entry.isMissingObservedHour;
+        const stage = forecast && !missing ? getStageValue(entry) : null;
+        return {
+          time: chartTime(entry, mode), date: entry.observedDate || date,
+          peak: mode === "observed" && isCrestOnly(entry),
+          dailyPeak: entry.observationInterval === "daily",
+          interval: entry.timelineIntervalMinutes === 60 || entry.observationInterval === "1hour" ? 60 : 15,
+          stage: Number.isFinite(stage) ? convertStageForDisplay(stage) : null,
+          band: Number.isFinite(stage) ? classifyFloodStageForDisplay(stage) : null,
+          depth: null, missing
+        };
+      });
       let usable = rows.filter(row => Number.isFinite(row.time));
-      if (!usable.length) usable = rows.filter(row => row.peak && row.date && Number.isFinite(row.depth)).slice(0, 1);
-      host.removeAttribute("role");
-      let readSelectedTime = plotPointDepths(host, usable, selectedTime, mode);
-      if (!readSelectedTime) return;
+      if (forecast && !usable.some(row => Number.isFinite(row.stage))) {
+        host.textContent = "No forecast for this selection.";
+        return;
+      }
+      const state = {time: selectedTime, field: forecast ? "stage" : "depth", ceiling: 6, depthNote: "Loading…"};
+      function render() {
+        if (!open()) return;
+        const active = document.activeElement;
+        const focus = !host.contains(active) ? null : active.matches("input") ? "input"
+          : active.dataset.view ? `[data-view="${active.dataset.view}"]` : ".point-peak";
+        host.removeAttribute("role");
+        plotPointDepths(host, usable, state, mode);
+        if (focus) host.querySelector(focus)?.focus({preventScroll:true});
+      }
       let resizeFrame;
       const onResize = () => {
         cancelAnimationFrame(resizeFrame);
-        resizeFrame = requestAnimationFrame(() => {
-          if (!open()) return;
-          const sliderFocused = document.activeElement === host.querySelector("input");
-          readSelectedTime = plotPointDepths(host, usable, readSelectedTime(), mode);
-          if (sliderFocused) host.querySelector("input").focus({ preventScroll: true });
-        });
+        resizeFrame = requestAnimationFrame(render);
       };
-      window.addEventListener("resize", onResize);
-      dialog.addEventListener("close", () => {
-        window.removeEventListener("resize", onResize);
-        cancelAnimationFrame(resizeFrame);
-      }, { once: true });
+      function watchSize() {
+        window.addEventListener("resize", onResize);
+        dialog.addEventListener("close", () => {
+          window.removeEventListener("resize", onResize);
+          cancelAnimationFrame(resizeFrame);
+        }, { once: true });
+      }
+
+      // The town forecast does not depend on the selected cell's depth table.
+      // Keep it usable even when that table is slow, missing or outside the grid.
+      if (forecast) {
+        state.outlook = floodOutlook(usable);
+        render();
+        watchSize();
+      }
+      try {
+        const sample = await sampleDepthModel(location.lat, location.lng, true);
+        if (!open()) return;
+        if (!sample) {
+          if (!forecast) {
+            host.textContent = "Outside modeled coverage.";
+            return;
+          }
+          state.depthNote = "Outside modeled coverage";
+        } else {
+          await prepareStreetRetentionSample(sample, location, entries);
+          if (!open()) return;
+          rows.forEach((row, i) => {
+            if (row.missing || (forecast && !Number.isFinite(row.stage))) return;
+            const depth = getPointDepthForHydraulicEntry(sample, entries[i]);
+            if (Number.isFinite(depth) && depth >= 0) row.depth = depth;
+          });
+          state.depthNote = "No estimate";
+        }
+      } catch (error) {
+        if (!forecast) throw error;
+        state.depthNote = "Depth unavailable";
+        console.warn("Local forecast depth could not be loaded.", error);
+      }
+      if (!open()) return;
+      if (!usable.length) usable = rows.filter(row => row.peak && row.date && Number.isFinite(row.depth)).slice(0, 1);
+      state.hasDepth = usable.some(row => Number.isFinite(row.depth));
+      state.ceiling = Math.max(6, ...usable.map(row => row.depth ?? 0));
+      if (forecast) {
+        // Do not replace the slider under a pointer when the depth table arrives.
+        const toggle = host.querySelector('[data-view="depth"]');
+        if (toggle) toggle.disabled = !state.hasDepth;
+        if (state.ceiling > 6) host.querySelector(".point-depth-scale").outerHTML = depthScale(null, state.ceiling);
+        const row = usable.find(item => item.time === state.time) || usable[0];
+        const value = writeReading(host, row, mode, state);
+        host.querySelector("input")?.setAttribute("aria-valuetext", value);
+      } else {
+        render();
+        watchSize();
+      }
     } catch (error) {
-      if (open()) host.textContent = "Depth unavailable. Close and try again.";
+      if (open()) host.textContent = mode === "forecast" ? "Forecast unavailable. Close and try again."
+        : "Depth unavailable. Close and try again.";
       console.warn("Point-depth chart could not be loaded.", error);
     }
   }
