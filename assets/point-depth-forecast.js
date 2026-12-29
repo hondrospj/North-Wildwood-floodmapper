@@ -454,6 +454,9 @@
     (document.fullscreenElement || document.body).appendChild(dialog);
     dialog.querySelector("button").addEventListener("click", () => dialog.close());
     dialog.addEventListener("close", () => dialog.remove(), { once: true });
+    // WebKit can leave a tapped button unfocused. Give the native dialog
+    // the correct popup control to restore when it closes.
+    trigger.focus({preventScroll:true});
     dialog.showModal();
     const open = () => dialog.open && dialog.isConnected;
     try {

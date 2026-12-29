@@ -5,7 +5,7 @@
     {
       "source": "assets/point-depth-forecast.js",
       "beforeSha256": "ab17748cece791fff3c85138ef9d3d82e60e1b4d923993ea11f9c065f761eb91",
-      "afterSha256": "fdbd3f0e3db89e741c48a1d1057eb43ffedf7d839e87377f9c21a3ba8f9e0330",
+      "afterSha256": "cbb265ff14dc0658820c14ece30ecfd49de490afba76399ec967565f6f3f8d27",
       "edits": [
         [
           3,
@@ -138,33 +138,38 @@
           ""
         ],
         [
-          24253,
-          24311,
+          23573,
+          23748,
           ""
         ],
         [
-          24384,
-          25350,
+          24428,
+          24486,
+          ""
+        ],
+        [
+          24559,
+          25525,
           "sample = await sampleDepthModel(location.lat, location.lng, true);\n      if (!open()) return;\n      if (!sample) {\n        host.textContent = \"Outside modeled coverage"
         ],
         [
-          25384,
-          25946,
+          25559,
+          26121,
           "await prepareStreetRetentionSample(sample, location, entries);\n      if (!open()) return;\n      const rows = entries.map(row => ({\n        time: chartTime(row, mode), date: row.observedDate || date,\n        peak: mode === \"observed\" && isCrestOnly(row),\n        dailyPeak: row.observationInterval === \"daily\",\n        interval: row.timelineIntervalMinutes === 60 || row.observationInterval === \"1hour\" ? 60 : 15,\n        depth: row.isMissingTimelineFrame || row.isMissingObservedHour ? null : getPointDepthForHydraulicEntry(sample, row)\n      }));\n      let usable = rows.filter(row => Number.isFinite(row.time));\n      if (!usable.length) usable = rows.filter(row => row.peak && row.date && Number.isFinite(row.depth)).slice(0, 1);\n      host.removeAttribute(\"role\");\n      let readSelectedTime = plotPointDepths(host, usable, selectedTime, mode);\n      if (!readSelectedTime) return;"
         ],
         [
-          26088,
-          27063,
+          26263,
+          27238,
           "() => {"
         ],
         [
-          27105,
-          28531,
+          27280,
+          28706,
           "const sliderFocused = document.activeElement === host.querySelector(\"input\");\n          readSelectedTime = plotPointDepths(host, usable, readSelectedTime(), mode);\n          if (sliderFocused) host.querySelector(\"input\").focus({ preventScroll: true });\n        });\n      };\n      window.addEventListener(\"resize\", onResize);\n      dialog.addEventListener(\"close\", () => {\n        window.removeEventListener(\"resize\", onResize);\n        cancelAnimationFrame(resizeFrame);\n      }, { once: true });"
         ],
         [
-          28591,
-          28668,
+          28766,
+          28843,
           ""
         ]
       ]
@@ -230,7 +235,7 @@
     {
       "source": "index.html",
       "beforeSha256": "a467acab55939cfb4c16f640fc5fd6a292615bce7d8aaa9478a1c03c8426ca88",
-      "afterSha256": "8ef0486a71933e5393aab8d37c4be827ea5258b45d3423aa4d1810c608b7f1d4",
+      "afterSha256": "60c10042ebbafe271cb57cd1ba02170ec581dec372b25b69fc697a8bc4d6f5b3",
       "edits": [
         [
           42564,

@@ -124,6 +124,15 @@ try {
   await dialog.waitFor({state:"hidden"});
   assert.equal(await page.locator("button.point-forecast-action").evaluate(el=>document.activeElement===el),true);
 
+  // A tap in WebKit can activate a button without giving it focus.
+  const forecastAction = page.locator("button.point-forecast-action");
+  await page.getByRole("button",{name:"First property"}).focus();
+  await forecastAction.evaluate(el => el.click());
+  await close();
+  await dialog.waitFor({state:"hidden"});
+  assert.ok(await forecastAction.evaluate(el => document.activeElement === el),
+    "Return focus to the forecast button even after an unfocused activation");
+
   const selectWithPointer = async name => {
     assert.equal(await page.locator("#app").evaluate(el=>el.inert),false,"Closing the chart must release the map");
     await page.getByRole("button",{name}).click();
