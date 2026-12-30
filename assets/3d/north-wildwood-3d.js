@@ -1758,7 +1758,6 @@
   // extrusion layer until its matching survey, shader and buffers are ready.
   var roofRequests = new WeakMap();
   var surfacePickers = new WeakMap();
-  var illustrateWindows = false;
   function attachRoofSurfaces(target, payload, exportOnly, current) {
     var config = TOWN_CONFIG?.structures?.roofSurfaces;
     if (!config || !target || !payload || target.getLayer("nw-measured-roofs")) return;
@@ -1771,8 +1770,7 @@
           setPicker: function (pick) {
             if (pick) surfacePickers.set(target, pick);
             else surfacePickers.delete(target);
-          },
-          showWindows: function () { return illustrateWindows; }
+          }
         });
       })
       .catch(function (error) {
@@ -1793,31 +1791,6 @@
       return target === glMap && glStyleReady;
     });
   }
-
-  document.addEventListener?.("change", function (event) {
-    if (!event.target?.matches?.(".nw-window-example input")) return;
-    illustrateWindows = event.target.checked;
-    document.querySelectorAll(".nw-window-example input").forEach(function (field) {
-      field.checked = illustrateWindows;
-    });
-    var badge = document.getElementById("nwIllustrativeNote");
-    if (!badge && illustrateWindows) {
-      badge = document.createElement("button");
-      badge.id = "nwIllustrativeNote";
-      badge.type = "button";
-      badge.textContent = "Illustrative windows  ×";
-      badge.setAttribute("aria-label", "Turn off illustrative windows");
-      badge.addEventListener("click", function () {
-        illustrateWindows = false;
-        badge.hidden = true;
-        document.querySelectorAll(".nw-window-example input").forEach(function (field) { field.checked = false; });
-        glMap?.triggerRepaint();
-      });
-      document.body.appendChild(badge);
-    }
-    if (badge) badge.hidden = !illustrateWindows;
-    if (glMap) glMap.triggerRepaint();
-  });
 
   async function syncBuildings3d(options) {
     if (!glMap || !glStyleReady) return;
@@ -1924,7 +1897,6 @@
     return '<div class="nsi-structure-popup building-info-card">' +
       '<span class="house-alert-kicker">Building</span>' +
       '<h3>' + address + '</h3>' +
-      (typeof buildRoofDimensionsHtml === "function" ? buildRoofDimensionsHtml(p) : "") +
       buildPointDepthChartActionHtml() +
       '</div>';
   }
@@ -2031,8 +2003,6 @@
       // for the standard 380px card. The compass would cover the close button.
       compact = Boolean(controls?.width && controls.left - (panel?.right || 0) < 380);
     }
-    // Keep the taller roof card and close control clear of the fixed title.
-    if (!compact && element.querySelector(".nw-window-example")) compact = true;
     if (!compact && close && element.classList.contains("nw-address-popup-handoff")) {
       // The Leaflet camera may already be panned for its popup. After the
       // renderer or pitch changes, use the centered card if that position
@@ -2269,8 +2239,7 @@
             // A shared parcel carries flood facts for only its associated NSI
             // structure. Keep the clicked building's own facts on other roofs.
             if (footprintId && String(selectedBuilding.parcel?.properties?.nsi2026FootprintId) === String(footprintId)) {
-              openParcelFloodPrompt(selectedBuilding.parcel, L.latLng(selectedBuilding.point[1], selectedBuilding.point[0]),
-                selectedBuilding.feature.properties);
+              openParcelFloodPrompt(selectedBuilding.parcel, L.latLng(selectedBuilding.point[1], selectedBuilding.point[0]));
               return;
             }
           } catch (_) {}
@@ -3162,7 +3131,6 @@
   }
 
   window.NORTH_WILDWOOD_3D = {
-    illustrativeWindows: function () { return illustrateWindows; },
     hasRoofDetail: function () {
       return !!(glMap && glMap.getLayer("nw-measured-roofs") && usesDetailedFloodDepth());
     },

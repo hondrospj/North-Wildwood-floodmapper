@@ -1,6 +1,6 @@
 # North Wildwood building measurements
 
-The 2026-12-30 release contains a separate plan polygon and stable ID for each of the 4,622 original records. The 3D layer draws a level top at the estimated upper roof height of each building. It does not reconstruct individual roof slopes, dormers, wall faces or equipment. A roof can extend beyond the walls. These historical estimates are unsuitable for construction, elevation certification, flood insurance or establishing floor levels.
+The 2026-12-30 release contains a separate plan polygon and stable ID for each of the 4,622 original records. The overview draws level tops at estimated roof heights. See [detailed roofs and facades](roofs/README.md) for the street-scale model. A roof can extend beyond the walls. These historical estimates are unsuitable for construction, elevation certification, flood insurance or establishing floor levels.
 
 ## Interpreting the layer
 
@@ -11,7 +11,7 @@ The 2026-12-30 release contains a separate plan polygon and stable ID for each o
 | [2022 survey](https://www.fisheries.noaa.gov/inport/item/70177) | 2,010 |
 | Unresolved | 225 |
 
-The public renderer hides 41 nearly identical overlapping source records with matching roof heights. Their measurements remain available under their original IDs. This leaves 4,356 raised shapes and 225 flat outlines. A flat outline means that height is unknown. Selecting a shape in the 3D building tool shows its height above grade, plan extents, area, survey year and any review warning. Matched NSI records retain their original first-floor data. A roof selection without a matching structure never borrows a nearby building's ID.
+The public renderer hides 41 nearly identical overlapping source records with matching roof heights. Their measurements remain available under their original IDs. This leaves 4,356 raised shapes and 225 flat outlines. A flat outline means that height is unknown. The inventory stores height and plan dimensions, survey year and review flags separately from the flood popups. Matched NSI records retain their original first-floor data. A roof selection without a matching structure never borrows a nearby building's ID.
 
 * NOAA Digital Coast distributes the 23 COPC LAZ files listed in [sources.json](sources.json). The build checks tile contents, point counts and coordinate systems. Plan coordinates are NAD83(2011) / UTM 18N and elevations are NAVD88, both in metres. GeoJSON lacks a WGS84 realization. The horizontal transformation assumes G1762 at each acquisition epoch. This affects registration and is a source of uncertainty. LAS elevations are used without a second datum shift.
 * The estimator masks adjacent structures, samples ground returns in a surrounding band and gives each occupied metre cell one vote. It tests roof returns for local plane support. The 97th percentile of the supported elevations minus median grade gives the relative height. A second estimator uses inset first returns and ground 0.9–6 m away. Both estimators use the same point cloud. Agreement is a consistency check only.

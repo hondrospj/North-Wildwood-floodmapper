@@ -30,7 +30,7 @@
   };
   window.openRoofHistoryPrompt = (latlng,p) => openParcelFloodPrompt({properties:{
     ...p, roofOnly:true, address:p.address || "Selected building"
-  }}, latlng, p);
+  }}, latlng);
 
   function percent(part,total) {
     if (!part || part===total) return (part ? 100 : 0)+"%";

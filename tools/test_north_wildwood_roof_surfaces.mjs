@@ -8,6 +8,11 @@ const read = relative => fs.readFileSync(new URL(relative, import.meta.url));
 const sha = b => createHash("sha256").update(b).digest("hex");
 const model = read("../assets/3d/NorthWildwoodRoofs.bin.gz");
 const renderer = read("../assets/3d/roof-surfaces.js");
+// Windows belong to the facade material. Opening a popup must never be required.
+assert.doesNotMatch(renderer.toString(), /u_windows|showWindows/);
+for (const file of ["../assets/3d/north-wildwood-3d.js", "../assets/app/runtime.js"]) {
+  assert.doesNotMatch(read(file).toString(), /nw-window-example|nwIllustrativeNote|nw-roof-summary|Roof above grade|Illustrative windows/i);
+}
 const meta = JSON.parse(read("app/town-profile.json")).config.structures.roofSurfaces;
 assert.equal(meta.path, "./NorthWildwoodRoofs.bin.gz?v=" + sha(model).slice(0, 16));
 assert.equal(meta.module, "./assets/3d/roof-surfaces.js?v=" + sha(renderer).slice(0, 16));

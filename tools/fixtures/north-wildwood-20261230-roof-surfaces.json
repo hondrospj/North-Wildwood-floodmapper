@@ -5,7 +5,7 @@
     {
       "source": "assets/3d/north-wildwood-3d.js",
       "beforeSha256": "10e5ff090c1a507bbe85bfa92841a821c9e755c3c08a6f1cf672a334c98159c4",
-      "afterSha256": "3697400726d2f9c5e2fb73d079a73b19ad27b3847265863e74dee913e030b2ab",
+      "afterSha256": "2f7e53a1980cdb36f040679d4b507888401213b18f9d8c55dfdfe9b3ad45b96b",
       "edits": [
         [
           40672,
@@ -14,32 +14,37 @@
         ],
         [
           82905,
-          85820,
+          84650,
           ""
         ],
         [
-          90130,
-          90207,
+          88960,
+          89037,
           ""
         ],
         [
-          95289,
-          95447,
+          89593,
+          89593,
+          "      (typeof buildRoofDimensionsHtml === \"function\" ? buildRoofDimensionsHtml(p) : \"\") +\n"
+        ],
+        [
+          102474,
+          104099,
           ""
         ],
         [
-          103892,
-          105517,
+          105223,
+          105223,
+          ",\n                selectedBuilding.feature.properties"
+        ],
+        [
+          114961,
+          115024,
           ""
         ],
         [
-          116432,
-          116495,
-          ""
-        ],
-        [
-          146840,
-          147039,
+          145369,
+          145500,
           ""
         ]
       ]
@@ -47,65 +52,102 @@
     {
       "source": "assets/app/runtime.js",
       "beforeSha256": "58b221dca65e07be955ddf80c8866d2a679336b45ebdaad70da7ad99a4a04ec3",
-      "afterSha256": "88931c9fdb0a326e4a94c414cc385f61058ea11fb7f5b5379bf86f9652fabc92",
+      "afterSha256": "f13221a5f438904d829ebeaa69c09fa681004d344006b764bc8198b34fb9c9b4",
       "edits": [
         [
-          604344,
-          605060,
-          ""
+          603434,
+          603471,
+          "// Only attach the selected roof. A parcel can contain several structures.\n    function buildRoofDimensionsHtml(building) {\n      if (!building) return \"\";\n      const { planLengthFt: length, planWidthFt: width, footprintSqFt: area, lidarYear: year } = building;\n      if (![length, width, area].every(n => Number.isFinite(n) && n > 0)) return \"\";\n      const height = building.renderHeightFt;\n      const measured = [2019, 2020, 2022].includes(year) && Number.isFinite(height) && height > 0;\n      const label = measured ? \"Roof above grade\" : \"Roof height\";\n      const source = building.outlineMethod === \"lidar\" ? \"LiDAR outline\" : \"Mapped outline\";\n      const quality = building.heightReview ? \" · Review needed\" : \"\";\n      const note = measured ? year + \" LiDAR estimate\" + quality\n        : building.heightUnavailable === \"newer construction\" ? \"Building newer than scan\" : \"Insufficient roof data\";\n      return '<div class=\"nw-roof-summary\">' +\n        '<div><span>' + label + '</span><b>' + (measured ? '≈ ' + height.toFixed(1) + ' ft' : 'Unknown') + '</b></div>' +\n        '<div><span>Plan extents</span><b>≈ ' + length.toFixed(1) + ' × ' + width.toFixed(1) + ' ft</b></div>' +\n        '<div><span>' + source + '</span><b>≈ ' + Math.round(area).toLocaleString(\"en-US\") + ' sq ft</b></div>' +\n        '<small>' + note + ' · Not a survey</small></div>';\n    }\n\n    function buildHouseAlertPopup(feature, building"
         ],
         [
-          605471,
-          605552,
-          "'<small>' + note + ' · Not a survey</small>"
+          603928,
+          603928,
+          "        (building && typeof buildRoofDimensionsHtml === \"function\" ? buildRoofDimensionsHtml(building) : \"\") +\n"
+        ],
+        [
+          604172,
+          604172,
+          ", building"
+        ],
+        [
+          604494,
+          604573,
+          ", building), 460);\n      persistentDepthQueryContext = { popup, kind: \"building\", feature, building"
+        ],
+        [
+          676988,
+          676988,
+          ", context.building"
         ]
       ]
     },
     {
       "source": "assets/styles/app-05.css",
       "beforeSha256": "9aec43ea3ec1d121a8f556b47b5e97ad8d285d3781d9625a1c6fac5c3bb2a164",
-      "afterSha256": "3d23bf1baa2a4985c6b34d176f6be64737a1b739bcb7f2eedc4de524cae2c86d",
+      "afterSha256": "4e6b2e05f82334af32096d4764968d4e6abb74ed97eba7b7ffe385ca57dad9e8",
       "edits": [
         [
-          309924,
-          311080,
-          ""
+          309747,
+          309747,
+          "  html body .building-info-card .nw-roof-summary{\n    margin:-3px 0 12px;\n    font-size:13px;\n    line-height:1.5;\n    font-variant-numeric:tabular-nums;\n    color:#c2d6ed;\n  }\n  .nw-roof-summary > div{display:flex;flex-wrap:wrap;justify-content:space-between;gap:0 8px}\n  .nw-roof-summary b{color:#fff;font-weight:600}\n  .nw-roof-summary small{display:block;margin-top:4px;font-size:11px;color:#afc6dd}\n  @media(max-height:480px){\n    html body .building-info-card .nw-roof-summary{font-size:12px;line-height:1.3;margin-bottom:7px}\n  }\n"
         ]
       ]
     },
     {
       "source": "tools/app/runtime/24-alerts-and-projections.js",
       "beforeSha256": "f03ee9511a39ddef4be38fafb8d55ed19586f0c0a6aac295d2ca7bf3080dc5b2",
-      "afterSha256": "22ff14b4d6b3aaa127d82f909106b97b0a97a3fab5242417ce446d05c3138747",
+      "afterSha256": "e4e49c4781dbf145151b34c79e4ee287b945a9b54a64781020ee2242404fe9c0",
       "edits": [
         [
-          18198,
-          18914,
-          ""
+          17288,
+          17325,
+          "// Only attach the selected roof. A parcel can contain several structures.\n    function buildRoofDimensionsHtml(building) {\n      if (!building) return \"\";\n      const { planLengthFt: length, planWidthFt: width, footprintSqFt: area, lidarYear: year } = building;\n      if (![length, width, area].every(n => Number.isFinite(n) && n > 0)) return \"\";\n      const height = building.renderHeightFt;\n      const measured = [2019, 2020, 2022].includes(year) && Number.isFinite(height) && height > 0;\n      const label = measured ? \"Roof above grade\" : \"Roof height\";\n      const source = building.outlineMethod === \"lidar\" ? \"LiDAR outline\" : \"Mapped outline\";\n      const quality = building.heightReview ? \" · Review needed\" : \"\";\n      const note = measured ? year + \" LiDAR estimate\" + quality\n        : building.heightUnavailable === \"newer construction\" ? \"Building newer than scan\" : \"Insufficient roof data\";\n      return '<div class=\"nw-roof-summary\">' +\n        '<div><span>' + label + '</span><b>' + (measured ? '≈ ' + height.toFixed(1) + ' ft' : 'Unknown') + '</b></div>' +\n        '<div><span>Plan extents</span><b>≈ ' + length.toFixed(1) + ' × ' + width.toFixed(1) + ' ft</b></div>' +\n        '<div><span>' + source + '</span><b>≈ ' + Math.round(area).toLocaleString(\"en-US\") + ' sq ft</b></div>' +\n        '<small>' + note + ' · Not a survey</small></div>';\n    }\n\n    function buildHouseAlertPopup(feature, building"
         ],
         [
-          19325,
-          19406,
-          "'<small>' + note + ' · Not a survey</small>"
+          17782,
+          17782,
+          "        (building && typeof buildRoofDimensionsHtml === \"function\" ? buildRoofDimensionsHtml(building) : \"\") +\n"
+        ],
+        [
+          18026,
+          18026,
+          ", building"
+        ],
+        [
+          18348,
+          18427,
+          ", building), 460);\n      persistentDepthQueryContext = { popup, kind: \"building\", feature, building"
+        ]
+      ]
+    },
+    {
+      "source": "tools/app/runtime/26-depth-queries.js",
+      "beforeSha256": "aff46fe0ee551136c0f3ef63b4e74f0f6875827f3d50774e546581064eca1288",
+      "afterSha256": "0657e7a75131cc0e3a122570848c509baea137750c57cf834858b7271c20b69a",
+      "edits": [
+        [
+          24741,
+          24741,
+          ", context.building"
         ]
       ]
     },
     {
       "source": "tools/app/styles/style-064.css",
       "beforeSha256": "bd108570cce5d2c020a4041be733030de8d8717ed6337d41f4e9512011fe7c2c",
-      "afterSha256": "e12354617c73a15aa82e7c90c5775d86305ede4b6067667757901e8d480af834",
+      "afterSha256": "739602003db07c5cda52104b9aaa61d73bcc54b041165d62e8daea3b2df7ca4b",
       "edits": [
         [
-          5628,
-          6784,
-          ""
+          5451,
+          5451,
+          "  }\n  html body .building-info-card .nw-roof-summary{\n    margin:-3px 0 12px;\n    font-size:13px;\n    line-height:1.5;\n    font-variant-numeric:tabular-nums;\n    color:#c2d6ed;\n  }\n  .nw-roof-summary > div{display:flex;flex-wrap:wrap;justify-content:space-between;gap:0 8px}\n  .nw-roof-summary b{color:#fff;font-weight:600}\n  .nw-roof-summary small{display:block;margin-top:4px;font-size:11px;color:#afc6dd}\n  @media(max-height:480px){\n    html body .building-info-card .nw-roof-summary{font-size:12px;line-height:1.3;margin-bottom:7px}\n"
         ]
       ]
     },
     {
       "source": "tools/app/town-profile.json",
       "beforeSha256": "a6e31bd402ed3f77a8e797225ac0504fc2853208d1871e3b5f70393e5915b78f",
-      "afterSha256": "4076839e85419c629068b34c54f400fbc7208762b74e232a4a120855221930fc",
+      "afterSha256": "a57f38880b1505d72a79c4c5b77a5b2748a0f34471d76bab74052c6e47b43d37",
       "edits": [
         [
           7941,
@@ -117,7 +159,7 @@
     {
       "source": "index.html",
       "beforeSha256": "57c7432796cc8ac1c5595d08b8e2abb3342b7fee90e010d7790e27fa475c3987",
-      "afterSha256": "b34a6246953e1aac65b181a96017620fe804f8d5eb9ed2c8b47ca18e8935f423",
+      "afterSha256": "4069f7b325a28059bed5fdbbe14b8324e8ed24a9ccdb9b1248e1af1075b3a61e",
       "edits": [
         [
           6420,
@@ -136,8 +178,8 @@
         ],
         [
           118836,
-          118851,
-          "58b221dca65e07b"
+          118852,
+          "58b221dca65e07be"
         ],
         [
           119146,

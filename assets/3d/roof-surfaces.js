@@ -1,6 +1,6 @@
 // North Wildwood, NJ. Reconstructed roof planes are tied to the verified
-// footprint IDs. Optional facade symbols are illustrative, never observations.
-const ROOF_TYPES = ["Shape unknown", "Low slope", "Single slope", "Gable", "Gable", "Hip", "Multi-plane"];
+// footprint IDs. Window placement is inferred from wall geometry and story data.
+const ROOF_KIND_COUNT = 7;
 const ANCHOR = [-74.8, 39.005];
 const CUTOVER = 15.25;
 const LAYER = "nw-measured-roofs";
@@ -34,7 +34,7 @@ export function decode(buffer, inventory) {
     const kind = byte(), flags = byte(), rgb = [byte(), byte(), byte()], key = take(byte());
     const row = inventory[id];
     need(row && row.id === key && !seen.has(key) && !row.alias && row.height > 0);
-    need(vertices >= 3 && faces && sides >= 3 && kind < ROOF_TYPES.length);
+    need(vertices >= 3 && faces && sides >= 3 && kind < ROOF_KIND_COUNT);
     need(Math.abs(x) < 4400 && Math.abs(y) < 4500 && Math.abs(grade - row.grade) < .001);
     need(width > 0 && length >= width && length < 500);
     seen.add(key);
@@ -119,8 +119,7 @@ export function decode(buffer, inventory) {
       cursor = first;
       edgeHeights.sort((a,b)=>a-b);
       const eave = edgeHeights[Math.floor(edgeHeights.length * .24)];
-      // Only the opt-in illustrative view uses this inferred spacing. A facade
-      // with insufficient wall above its foundation receives no window symbols.
+      // Fit whole stories between the foundation and the lower eaves.
       const sill = Math.min(Math.max(0,Math.round(row.foundation * 30.48)), Math.max(0,eave-238));
       const floors = Math.max(1, Math.min(Math.floor((eave-sill)/225), Math.round(row.stories || (eave-sill)/305)));
       const step = Math.min(465,Math.round((eave-sill)/floors));
@@ -209,7 +208,6 @@ precision highp float;
 in vec3 world;
 in vec4 wall;
 flat in vec4 paint;
-uniform bool u_windows;
 out vec4 outputColor;
 
 float coverage(vec2 p, vec2 halfWidth, vec2 aa) {
@@ -239,9 +237,8 @@ void main() {
     base=mix(base+vec3(siding),vec3(.97,.964,.93),corner*reveal);
     base*=.86+.14*smoothstep(-.05,1.3,v);
     base=mix(vec3(.69,.69,.66),base,smoothstep(-.1,.04,v));
-    // Window spacing is an opt-in study aid only. Never apply it to the
-    // flood computations, exports, decks, short wall fragments or foundations.
-    if(u_windows && levels>.5 && span>2.45 && v>0. && v<level*levels) {
+    // Draw windows on full-height walls in the map and in 3D exports.
+    if(levels>.5 && span>2.45 && v>0. && v<level*levels) {
       float spacing=style==4. ? 3.65 : (style==2. ? 2.48 : (style==3. ? 3.64 : 3.05));
       float bays=max(1.,floor((span-.35)/spacing+.5));
       float bay=span/bays;
@@ -331,7 +328,7 @@ function roofPick(model, m, point, canvas) {
 }
 
 function createLayer(model, options) {
-  let map,vao,vbo,ibo,program,projection,windows,origin,unit;
+  let map,vao,vbo,ibo,program,projection,origin,unit;
   const m=new Float32Array(16);
   function clear(gl) {
     if(vao)gl.deleteVertexArray(vao);
@@ -349,7 +346,6 @@ function createLayer(model, options) {
       program=gl.createProgram();gl.attachShader(program,vs);gl.attachShader(program,fs);gl.linkProgram(program);
       if(!gl.getProgramParameter(program,gl.LINK_STATUS))throw new Error(gl.getProgramInfoLog(program));
       projection=gl.getUniformLocation(program,"u_projection");
-      windows=gl.getUniformLocation(program,"u_windows");
       vbo=gl.createBuffer();ibo=gl.createBuffer();vao=gl.createVertexArray();
       need(vbo&&ibo&&vao);
       gl.bindVertexArray(vao);
@@ -386,7 +382,6 @@ function createLayer(model, options) {
       for(let k=0;k<12;++k)m[k]=a[k]*unit;
       for(let k=0;k<4;++k)m[12+k]=a[k]*origin.x+a[4+k]*origin.y+a[12+k];
       gl.useProgram(program);gl.uniformMatrix4fv(projection,false,m);
-      gl.uniform1i(windows,!options.exportOnly && options.showWindows()?1:0);
       gl.bindVertexArray(vao);
       gl.disable(gl.BLEND);gl.disable(gl.CULL_FACE);gl.enable(gl.DEPTH_TEST);
       gl.depthMask(true);gl.depthFunc(gl.LESS);
@@ -419,11 +414,6 @@ export async function install(map,config,payload,options) {
     // The original layer remains the stable vector-tile hit target and fallback.
     map.setPaintProperty(ORIGINAL,"fill-extrusion-opacity",["step",["zoom"],1,CUTOVER,0]);
     if (!options.exportOnly) {
-      for(const [i,kind,flags,l,w] of model.report) {
-        const p=payload.features[i].properties;
-        p.roofShape=ROOF_TYPES[kind];
-        if(flags&1){p.eaveLengthFt=l;p.eaveWidthFt=w;}
-      }
       document.body.dataset.nwRoofModels=String(model.report.length);
     }
     map.triggerRepaint();

@@ -163,7 +163,7 @@ function restoreReleaseBytes(bytes, entry, scope) {
 const ROOF_SURFACES_PATH = "tools/fixtures/north-wildwood-20261230-roof-surfaces.json";
 const priorRoofSurfacesSnapshot = Boolean(process.env.NWW_PARITY_ROOT) && process.argv.includes("--prior-roof-surfaces-snapshot");
 const roofSurfacesText = fs.readFileSync(localPath(ROOF_SURFACES_PATH));
-assert.equal(hashReleaseBytes(roofSurfacesText), "ec355a70d8aae203a9923077ff4a1e746e2e4cbe8b1f26a2b2bcd627f5f1b1ba", "Retain the roof surfaces inverse");
+assert.equal(hashReleaseBytes(roofSurfacesText), "da616a18bf310ce76454c796447d99fb95168116ffb0f058a40853363eaa8b54", "Retain the roof surfaces inverse");
 const roofSurfaces = JSON.parse(roofSurfacesText);
 assert.equal(roofSurfaces.schemaVersion, 1);
 assert.equal(roofSurfaces.baselineCommit, "646c2c003e7e318f9a088df9212e245175769536");

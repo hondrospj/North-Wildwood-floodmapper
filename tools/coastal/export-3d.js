@@ -83,7 +83,6 @@ function installPerspectiveExport() {
   // Only a preview can use the already displayed pixels. Recheck after the
   // repaint because an animation, map resize or timeline change can race it.
   function matchesLiveView(image, stage) {
-    if (typeof illustrateWindows !== "undefined" && illustrateWindows) return false;
     if (!glMap || !glStyleReady || !camera || !floodPlaneLayer?.visible ||
         !floodPlaneLayer.textureReady || glMap.isMoving() || !glMap.loaded() ||
         !glMap.areTilesLoaded() || !glMap.getTerrain() || floodPlaneLayer.gl?.isContextLost()) return false;
