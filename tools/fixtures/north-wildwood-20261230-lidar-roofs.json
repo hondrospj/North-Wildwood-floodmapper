@@ -1,0 +1,249 @@
+{
+  "schemaVersion": 1,
+  "baselineCommit": "878d5122ea2729e5bd235836e8d74edcda5fab7b",
+  "files": [
+    {
+      "source": "tools/app/index.template.html",
+      "beforeSha256": "4a0174a6f01ab9f0a1d37840209d966dead6560bd2c014839e6e09f28ca747a9",
+      "afterSha256": "f84f0c0447748bba9bddff3dc4e06f944f59439a6b9233073ab82cc81a0f4fc0",
+      "edits": [
+        [
+          27618,
+          27618,
+          " ×4"
+        ]
+      ]
+    },
+    {
+      "source": "assets/3d/north-wildwood-3d.js",
+      "beforeSha256": "905fc5c0788b0a9014138a9f4a200974c8fa33f1fe1628acd7ecbdd4f965a92e",
+      "afterSha256": "10e5ff090c1a507bbe85bfa92841a821c9e755c3c08a6f1cf672a334c98159c4",
+      "edits": [
+        [
+          34,
+          325,
+          "var TERRAIN_EXAGGERATION ="
+        ],
+        [
+          2487,
+          2527,
+          "\"3D terrain ×4\""
+        ],
+        [
+          67802,
+          67876,
+          ""
+        ],
+        [
+          67958,
+          68016,
+          ""
+        ],
+        [
+          68537,
+          68553,
+          ""
+        ],
+        [
+          77680,
+          78865,
+          "var taggedHeight = String(properties.heightSource || \"\").indexOf(\"OpenStreetMap height\") === 0\n              ? Number(properties.calculatedHeightM)\n              : NaN;\n            var rawStories = Number(properties.stories);\n            var stories = Number.isFinite(rawStories)\n              ? Math.max(1, Math.min(6, Math.round(rawStories)))\n              : 1;\n            var modeledHeight = stories * 3.05 + 1.2;\n            var renderHeightM = Number.isFinite(taggedHeight)\n              ? Math.max(3.2, Math.min(30, taggedHeight))\n              : Math.max(3.2, Math.min(19.5, modeledHeight))"
+        ],
+        [
+          78980,
+          79146,
+          ""
+        ],
+        [
+          79246,
+          80036,
+          "2)),\n                renderHeightFt: Number((renderHeightM * 3.280839895).toFixed(1)),\n                renderHeightSource: Number.isFinite(taggedHeight)\n                  ? \"OpenStreetMap tagged height\"\n                  : String(properties.geometryMatch || \"\") === \"point-in-footprint\"\n                    ? \"NSI story count, screened for local outliers\"\n                    : \"Screened one-story vector-footprint default\",\n                visualGroundNavd88Ft: Number(visualGround.values[sourceIndex].value.toFixed(2)),\n                visualGroundSource"
+        ],
+        [
+          80891,
+          81131,
+          "\"OSM tagged height when available; otherwise 3.05 m per screened story plus 1.2 m roof. Crawlspace rise is not added to roof height. Stored heights remain real; the 3D renderer applies the same 4x vertical exaggeration as terrain and floodwater."
+        ],
+        [
+          81287,
+          81484,
+          ""
+        ],
+        [
+          83522,
+          83546,
+          "4\""
+        ],
+        [
+          83930,
+          84076,
+          "payload"
+        ],
+        [
+          85065,
+          85115,
+          "Terrain elevation and the flat NAVD88 flood surface are both\n          // displayed at 4x. Apply that same visual scale to wall height so a\n          // real 5 ft water depth covers 5 ft of a real building, rather than\n          // consuming 20 ft of visible wall"
+        ],
+        [
+          87203,
+          87363,
+          "4 • \" + Number(buildingData.features.length).toLocaleString(\"en-US\") + \" buildings\"\n      : \"3D terrain ×4\""
+        ],
+        [
+          87715,
+          87805,
+          ""
+        ],
+        [
+          101810,
+          101863,
+          ""
+        ]
+      ]
+    },
+    {
+      "source": "assets/app/runtime.js",
+      "beforeSha256": "f13221a5f438904d829ebeaa69c09fa681004d344006b764bc8198b34fb9c9b4",
+      "afterSha256": "58b221dca65e07be955ddf80c8866d2a679336b45ebdaad70da7ad99a4a04ec3",
+      "edits": [
+        [
+          603434,
+          604866,
+          "function buildHouseAlertPopup(feature"
+        ],
+        [
+          605323,
+          605434,
+          ""
+        ],
+        [
+          605678,
+          605688,
+          ""
+        ],
+        [
+          606010,
+          606109,
+          "), 460);\n      persistentDepthQueryContext = { popup, kind: \"building\", feature"
+        ],
+        [
+          678524,
+          678542,
+          ""
+        ]
+      ]
+    },
+    {
+      "source": "assets/styles/app-05.css",
+      "beforeSha256": "4e6b2e05f82334af32096d4764968d4e6abb74ed97eba7b7ffe385ca57dad9e8",
+      "afterSha256": "9aec43ea3ec1d121a8f556b47b5e97ad8d285d3781d9625a1c6fac5c3bb2a164",
+      "edits": [
+        [
+          309747,
+          310284,
+          ""
+        ]
+      ]
+    },
+    {
+      "source": "tools/app/runtime/24-alerts-and-projections.js",
+      "beforeSha256": "e4e49c4781dbf145151b34c79e4ee287b945a9b54a64781020ee2242404fe9c0",
+      "afterSha256": "f03ee9511a39ddef4be38fafb8d55ed19586f0c0a6aac295d2ca7bf3080dc5b2",
+      "edits": [
+        [
+          17288,
+          18720,
+          "function buildHouseAlertPopup(feature"
+        ],
+        [
+          19177,
+          19288,
+          ""
+        ],
+        [
+          19532,
+          19542,
+          ""
+        ],
+        [
+          19864,
+          19963,
+          "), 460);\n      persistentDepthQueryContext = { popup, kind: \"building\", feature"
+        ]
+      ]
+    },
+    {
+      "source": "tools/app/runtime/26-depth-queries.js",
+      "beforeSha256": "0657e7a75131cc0e3a122570848c509baea137750c57cf834858b7271c20b69a",
+      "afterSha256": "aff46fe0ee551136c0f3ef63b4e74f0f6875827f3d50774e546581064eca1288",
+      "edits": [
+        [
+          24741,
+          24759,
+          ""
+        ]
+      ]
+    },
+    {
+      "source": "tools/app/styles/style-064.css",
+      "beforeSha256": "739602003db07c5cda52104b9aaa61d73bcc54b041165d62e8daea3b2df7ca4b",
+      "afterSha256": "bd108570cce5d2c020a4041be733030de8d8717ed6337d41f4e9512011fe7c2c",
+      "edits": [
+        [
+          5451,
+          5988,
+          ""
+        ]
+      ]
+    },
+    {
+      "source": "tools/app/town-profile.json",
+      "beforeSha256": "59873ee3fefc45a580ab544871c52aa385e7ad424aef79e0ae81569c90c2a0ba",
+      "afterSha256": "a6e31bd402ed3f77a8e797225ac0504fc2853208d1871e3b5f70393e5915b78f",
+      "edits": [
+        [
+          7922,
+          8030,
+          "buildings3dPath\": \"./assets/3d/NorthWildwoodBuildings3D.geojson?v=20260825-nw-3d-v61"
+        ]
+      ]
+    },
+    {
+      "source": "index.html",
+      "beforeSha256": "f696c1548f47bbabd32b3cc92a45833ffcf6b7b03552c2807e417d94636bdd51",
+      "afterSha256": "57c7432796cc8ac1c5595d08b8e2abb3342b7fee90e010d7790e27fa475c3987",
+      "edits": [
+        [
+          6402,
+          6501,
+          "buildings3dPath\":\"./assets/3d/NorthWildwoodBuildings3D.geojson?v=20260825-nw-3d-v61"
+        ],
+        [
+          42580,
+          42596,
+          "4e6b2e05f82334af"
+        ],
+        [
+          73228,
+          73244,
+          "4e6b2e05f82334af"
+        ],
+        [
+          86620,
+          86620,
+          " ×4"
+        ],
+        [
+          118628,
+          118644,
+          "f13221a5f438904d"
+        ],
+        [
+          118938,
+          118954,
+          "905fc5c0788b0a90"
+        ]
+      ]
+    }
+  ]
+}

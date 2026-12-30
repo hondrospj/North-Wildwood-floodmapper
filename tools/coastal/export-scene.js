@@ -255,7 +255,7 @@
         check();
         sources["nw-buildings-source"] = { ...geojson(data), generateId: true, maxzoom: 18, buffer: 256, tolerance: 0 };
         add({ id: "nw-3d-buildings", type: "fill-extrusion", source: "nw-buildings-source", minzoom: 11, paint: {
-          "fill-extrusion-color": "#ddd7cb", "fill-extrusion-height": ["*", ["to-number", ["get", "renderHeightM"], 3], TERRAIN_EXAGGERATION],
+          "fill-extrusion-color": "#ddd7cb", "fill-extrusion-height": ["*", ["to-number", ["get", "renderHeightM"], 0], TERRAIN_EXAGGERATION],
           "fill-extrusion-base": 0, "fill-extrusion-opacity": 1, "fill-extrusion-vertical-gradient": false } });
       }
       // Skip indexing invisible polygons. The private map needs extrusion
@@ -267,7 +267,7 @@
       } else if (buildingsSource?.data?.features) {
         sources["nw-buildings-source"] = { ...buildingsSource, data: {
           type: "FeatureCollection",
-          features: buildingsSource.data.features.map(({ geometry, properties }) => ({
+          features: buildingsSource.data.features.filter(f => !f.properties?.sameRoofAs).map(({ geometry, properties }) => ({
             type: "Feature", geometry, properties: { renderHeightM: properties?.renderHeightM }
           }))
         } };

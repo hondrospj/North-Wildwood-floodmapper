@@ -1,0 +1,146 @@
+{
+  "2019": [
+    {
+      "url": "https://noaa-nos-coastal-lidar-pds.s3.amazonaws.com/laz/geoid18/9202/20190403_NJ_South_B18_F22A16.copc.laz",
+      "sha256": "48a9cdf1ef5277f717b6e23d514939b54e32aeb6b7bb235c25c4c3be2cf68192",
+      "returns": 10657762,
+      "selected": 3772515
+    },
+    {
+      "url": "https://noaa-nos-coastal-lidar-pds.s3.amazonaws.com/laz/geoid18/9202/20190403_NJ_South_B18_F22C3.copc.laz",
+      "sha256": "70b5c114fcd15811d3c309ee2184facfb104268953c82ce98d21601464e50552",
+      "returns": 9556841,
+      "selected": 2243634
+    },
+    {
+      "url": "https://noaa-nos-coastal-lidar-pds.s3.amazonaws.com/laz/geoid18/9202/20190403_NJ_South_B18_F22C4.copc.laz",
+      "sha256": "78d7593f88becff910106d1ebc91878507d698e01e53c3577a7c180712ccf329",
+      "returns": 15947033,
+      "selected": 12896782
+    },
+    {
+      "url": "https://noaa-nos-coastal-lidar-pds.s3.amazonaws.com/laz/geoid18/9202/20190403_NJ_South_B18_F22C7.copc.laz",
+      "sha256": "e463a2d40acaa68e29514c6a351f882ba5b4be5c8b0705d409efb6790f07328c",
+      "returns": 17656137,
+      "selected": 2269503
+    },
+    {
+      "url": "https://noaa-nos-coastal-lidar-pds.s3.amazonaws.com/laz/geoid18/9202/20190403_NJ_South_B18_F22C8.copc.laz",
+      "sha256": "318244a8b157980a32bb48b26b4af8f67d8b3d4c36c41919babd6130ef47dbf7",
+      "returns": 8934951,
+      "selected": 5035738
+    },
+    {
+      "url": "https://noaa-nos-coastal-lidar-pds.s3.amazonaws.com/laz/geoid18/9202/20190403_NJ_South_B18_F22D1.copc.laz",
+      "sha256": "ebf1e4a199d79a3c887bea56a45372b20866a7d31af9be4ceb7f9dca0e55ce58",
+      "returns": 3478438,
+      "selected": 490068
+    }
+  ],
+  "2020": [
+    {
+      "url": "https://noaa-nos-coastal-lidar-pds.s3.amazonaws.com/laz/geoid18/9482/20200702_USGS_NJ_18SWJ1615.copc.laz",
+      "sha256": "e1de5e71b9e190b590e405e1e0061decbc91692903260af7b8de1191da457c6d",
+      "returns": 2932491,
+      "selected": 278607
+    },
+    {
+      "url": "https://noaa-nos-coastal-lidar-pds.s3.amazonaws.com/laz/geoid18/9482/20200702_USGS_NJ_18SWJ1616.copc.laz",
+      "sha256": "a0e5cf380f56c7f9fe084e58ddb220d828f381f5446e34a8e5f0593d8591da91",
+      "returns": 6638,
+      "selected": 6638
+    },
+    {
+      "url": "https://noaa-nos-coastal-lidar-pds.s3.amazonaws.com/laz/geoid18/9482/20200702_USGS_NJ_18SWJ1715.copc.laz",
+      "sha256": "c506880bd0bd28e30c8b6eb6fa55b685dcbf62821c02056b5824a9e96510821f",
+      "returns": 2377372,
+      "selected": 1055057
+    },
+    {
+      "url": "https://noaa-nos-coastal-lidar-pds.s3.amazonaws.com/laz/geoid18/9482/20200702_USGS_NJ_18SWJ1716.copc.laz",
+      "sha256": "7666a0788cd40c9f0d568644b6db58140806c246f2079d8308a6e04230f84fab",
+      "returns": 2794053,
+      "selected": 2314222
+    },
+    {
+      "url": "https://noaa-nos-coastal-lidar-pds.s3.amazonaws.com/laz/geoid18/9482/20200702_USGS_NJ_18SWJ1717.copc.laz",
+      "sha256": "a4ff880d84812d9579e59f022dd34ada717ba8921e86d90846cecff30100573a",
+      "returns": 3027713,
+      "selected": 2534415
+    },
+    {
+      "url": "https://noaa-nos-coastal-lidar-pds.s3.amazonaws.com/laz/geoid18/9482/20200702_USGS_NJ_18SWJ1718.copc.laz",
+      "sha256": "27a4cf2451bac524e1301914d6f44f74baa776a61fe59dbd0a73b3645843bf4e",
+      "returns": 5672743,
+      "selected": 4079219
+    },
+    {
+      "url": "https://noaa-nos-coastal-lidar-pds.s3.amazonaws.com/laz/geoid18/9482/20200702_USGS_NJ_18SWJ1719.copc.laz",
+      "sha256": "8299c124bc643913e932e8cb6c5f5e271140c30a0cea93327a14b9a0831ee5dc",
+      "returns": 4626670,
+      "selected": 1927215
+    },
+    {
+      "url": "https://noaa-nos-coastal-lidar-pds.s3.amazonaws.com/laz/geoid18/9482/20200702_USGS_NJ_18SWJ1816.copc.laz",
+      "sha256": "c18fc17da8aeb0c3766144f2ff5237b1dcfc75be90737800993af2cb27019745",
+      "returns": 2461952,
+      "selected": 939292
+    },
+    {
+      "url": "https://noaa-nos-coastal-lidar-pds.s3.amazonaws.com/laz/geoid18/9482/20200702_USGS_NJ_18SWJ1817.copc.laz",
+      "sha256": "a34bafa9b64a5374e75254d386ed64a0d9fecf50d3619410ad44b2c657b90a20",
+      "returns": 4857454,
+      "selected": 1288235
+    },
+    {
+      "url": "https://noaa-nos-coastal-lidar-pds.s3.amazonaws.com/laz/geoid18/9482/20200702_USGS_NJ_18SWJ1818.copc.laz",
+      "sha256": "abc8727133e2c34a3b6686520b00106dad34c1a62c47de7a4e52bcf121a28ce3",
+      "returns": 2410720,
+      "selected": 39799
+    }
+  ],
+  "2022": [
+    {
+      "url": "https://noaa-nos-coastal-lidar-pds.s3.amazonaws.com/laz/geoid18/9689/nj/20221110_USGS_NJ_18SWJ1716.copc.laz",
+      "sha256": "9d077caa7008efb27f81db6e63dd16d39086daceea9d36498628a9cc3600f58c",
+      "returns": 1572021,
+      "selected": 1517463
+    },
+    {
+      "url": "https://noaa-nos-coastal-lidar-pds.s3.amazonaws.com/laz/geoid18/9689/nj/20221110_USGS_NJ_18SWJ1717.copc.laz",
+      "sha256": "f6afb312503b44d69853ce15b3e3949d219752f837cc2b3c0b83a690d2785dff",
+      "returns": 5417290,
+      "selected": 4523402
+    },
+    {
+      "url": "https://noaa-nos-coastal-lidar-pds.s3.amazonaws.com/laz/geoid18/9689/nj/20221110_USGS_NJ_18SWJ1718.copc.laz",
+      "sha256": "7dc8ad37e94361c1b4203340274a4c2f7361c681397940b6acc958740f48db72",
+      "returns": 4893620,
+      "selected": 3356585
+    },
+    {
+      "url": "https://noaa-nos-coastal-lidar-pds.s3.amazonaws.com/laz/geoid18/9689/nj/20221110_USGS_NJ_18SWJ1719.copc.laz",
+      "sha256": "0f9abb6f99ba37bf199f39a7c36a9929dc2373c0e93de2e10b020b3edf078a96",
+      "returns": 952265,
+      "selected": 698022
+    },
+    {
+      "url": "https://noaa-nos-coastal-lidar-pds.s3.amazonaws.com/laz/geoid18/9689/nj/20221110_USGS_NJ_18SWJ1816.copc.laz",
+      "sha256": "13bddbc7a5067853387f538941f8d407440d1c55405c632fd204939a18ac2c5c",
+      "returns": 1175188,
+      "selected": 871087
+    },
+    {
+      "url": "https://noaa-nos-coastal-lidar-pds.s3.amazonaws.com/laz/geoid18/9689/nj/20221110_USGS_NJ_18SWJ1817.copc.laz",
+      "sha256": "14d96e0f2f9a5a71da9594ff8384af01dac640d737e350d5eae901f49b451d74",
+      "returns": 3263220,
+      "selected": 1528155
+    },
+    {
+      "url": "https://noaa-nos-coastal-lidar-pds.s3.amazonaws.com/laz/geoid18/9689/nj/20221110_USGS_NJ_18SWJ1818.copc.laz",
+      "sha256": "a3b0cc69545a377d2cd073d9d7432c243303dd1030c28121fe31d4bedb819d13",
+      "returns": 1865303,
+      "selected": 22017
+    }
+  ]
+}

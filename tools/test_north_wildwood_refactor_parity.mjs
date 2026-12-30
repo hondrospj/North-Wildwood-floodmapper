@@ -160,6 +160,23 @@ function restoreReleaseBytes(bytes, entry, scope) {
   return restored;
 }
 
+const LIDAR_ROOFS_PATH = "tools/fixtures/north-wildwood-20261230-lidar-roofs.json";
+const priorLidarRoofsSnapshot = Boolean(process.env.NWW_PARITY_ROOT) && process.argv.includes("--prior-lidar-roofs-snapshot");
+const lidarRoofsText = fs.readFileSync(localPath(LIDAR_ROOFS_PATH));
+assert.equal(hashReleaseBytes(lidarRoofsText), "376d56855f3c15e01cd87ad8a732ba384e57caa8b5e83220c0a351dda80ab517", "Retain the LiDAR roofs inverse");
+const lidarRoofs = JSON.parse(lidarRoofsText);
+assert.equal(lidarRoofs.schemaVersion, 1);
+assert.equal(lidarRoofs.baselineCommit, "878d5122ea2729e5bd235836e8d74edcda5fab7b");
+const lidarRoofsFiles = new Map(lidarRoofs.files.map(entry => [entry.source, entry]));
+function readBeforeLidarRoofs(relative) {
+  const bytes = fs.readFileSync(localPath(relative));
+  const entry = lidarRoofsFiles.get(relative);
+  return priorLidarRoofsSnapshot || !entry ? bytes : restoreReleaseBytes(bytes, entry, "LiDAR roofs");
+}
+if (!priorLidarRoofsSnapshot) {
+  for (const entry of lidarRoofs.files) readBeforeLidarRoofs(entry.source);
+}
+
 const STREET_DEPTH_PATH = "tools/fixtures/north-wildwood-20261230-street-depth.json";
 const priorStreetDepthSnapshot = Boolean(process.env.NWW_PARITY_ROOT) && process.argv.includes("--prior-street-depth-snapshot");
 const streetDepthText = fs.readFileSync(localPath(STREET_DEPTH_PATH));
@@ -169,7 +186,7 @@ assert.equal(streetDepth.schemaVersion, 1);
 assert.equal(streetDepth.baselineCommit, "1afb69a33194c4fa18b7f7bab77655367626c4cf");
 const streetDepthFiles = new Map(streetDepth.files.map(entry => [entry.source, entry]));
 function readBeforeStreetDepth(relative) {
-  const bytes = fs.readFileSync(localPath(relative));
+  const bytes = readBeforeLidarRoofs(relative);
   const entry = streetDepthFiles.get(relative);
   return priorStreetDepthSnapshot || !entry ? bytes : restoreReleaseBytes(bytes, entry, "street depth");
 }
@@ -3284,6 +3301,7 @@ if (process.argv.includes("--self-test")) {
       SHARED_APP_PATH, ...sharedApp.files.map(file => file.source), ...sharedApp.added.map(file => file.source),
       FIRST_MAP_PAINT_PATH, ...firstMapPaint.files.map(file => file.source), ...firstMapPaint.added.map(file => file.source),
       DATA_DELIVERY_PATH, ...dataDelivery.files.map(file => file.source), ...dataDelivery.added.map(file => file.source),
+      LIDAR_ROOFS_PATH, ...lidarRoofs.files.map(file => file.source),
       STREET_DEPTH_PATH, ...streetDepth.files.map(file => file.source),
       DEPTH_ORBIT_PATH, ...depthOrbit.files.map(file => file.source),
       REANALYSIS_DEPTH_PATH, ...reanalysisDepth.files.map(file => file.source),
@@ -3331,7 +3349,8 @@ if (process.argv.includes("--self-test")) {
     const runRelease = (args = []) => spawnSync(process.execPath, [fileURLToPath(import.meta.url), ...args], {
       env: { ...process.env, NWW_PARITY_ROOT: scratch }, encoding: "utf8"
     });
-    const runBeforeStreetDepth = (args = []) => runRelease(["--prior-street-depth-snapshot", ...args]);
+    const runBeforeLidarRoofs = (args = []) => runRelease(["--prior-lidar-roofs-snapshot", ...args]);
+    const runBeforeStreetDepth = (args = []) => runBeforeLidarRoofs(["--prior-street-depth-snapshot", ...args]);
     const runBeforeDepthOrbit = (args = []) => runBeforeStreetDepth(["--prior-depth-orbit-snapshot", ...args]);
     const runBeforeReanalysisDepth = (args = []) => runBeforeDepthOrbit(["--prior-reanalysis-depth-snapshot", ...args]);
     const runBeforeSelectedDepth = (args = []) => runBeforeReanalysisDepth(["--prior-selected-depth-snapshot", ...args]);
@@ -3383,12 +3402,21 @@ if (process.argv.includes("--self-test")) {
       }
     };
     assertMutationsRejected([
+      ["altered LiDAR roofs inverse", path.join(scratch, LIDAR_ROOFS_PATH), Buffer.concat([lidarRoofsText, Buffer.from(" ")])],
+      ...lidarRoofs.files.map(entry => {
+        const target = path.join(scratch, entry.source);
+        return ["unreviewed LiDAR roofs change in " + entry.source, target, Buffer.concat([fs.readFileSync(target), Buffer.from("\n")])];
+      })
+    ], runRelease);
+    for (const entry of lidarRoofs.files) fs.writeFileSync(path.join(scratch, entry.source), readBeforeLidarRoofs(entry.source));
+    assert.equal(runBeforeLidarRoofs().status, 0, "The exact application before the LiDAR roofs must pass");
+    assertMutationsRejected([
       ["altered street depth inverse", path.join(scratch, STREET_DEPTH_PATH), Buffer.concat([streetDepthText, Buffer.from(" ")])],
       ...streetDepth.files.map(entry => {
         const target = path.join(scratch, entry.source);
         return ["unreviewed street depth change in " + entry.source, target, Buffer.concat([fs.readFileSync(target), Buffer.from("\n")])];
       })
-    ], runRelease);
+    ], runBeforeLidarRoofs);
     for (const entry of streetDepth.files) fs.writeFileSync(path.join(scratch, entry.source), readBeforeStreetDepth(entry.source));
     assert.equal(runBeforeStreetDepth().status, 0, "The exact application before the street depth must pass");
     assertMutationsRejected([

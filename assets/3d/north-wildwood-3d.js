@@ -1,7 +1,10 @@
 (function () {
   "use strict";
 
-  var TERRAIN_EXAGGERATION = 4;
+  // Resolve the scale before any pending water frame can be prepared.
+  // North Wildwood uses true proportions for roofs, terrain and water together.
+  var TERRAIN_EXAGGERATION = typeof FLOODMAPPER_TOWN_DATA !== "undefined" &&
+    FLOODMAPPER_TOWN_DATA?.structures?.verticalScale === 1 ? 1 : 4;
   var MAP_MAX_ZOOM = 22;
   var DEFAULT_PITCH = 0;
   var DEFAULT_BEARING = 0;
@@ -54,7 +57,7 @@
 
   function setStatus(text) {
     var status = document.getElementById("map3dStatus");
-    if (status) status.textContent = text || "3D terrain ×4";
+    if (status) status.textContent = text || ("3D terrain ×" + TERRAIN_EXAGGERATION);
     updateDiagnostics();
   }
 
@@ -1477,7 +1480,9 @@
 
   async function resolveClickedBuildingParcel3d(renderedFeature) {
     var footprintId = String(renderedFeature?.properties?.footprintId || "");
+    var modelId = String(renderedFeature?.properties?.roofModelId || "");
     var fullFeatures = (buildingData?.features || []).filter(function (feature) {
+      if (modelId) return String(feature.id) === modelId;
       return footprintId && String(feature.properties?.footprintId || "") === footprintId;
     });
     // Rendered vector-tile geometry can be clipped at a tile edge. Its full
@@ -1485,7 +1490,7 @@
     if (fullFeatures.length !== 1) return { feature: renderedFeature, point: null, parcel: null };
     var feature = fullFeatures[0], point = buildingInteriorPoint3d(feature.geometry);
     var result = { feature: feature, point: point, parcel: null };
-    if (!point) return result;
+    if (!point || !footprintId) return result;
     await ensureParcelAssets();
     var identified = parcelFeatures.filter(function (parcel) {
       return String(parcel.properties?.nsi2026FootprintId || "") === footprintId;
@@ -1672,29 +1677,34 @@
               excludedFallbacks += 1;
               return features;
             }
-            var taggedHeight = String(properties.heightSource || "").indexOf("OpenStreetMap height") === 0
-              ? Number(properties.calculatedHeightM)
-              : NaN;
-            var rawStories = Number(properties.stories);
-            var stories = Number.isFinite(rawStories)
-              ? Math.max(1, Math.min(6, Math.round(rawStories)))
-              : 1;
-            var modeledHeight = stories * 3.05 + 1.2;
-            var renderHeightM = Number.isFinite(taggedHeight)
-              ? Math.max(3.2, Math.min(30, taggedHeight))
-              : Math.max(3.2, Math.min(19.5, modeledHeight));
+            // V3 heights are already relative to local grade. Do not add
+            // terrain, foundation or story heights, or clamp taller roofs.
+            var lidarModel = payload?.metadata?.schema === "north-wildwood-3d-buildings-v3";
+            var measured = properties.calculatedHeightM;
+            var hasRoof = lidarModel && Number.isFinite(measured) && measured > 0 &&
+              [2019, 2020, 2022].includes(properties.lidarYear) && properties.roofPointCount > 0 &&
+              Number.isFinite(properties.lidarGroundM) && Number.isFinite(properties.lidarRoofM) &&
+              Math.abs(properties.lidarRoofM - properties.lidarGroundM - measured) < 0.003;
+            var stories = Math.max(1, Math.min(6, Math.round(Number(properties.stories) || 1)));
+            // Older shared profiles can still supply the pre-LiDAR v2 schema.
+            var tagged = String(properties.heightSource || "").startsWith("OpenStreetMap height") &&
+              Number.isFinite(Number(measured));
+            var legacyHeight = tagged ? Math.max(3.2, Math.min(30, Number(measured))) : stories * 3.05 + 1.2;
+            var renderHeightM = lidarModel ? (hasRoof ? measured : 0) : legacyHeight;
             features.push(Object.assign({}, feature, {
               properties: Object.assign({}, properties, {
+                // A vector-only polygon has its own stable key but no NSI identity.
+                roofModelId: String(feature.id || properties.footprintId || ""),
                 renderStories: stories,
-                renderHeightM: Number(renderHeightM.toFixed(2)),
-                renderHeightFt: Number((renderHeightM * 3.280839895).toFixed(1)),
-                renderHeightSource: Number.isFinite(taggedHeight)
-                  ? "OpenStreetMap tagged height"
-                  : String(properties.geometryMatch || "") === "point-in-footprint"
-                    ? "NSI story count, screened for local outliers"
-                    : "Screened one-story vector-footprint default",
-                visualGroundNavd88Ft: Number(visualGround.values[sourceIndex].value.toFixed(2)),
-                visualGroundSource: visualGround.values[sourceIndex].source,
+                renderHeightM: Number(renderHeightM.toFixed(3)),
+                renderHeightFt: hasRoof && Number.isFinite(properties.calculatedHeightFt) &&
+                  Math.abs(properties.calculatedHeightFt - renderHeightM / 0.3048) < 0.051
+                  ? properties.calculatedHeightFt : renderHeightM > 0 ? Number((renderHeightM / 0.3048).toFixed(1)) : null,
+                renderHeightSource: hasRoof ? properties.heightSource : lidarModel ? "Unresolved • outline only"
+                  : tagged ? "OpenStreetMap tagged height" : "Legacy story estimate",
+                visualGroundNavd88Ft: hasRoof ? Number((properties.lidarGroundM / 0.3048).toFixed(2))
+                  : Number(visualGround.values[sourceIndex].value.toFixed(2)),
+                visualGroundSource: hasRoof ? properties.lidarYear + " LiDAR perimeter ground" : visualGround.values[sourceIndex].source,
                 groundReferenceSource: properties.groundReferenceSource || "2019 bare-earth LiDAR terrain surface"
               })
             }));
@@ -1710,11 +1720,16 @@
               visualGroundMeasuredCount: visualGround.measuredCount,
               visualGroundNearestDerivedCount: visualGround.derivedCount,
               visualGroundMedianFallbackCount: visualGround.medianCount,
-              renderHeightModel: "OSM tagged height when available; otherwise 3.05 m per screened story plus 1.2 m roof. Crawlspace rise is not added to roof height. Stored heights remain real; the 3D renderer applies the same 4x vertical exaggeration as terrain and floodwater."
+              renderHeightModel: payload?.metadata?.schema === "north-wildwood-3d-buildings-v3"
+                ? "LiDAR upper roof above local ground. Missing measurements remain flat. Display scale follows the terrain."
+                : "Legacy building height estimates"
             }),
             features: sanitizedFeatures
           };
           document.body.dataset.buildings3dCount = String(sanitizedFeatures.length);
+          document.body.dataset.buildings3dLidar = String(sanitizedFeatures.filter(function (f) {
+            return f.properties.lidarYear && f.properties.renderHeightM > 0;
+          }).length);
           document.body.dataset.buildings3dExcludedOutsideMunicipality = String(excludedOutsideMunicipality);
           document.body.dataset.buildings3dExcludedFallbacks = String(excludedFallbacks);
           document.body.dataset.buildings3dExcludedLooseMatches = "0";
@@ -1752,7 +1767,7 @@
     var syncOptions = options || {};
     var enabled = layerVisible("buildingsToggle", false);
     if (!enabled && !syncOptions.preload && !glMap.getSource("nw-buildings-source")) {
-      setStatus("3D terrain ×4");
+      setStatus("3D terrain ×" + TERRAIN_EXAGGERATION);
       return;
     }
     if (!glMap.getSource("nw-buildings-source")) {
@@ -1764,7 +1779,9 @@
       }
       glMap.addSource("nw-buildings-source", {
         type: "geojson",
-        data: payload,
+        data: Object.assign({}, payload, {
+          features: payload.features.filter(function (feature) { return !feature.properties.sameRoofAs; })
+        }),
         generateId: true,
         // Tile to street scale before overscaling. The old zoom-16 buckets
         // could cull whole runs of extrusions at an oblique tile boundary.
@@ -1786,10 +1803,7 @@
         paint: {
           "fill-extrusion-color": "#ddd7cb",
           // renderHeightM remains the calculated real-world building height.
-          // Terrain elevation and the flat NAVD88 flood surface are both
-          // displayed at 4x. Apply that same visual scale to wall height so a
-          // real 5 ft water depth covers 5 ft of a real building, rather than
-          // consuming 20 ft of visible wall.
+          // Ground, roof and water use the same vertical scale.
           "fill-extrusion-height": ["*", ["to-number", ["get", "renderHeightM"], 3], TERRAIN_EXAGGERATION],
           "fill-extrusion-base": 0,
           // One continuous opaque extrusion per footprint gives the water
@@ -1833,8 +1847,8 @@
     placeFloodForScaleDepthPass();
     syncBuildingWaterComposite3d(getSelectedStageNavd88());
     setStatus(enabled
-      ? "3D terrain ×4 • " + Number(buildingData.features.length).toLocaleString("en-US") + " buildings"
-      : "3D terrain ×4");
+      ? "3D terrain ×" + TERRAIN_EXAGGERATION + " • " + Number(buildingData.features.length).toLocaleString("en-US") + " footprints"
+      : "3D terrain ×" + TERRAIN_EXAGGERATION);
   }
 
   function buildBuildingPopupHtml(properties) {
@@ -1843,6 +1857,7 @@
     return '<div class="nsi-structure-popup building-info-card">' +
       '<span class="house-alert-kicker">Building</span>' +
       '<h3>' + address + '</h3>' +
+      (typeof buildRoofDimensionsHtml === "function" ? buildRoofDimensionsHtml(p) : "") +
       buildPointDepthChartActionHtml() +
       '</div>';
   }
@@ -2154,7 +2169,8 @@
             // A shared parcel carries flood facts for only its associated NSI
             // structure. Keep the clicked building's own facts on other roofs.
             if (footprintId && String(selectedBuilding.parcel?.properties?.nsi2026FootprintId) === String(footprintId)) {
-              openParcelFloodPrompt(selectedBuilding.parcel, L.latLng(selectedBuilding.point[1], selectedBuilding.point[0]));
+              openParcelFloodPrompt(selectedBuilding.parcel, L.latLng(selectedBuilding.point[1], selectedBuilding.point[0]),
+                selectedBuilding.feature.properties);
               return;
             }
           } catch (_) {}

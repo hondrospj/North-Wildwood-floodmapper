@@ -197,7 +197,8 @@
     },
     "structures": {
       "nsi2026GeojsonPath": "./assets/nsi-2026/NorthWildwoodNSI2026Structures.geojson?v=20260816-nsi-floor-impact-v2",
-      "buildings3dPath": "./assets/3d/NorthWildwoodBuildings3D.geojson?v=20260825-nw-3d-v61"
+      "verticalScale": 1,
+      "buildings3dPath": "./assets/3d/NorthWildwoodBuildings3D.geojson?v=e029f07d1d40ad96"
     },
     "addressLookup": {
       "title": "Find a North Wildwood Address",
