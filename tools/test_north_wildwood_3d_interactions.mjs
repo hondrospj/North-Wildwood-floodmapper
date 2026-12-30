@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import vm from 'node:vm';
 import './test_north_wildwood_lidar.mjs';
+import './test_north_wildwood_roof_surfaces.mjs';
 
 const source = fs.readFileSync(new URL('../assets/3d/north-wildwood-3d.js', import.meta.url), 'utf8');
 function extract(name) {

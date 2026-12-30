@@ -208,7 +208,7 @@
       for (const id of Object.keys(sources)) {
         if (liveSource(id)) delete sources[id];
       }
-      style.layers = style.layers.filter(layer => layer && layer.type !== "custom" &&
+      style.layers = style.layers.filter(layer => layer && layer.type !== "custom" && layer.id !== "nw-unknown-outlines" &&
         !layer.id.startsWith("nw-flood-") && !liveSource(layer.source));
       style.transition = { duration: 0, delay: 0 };
       sources["nw-terrain"] ||= { type: "raster-dem", url: TERRAIN_TILEJSON_URL, maxzoom: 16, tileSize: 512 };
@@ -250,6 +250,9 @@
           add({ id: "nw-nsi-points", type: "circle", source: "nw-nsi-source", paint: { "circle-stroke-width": 0.9 } });
         }
       }
+      // A cloned live style may be hiding its height fallback for the custom
+      // layer. Start with a visible native layer until the private mesh is ready.
+      if (buildings && layer("nw-3d-buildings")?.paint) layer("nw-3d-buildings").paint["fill-extrusion-opacity"] = 1;
       if (buildings && !layer("nw-3d-buildings")) {
         const data = buildingPayload || await loadBuildingData();
         check();
@@ -294,6 +297,11 @@
       await waitFor("load");
       check();
       if (!scene.getTerrain()) scene.setTerrain(style.terrain);
+      if (buildings && detailed && typeof attachRoofSurfaces === "function") {
+        // Share decoded geometry only. The private camera owns its GL buffers.
+        await attachRoofSurfaces(scene, buildingPayload || await loadBuildingData(), true, () => !failure && !!scene);
+        check();
+      }
       await waitFor("idle");
       check();
       return { draw, dispose };

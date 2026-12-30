@@ -1,0 +1,150 @@
+{
+  "schemaVersion": 1,
+  "baselineCommit": "646c2c003e7e318f9a088df9212e245175769536",
+  "files": [
+    {
+      "source": "assets/3d/north-wildwood-3d.js",
+      "beforeSha256": "10e5ff090c1a507bbe85bfa92841a821c9e755c3c08a6f1cf672a334c98159c4",
+      "afterSha256": "1ca8663a2ffcabf90611270fd4d5ab20ce13f04ce0e134748d8cca29a360cb90",
+      "edits": [
+        [
+          40672,
+          40728,
+          ""
+        ],
+        [
+          82905,
+          85820,
+          ""
+        ],
+        [
+          90130,
+          90207,
+          ""
+        ],
+        [
+          95289,
+          95447,
+          ""
+        ],
+        [
+          103892,
+          104392,
+          ""
+        ],
+        [
+          115307,
+          115370,
+          ""
+        ],
+        [
+          145715,
+          145914,
+          ""
+        ]
+      ]
+    },
+    {
+      "source": "assets/app/runtime.js",
+      "beforeSha256": "58b221dca65e07be955ddf80c8866d2a679336b45ebdaad70da7ad99a4a04ec3",
+      "afterSha256": "88931c9fdb0a326e4a94c414cc385f61058ea11fb7f5b5379bf86f9652fabc92",
+      "edits": [
+        [
+          604344,
+          605060,
+          ""
+        ],
+        [
+          605471,
+          605552,
+          "'<small>' + note + ' · Not a survey</small>"
+        ]
+      ]
+    },
+    {
+      "source": "assets/styles/app-05.css",
+      "beforeSha256": "9aec43ea3ec1d121a8f556b47b5e97ad8d285d3781d9625a1c6fac5c3bb2a164",
+      "afterSha256": "3d23bf1baa2a4985c6b34d176f6be64737a1b739bcb7f2eedc4de524cae2c86d",
+      "edits": [
+        [
+          309924,
+          311080,
+          ""
+        ]
+      ]
+    },
+    {
+      "source": "tools/app/runtime/24-alerts-and-projections.js",
+      "beforeSha256": "f03ee9511a39ddef4be38fafb8d55ed19586f0c0a6aac295d2ca7bf3080dc5b2",
+      "afterSha256": "22ff14b4d6b3aaa127d82f909106b97b0a97a3fab5242417ce446d05c3138747",
+      "edits": [
+        [
+          18198,
+          18914,
+          ""
+        ],
+        [
+          19325,
+          19406,
+          "'<small>' + note + ' · Not a survey</small>"
+        ]
+      ]
+    },
+    {
+      "source": "tools/app/styles/style-064.css",
+      "beforeSha256": "bd108570cce5d2c020a4041be733030de8d8717ed6337d41f4e9512011fe7c2c",
+      "afterSha256": "e12354617c73a15aa82e7c90c5775d86305ede4b6067667757901e8d480af834",
+      "edits": [
+        [
+          5628,
+          6784,
+          ""
+        ]
+      ]
+    },
+    {
+      "source": "tools/app/town-profile.json",
+      "beforeSha256": "a6e31bd402ed3f77a8e797225ac0504fc2853208d1871e3b5f70393e5915b78f",
+      "afterSha256": "4076839e85419c629068b34c54f400fbc7208762b74e232a4a120855221930fc",
+      "edits": [
+        [
+          7941,
+          8194,
+          ""
+        ]
+      ]
+    },
+    {
+      "source": "index.html",
+      "beforeSha256": "57c7432796cc8ac1c5595d08b8e2abb3342b7fee90e010d7790e27fa475c3987",
+      "afterSha256": "28bf8b9ed06b74f95100c7b16ab17b4672488439954a5d8abbc7357ea64f4a4f",
+      "edits": [
+        [
+          6420,
+          6628,
+          ""
+        ],
+        [
+          42788,
+          42804,
+          "9aec43ea3ec1d121"
+        ],
+        [
+          73436,
+          73452,
+          "9aec43ea3ec1d121"
+        ],
+        [
+          118836,
+          118851,
+          "58b221dca65e07b"
+        ],
+        [
+          119147,
+          119162,
+          "0e5ff090c1a507b"
+        ]
+      ]
+    }
+  ]
+}

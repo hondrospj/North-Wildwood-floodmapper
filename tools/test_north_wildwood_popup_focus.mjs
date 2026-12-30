@@ -109,7 +109,7 @@ for (const focus of ['close', 'cta']) {
 const layoutSource = source.match(/  function syncGlPopupLayout\(\) \{[\s\S]*?\n  \}/)?.[0];
 assert.ok(layoutSource, 'The actual popup layout normalization must be present');
 const normalizeLayout = new Function('env', `with(env) { ${layoutSource}\n syncGlPopupLayout(); }`);
-for (const [compact, space] of [[true, 500], [false, 500], [false, 300]]) {
+for (const [compact, space, roofCard = false] of [[true, 500], [false, 500], [false, 300], [false, 500, true]]) {
   const attributes = new Map();
   const close = {
     setAttribute: (name, value) => attributes.set(name, value),
@@ -123,6 +123,7 @@ for (const [compact, space] of [[true, 500], [false, 500], [false, 300]]) {
     classList: { contains() { return false; }, toggle() {} }, querySelector(selector) {
     if (selector === '.maplibregl-popup-content') return content;
     if (selector === '.maplibregl-popup-close-button') return close;
+    if (selector === '.nw-window-example') return roofCard ? {} : null;
     if (selector.startsWith('.building-info-card,')) return {};
     throw new Error(`Unexpected layout selector: ${selector}`);
   } };
@@ -138,7 +139,7 @@ for (const [compact, space] of [[true, 500], [false, 500], [false, 300]]) {
   };
   normalizeLayout(env);
   assert.equal(attributes.get('aria-label'), 'Close popup', 'Every recreated close needs its accessible name in both layouts');
-  const centered = compact || space === 300;
+  const centered = compact || space === 300 || roofCard;
   assert.equal(element.parentElement, centered ? body : mapContainer);
   assert.equal(env.document.activeElement, close, 'Reparenting preserves the focused Close control');
   if (centered) assert.equal(content.firstElementChild, close, 'Centered close remains before the scrollable content');

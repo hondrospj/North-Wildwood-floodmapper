@@ -350,11 +350,17 @@
       const quality = building.heightReview ? " · Review needed" : "";
       const note = measured ? year + " LiDAR estimate" + quality
         : building.heightUnavailable === "newer construction" ? "Building newer than scan" : "Insufficient roof data";
+      const detail = measured && building.roofShape && window.NORTH_WILDWOOD_3D?.hasRoofDetail?.();
+      const shapeLabel = detail ? '<div><span>Roof shape</span><b>' + escapeTownAddressHtml(building.roofShape) + '</b></div>' : "";
+      const eaves = detail && Number.isFinite(building.eaveLengthFt) && Number.isFinite(building.eaveWidthFt)
+        ? '<div><span>Roof extents</span><b>≈ ' + building.eaveLengthFt.toFixed(1) + ' × ' + building.eaveWidthFt.toFixed(1) + ' ft</b></div>' : "";
+      const examples = detail ? '<label class="nw-window-example"><input type="checkbox"' +
+        (window.NORTH_WILDWOOD_3D.illustrativeWindows() ? ' checked' : '') + '>Illustrative windows · entire map</label>' : "";
       return '<div class="nw-roof-summary">' +
         '<div><span>' + label + '</span><b>' + (measured ? '≈ ' + height.toFixed(1) + ' ft' : 'Unknown') + '</b></div>' +
         '<div><span>Plan extents</span><b>≈ ' + length.toFixed(1) + ' × ' + width.toFixed(1) + ' ft</b></div>' +
         '<div><span>' + source + '</span><b>≈ ' + Math.round(area).toLocaleString("en-US") + ' sq ft</b></div>' +
-        '<small>' + note + ' · Not a survey</small></div>';
+        shapeLabel + eaves + '<small>' + note + ' · Not a survey</small>' + examples + '</div>';
     }
 
     function buildHouseAlertPopup(feature, building) {

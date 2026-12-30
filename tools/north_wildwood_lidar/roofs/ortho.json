@@ -1,0 +1,167 @@
+[
+  {
+    "key": "F22C8_SW",
+    "url": "https://maps.nj.gov/arcgis/rest/services/Basemap/Orthos_Natural_2020_NJ_WM/MapServer/export?bbox=405343,56550,407003,57500&bboxSR=3424&imageSR=3424&size=1660,950&format=jpg&f=image",
+    "bounds": [
+      405343,
+      56550,
+      407003,
+      57500
+    ],
+    "sha256": "15882d1390bfd7968523a1b725913f836d40f99c96e1574d19c1db2153cbf4a6"
+  },
+  {
+    "key": "F22C7_NE",
+    "url": "https://maps.nj.gov/arcgis/rest/services/Basemap/Orthos_Natural_2020_NJ_WM/MapServer/export?bbox=402772,57744,405000,60000&bboxSR=3424&imageSR=3424&size=2228,2256&format=jpg&f=image",
+    "bounds": [
+      402772,
+      57744,
+      405000,
+      60000
+    ],
+    "sha256": "bfab48267c0ecd21726302ebdcad0e515ceb3335394d287983de7f2f234f9969"
+  },
+  {
+    "key": "F22C8_NW",
+    "url": "https://maps.nj.gov/arcgis/rest/services/Basemap/Orthos_Natural_2020_NJ_WM/MapServer/export?bbox=405000,57500,407500,60000&bboxSR=3424&imageSR=3424&size=2500,2500&format=jpg&f=image",
+    "bounds": [
+      405000,
+      57500,
+      407500,
+      60000
+    ],
+    "sha256": "f5c5944a82718ca3b8dcbd353252aba7f6e79ba6a4c1e8cd4f23391439be9b03"
+  },
+  {
+    "key": "F22C8_NE",
+    "url": "https://maps.nj.gov/arcgis/rest/services/Basemap/Orthos_Natural_2020_NJ_WM/MapServer/export?bbox=407500,58392,409198,60000&bboxSR=3424&imageSR=3424&size=1698,1608&format=jpg&f=image",
+    "bounds": [
+      407500,
+      58392,
+      409198,
+      60000
+    ],
+    "sha256": "1bdbef37287a0b2356a6bc27bf1fd29097d648c4b2578763dfa11298fbede114"
+  },
+  {
+    "key": "F22C3_SE",
+    "url": "https://maps.nj.gov/arcgis/rest/services/Basemap/Orthos_Natural_2020_NJ_WM/MapServer/export?bbox=402772,60000,405000,62468&bboxSR=3424&imageSR=3424&size=2228,2468&format=jpg&f=image",
+    "bounds": [
+      402772,
+      60000,
+      405000,
+      62468
+    ],
+    "sha256": "371a8b5f4716e031d44222e5e68197d493508d10fb24f713642c522ffb76576d"
+  },
+  {
+    "key": "F22C4_SW",
+    "url": "https://maps.nj.gov/arcgis/rest/services/Basemap/Orthos_Natural_2020_NJ_WM/MapServer/export?bbox=405000,60000,407500,62500&bboxSR=3424&imageSR=3424&size=2500,2500&format=jpg&f=image",
+    "bounds": [
+      405000,
+      60000,
+      407500,
+      62500
+    ],
+    "sha256": "83349b460c9f51612523b527fa5136a818b59c2d61ab1307f876b19acd25274e"
+  },
+  {
+    "key": "F22C4_SE",
+    "url": "https://maps.nj.gov/arcgis/rest/services/Basemap/Orthos_Natural_2020_NJ_WM/MapServer/export?bbox=407500,60000,410000,62500&bboxSR=3424&imageSR=3424&size=2500,2500&format=jpg&f=image",
+    "bounds": [
+      407500,
+      60000,
+      410000,
+      62500
+    ],
+    "sha256": "8bb331a5a8b402bca4298e715f1edb6eab8cc1a5edd6731b86099ea2d8789c59"
+  },
+  {
+    "key": "F22D1_SW",
+    "url": "https://maps.nj.gov/arcgis/rest/services/Basemap/Orthos_Natural_2020_NJ_WM/MapServer/export?bbox=410000,60678,410737,62500&bboxSR=3424&imageSR=3424&size=737,1822&format=jpg&f=image",
+    "bounds": [
+      410000,
+      60678,
+      410737,
+      62500
+    ],
+    "sha256": "7b977e7b15098a305efd2de13cb0168585025805fc274b056da4b264318154ac"
+  },
+  {
+    "key": "F22C4_NW",
+    "url": "https://maps.nj.gov/arcgis/rest/services/Basemap/Orthos_Natural_2020_NJ_WM/MapServer/export?bbox=405598,62500,407500,64190&bboxSR=3424&imageSR=3424&size=1902,1690&format=jpg&f=image",
+    "bounds": [
+      405598,
+      62500,
+      407500,
+      64190
+    ],
+    "sha256": "9827c1c4ee5dde4056e900996cd5068c238457dc9ae468b97c78155af37b3389"
+  },
+  {
+    "key": "F22C4_NE",
+    "url": "https://maps.nj.gov/arcgis/rest/services/Basemap/Orthos_Natural_2020_NJ_WM/MapServer/export?bbox=407500,62500,410000,65000&bboxSR=3424&imageSR=3424&size=2500,2500&format=jpg&f=image",
+    "bounds": [
+      407500,
+      62500,
+      410000,
+      65000
+    ],
+    "sha256": "38d829d35e11510806eeb7b94c6d98f09afecc9553b4cf37ee23b55dfa157bc3"
+  },
+  {
+    "key": "F22D1_NW",
+    "url": "https://maps.nj.gov/arcgis/rest/services/Basemap/Orthos_Natural_2020_NJ_WM/MapServer/export?bbox=410000,62500,410115,62578&bboxSR=3424&imageSR=3424&size=115,78&format=jpg&f=image",
+    "bounds": [
+      410000,
+      62500,
+      410115,
+      62578
+    ],
+    "sha256": "f637a6e9973c02a5f94d07b734bd4ed0e5e4a734a73bc66572f6ee1ad5cf6697"
+  },
+  {
+    "key": "F22A16_SW",
+    "url": "https://maps.nj.gov/arcgis/rest/services/Basemap/Orthos_Natural_2020_NJ_WM/MapServer/export?bbox=406803,65557,407500,67500&bboxSR=3424&imageSR=3424&size=697,1943&format=jpg&f=image",
+    "bounds": [
+      406803,
+      65557,
+      407500,
+      67500
+    ],
+    "sha256": "2559ae21c5e8e0ce80344524f5bc9900d7e88b2db9b28103db79ef3644550120"
+  },
+  {
+    "key": "F22A16_SE",
+    "url": "https://maps.nj.gov/arcgis/rest/services/Basemap/Orthos_Natural_2020_NJ_WM/MapServer/export?bbox=407500,65000,409165,67500&bboxSR=3424&imageSR=3424&size=1665,2500&format=jpg&f=image",
+    "bounds": [
+      407500,
+      65000,
+      409165,
+      67500
+    ],
+    "sha256": "09907ba3d176f9b978e65c38516a76e11280386bd8a887481331ae80112c66e0"
+  },
+  {
+    "key": "F22A16_NW",
+    "url": "https://maps.nj.gov/arcgis/rest/services/Basemap/Orthos_Natural_2020_NJ_WM/MapServer/export?bbox=406799,67500,407500,69634&bboxSR=3424&imageSR=3424&size=701,2134&format=jpg&f=image",
+    "bounds": [
+      406799,
+      67500,
+      407500,
+      69634
+    ],
+    "sha256": "d5397252db366aa1464d3d2f30a96f5ba0492207496fa121f05ebb6f5b1060dd"
+  },
+  {
+    "key": "F22A16_NE",
+    "url": "https://maps.nj.gov/arcgis/rest/services/Basemap/Orthos_Natural_2020_NJ_WM/MapServer/export?bbox=407500,67500,408519,69543&bboxSR=3424&imageSR=3424&size=1019,2043&format=jpg&f=image",
+    "bounds": [
+      407500,
+      67500,
+      408519,
+      69543
+    ],
+    "sha256": "73d19e24338a4a6ed5618570299c890070c53e0c7ca456880cfffe22c48b69b5"
+  }
+]

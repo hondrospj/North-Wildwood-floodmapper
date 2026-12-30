@@ -885,6 +885,7 @@
     }
     setVisibility("nw-3d-buildings", shouldRender);
     setVisibility("nw-2d-buildings", showFootprints);
+    setVisibility("nw-unknown-outlines", shouldRender);
     document.body.dataset.map3dBuildingVisibility = shouldRender
       ? "pitched-3d"
       : showFootprints ? "flat-2d" : "disabled";
@@ -1753,6 +1754,71 @@
     return buildingDataPromise;
   }
 
+  // The detailed mesh is optional. Never delay a forecast or replace a working
+  // extrusion layer until its matching survey, shader and buffers are ready.
+  var roofRequests = new WeakMap();
+  var surfacePickers = new WeakMap();
+  var illustrateWindows = false;
+  function attachRoofSurfaces(target, payload, exportOnly, current) {
+    var config = TOWN_CONFIG?.structures?.roofSurfaces;
+    if (!config || !target || !payload || target.getLayer("nw-measured-roofs")) return;
+    if (roofRequests.has(target)) return roofRequests.get(target);
+    var job = import(new URL(config.module, APP_BASE).href)
+      .then(function (renderer) {
+        if (!current()) return;
+        return renderer.install(target, config, payload, {
+          current: current, exportOnly: exportOnly,
+          setPicker: function (pick) {
+            if (pick) surfacePickers.set(target, pick);
+            else surfacePickers.delete(target);
+          },
+          showWindows: function () { return illustrateWindows; }
+        });
+      })
+      .catch(function (error) {
+        if (!current()) return;
+        if (!exportOnly) document.body.dataset.nwRoofModels = "fallback";
+        console.warn("Using the height layer while detailed roofs are unavailable.", error);
+      });
+    job.then(function () { if (current() && target.getLayer("nw-measured-roofs")) roofRequests.delete(target); });
+    roofRequests.set(target, job);
+    return job;
+  }
+
+  function checkRoofDetail() {
+    var target = glMap;
+    if (!target || !buildingData || !glStyleReady || target.getZoom() < FLOOD_DEPTH_DETAIL_MIN_ZOOM ||
+        target.getPitch() <= 10 || !layerVisible("buildingsToggle", false) || !target.getLayer("nw-3d-buildings")) return;
+    attachRoofSurfaces(target, buildingData, false, function () {
+      return target === glMap && glStyleReady;
+    });
+  }
+
+  document.addEventListener?.("change", function (event) {
+    if (!event.target?.matches?.(".nw-window-example input")) return;
+    illustrateWindows = event.target.checked;
+    document.querySelectorAll(".nw-window-example input").forEach(function (field) {
+      field.checked = illustrateWindows;
+    });
+    var badge = document.getElementById("nwIllustrativeNote");
+    if (!badge && illustrateWindows) {
+      badge = document.createElement("button");
+      badge.id = "nwIllustrativeNote";
+      badge.type = "button";
+      badge.textContent = "Illustrative windows  ×";
+      badge.setAttribute("aria-label", "Turn off illustrative windows");
+      badge.addEventListener("click", function () {
+        illustrateWindows = false;
+        badge.hidden = true;
+        document.querySelectorAll(".nw-window-example input").forEach(function (field) { field.checked = false; });
+        glMap?.triggerRepaint();
+      });
+      document.body.appendChild(badge);
+    }
+    if (badge) badge.hidden = !illustrateWindows;
+    if (glMap) glMap.triggerRepaint();
+  });
+
   async function syncBuildings3d(options) {
     if (!glMap || !glStyleReady) return;
     var requestedMap = glMap;
@@ -1846,6 +1912,7 @@
     syncBuildingVisibilityForCamera();
     placeFloodForScaleDepthPass();
     syncBuildingWaterComposite3d(getSelectedStageNavd88());
+    if (enabled && typeof checkRoofDetail === "function") checkRoofDetail();
     setStatus(enabled
       ? "3D terrain ×" + TERRAIN_EXAGGERATION + " • " + Number(buildingData.features.length).toLocaleString("en-US") + " footprints"
       : "3D terrain ×" + TERRAIN_EXAGGERATION);
@@ -1964,6 +2031,8 @@
       // for the standard 380px card. The compass would cover the close button.
       compact = Boolean(controls?.width && controls.left - (panel?.right || 0) < 380);
     }
+    // Keep the taller roof card and close control clear of the fixed title.
+    if (!compact && element.querySelector(".nw-window-example")) compact = true;
     if (!compact && close && element.classList.contains("nw-address-popup-handoff")) {
       // The Leaflet camera may already be panned for its popup. After the
       // renderer or pitch changes, use the centered card if that position
@@ -2153,6 +2222,13 @@
       var buildingLayerId = glMap.getPitch() > 10 ? "nw-3d-buildings" : "nw-2d-buildings";
       if (buildingsEnabled && mapClickMode === "building" && glMap.getLayer(buildingLayerId)) {
         var rendered = glMap.queryRenderedFeatures(event.point, { layers: [buildingLayerId] });
+        if (buildingLayerId === "nw-3d-buildings" && typeof surfacePickers !== "undefined" &&
+            surfacePickers.has(glMap) && usesDetailedFloodDepth()) {
+          var pickedId = surfacePickers.get(glMap)(event.point);
+          var exact = pickedId && buildingData.features.find(function (item) { return item.id === pickedId; });
+          if (exact) rendered = [exact];
+          else rendered = rendered.filter(function (item) { return item.properties?.renderHeightM === 0; });
+        }
         if (rendered.length) {
           var queryGeneration = beginMapQuery();
           var queryMode = mapClickMode;
@@ -2377,6 +2453,7 @@
       glMap.on("pitch", syncFloodPresentationMode);
       glMap.on("zoom", syncFloodPresentationMode);
       glMap.on("moveend", syncPersistentNavControl);
+      glMap.on("moveend", function () { checkRoofDetail(); });
       syncPersistentNavControl();
       glMap.on("error", function (event) {
         var requestUrl = event?.error?.url;
@@ -3061,6 +3138,10 @@
   }
 
   window.NORTH_WILDWOOD_3D = {
+    illustrativeWindows: function () { return illustrateWindows; },
+    hasRoofDetail: function () {
+      return !!(glMap && glMap.getLayer("nw-measured-roofs") && usesDetailedFloodDepth());
+    },
     ensure: ensure3dMap,
     preload: preload3dAssets,
     getMap: function () { return glMap; },
