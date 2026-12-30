@@ -163,7 +163,7 @@ function restoreReleaseBytes(bytes, entry, scope) {
 const STREET_DEPTH_PATH = "tools/fixtures/north-wildwood-20261230-street-depth.json";
 const priorStreetDepthSnapshot = Boolean(process.env.NWW_PARITY_ROOT) && process.argv.includes("--prior-street-depth-snapshot");
 const streetDepthText = fs.readFileSync(localPath(STREET_DEPTH_PATH));
-assert.equal(hashReleaseBytes(streetDepthText), "bad14390b9ddb2e5ae2d9768567b67e045cdd521125ddfa5edc6b5541bb7b0c2", "Retain the street depth inverse");
+assert.equal(hashReleaseBytes(streetDepthText), "91193409a7161d8bfcbd69c2a5a4b01fc5700a08c3d21245898f848a315adb10", "Retain the street depth inverse");
 const streetDepth = JSON.parse(streetDepthText);
 assert.equal(streetDepth.schemaVersion, 1);
 assert.equal(streetDepth.baselineCommit, "1afb69a33194c4fa18b7f7bab77655367626c4cf");

@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 const playwright = await import(process.env.PLAYWRIGHT_MODULE || "playwright");
 const engine = process.env.NWW_BROWSER || "chromium";
 const browser = await playwright[engine].launch({ headless: true,
+  ...(engine === "chromium" ? { args: ["--mute-audio", "--disable-audio-output"] } : {}),
   ...(engine === "chromium" && process.env.CHROME_PATH ? { executablePath: process.env.CHROME_PATH } : {}) });
 const url = process.env.NWW_TEST_URL || "http://127.0.0.1:8765/index.html";
 const desktop = { width: 1440, height: 900 };
@@ -36,6 +37,11 @@ async function mapState(page) {
 
 try {
   const page = await browser.newPage({ viewport: desktop, reducedMotion: "reduce", timezoneId: "America/New_York" });
+  await page.addInitScript(() => {
+    HTMLMediaElement.prototype.play = () => Promise.reject(new Error("Media disabled in this test"));
+    window.AudioContext = window.webkitAudioContext = undefined;
+  });
+  await page.route("**/*", route => route.request().resourceType() === "media" ? route.abort() : route.fallback());
   page.setDefaultTimeout(12000);
   const errors = [];
   let geocodes = 0;
@@ -141,6 +147,42 @@ try {
   assert.deepEqual((await mapState(page)).scroll, [0, 0]);
   assert.equal(await page.evaluate(() => persistentDepthQueryContext.feature.properties.address), feature.address);
   assert.equal(geocodes, 1);
+  if (!openerOnly) {
+    // A phone can be turned with a depth popup still open. Leaflet caches
+    // the original card width, even when the new screen is narrower.
+    await close.click();
+    await close.waitFor({ state: "hidden" });
+    await page.setViewportSize(portrait);
+    await page.waitForFunction(() => map.getSize().x === innerWidth);
+    await page.evaluate(() => {
+      const point = L.latLng(39.003097126, -74.799842336);
+      map.setView(point, 18, { animate: false });
+      openPersistentFloodPopup(point, buildDepthQueryPopupHtml(1.3, point), 300);
+    });
+    const action = popupSelector + " .point-visualize-entry";
+    const reading = page.locator(action);
+    await reading.focus();
+    const originalAction = await reading.elementHandle();
+    for (const size of [landscape, portrait, landscape, { width: 320, height: 568 }]) {
+      await page.setViewportSize(size);
+      await page.waitForFunction(short => {
+        const card = document.querySelector(".shorely-depth-popup");
+        return card && card.classList.contains("nw-short-leaflet-popup") === short &&
+          map.getSize().x === innerWidth;
+      }, size === landscape);
+      await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+      await expectFocus(page, action);
+      assert.ok(await originalAction.evaluate(el => el === document.activeElement),
+        "Resizing must keep the depth dialog's original return target");
+      await mapState(page);
+      assert.equal(await page.locator(popupSelector + " .point-street").textContent(),
+        "West 10th Avenue near New Jersey Avenue");
+      assert.equal(await reading.locator(".point-depth-inline").getAttribute("data-depth-ft"), "1.3");
+      await reading.locator(".point-forecast-label").click({ trial: true });
+    }
+    await close.click();
+    assert.equal(geocodes, 1, "Reading the street uses no remote geocoding");
+  }
   assert.deepEqual(errors, []);
   console.log(openerOnly
     ? `${engine} returned History focus to the button after a pointer-selected building and keyboard activation.`

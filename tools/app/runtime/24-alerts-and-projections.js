@@ -231,6 +231,13 @@
             compactDepthPopupPadding(popup.options.autoPanPaddingBottomRight.y);
         }
         popup.options.autoPan = autoPan;
+        if (isDepthQueryPopup) {
+          // Leaflet 1.9 caches the old card width and skips a pan if it was
+          // interrupted by rotation. Remeasure without replacing the button
+          // that an open depth dialog must return focus to when it closes.
+          popup._autopanning = false;
+          popup._updateLayout();
+        }
         popup.setLatLng(popup.getLatLng());
       }
       let renderer3d = document.body.classList.contains("map-3d-ready");
