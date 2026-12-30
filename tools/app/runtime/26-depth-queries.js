@@ -502,7 +502,7 @@
         '<span class="depth-query-unit">' + parts[2] + '</span>';
     }
 
-    function buildDepthQueryPopupHtml(depth) {
+    function buildDepthQueryPopupHtml(depth, latlng) {
       const value = formatDepthQueryValue(depth);
       const mode = currentFloodLayer?._floodmapperFrame?.dataMode || currentDataMode;
       const visualize = mode === "forecast" || mode === "observed";
@@ -514,6 +514,7 @@
       const action = buildPointDepthChartActionHtml(visualize ? reading : "");
       return '<div class="depth-query-popup" role="status" aria-live="polite">' +
         '<h3>' + getDepthQueryPopupHeading() + '</h3>' +
+        (latlng && typeof buildPointDepthStreetHtml === "function" ? buildPointDepthStreetHtml(latlng) : "") +
         (visualize && action ? action : reading + action) + '</div>';
     }
 
@@ -543,7 +544,7 @@
       const displayedFrame = currentFloodLayer?._floodmapperFrame;
       const stage = displayedFrame ? displayedFrame.stage : getStageValue(currentSeriesHours[currentHourIndex]);
       if (floodFrameState !== "ready") {
-        popup.setContent(buildDepthQueryPopupHtml(null));
+        popup.setContent(buildDepthQueryPopupHtml(null, context.latlng));
         popup.update();
         return;
       }
@@ -562,15 +563,15 @@
           if (frameToken !== lastRenderToken || persistentDepthQueryContext !== context ||
               currentFloodLayer?._floodmapperFrame !== displayedFrame || floodFrameState !== "ready") return;
           const depth = getPointDepthForHydraulicEntry(context.sample, entry, renderedFlood);
-          updatePropertyPopup(popup, buildDepthQueryPopupHtml(depth));
+          updatePropertyPopup(popup, buildDepthQueryPopupHtml(depth, context.latlng));
         }).catch(() => {
           if (frameToken === lastRenderToken && persistentDepthQueryContext === context) {
-            updatePropertyPopup(popup, buildDepthQueryPopupHtml(null));
+            updatePropertyPopup(popup, buildDepthQueryPopupHtml(null, context.latlng));
           }
         });
       }
       const depth = getDepthQueryDisplayDepth(context.sample, stage, renderedFlood, phase);
-      updatePropertyPopup(popup, buildDepthQueryPopupHtml(depth));
+      updatePropertyPopup(popup, buildDepthQueryPopupHtml(depth, context.latlng));
     }
 
     function openDepthQueryPopup(latlng, sample) {
@@ -588,7 +589,7 @@
       const depth = floodFrameState !== "ready" ? null : entry?.streetRetention?.length
         ? getPointDepthForHydraulicEntry(sample, entry, renderedFlood)
         : getDepthQueryDisplayDepth(sample, stage, renderedFlood, phase);
-      const popup = openPersistentFloodPopup(latlng, buildDepthQueryPopupHtml(depth), 300);
+      const popup = openPersistentFloodPopup(latlng, buildDepthQueryPopupHtml(depth, latlng), 300);
       if (sample) {
         persistentDepthQueryContext = { popup, latlng, sample };
       }
@@ -641,7 +642,9 @@
           if (!isCurrentQuery() || queryToken !== lastRenderToken || entry !== currentSeriesHours[currentHourIndex] || floodFrameState !== "ready") return;
           const depthFt = result?.depthM == null ? null : result.depthM / 0.3048;
           const html = '<div class="depth-query-popup" role="status" aria-live="polite">' +
-            '<h3>Physics Water Depth</h3><div class="depth-query-value">' +
+            '<h3>Physics Water Depth</h3>' +
+            (typeof buildPointDepthStreetHtml === "function" ? buildPointDepthStreetHtml(event.latlng) : "") +
+            '<div class="depth-query-value">' +
             buildDepthQueryValueHtml(result == null ? "N/A" : formatWaterDepth(depthFt == null ? 0 : depthFt)) +
             '</div><div class="house-alert-note">' +
             (result == null ? 'Outside modeled coverage' : result.wet ? 'Hydraulically connected modeled flooding' : 'Dry in this exact time step') +

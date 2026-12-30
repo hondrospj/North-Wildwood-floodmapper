@@ -2,9 +2,10 @@ import assert from "node:assert/strict";
 import { fileURLToPath } from "node:url";
 
 const { chromium } = await import(process.env.PLAYWRIGHT_MODULE || "playwright");
-const browser = await chromium.launch({ headless: true, executablePath: process.env.CHROME_PATH });
+const browser = await chromium.launch({ headless: true, args: ["--mute-audio","--disable-audio-output"], executablePath: process.env.CHROME_PATH });
 try {
   const page = await browser.newPage({ viewport: { width: 320, height: 568 } });
+  await page.route("**/*", route => route.abort());
   await page.clock.setFixedTime(new Date("2026-12-03T11:00:00Z"));
   const errors = [];
   page.on("pageerror", error => errors.push(String(error)));
@@ -19,6 +20,9 @@ try {
     await page.addStyleTag({path:fileURLToPath(new URL("./app/styles/" + sheet,import.meta.url))});
   }
   await page.evaluate(() => {
+    HTMLMediaElement.prototype.play = () => Promise.reject(new Error("Media disabled in this test"));
+    window.AudioContext = window.webkitAudioContext = undefined;
+    window.escapeTownAddressHtml = value => value;
     document.body.setAttribute("data-shorelysafe-ui", "north-wildwood");
     const start = Date.UTC(2026,11,3,12);
     const properties = [
@@ -82,10 +86,13 @@ try {
   const forecastAction = page.locator("#app button.point-forecast-action");
   async function verifyScene(depth, expectedTime = "2026-12-03T12:15:00.000Z") {
     await scene.waitFor();
+    await verifySideView(depth);
     assert.equal(await dialog.getByRole("img").count(), 1);
     assert.equal(await dialog.getByRole("button").count(), 1, "Only the close button belongs in the scene");
     assert.equal(await dialog.locator("input,select,svg text,.point-forecast-plot,.point-peak,.point-durations,.point-stage,[data-view]").count(), 0);
-    assert.equal(await scene.locator("canvas").count(),1,"The turntable uses one drawing surface");
+    assert.equal(await scene.locator("canvas, .point-orbit-hint, [data-angle], [tabindex]").count(), 0);
+    assert.equal(await scene.getAttribute("tabindex"), null);
+    assert.ok(await scene.locator("svg.point-elevation").isVisible());
     assert.equal(await scene.locator(".point-car").count(),1);
     assert.equal(await scene.locator(".point-person").count(),1);
     assert.equal(await stamp.getAttribute("datetime"),expectedTime);
@@ -105,73 +112,34 @@ try {
     assert.equal(await line.getAttribute("opacity"),depth > 0 ? "1" : "0");
     assert.ok(await dialog.evaluate(el=>el.scrollWidth <= el.clientWidth+1 && el.scrollHeight <= el.clientHeight+1));
   }
-  // Check the rendered pixels as well as the immediate SVG fallback. In a
-  // level front view all three heights can be measured independently.
-  async function verifyOrbit(depth) {
-    const panel = scene.locator("canvas");
-    const waitForView = async (angle, tilt) => {
-      await page.waitForFunction(([angle, tilt]) => {
-        const el = document.querySelector("dialog[open] .point-scene");
-        return el?.dataset.quality === "still" && (angle === null ||
-          (Math.abs(+el.dataset.angle-angle) < 1e-5 && Math.abs(+el.dataset.tilt-tilt) < 1e-5));
-      }, [angle,tilt], {timeout:15000});
-    };
-    await waitForView(null);
-    const before = [await reading.textContent(), await stamp.getAttribute("datetime")];
-    assert.ok(await panel.isVisible());
-    assert.ok(await scene.locator(".point-elevation").isHidden());
-    await scene.press("Home");
-    await waitForView(0,0);
-    const ratios = await panel.evaluate(canvas => {
-      const {width:w,height:h} = canvas;
-      const rgba = canvas.getContext("2d").getImageData(0,0,w,h).data;
-      function extent(from,to) {
-        let first=h, last=-1;
-        for (let y=0; y<h; y++) for (let x=Math.floor(from*w); x<to*w; x++) {
-          if (rgba[4*(y*w+x)+3]>240) {
-            first=Math.min(first,y);
-            last=y;
-            break;
-          }
-        }
-        return last-first+1;
-      }
-      const body=extent(.77,.99);
-      return {person:body, car:extent(.05,.66)/body, water:extent(.003,.012)/body};
+  // Measure the rendering, including the group translations and the SVG scale.
+  async function verifySideView(depth) {
+    const metrics = await scene.evaluate(element => {
+      const box = selector => element.querySelector(selector).getBoundingClientRect();
+      const car = box(".point-car"), person = box(".point-person"), water = box(".point-waterline");
+      return {
+        gap: person.left - car.right, ground: car.bottom - person.bottom,
+        height: car.height / person.height, aspect: car.width / car.height,
+        depth: 6 * (person.bottom - water.top) / person.height,
+        static: !element.getAnimations({subtree:true}).length && getComputedStyle(element).cursor !== "grab"
+      };
     });
-    assert.ok(ratios.person>150);
-    assert.ok(Math.abs(ratios.car-57.1/72)<.01, "The rendered 3D models share a scale");
-    assert.ok(Math.abs(ratios.water-depth/6)<.01, "The waterline matches the selected depth");
-    const pixels = () => panel.evaluate(canvas=>canvas.toDataURL());
-    const front = await pixels();
-    await scene.press("ArrowRight");
-    await waitForView(15,0);
-    const angled = await pixels();
-    assert.ok(angled!==front, "The side of the sedan becomes visible on rotation");
-    await scene.press("ArrowUp");
-    await waitForView(15,5);
-    assert.ok(await pixels()!==angled, "Tilt changes the projection");
-    const box = await scene.boundingBox();
-    const x=box.x+.75*box.width, y=box.y+.65*box.height;
-    await page.mouse.move(x,y);
-    await page.mouse.down();
-    await page.mouse.move(x-.45*box.width,y-.24*box.height,{steps:5});
-    await page.mouse.up();
-    await page.waitForFunction(()=>{
-      const view=document.querySelector("dialog[open] .point-scene").dataset;
-      return view.quality==="still" && +view.angle < -85 && +view.tilt > 14;
-    },null,{timeout:10000});
-    assert.deepEqual([await reading.textContent(),await stamp.getAttribute("datetime")],before);
-    await scene.press("Home");
-    await waitForView(0,0);
-    assert.ok(await pixels()===front,"Returning to front must recover the same exact water level");
+    assert.ok(metrics.static && metrics.gap > 0 && Math.abs(metrics.ground) < .1);
+    assert.ok(Math.abs(metrics.height - 57.1/72) < .001 && Math.abs(metrics.aspect - 195.7/57.1) < .001);
+    assert.ok(Math.abs(metrics.depth - depth) < .002, "The waterline uses the full precision of the map reading");
   }
   await verifyScene(1);
   assert.equal(await reading.textContent(),"1.00 ft");
   assert.deepEqual(await page.evaluate(()=>window.prepared),[[Date.UTC(2026,11,3,12,15)]],
     "A building samples only the displayed time");
   assert.ok(await dialog.getByRole("button",{name:"Close visualization"}).evaluate(el=>el===document.activeElement));
-  await verifyOrbit(1);
+  const fixedScene = await scene.innerHTML();
+  const area = await scene.boundingBox();
+  await page.mouse.move(area.x + area.width * .75, area.y + area.height * .5);
+  await page.mouse.down();
+  await page.mouse.move(area.x + area.width * .3, area.y + area.height * .3, {steps:4});
+  await page.mouse.up();
+  assert.equal(await scene.innerHTML(), fixedScene, "A drag cannot rotate or move the comparison");
   await page.keyboard.press("Escape");
   await dialog.waitFor({state:"hidden"});
   assert.ok(await forecastAction.evaluate(el=>document.activeElement===el));
@@ -200,6 +168,8 @@ try {
   // The popup owns an unrounded snapshot, even when the label uses inches.
   await forecastAction.evaluate(el=>{
     el.insertAdjacentHTML("afterbegin",'<span class="point-depth-inline" data-depth-frame="3" data-depth-ft="1.862"></span>');
+    el.closest("section").classList.add("depth-query-popup");
+    el.insertAdjacentHTML("beforebegin",buildPointDepthStreetHtml({lat:39.003097126,lng:-74.799842336}));
     window.lastRenderToken=3;
     window.prepared=[];
     window.sampleCount=0;
@@ -210,6 +180,7 @@ try {
     await forecastAction.focus();
     await forecastAction.press("Enter");
     await verifyScene(depth);
+    assert.equal(await dialog.locator(".point-street").textContent(), "West 10th Avenue near New Jersey Avenue");
     const box=await dialog.boundingBox();
     assert.ok(box.x>=0 && box.x+box.width<=width && box.y>=0 && box.y+box.height<=height);
     assert.equal(await reading.textContent(),depth>0 && depth<=.1 ? "0–1.2 in" : depth.toFixed(2)+" ft");
@@ -228,7 +199,12 @@ try {
   await expectUnavailable(/depth at this point is unavailable/i);
   await page.evaluate(()=>window.lastRenderToken++);
   await expectUnavailable(/forecast time is unavailable/i);
-  await forecastAction.locator(".point-depth-inline").evaluate(el=>el.remove());
+  await forecastAction.evaluate(el=>{
+    el.querySelector(".point-depth-inline").remove();
+    const card=el.closest("section");
+    card.classList.remove("depth-query-popup");
+    card.querySelector(".point-street").remove();
+  });
 
   await page.evaluate(()=>{
     window.originalSample=window.sampleDepthModel;
@@ -282,9 +258,8 @@ try {
   await close();
 
   await page.setViewportSize({width:320,height:568});
-  // Exercise keyboard and drag with reduced motion and no worker in Past.
+  // The same fixed comparison is available with reduced motion in Past.
   await page.emulateMedia({reducedMotion:"reduce"});
-  await page.evaluate(()=>{ window.savedWorker=window.Worker; window.Worker=undefined; });
   // A selected daily high can be absent from the raw series. An archive
   // lookup would be both slow and liable to substitute a different reading.
   await page.evaluate(() => {
@@ -304,8 +279,6 @@ try {
   assert.equal(await page.evaluate(()=>getPointDepthChartTitle()), "Visualize this flood");
   await popupAction.click();
   await verifyScene(1.2);
-  await verifyOrbit(1.2);
-  await page.evaluate(()=>{ window.Worker=window.savedWorker; });
   assert.equal(await reading.textContent(),"1.20 ft");
   assert.equal(await stamp.textContent(),"Dec 3, 2026, 7:15 AM EST");
   const [stampBox, closeBox] = await Promise.all([stamp.boundingBox(),dialog.getByRole("button").boundingBox()]);
@@ -420,5 +393,5 @@ try {
   assert.match(await storm.locator("header time").textContent(),/after/i);
   await close();
   assert.deepEqual(errors,[]);
-  console.log("Forecast and reanalysis scenes, archived readings, date-only crests, storm depths, 3D rotation, tilt, depth scale, fallback, keyboard, mobile layout and popup ownership passed.");
+  console.log("Forecast and reanalysis scenes, archived readings, date-only crests, storm depths, street and cross street, fixed side view, depth scale, keyboard, mobile layout and popup ownership passed.");
 } finally { await browser.close(); }

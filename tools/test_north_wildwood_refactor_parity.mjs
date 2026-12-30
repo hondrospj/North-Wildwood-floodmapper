@@ -160,6 +160,23 @@ function restoreReleaseBytes(bytes, entry, scope) {
   return restored;
 }
 
+const STREET_DEPTH_PATH = "tools/fixtures/north-wildwood-20261230-street-depth.json";
+const priorStreetDepthSnapshot = Boolean(process.env.NWW_PARITY_ROOT) && process.argv.includes("--prior-street-depth-snapshot");
+const streetDepthText = fs.readFileSync(localPath(STREET_DEPTH_PATH));
+assert.equal(hashReleaseBytes(streetDepthText), "bad14390b9ddb2e5ae2d9768567b67e045cdd521125ddfa5edc6b5541bb7b0c2", "Retain the street depth inverse");
+const streetDepth = JSON.parse(streetDepthText);
+assert.equal(streetDepth.schemaVersion, 1);
+assert.equal(streetDepth.baselineCommit, "1afb69a33194c4fa18b7f7bab77655367626c4cf");
+const streetDepthFiles = new Map(streetDepth.files.map(entry => [entry.source, entry]));
+function readBeforeStreetDepth(relative) {
+  const bytes = fs.readFileSync(localPath(relative));
+  const entry = streetDepthFiles.get(relative);
+  return priorStreetDepthSnapshot || !entry ? bytes : restoreReleaseBytes(bytes, entry, "street depth");
+}
+if (!priorStreetDepthSnapshot) {
+  for (const entry of streetDepth.files) readBeforeStreetDepth(entry.source);
+}
+
 const DEPTH_ORBIT_PATH = "tools/fixtures/north-wildwood-20261230-depth-orbit.json";
 const priorDepthOrbitSnapshot = Boolean(process.env.NWW_PARITY_ROOT) && process.argv.includes("--prior-depth-orbit-snapshot");
 const depthOrbitText = fs.readFileSync(localPath(DEPTH_ORBIT_PATH));
@@ -169,7 +186,7 @@ assert.equal(depthOrbit.schemaVersion, 1);
 assert.equal(depthOrbit.baselineCommit, "48ee1a3daa7d9723af409116712124afcf971371");
 const depthOrbitFiles = new Map(depthOrbit.files.map(entry => [entry.source, entry]));
 function readBeforeDepthOrbit(relative) {
-  const bytes = fs.readFileSync(localPath(relative));
+  const bytes = readBeforeStreetDepth(relative);
   const entry = depthOrbitFiles.get(relative);
   return priorDepthOrbitSnapshot || !entry ? bytes : restoreReleaseBytes(bytes, entry, "depth orbit");
 }
@@ -3267,6 +3284,7 @@ if (process.argv.includes("--self-test")) {
       SHARED_APP_PATH, ...sharedApp.files.map(file => file.source), ...sharedApp.added.map(file => file.source),
       FIRST_MAP_PAINT_PATH, ...firstMapPaint.files.map(file => file.source), ...firstMapPaint.added.map(file => file.source),
       DATA_DELIVERY_PATH, ...dataDelivery.files.map(file => file.source), ...dataDelivery.added.map(file => file.source),
+      STREET_DEPTH_PATH, ...streetDepth.files.map(file => file.source),
       DEPTH_ORBIT_PATH, ...depthOrbit.files.map(file => file.source),
       REANALYSIS_DEPTH_PATH, ...reanalysisDepth.files.map(file => file.source),
       SELECTED_DEPTH_PATH, ...selectedDepth.files.map(file => file.source),
@@ -3313,7 +3331,8 @@ if (process.argv.includes("--self-test")) {
     const runRelease = (args = []) => spawnSync(process.execPath, [fileURLToPath(import.meta.url), ...args], {
       env: { ...process.env, NWW_PARITY_ROOT: scratch }, encoding: "utf8"
     });
-    const runBeforeDepthOrbit = (args = []) => runRelease(["--prior-depth-orbit-snapshot", ...args]);
+    const runBeforeStreetDepth = (args = []) => runRelease(["--prior-street-depth-snapshot", ...args]);
+    const runBeforeDepthOrbit = (args = []) => runBeforeStreetDepth(["--prior-depth-orbit-snapshot", ...args]);
     const runBeforeReanalysisDepth = (args = []) => runBeforeDepthOrbit(["--prior-reanalysis-depth-snapshot", ...args]);
     const runBeforeSelectedDepth = (args = []) => runBeforeReanalysisDepth(["--prior-selected-depth-snapshot", ...args]);
     const runBeforeFloodVisualization = (args = []) => runBeforeSelectedDepth(["--prior-flood-visualization-snapshot", ...args]);
@@ -3364,12 +3383,21 @@ if (process.argv.includes("--self-test")) {
       }
     };
     assertMutationsRejected([
+      ["altered street depth inverse", path.join(scratch, STREET_DEPTH_PATH), Buffer.concat([streetDepthText, Buffer.from(" ")])],
+      ...streetDepth.files.map(entry => {
+        const target = path.join(scratch, entry.source);
+        return ["unreviewed street depth change in " + entry.source, target, Buffer.concat([fs.readFileSync(target), Buffer.from("\n")])];
+      })
+    ], runRelease);
+    for (const entry of streetDepth.files) fs.writeFileSync(path.join(scratch, entry.source), readBeforeStreetDepth(entry.source));
+    assert.equal(runBeforeStreetDepth().status, 0, "The exact application before the street depth must pass");
+    assertMutationsRejected([
       ["altered depth orbit inverse", path.join(scratch, DEPTH_ORBIT_PATH), Buffer.concat([depthOrbitText, Buffer.from(" ")])],
       ...depthOrbit.files.map(entry => {
         const target = path.join(scratch, entry.source);
         return ["unreviewed depth orbit change in " + entry.source, target, Buffer.concat([fs.readFileSync(target), Buffer.from("\n")])];
       })
-    ], runRelease);
+    ], runBeforeStreetDepth);
     for (const entry of depthOrbit.files) fs.writeFileSync(path.join(scratch, entry.source), readBeforeDepthOrbit(entry.source));
     assert.equal(runBeforeDepthOrbit().status, 0, "The exact application before the depth orbit must pass");
     assertMutationsRejected([

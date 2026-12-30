@@ -1,0 +1,340 @@
+{
+  "schemaVersion": 1,
+  "baselineCommit": "1afb69a33194c4fa18b7f7bab77655367626c4cf",
+  "files": [
+    {
+      "source": "assets/point-depth-forecast.js",
+      "beforeSha256": "695d08448a9464b0f8a1d5f39e18f34f1f9e45777672b8765db04534572cdc7e",
+      "afterSha256": "c95cf1bcb0d12505e08b071fb3c736faabac3c65b7b9e53148a96347d0ce92eb",
+      "edits": [
+        [
+          1606,
+          36724,
+          "function createDepthRenderer() {\n    // Model space is in inches. +Y is up, +Z is the front of both figures.\n    // Construct these meshes once per open view. No model downloads or second\n    // WebGL context competing with the buildings layer on a phone.\n    function buildDepthModels() {\n      const points = [], faces = [];\n      const turn = 2 * Math.PI;\n      const span = (count, fn) => Array.from({length: count}, (_, i) => fn(i));\n      const cross = (a, b) => [a[1]*b[2]-a[2]*b[1], a[2]*b[0]-a[0]*b[2], a[0]*b[1]-a[1]*b[0]];\n      const minus = (a, b) => [a[0]-b[0], a[1]-b[1], a[2]-b[2]];\n      function unit(vector) {\n        const n = Math.sqrt(vector[0]**2 + vector[1]**2 + vector[2]**2) || 1;\n        return [vector[0]/n, vector[1]/n, vector[2]/n]"
+        ],
+        [
+          36734,
+          38152,
+          "\n      // Build an indexed surface. Tangents along and between profiles give\n      // smooth normals without sharing highlights across panel boundaries.\n      function skin(color, rows, wrap = false, sign = 1) {\n        const width = rows[0].length, base = points.length / 7;\n        for (let j = 0; j < rows.length; j++) {\n          const row = rows[j], above = rows[j+1] || row, below = rows[j-1] || row;\n          for (let i = 0; i < width; i++) {\n            const prev = i > 0 ? i-1 : wrap ? width-1 : i;\n            const next = i+1 < width ? i+1 : wrap ? 0 : i;\n            const normal = unit(cross(minus(row[next], row[prev]), minus(above[i], below[i])));\n            points.push(...row[i], normal[0]*sign, normal[1]*sign, normal[2]*sign, color);\n            if (j && next !== i) {\n              const a = base + (j-1)*width+i, b = a+next-i;\n              faces.push(a, b, b+width, a, b+width, a+width);\n            }\n          }\n        }\n      }\n      // Vertical sections are [height, half width, half depth, center X, center Z].\n      function loft(color, profile, count = 14) {\n        skin(color, profile.map(([y, rx, rz, x = 0, z = 0]) => span(count, i =>\n          [x+rx*Math.sin(turn*i/count), y, z+rz*Math.cos(turn*i/count)])), true);\n      }\n      function oval(color, x, y, z, rx, ry, rz, count = 12) {\n        loft(color, span(9, i => {\n          const a = (i-4)*Math.PI/8;\n          return [y+ry*Math.sin(a), rx*Math.cos(a), rz*Math.cos(a), x, z];\n        }), count);\n      }\n      function rod(color, radius, a, b) {\n        const axis = unit(minus(b, a)), u = unit(cross(axis, Math.abs(axis[0]) < .9 ? [1, 0, 0] : [0, 1, 0]));\n        const v = cross(axis, u);\n        skin(color, [a, b].map(p => span(6, i => p.map((x, k) =>\n          x + radius*(u[k]*Math.cos(i*turn/6) + v[k]*Math.sin(i*turn/6))))), true);\n      }\n\n      // Original generic sedan. The scale matches the 2026 Accord sedan's\n      // 195.7 × 73.3 × 57.1 inch body, wheelbase, tracks and 17 inch rims.\n      // https://automobiles.honda.com/2026/accord-sedan/specs-features-trim-comparison\n      const paint = 0xb8d3ed, glass = 0x203954, trim = 0x101b2b, alloy = 0xacc0d3;\n      const rubber = 0x1b2330, led = 0xe5fcff, tail = 0xf64640, seam = 0x5b748c;\n      const wheelRadius = 12.93, axle = 55.7;\n      function wheel(side, z) {\n        const x = z > 0 ? 31.5 : 31.9;\n        const at = (dx, r, a) => [side*(x+dx), wheelRadius+r*Math.cos(a), z+r*Math.sin(a)];\n        const rings = (color, profile, n = 32) => skin(color, profile.map(([dx, r]) =>\n          span(n, i => at(dx, r, i*turn/n))), true, side);\n        rings(rubber, [[-4.3, 0], [-4.3, 11], [-4, 12.35], [-3.3, wheelRadius], [3.3, wheelRadius],\n          [4, 12.35], [4.35, 11.4], [4.4, 9.8], [4.15, 8.8], [3.8, 0]]);\n        rings(alloy, [[4.12, 8.85], [4.46, 8.6], [4.45, 8.16], [4.06, 7.9]]);\n        rings(0x343f50, [[4.04, 8.12], [4.04, 0]]);\n        rings(0x637388, [[4.07, 6.7], [4.07, 1.6]], 20);\n        for (let i = 0; i < 10; i++) {\n          const a = i*turn/10, sweep = i%2 ? .11 : -.11;\n          skin(alloy, [\n            [at(4.28, 1.5, a-.3), at(4.55, 1.5, a), at(4.3, 1.5, a+.3)],\n            [at(4.12, 8.4, a+sweep-.077), at(4.47, 8.4, a+sweep), at(4.26, 8.4, a+sweep+.077)]\n          ], false, side);\n        }\n        rings(alloy, [[4.26, 2], [4.61, 1.8], [4.61, .98]], 14);\n        rings(trim, [[4.63, 1.1], [4.63, 0]], 14);\n      }\n\n      // Longitudinal stations give width at the shoulder and deck elevation.\n      const body = [\n        [-97.85, 27, 34], [-96, 32, 35.7], [-92, 35, 36.3], [-83, 36, 36.6],\n        [-62, 36.65, 37.1], [-43, 36.45, 37], [-18, 36.2, 36], [20, 36.1, 35.3],\n        [35, 36.3, 35.1], [58, 36.65, 34.5], [77, 36.35, 32.8], [87, 35.8, 30.8],\n        [93, 34, 29.25], [96, 31.5, 28], [97.85, 27, 27.5]\n      ];\n      function between(rows, t) {\n        let i = 1;\n        while (i < rows.length-1 && rows[i][0] < t) i++;\n        const a = rows[i-1], b = rows[i], f = (t-a[0])/(b[0]-a[0]);\n        return a.map((v, j) => v+f*(b[j]-v));\n      }\n      const columns = body.map(row => row[0]);\n      for (const z of [-axle, axle]) {\n        columns.push(z-14.62, z+14.62);\n        for (let i = 0; i <= 20; i++) columns.push(z+14.4*Math.cos(i*Math.PI/20));\n      }\n      columns.sort((a, b) => a-b);\n      const stations = columns.map(z => between(body, z));\n      const crown = [-1, -.94, -.82, -.78, -.74, -.62, -.5, 0, .5, .62, .74, .78, .82, .94, 1];\n      skin(paint, stations.map(([z, w, h]) => crown.map(k =>\n        [k*w, h-2.45*k*k+(Math.abs(k) === .78 ? .46 : 0), z])), false, -1);\n\n      for (const side of [-1, 1]) {\n        for (const z of [-axle, axle]) {\n          wheel(side, z);\n          const arch = (r, inset) => span(25, i => {\n            const a = Math.PI*i/24;\n            const p = z-r*Math.cos(a);\n            return [side*(between(body, p)[1]-inset), wheelRadius+r*Math.sin(a), p];\n          });\n          skin(trim, [arch(14.5, .18), arch(14.35, 2), arch(14.35, 12)], false, side);\n          skin(paint, [arch(14.34, .24), arch(14.62, 0), arch(15.5, .08)], false, side);\n        }\n        const sides = stations.map(([z, w, h]) => {\n          const d = Math.abs(Math.abs(z)-axle);\n          const low = d <= 14.401 ? wheelRadius+Math.sqrt(Math.max(0, 14.4**2-d**2)) :\n            7.1 + Math.max(0, Math.abs(z)-74)*.08;\n          const high = h-5.85, foot = low < 10 ? 1 : .12;\n          return [[w-1.5*foot, low], [w-.54*foot, low+.14*(high-low)],\n            [w-.91*foot, low+.32*(high-low)], [w-.07, high-.9], [w, high], [w-.13, high+.33],\n            [w-.22, h-4.12], [w, h-2.45]].map(([x, y]) => [side*x, y, z]);\n        });\n        skin(paint, sides, false, side);\n        skin(trim, [[-97.85, 23, 9], [-74, 25, 5.3], [74, 25, 5.3], [97.85, 23, 9]].map(([z, x, y]) =>\n          [[side*x, y, z], [side*x, 23, z]]), false, side);\n        for (const [a, b] of [[-97.85, -70.1], [-41.3, 41.3], [70.1, 97.85]]) {\n          const edge = stations.filter(([z]) => z >= a-.01 && z <= b+.01);\n          skin(trim, edge.map(([z, w]) => {\n            const y = 7.1+Math.max(0, Math.abs(z)-74)*.08;\n            return [[side*(w-2), y-1, z], [side*(w-1.25), y+.65, z]];\n          }), false, side);\n        }\n      }\n      // Close the underside between the axles. The lowest chassis surface is\n      // 5.3 inches above the tire contact patches.\n      skin(0x17273b, [[-96, 8.3], [-75, 5.3], [75, 5.3], [96, 8.3]].map(([z, y]) =>\n        [[-25, y, z], [25, y, z]]));\n      for (const end of [-1, 1]) {\n        skin(0x263449, [[5.3, 75], [8.45, 96.5], [12.25, 97.4]].map(([y, z]) =>\n          [[-25, y, end*z], [25, y, end*z]]), false, end);\n      }\n      // Front and rear fascias. Thin strips sit just proud of their panels.\n      for (const end of [-1, 1]) {\n        const top = end > 0 ? 27.5 : 34;\n        const panel = (c, rows) => skin(c, rows.map(([h, w, d]) =>\n          [[-w, h, end*d], [w, h, end*d]]), false, end);\n        panel(paint, [[8.9, 27, 97.85], [12, 27, 97.85], [16, 27, 97.85], [17, 27, 97.98],\n          [17.8, 27, 97.85], [21, 27, 97.85], [top-2.45, 27, 97.85]]);\n        skin(paint, [crown.map(k => [k*27, top-2.45, end*97.85]), crown.map(k =>\n          [k*27, top-2.45*k*k+(Math.abs(k) === .78 ? .46 : 0), end*97.85])], false, end);\n        panel(trim, [[7.8, 26, 97.78], [9.6, 27, 97.92]]);\n        const plateY = end > 0 ? 13 : 20;\n        if (end > 0) {\n          panel(trim, [[18, 15, 98], [25.4, 21.5, 98]]);\n          panel(trim, [[9.2, 22.5, 98], [16.5, 18, 98]]);\n          for (const y of [11, 13, 15, 19.5, 21.4, 23.3]) {\n            const w = y < 18?26-.5*y: 1+.74*y;\n            panel(0x455467, [[y, w, 98.05], [y+.31, w, 98.05]]);\n          }\n          panel(alloy, [[25.3, 22, 98.1], [26, 23, 98.1]]);\n        } else {\n          panel(trim, [[25.5, 27, 98], [30, 27, 98]]);\n          panel(tail, [[28, 27, 98.1], [28.85, 27, 98.1]]);\n          panel(0x74889d, [[15, 9.7, 98], [23.9, 12, 98]]);\n          panel(trim, [[9, 27, 97.95], [13, 24, 97.95]]);\n        }\n        panel(trim, [[plateY-3.2, 6.35, 98.16], [plateY+3.2, 6.35, 98.16]]);\n        panel(0xe4edf2, [[plateY-2.95, 6, 98.25], [plateY+2.95, 6, 98.25]]);\n        if (end > 0) {\n          panel(alloy, [[9.5, 23, 98.13], [9.9, 22.9, 98.13]]);\n          panel(trim, [[21, 3.25, 98.14], [24, 3.65, 98.14]]);\n        }\n        for (const s of [-1, 1]) {\n          const strip = (color, sections) => skin(color, sections.map(([x, z, lo, hi]) =>\n            [[s*x, lo, end*z], [s*x, hi, end*z]]), false, -s);\n          if (end > 0) {\n            strip(trim, [[16, 98, 19.5, 22], [20, 98, 19, 25.3], [27, 98, 19.7, 25.5], [32, 96.35, 20.8, 26.2], [34.6, 93, 22.6, 26.6], [36, 86, 26, 27]]);\n            strip(led, [[19, 98.1, 22.1, 23.7], [26.9, 98.1, 22.4, 24.5], [32.2, 96.52, 23.5, 25.3], [35.1, 92.8, 25.2, 26]]);\n            strip(led, [[18, 98.14, 20.2, 20.7], [27, 98.14, 20.9, 21.5], [32, 96.52, 22.1, 22.6], [35, 93, 24.4, 25]]);\n            strip(0xffb454, [[34.75, 93, 23.1, 24.4], [36.15, 87, 25.8, 26.5]]);\n            strip(trim, [[23.3, 98, 10.6, 16], [27, 98, 10.6, 17], [32, 96.3, 11.4, 17.5], [33.2, 94, 13, 17]]);\n            strip(alloy, [[24.6, 98.1, 14.5, 15.4], [27, 98.1, 15, 15.9], [31.45, 96.65, 15.5, 16.3]]);\n          } else {\n            strip(trim, [[11, 98.12, 24.5, 30], [27, 98.12, 24.1, 30], [32.3, 96, 24, 30.4], [35.5, 92, 25.8, 31], [36.35, 83, 30, 31.4]]);\n            strip(tail, [[12, 98.2, 27.2, 29], [27, 98.2, 26.3, 29.1], [32.3, 96.18, 25.8, 29.5], [35.75, 92, 27, 30.1], [36.5, 84, 30.2, 31]]);\n            strip(led, [[14, 98.2, 25.2, 26], [26, 98.2, 25, 25.9]]);\n            strip(tail, [[20, 98.1, 13, 14], [27, 98.1, 13, 14], [31.3, 96.3, 13.5, 14.5]]);\n          }\n        }\n      }\n      // The glasshouse narrows from the beltline toward the roof. Separate\n      // strips for the sky reflections, posts and seals keep the side view legible.\n      const roof = [\n        [-68, 37, 31.7], [-61, 40.3, 30], [-43, 49.9, 26.2], [-36, 53, 25.2],\n        [-32, 54.3, 24.8], [-26, 55.8, 24.4], [-17, 56.9, 24.25], [-11, 57.1, 24.25],\n        [-2, 56.8, 24.35], [4, 55.65, 24.7], [8, 54.3, 25.1], [17, 49.6, 26.8],\n        [29, 41.8, 29.4], [37, 36.1, 30.9], [40, 34.5, 31.5]\n      ];\n      const roofPoint = ([z, h, w], k) => [k*w, h-1.55*k*k, z];\n      const glazing = span(25, i => (i-12)/12);\n      for (const [first, last, c] of [[0, 4, glass], [4, 9, paint], [9, 14, glass]]) {\n        if (c === paint) {\n          skin(c, roof.slice(first, last+1).map(p => glazing.map(k => roofPoint(p, k))), false, -1);\n        } else {\n          const start = roof[first][0], length = roof[last][0]-start;\n          const profile = span(12, i => between(roof, start+length*i/11));\n          skin(c, profile.map(p => glazing.map(k => roofPoint(p, k))), false, -1);\n          for (const [d, l] of [[0, 1], [length-1, 1]]) {\n            skin(trim, [d, d+l].map(t => glazing.map(k => {\n              const [x, y, z] = roofPoint(between(roof, start+t), k);\n              return [x, y+.1, z];\n            })), false, -1);\n          }\n        }\n      }\n      for (const side of [-1, 1]) {\n        function pillar(z) {\n          const [, h, w] = between(roof, z), [, wb, hb] = between(body, z);\n          return [[side*(wb-1.65), hb-2.24, z], [side*w, h-1.55, z]];\n        }\n        function pane(c, path, offset, f1 = 0, f2 = 1) {\n          skin(c, path.map(z => {\n            const [a, b] = pillar(z);\n            return [f1, f2].map(f => [a[0]+(b[0]-a[0])*f+side*offset, a[1]+(b[1]-a[1])*f, z]);\n          }), false, side);\n        }\n        const all = roof.map(([z]) => z);\n        pane(glass, all, 0);\n        for (const z of [-42.5, 29]) pane(trim, [z, z+.75], .3);\n        pane(paint, all, .1, .91, 1);\n        pane(trim, all, .15, .85, .916);\n        pane(trim, all, .12, 0, .075);\n        pane(paint, all.slice(0, 3), .18);\n        pane(trim, [-43, -41], .2);\n        pane(trim, [-10, -6.75], .24);\n        pane(trim, [27, 29, 37, 40], .25);\n        pane(paint, [33, 37, 40], .36);\n        for (let i = 1; i < roof.length; i++) {\n          const inset = p => [side*(p[2]-.23), p[1]-1.97, p[0]];\n          const a = inset(roof[i-1]), b = inset(roof[i]);\n          const border = ([x, y, z]) => [x-side*1.13, y-.06, z];\n          rod(trim, .6, border(a), border(b));\n          rod(paint, .98, a, b);\n        }\n        for (const [a, b] of [[-43, -18], [-18, 20], [20, 32]]) {\n          rod(alloy, .41, pillar(a)[0], pillar(b)[0]);\n        }\n        for (const z of [-40, -8, 31]) {\n          let last;\n          for (const [y, dx] of [[8, -1.05], [14, -.44], [22, 0], [28, .15], [between(body, z)[2]-2.4, .15]]) {\n            const p = z === -40 ? z+.42*(32-y) : z;\n            const q = [side*(between(body, p)[1]+dx), y, p];\n            if (last) rod(seam, .172, last, q);\n            last = q;\n          }\n        }\n        for (const z of [-34, -2.5]) {\n          const [, w, h] = between(body, z);\n          oval(seam, side*w, h-6.4, z, .28, .99, 3.8);\n          oval(paint, side*(w+.4), h-6.1, z, .52, .53, 3.57);\n        }\n        rod(trim, 1.27, [side*33, 34, 24], [side*39, 37, 24]);\n        oval(trim, side*39, 37.4, 24, 4.8, 2.3, 2.65);\n        oval(paint, side*39, 38.2, 24.55, 4.85, 1.98, 2.35);\n        oval(glass, side*39.4, 37.7, 22.25, 3.65, 1.56, .52);\n      }\n      // Rear-view mirror visible through the windshield.\n      rod(trim, .36, [0, 55.34, 5.18], [0, 53.56, 9.7]);\n      oval(trim, 0, 52.87, 10.94, 4.7, .98, .64);\n      const carEnd = points.length / 7;\n      // The person stands on the same ground. Shoe soles at 0, crown at 72.\n      const jacket = 0xffac3c, cuff = 0xca5f1a, pants = 0x566e90;\n      const skinTone = 0xeeab7d, hair = 0x39262a, shoe = 0xe3eaf3;\n      for (const s of [-1, 1]) {\n        const leg = (color, rows) => loft(color, rows.map(([y, rx, rz, x, z]) => [y, rx, rz, x*s, z]));\n        leg(pants, [[3.2, 2.2, 2.3, 4.37, 0], [5, 2.25, 2.22, 4.4, .2], [5.6, 2.45, 2.3, 4.38, .3],\n          [7.3, 2.25, 2.45, 4.3, 0], [13.5, 2.76, 3.02, 4.24, -.35], [18.6, 2.66, 2.92, 4.17, .6],\n          [20, 2.85, 3.32, 4.12, .65], [21.1, 2.72, 3.1, 4, .52], [28, 3.4, 3.96, 3.75, .46],\n          [33, 3.69, 4.14, 3.35, .11], [37, 3.74, 4.18, 3.3, -.15], [39, 3.27, 4.3, 3.2, 0]]);\n        leg(0x27384e, [[3.23, 2.24, 2.34, 4.37, 0], [4, 2.37, 2.36, 4.37, 0]]);\n        leg(0x899bb0, [[0, 2.38, 5.38, 4.8, 2.17], [.45, 2.48, 5.53, 4.78, 2.2], [1, 2.48, 5.53, 4.78, 2.2]]);\n        leg(shoe, [[.77, 2.5, 5.52, 4.78, 2.2], [1.52, 2.48, 5.47, 4.78, 2.2],\n          [2.1, 2.38, 5.22, 4.78, 2.12], [2.4, 2.28, 4.78, 4.7, 1.7], [3.8, 2.08, 2.94, 4.4, .1],\n          [4.2, 1.84, 2.6, 4.4, .1]]);\n        // Elbow slightly behind the torso, wrist forward and fingers relaxed.\n        leg(jacket, [[37.4, 1.86, 1.81, 11, .57], [40.2, 2.11, 2.17, 10.85, .1],\n          [44.8, 2.46, 2.54, 10.1, -.85], [47.3, 2.17, 2.64, 9.92, -1.24], [48.4, 2.33, 2.55, 9.8, -1.18],\n          [52, 2.73, 3.1, 9, -.41], [56, 2.91, 3.3, 8.21, -.05], [58.52, 2.1, 2.8, 7.41, 0],\n          [59.85, 1.42, 1.54, 6.2, 0], [60, .15, .2, 5, 0]]);\n        leg(0xfbca7b, [[46.2, 2.45, 2.72, 10, -1.09], [47.16, 2.39, 2.69, 9.92, -1.2]]);\n        leg(cuff, [[36.32, 1.65, 1.8, 11.1, .74], [37.98, 1.94, 1.99, 11, .57]]);\n        leg(skinTone, [[29.75, .22, .41, 10.36, 1.8], [30.2, .82, 1.3, 10.58, 1.71],\n          [32.4, 1.12, 1.82, 11, 1.27], [34.2, 1.2, 1.78, 11.22, 1.24],\n          [36.45, 1.11, 1.37, 11.06, .92], [37.24, 1.16, 1.43, 11, .84]]);\n        oval(skinTone, s*10.48, 33.48, 2.92, .69, 1.6, .66);\n      }\n      loft(pants, [[34, 5.5, 4.26], [35.4, 7, 4.77], [38, 7.1, 4.7]]);\n      loft(jacket, [[36.3, 7.7, 5.35], [37.5, 7.86, 5.36], [38, 7.9, 5.45], [42, 7.33, 5.03],\n        [46.4, 7.42, 5.08], [51.52, 8.51, 5.65], [55.8, 8.62, 5.44], [58.6, 7.82, 4.33],\n        [60.42, 4.2, 3.55], [61, 3.6, 3.3], [61.1, .2, .2]], 24);\n      loft(cuff, [[36.1, 7.78, 5.52], [36.95, 7.99, 5.53]], 24);\n      const zip = [[36.5, 5.43], [38, 5.57], [42, 5.14], [46.4, 5.18], [51.52, 5.77], [55.8, 5.55], [58.6, 4.44], [61, 3.4]];\n      for (let i = 1; i < zip.length; i++) rod(0x863c1b, .176, [0, ...zip[i-1]], [0, ...zip[i]]);\n      for (const s of [-1, 1]) rod(cuff, .28, [s*3.4, 46, 4.56], [s*6.05, 41.23, 3.02]);\n      loft(0xf7851d, [[53.76, .5, .55, 0, -4.5], [55.3, 4.29, 1.84, 0, -4.31],\n        [58, 5.81, 2.48, 0, -4.11], [60.7, 4.45, 2.13, 0, -3.18], [61, 1.63, 1.48, 0, -2.54]]);\n      for (const s of [-1, 1]) {\n        rod(0xffdc96, .13, [s*1.96, 60.6, 3.04], [s*2.33, 57, 4.88]);\n        rod(0xffdc96, .13, [s*2.33, 57, 4.88], [s*2.16, 54.5, 5.37]);\n        oval(trim, s*2.16, 54.5, 5.37, .21, .42, .23, 6);\n      }\n      loft(cuff, [[59.1, 4.1, 3.65], [61.24, 3.68, 3.4], [61.4, 2, 1.9]]);\n      loft(0xbd7654, [[59.7, 2.42, 2.26], [62.57, 2.14, 2.34], [64.48, 2.42, 2.49]]);\n      loft(skinTone, [[62.16, 1.09, 1.43, 0, 1.94], [62.7, 2.18, 2.46, 0, 1.05],\n        [63.7, 2.9, 3.12, 0, .59], [65.53, 3.32, 3.87, 0, .06], [66.35, 3.27, 3.83, 0, 0],\n        [68.71, 3.22, 3.81], [70.15, 2.8, 3.3], [70.95, .5, .64]], 24);\n      for (const s of [-1, 1]) {\n        oval(skinTone, s*3.25, 65.57, 0, .6, 1, .7);\n        oval(hair, s*1.39, 66.29, 3.53, .226, .284, .22);\n        rod(hair, .152, [s*.75, 67, 3.75], [s*1.93, 67.13, 3.16]);\n      }\n      oval(0xd38c66, 0, 65.34, 3.89, .41, .7, .48);\n      for (const s of [-1, 1]) rod(0x7b4141, .13, [s*.78, 64.12, 3.71], [0, 63.95, 3.83]);\n      loft(hair, [[64, 2, 1.88, 0, -1.99], [65.7, 3.35, 3.27, 0, -1.1], [68.41, 3.54, 4.05, 0, -.18],\n        [70.4, 3.32, 3.96, 0, .08], [71.55, 2.16, 2.92, -.56, .2], [72, 0, 0, -.65, .56]], 20);\n      oval(hair, -1.12, 69.97, 2.7, 2.5, 1.33, 1.74);\n      return {points: Float32Array.from(points), faces: Uint16Array.from(faces), carEnd};\n    }\n\n    // The orthographic view uses a depth buffer to determine\n    // which panels and limbs are visible. Every pixel retains its 3D elevation\n    // so the water cuts *through* the models even when the view is tilted.\n    function paintDepthMesh(pixels, width, height, buffer, vertices, faces, water, scale, base, sin, cos) {\n      buffer.fill(-Infinity);\n      pixels.fill(0);\n      for (let i = 0; i < faces.length; i += 3) {\n        let a = 6*faces[i], b = 6*faces[i+1], c = 6*faces[i+2];\n        if (vertices[a+1] > vertices[b+1]) [a, b] = [b, a];\n        if (vertices[b+1] > vertices[c+1]) [b, c] = [c, b];\n        if (vertices[a+1] > vertices[b+1]) [a, b] = [b, a];\n        const x = vertices[a], y = vertices[a+1], yMid = vertices[b+1], yEnd = vertices[c+1];\n        const start = Math.max(0, Math.ceil(y)), stop = Math.min(height, Math.ceil(yEnd));\n        if (start >= stop) continue;\n        const longY = 1/(yEnd-y), slope = (vertices[c]-x)*longY;\n        const span = vertices[b]-x-(yMid-y)*slope;\n        if (Math.abs(span) < 1e-6) continue;\n        // Interpolate along the longest vertical edge, then across each scanline.\n        const dz = (vertices[c+2]-vertices[a+2])*longY, dr = (vertices[c+3]-vertices[a+3])*longY;\n        const dg = (vertices[c+4]-vertices[a+4])*longY, db = (vertices[c+5]-vertices[a+5])*longY;\n        const zx = (vertices[b+2]-vertices[a+2]-dz*(yMid-y))/span;\n        const rx = (vertices[b+3]-vertices[a+3]-dr*(yMid-y))/span;\n        const gx = (vertices[b+4]-vertices[a+4]-dg*(yMid-y))/span;\n        const bx = (vertices[b+5]-vertices[a+5]-db*(yMid-y))/span;\n        for (let row = start; row < stop; row++) {\n          const dy = row-y, edge = x+dy*slope;\n          const other = row < yMid ? x+dy*(vertices[b]-x)/(yMid-y) :\n            vertices[b]+(row-yMid)*(vertices[c]-vertices[b])/(yEnd-yMid);\n          let col = Math.max(0, Math.ceil(Math.min(edge, other)));\n          const end = Math.min(width, Math.ceil(Math.max(edge, other)));\n          if (col >= end) continue;\n          const dx = col-edge;\n          let z = vertices[a+2]+dz*dy+zx*dx, r = vertices[a+3]+dr*dy+rx*dx;\n          let g = vertices[a+4]+dg*dy+gx*dx, b0 = vertices[a+5]+db*dy+bx*dx;\n          const line = water-(base-row)*cos/scale;\n          let k = row*width+col;\n          for (; col < end; col++, k++, z += zx, r += rx, g += gx, b0 += bx) {\n            if (z < buffer[k]) continue;\n            buffer[k] = z;\n            const index = k*4, below = line-z*sin;\n            if (water > 0 && below >= 0) {\n              const fog = Math.min(.59, .34+below*.005);\n              const rim = Math.max(0, 1-below*scale*.29);\n              pixels[index] = r*(1-fog)+rim*95;\n              pixels[index+1] = g*(1-fog)+fog*142+rim*140;\n              pixels[index+2] = b0*(1-fog)+fog*216+rim*150;\n            } else {\n              pixels[index] = r;\n              pixels[index+1] = g;\n              pixels[index+2] = b0;\n            }\n            pixels[index+3] = 255;\n          }\n        }\n      }\n    }\n\n    const {points, faces, carEnd} = buildDepthModels();\n    const vertices = new Float32Array(points.length/7*6);\n    let buffer;\n    return ({angle, tilt: degrees, width, height, depth}, pixels) => {\n      const water = depth*12;\n      const yaw = (angle%360)*Math.PI/180, tilt = degrees*Math.PI/180;\n      if (buffer?.length !== width*height) buffer = new Float32Array(width*height);\n      if (pixels?.length !== 4*width*height) pixels = new Uint8ClampedArray(4*width*height);\n      const sn = Math.sin(yaw), cs = Math.cos(yaw), sin = Math.sin(tilt), cos = Math.cos(tilt);\n      let carMin = Infinity, carMax = -Infinity, personMin = Infinity, personMax = -Infinity, reach = 0;\n      for (let i = 0, j = 0; i < points.length; i += 7, j += 6) {\n        const x = points[i]*cs+points[i+2]*sn, z = points[i+2]*cs-points[i]*sn, y = points[i+1];\n        vertices[j] = x;\n        vertices[j+1] = z*sin-y*cos;\n        vertices[j+2] = z*cos+y*sin;\n        if (i < carEnd*7) {\n          carMin = Math.min(carMin, x); carMax = Math.max(carMax, x);\n          reach = Math.max(reach, Math.abs(z));\n        } else {\n          personMin = Math.min(personMin, x); personMax = Math.max(personMax, x);\n        }\n        // Studio key, sky reflection and a cool rim light on the metallic surfaces.\n        const nx = points[i+3]*cs+points[i+5]*sn, ny = points[i+4], nz = points[i+5]*cs-points[i+3]*sn;\n        const color = points[i+6], paint = color === 0xb8d3ed, glass = color === 0x203954, led = color === 0xe5fcff;\n        const facing = Math.abs(nz*cos+ny*sin);\n        const key = Math.max(0, ny*.75+nz*.55-nx*.36);\n        const edge = 1-facing, rim = edge*edge*edge;\n        let light = led ? 1.05 : .53+.53*key+.085*ny;\n        let shine = 9*rim;\n        if (paint || glass || color === 0xacc0d3) {\n          const reflection = ny*2*facing-sin;\n          const sky = Math.max(0, Math.min(1, .44+reflection*2));\n          light += .17*sky-.14;\n          shine += Math.max(0, 1-Math.abs(reflection-.43)*2.65)*(glass?34: 21)+rim*26;\n          const spec = Math.max(0, ny*.4+nz*.9-nx*.18);\n          const high = spec*spec*spec;\n          shine += high*high*high*high*high*high*high*high*35;\n          if (paint) {\n            light += .055*Math.cos(y*.45)-.065*Math.abs(ny);\n            shine += 24*Math.max(0, 1-Math.abs(reflection-.86)*4.2);\n          } else if (glass) {\n            // Broad reflections from two studio lights slide across the glass.\n            const stripe = x-.72*y+cs*24;\n            light += .015*(y-49);\n            shine += .75*(y-37)+34*Math.max(0, 1-Math.abs(stripe+14)/5)\n              +18*Math.max(0, 1-Math.abs(stripe-6)/3.6);\n          }\n        }\n        if (i < carEnd*7) light *= .82+.18*Math.min(1, y/19);\n        vertices[j+3] = (color>>16)*light+shine*.79;\n        vertices[j+4] = ((color>>8)&255)*light+shine*.95;\n        vertices[j+5] = (color&255)*(light+.045)+shine*1.15;\n      }\n\n      // Turn in place on two parallel axes. Refit both projections together\n      // so the person never vanishes behind the car, even in full profile.\n      const gap = 9+(carMax-carMin)*.03;\n      const span = carMax-carMin+gap+personMax-personMin;\n      const ground = (reach+3)*sin, level = Math.max(water, 72)*cos;\n      const pad = width*.021;\n      const scale = Math.min((width-2*pad)/span, (height-2*pad)/(level+2*ground));\n      const car = (width-span*scale)/2-carMin*scale;\n      const person = car+(carMax+gap-personMin)*scale;\n      const base = (height+level*scale)/2;\n      for (let i = 0; i < vertices.length; i += 6) {\n        vertices[i] = vertices[i]*scale+(i < carEnd*6 ? car : person);\n        vertices[i+1] = base+vertices[i+1]*scale;\n      }\n      paintDepthMesh(pixels, width, height, buffer, vertices, faces, water, scale, base, sin, cos);\n      return {pixels, car, person, sin, cos, cs, sn, water, scale, base, ground, carMin, carMax};\n    };\n  }\n\n  function displayDepthFrame(ctx, {width, height}, result) {\n    const {pixels, car, person, sin, cos, cs, sn, water, scale, base, ground, carMin, carMax} = result;\n    if (ctx.canvas.width !== width || ctx.canvas.height !== height) {\n      ctx.canvas.width = width;\n      ctx.canvas.height = height;\n    }\n    ctx.putImageData(new ImageData(pixels, width, height), 0, 0);\n    ctx.save();\n    ctx.globalCompositeOperation = \"destination-over\";\n    const surface = base-water*cos*scale;\n    const lip = ground*scale;\n    function ellipse(x, y, rx, ry, opacity) {\n      ctx.save();\n      ctx.translate(x, y);\n      ctx.scale(rx, ry);\n      const shadow = ctx.createRadialGradient(0, 0, 0, 0, 0, 1);\n      shadow.addColorStop(0, \"rgba(0,9,24,\"+opacity+\")\");\n      shadow.addColorStop(.68, \"rgba(0,12,28,\"+opacity*.62+\")\");\n      shadow.addColorStop(1, \"rgba(0,12,28,0)\");\n      ctx.fillStyle = shadow;\n      ctx.fillRect(-1, -1, 2, 2);\n      ctx.restore();\n    }\n    ellipse(car, base, .56*(carMax-carMin)*scale, lip+scale*3, water ? .28 : .77);\n    ellipse(person, base, 13*scale, (2+7*sin)*scale, water ? .38 : .72);\n    for (const s of [-1, 1]) {\n      ellipse(person+s*4.45*cs*scale, base-s*4.45*sn*sin*scale, 5*scale, (1.2+sin*6)*scale, water ? .46 : .78);\n      for (const z of [-55.7, 55.7]) {\n        ellipse(car+(z*sn+s*31.5*cs)*scale, base+(z*cs-s*31.5*sn)*sin*scale, 10*scale, (1.5+sin*8)*scale, water ? .5 : .92);\n      }\n    }\n    if (water > 0) {\n      const rear = surface-lip, front = surface+lip;\n      const thickness = Math.max(1.2, Math.min(water*cos*scale, width*.0036));\n      ctx.fillStyle = \"#80faff\";\n      ctx.fillRect(0, front, width, thickness);\n      const band = ctx.createLinearGradient(0, front, 0, base+lip);\n      band.addColorStop(0, \"#149aca\");\n      band.addColorStop(1, \"#075698\");\n      ctx.fillStyle = band;\n      ctx.fillRect(0, front, width, water*cos*scale);\n      if (lip > .1) {\n        ctx.strokeStyle = \"rgba(154,245,255,.64)\";\n        ctx.lineWidth = width*.0017;\n        for (const [x, r, bodyHeight] of [[person, 15, 72], [car, (carMax-carMin)*.58, 57.1]]) {\n          if (water >= bodyHeight) continue;\n          ctx.beginPath();\n          ctx.ellipse(x, surface, r*scale, Math.min(lip, .55*r*scale*sin), 0, .23, 2.91);\n          ctx.stroke();\n        }\n        const plane = ctx.createLinearGradient(0, rear, 0, front);\n        plane.addColorStop(0, \"#1685ae\");\n        plane.addColorStop(1, \"#33c9e5\");\n        ctx.fillStyle = plane;\n        ctx.fillRect(0, rear, width, lip*2);\n      }\n    }\n    ctx.restore();\n  }\n\n  // Run the same self-contained renderer off the main thread where possible.\n  // One in-flight frame is enough. A fast swipe should never build a queue.\n  function runDepthWorker(createRenderer) {\n    const draw = createRenderer();\n    self.onmessage = ({data}) => {\n      const result = draw(data.view, data.pixels);\n      self.postMessage(result, [result.pixels.buffer]);\n    };\n  }\n\n  let showedTurn = false;\n  function enableDepthOrbit(scene, depth) {\n    const dialog = scene.closest(\"dialog\"), canvas = scene.querySelector(\"canvas\");\n    let ctx;\n    try { ctx = canvas.getContext(\"2d\"); } catch { return; }\n    if (!ctx || !window.ResizeObserver || !window.ImageData) return;\n    const reduce = window.matchMedia(\"(prefers-reduced-motion: reduce)\");\n    const initial = -11, initialTilt = 1.7;\n    let introduce = !showedTurn && !reduce.matches;\n    let angle = introduce ? 0 : initial, tilt = introduce ? 0 : initialTilt;\n    let frame = 0, dirty = true, pending, worker, blobURL, timeout, localDraw;\n    let motion, drag, lastTap, pixels, stopped = false;\n    const clamp = value => Math.max(0, Math.min(26, value));\n    const active = () => !stopped && dialog.open && scene.isConnected;\n    let lastWidth, lastHeight;\n    const observer = new ResizeObserver(() => {\n      if (canvas.clientWidth !== lastWidth || canvas.clientHeight !== lastHeight) request();\n    });\n\n    function releaseWorker() {\n      clearTimeout(timeout);\n      if (worker) {\n        worker.onmessage = worker.onerror = null;\n        worker.terminate();\n      }\n      worker = null;\n      if (blobURL) URL.revokeObjectURL(blobURL);\n      blobURL = null;\n      pending = null;\n    }\n    function stop() {\n      stopped = true;\n      releaseWorker();\n      cancelAnimationFrame(frame);\n      observer.disconnect();\n    }\n    function fallback() {\n      releaseWorker();\n      if (active()) request();\n    }\n    function request() {\n      dirty = true;\n      if (!frame && !pending && active()) frame = requestAnimationFrame(render);\n    }\n    function move(to, up, ms) {\n      introduce = false;\n      if (reduce.matches) {\n        angle = to;\n        tilt = clamp(up);\n        motion = null;\n      } else {\n        motion = {start: performance.now(), ms, from: angle, low: tilt, to, up: clamp(up)};\n      }\n      request();\n    }\n    function complete(view, result) {\n      displayDepthFrame(ctx, view, result);\n      pixels = result.pixels;\n      pending = null;\n      clearTimeout(timeout);\n      scene.dataset.angle = String(view.angle);\n      scene.dataset.tilt = String(view.tilt);\n      scene.dataset.quality = view.moving ? \"moving\" : \"still\";\n      if (introduce) {\n        showedTurn = true;\n        move(initial, initialTilt, 720);\n      } else if (dirty || motion) request();\n    }\n    function render(now) {\n      frame = 0;\n      if (!active()) return stop();\n      dirty = false;\n      if (motion) {\n        const t = Math.min(1, Math.max(0, (now-motion.start)/motion.ms));\n        const f = 1-(1-t)**3;\n        angle = motion.from+(motion.to-motion.from)*f;\n        tilt = motion.low+(motion.up-motion.low)*f;\n        if (t === 1 || reduce.matches) {\n          angle = motion.to;\n          tilt = motion.up;\n          motion = null;\n        }\n      }\n      const moving = Boolean(introduce || motion || drag?.moved);\n      const w = canvas.clientWidth, h = canvas.clientHeight;\n      if (!w || !h) return;\n      lastWidth = w;\n      lastHeight = h;\n      // Bound memory on high-DPI screens. Restore fine detail after a drag.\n      const density = Math.min(moving ? 1.65 : Math.max(2.5, window.devicePixelRatio || 1),\n        Math.sqrt((moving ? 285000 : 1260000)/(w*h)), 1750/Math.max(w, h));\n      const view = {angle, tilt, depth, moving, width: Math.round(w*density), height: Math.round(h*density)};\n      if (worker) {\n        pending = view;\n        timeout = setTimeout(fallback, 2400);\n        try {\n          worker.postMessage({view, pixels}, pixels ? [pixels.buffer] : []);\n        } catch {\n          fallback();\n        }\n      } else {\n        try {\n          localDraw ||= createDepthRenderer();\n          complete(view, localDraw(view, pixels));\n        } catch {\n          // A restricted canvas must never take the exact elevation away.\n          stop();\n          scene.removeAttribute(\"data-angle\");\n          scene.removeAttribute(\"tabindex\");\n          scene.removeAttribute(\"aria-description\");\n          scene.removeAttribute(\"aria-keyshortcuts\");\n        }\n      }\n    }\n    if (typeof Worker === \"function\") {\n      try {\n        // Both functions are self-contained. Keep the renderer\n        // in this asset so a previously loaded reading also rotates offline.\n        const source = \"(\" + runDepthWorker.toString() + \")(\" + createDepthRenderer.toString() + \")\";\n        blobURL = URL.createObjectURL(new Blob([source], {type: \"text/javascript\"}));\n        worker = new Worker(blobURL);\n        worker.onerror = event => { event.preventDefault(); fallback(); };\n        worker.onmessage = ({data}) => {\n          if (!active()) return stop();\n          if (!pending) return;\n          try {\n            complete(pending, data);\n          } catch {\n            fallback();\n          }\n        };\n      } catch {\n        releaseWorker();\n      }\n    }\n\n    // Leave the depth, timestamp, map camera and timeline completely alone.\n    scene.tabIndex = 0;\n    scene.setAttribute(\"aria-description\", \"Drag sideways to rotate and vertically to tilt. Tap either side to turn. \" +\n      \"Use the arrow keys to adjust. Double-tap or press Home for the front view.\");\n    scene.setAttribute(\"aria-keyshortcuts\", \"ArrowLeft ArrowRight ArrowUp ArrowDown Home Enter Space\");\n    scene.addEventListener(\"pointerdown\", event => {\n      if (!active() || !event.isPrimary || event.button !== 0 || drag) return;\n      // The contact may have ended while a frame was being delivered.\n      try { scene.setPointerCapture(event.pointerId); } catch { return; }\n      introduce = false;\n      motion = null;\n      drag = {id: event.pointerId, x: event.clientX, y: event.clientY, angle, tilt};\n    });\n    function track(event) {\n      const dx = event.clientX-drag.x, dy = event.clientY-drag.y;\n      if (!drag.moved && Math.hypot(dx, dy) < 4) return;\n      drag.moved = true;\n      angle = drag.angle+dx*250/scene.clientWidth;\n      tilt = clamp(drag.tilt-dy*54/scene.clientHeight);\n      request();\n    }\n    scene.addEventListener(\"pointermove\", event => {\n      if (event.pointerId === drag?.id) track(event);\n    });\n    function end(event) {\n      if (event.pointerId !== drag?.id) return;\n      const up = event.type === \"pointerup\";\n      if (up) track(event);\n      const tap = up && !drag.moved;\n      drag = null;\n      if (!tap) {\n        lastTap = null;\n        request();\n      } else if (lastTap && event.timeStamp-lastTap.timeStamp < 360 &&\n          Math.hypot(event.clientX-lastTap.x, event.clientY-lastTap.y) < 24) {\n        lastTap = null;\n        move(Math.round(angle/360)*360, 0, 320);\n      } else {\n        const x = event.clientX-scene.getBoundingClientRect().left;\n        lastTap = {x: event.clientX, y: event.clientY, timeStamp: event.timeStamp};\n        move(angle+(x < scene.clientWidth/2 ? -45 : 45), tilt, 280);\n      }\n    }\n    for (const type of [\"pointerup\", \"pointercancel\", \"lostpointercapture\"]) scene.addEventListener(type, end);\n    scene.addEventListener(\"keydown\", event => {\n      if (!active() || drag || event.altKey || event.ctrlKey || event.metaKey) return;\n      const a = motion?.to ?? angle, t = motion?.up ?? tilt;\n      const actions = {ArrowLeft: [a-15, t], ArrowRight: [a+15, t], ArrowUp: [a, t+5], ArrowDown: [a, t-5],\n        Home: [Math.round(angle/360)*360, 0], Enter: [a+45, t], \" \": [a+45, t]};\n      if (!Object.hasOwn(actions, event.key)) return;\n      event.preventDefault();\n      event.stopPropagation();\n      move(...actions[event.key], 165);\n    });\n    dialog.addEventListener(\"close\", stop, {once: true});\n    observer.observe(scene);\n    if (worker) render(performance.now());\n    else request();\n  }\n\n  // Front elevation. One inch is three SVG units. Ground is y=216, so a\n  // six-foot person's head is y=0 and each foot of water is 36 units high.\n  // Representative midsize sedan, using the Honda Accord's body dimensions\n  // (73.3 x 57.1 in), 63 in front track and 5.3 in unladen ground clearance.\n  // https://automobiles.honda.com/accord-sedan/specs-features-trim-comparison"
+        ],
+        [
+          38205,
+          38271,
+          " * depth;\n    const surface = 216 - height;\n    const top = Math.min(0, surface) - "
+        ],
+        [
+          38370,
+          43661,
+          "4 feet 9 inches tall and a six-foot person\">\n      <div class=\"point-stage-3d\" aria-hidden=\"true\">\n      <svg class=\"point-elevation\" viewBox=\"0 ${top} 384 ${225 - top}\" focusable=\"false\">\n      <defs>\n        <linearGradient id=\"point-body\" x2=\"0\" y2=\"1\">\n          <stop stop-color=\"#e9f3ff\"/><stop offset=\".32\" stop-color=\"#8aa4c3\"/>\n          <stop offset=\".58\" stop-color=\"#d5e4f6\"/><stop offset=\"1\" stop-color=\"#7088a6\"/>\n        </linearGradient>\n        <linearGradient id=\"point-glass\" x1=\".25\" y1=\"0\" x2=\".6\" y2=\"1\">\n          <stop stop-color=\"#617e9f\"/><stop offset=\".55\" stop-color=\"#2c465f\"/><stop offset=\"1\" stop-color=\"#12233b\"/>\n        </linearGradient>\n        <linearGradient id=\"point-hood\" x2=\"0\" y2=\"1\">\n          <stop stop-color=\"#9bb6d4\"/><stop offset=\".58\" stop-color=\"#e6f1fc\"/><stop offset=\"1\" stop-color=\"#c1d6ef\"/>\n        </linearGradient>\n        <linearGradient id=\"point-bumper\" x2=\"0\" y2=\"1\">\n          <stop stop-color=\"#9eb8d7\"/><stop offset=\".35\" stop-color=\"#edf7ff\"/><stop offset=\".9\" stop-color=\"#a3b9d4\"/><stop offset=\"1\" stop-color=\"#667f9e\"/>\n        </linearGradient>\n        <linearGradient id=\"point-water-fill\" x2=\"0\" y2=\"1\">\n          <stop stop-color=\"#29d8fc\" stop-opacity=\".53\"/><stop offset=\"1\" stop-color=\"#0586e9\" stop-opacity=\".72\"/>\n        </linearGradient>\n      </defs>\n      <path d=\"M0 216H384\" stroke=\"#7992ad\" stroke-opacity=\".55\"/>\n      <g class=\"point-car\" transform=\"translate(141 0)\">\n        <g id=\"point-tire\">\n          <rect x=\"-108\" y=\"148\" width=\"27\" height=\"68\" rx=\"4\" fill=\"#59708a\"/>\n          <rect x=\"-107\" y=\"149\" width=\"25\" height=\"66\" rx=\"3\" fill=\"#070e19"
+        ],
+        [
+          43687,
+          45363,
+          "use href=\"#point-tire\" transform=\"scale(-1 1)\"/>\n        <path d=\"M-103 196V213M-98 196V213M-91 196V213M91 196V213M98 196V213M103 196V213\" stroke=\"#263448\" stroke-width=\"1.5\"/>\n        <path fill=\"#081424\" d=\"M-105 130H105V196L78 200.1H-78L-105 196Z\"/>\n        <g id=\"point-mirror\">\n          <path fill=\"#405674\" d=\"M-83 109L-118 101Q-128 99-127 90Q-114 87-106 96L-88 100Z\"/>\n          <path fill=\"url(#point-body)\" d=\"M-106 96L-127 93Q-129 88-125 86Q-116 83-108 84Q-104 85-106 96Z\"/>\n          <path fill=\"#ffe5ac\" d=\"M-127 93L-107 95V97L-126 95Z"
+        ],
+        [
+          45389,
+          45650,
+          "use href=\"#point-mirror\" transform=\"scale(-1 1)\"/>\n        <path fill=\"url(#point-body)\" d=\"M-100 120L-79 65Q-75 53-64 50Q-46 44.7 0 44.7T64 50Q75 53 79 65L100 120Z\"/>\n        <path fill=\"#0c1b2d\" d=\"M-94 105L-74 63Q-71 56-62 55Q0 46 62 55Q71 56 74 63L94 105Z\"/>\n        <path fill=\"url(#point-glass)\" d=\"M-89 102L-70 65Q-67 59-61 58Q0 51 61 58Q67 59 70 65L89 102Z\"/>\n        <path fill=\"#0b1b2f\" opacity=\".76\" d=\"M-59 102V84Q-59 78-53 78H-38Q-33 78-33 84V102ZM33 102V84Q33 78 38 78H53Q59 78 59 84V102Z\"/>\n        <path d=\"M29 103A16 16 0 0 1 61 103\" fill=\"none\" stroke=\"#0a192b\" stroke-width=\"4\"/>\n        <path fill=\"#d6eeff\" opacity=\".14\" d=\"M-50 57L-25 55L-64 102H-85ZM-18 55H-11L-49 102H-56ZM56 58L66 60L29 102H19Z\"/>\n        <path d=\"M0 54V64\" stroke=\"#091828\" stroke-width=\"4\"/>\n        <rect x=\"-12\" y=\"62\" width=\"24\" height=\"6\" rx=\"2\" fill=\"#0a1729\"/>\n        <path fill=\"url(#point-bumper)\" d=\"M-109.95 155L-108 126Q-106 111-90 102Q0 95 90 102Q106 111 108 126L109.95 155L108 185Q107 194 100 195L76 197H-76L-100 195Q-107 194-108 185Z\"/>\n        <path fill=\"url(#point-hood)\" d=\"M-96 108L-89 102Q0 97 89 102L96 108L64 127Q0 134-64 127Z\"/>\n        <path fill=\"#819ab8\" d=\"M-85 103L-75 102L-54 127ZM85 103L75 102L54 127Z\"/>\n        <path d=\"M-60 128Q0 134 60 128L48 151Q0 155-48 151Z\" fill=\"#0d1b2b\"/>\n        <path d=\"M-55 135H55M-52 141H52M-49 147H49\" stroke=\"#354a63\" stroke-width=\"2\"/>\n        <path d=\"M-50 160H50L66 190H-66Z\" fill=\"#0c1b30\"/>\n        <path d=\"M-51 169H51M-55 176H55M-59 183H59\" stroke=\"#30435c\" stroke-width=\"2\"/>\n        <rect x=\"-18\" y=\"159\" width=\"36\" height=\"17\" fill=\"#e2eaf6\" stroke=\"#506580\" stroke-width=\"1.5\" rx=\"2\"/>\n        <g id=\"point-lamp\">\n          <path fill=\"#263e59\" d=\"M-106 119L-58 128L-48 148L-98 141Q-105 138-106 119Z\"/>\n          <path fill=\"#effbff\" d=\"M-102 124L-62 131L-57 139L-95 134Z\"/>\n          <path d=\"M-102 131L-97 138L-54 144\" stroke=\"#c3ebff\" stroke-width=\"2.4\" fill=\"none\"/>\n          <path fill=\"#ffb755\" d=\"M-105 124L-101 125L-97 134L-102 133Z\"/>\n          <path fill=\"#1b2e44\" d=\"M-103 155L-77 159L-69 188L-101 184Z\"/>\n          <path d=\"M-96 162L-82 164L-77 181\" stroke=\"#8caac5\" stroke-width=\"3\" fill=\"none\"/>\n          <path d=\"M-105 188L-68 193H0\" stroke=\"#dae8f9\" stroke-width=\"2\" fill=\"none\"/>\n        </g>\n        <use href=\"#point-lamp\" transform=\"scale(-1 1)\"/>\n      </g>\n      <g class=\"point-person\" transform=\"translate(320 0)\">\n        <path fill=\"#e9f1fb\" d=\"M-19 201H-7L-6 213Q-6 216-9 216H-28Q-30 212-26 210L-20 206ZM7 201H19L20 206L26 210Q30 212 28 216H9Q6 216 6 213Z\"/>\n        <path fill=\"#91a7c5\" d=\"M-28 214H-6V216H-28ZM6 214H28V216H6Z\"/>\n        <path fill=\"#6d86aa\" d=\"M-21 98H21L22 123L20 158L20 181L19 205H6L4 163L0 125L-4 163L-6 205H-19L-20 181L-20 158L-22 123Z\"/>\n        <path fill=\"#435c80\" d=\"M-21 98H21V113L5 112L13 160L10 205H6L4 163L0 125L-4 163L-6 205H-12L-10 163L-14 156L-10 156L-6 119L-21 112Z\"/>\n        <path fill=\"#ecb08a\" d=\"M-33 102H-24L-23 110L-21 116Q-21 120-24 118L-26 115L-26 126Q-31 128-33 120L-34 114ZM33 102H24L23 110L21 116Q21 120 24 118L26 115V126Q31 128 33 120L34 114Z\"/>\n        <path fill=\"#db8e62\" d=\"M-7 21H7L8 34L0 42L-8 34Z\"/>\n        <path fill=\"#efb48e\" d=\"M-10 11Q-11 3 0 3T10 11V15Q14 13 11 20L9 21Q6 29 0 29T-9 21L-11 20Q-14 13-10 15Z\"/>\n        <path fill=\"#422f32\" d=\"M-10 16L-12 9Q-13 0 0 0Q12 0 11 10L10 16L7 9Q1 12-7 9Z\"/>\n        <path d=\"M-5.5 15H-4M4 15H5.5M-2 23Q0 24 2 23\" stroke=\"#633c35\" stroke-width=\"1.3\" stroke-linecap=\"round\" fill=\"none\"/>\n        <path fill=\"#ffc166\" d=\"M-8 31Q0 38 8 31L23 37Q28 39 29 47L33 76L34 106H24L21 81L18 62L19 84L22 106Q0 110-22 106L-19 84L-18 62L-21 81L-24 106H-34L-33 76L-29 47Q-28 39-23 37Z\"/>\n        <path fill=\"#d77936\" d=\"M-18 54L-12 82L-16 100Q0 102 21 97L22 106Q0 110-22 106L-19 84ZM20 49L23 81L28 102L34 101V106H24L21 81L18 62Z\"/>\n        <path d=\"M-9 32Q0 42 9 32M0 38V106M-9 78L-16 86M9 78L16 86\" stroke=\"#a65b30\" stroke-width=\"1.8\" fill=\"none\"/>\n        <path d=\"M-34 104H-24M24 104H34\" stroke=\"#f29b4d\" stroke-width=\"4\"/>\n      </g>\n      <rect class=\"point-water\" fill=\"url(#point-water-fill)\" x=\"0\" y=\"${surface}\" width=\"384\" height=\"${height}\"/>\n      <line class=\"point-waterline\" x1=\"0\" x2=\"384\" y1=\"${surface}\" y2=\"${surface}\" stroke=\"#7af6ff\" stroke-width=\"2\" opacity=\"${height > 0 ? 1 : 0}\"/>\n      </svg>\n      <canvas></canvas>\n      </div>\n      <svg class=\"point-orbit-hint\" aria-hidden=\"true\" focusable=\"false\" viewBox=\"0 0 64 22\"\n          fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\">\n        <path d=\"M5 10c0-4 13-7 27-7s27 3 27 7c0 3-6 5-15 6m0 0 4-5m-4 5 6 3\"/>\n        <path d=\"M5 10c0 3 6 5 15 6m0 0-4-5m4 5-6 3"
+        ],
+        [
+          56508,
+          56724,
+          "Commit the exact reading and static elevation before any 3D setup."
+        ],
+        [
+          56895,
+          56895,
+          "    setTimeout(() => {\n      if (scene.closest(\"dialog\")?.open && scene.isConnected) enableDepthOrbit(scene,depth);\n    }, 0);\n"
+        ]
+      ]
+    },
+    {
+      "source": "tools/app/runtime/24-alerts-and-projections.js",
+      "beforeSha256": "9ae905d2c0e73ab744fa4ca2ea04a1da423824803df8b2de1ff778f2d15e74c0",
+      "afterSha256": "36ac754ab1951271c770da08db2fdd7da6d1d4a64231385f01ecc9111d5e363f",
+      "edits": [
+        [
+          6298,
+          6898,
+          ""
+        ],
+        [
+          7952,
+          7954,
+          "cons"
+        ],
+        [
+          8135,
+          8250,
+          ""
+        ],
+        [
+          9824,
+          9889,
+          ") wireShortLeafletPopup(p"
+        ],
+        [
+          10222,
+          10241,
+          ""
+        ],
+        [
+          11990,
+          12220,
+          ""
+        ]
+      ]
+    },
+    {
+      "source": "tools/app/runtime/26-depth-queries.js",
+      "beforeSha256": "73d1338bd82d5462748667f3d4ef1cd3c173e131f288ce3c986cdee507877bdb",
+      "afterSha256": "0657e7a75131cc0e3a122570848c509baea137750c57cf834858b7271c20b69a",
+      "edits": [
+        [
+          22788,
+          22796,
+          ""
+        ],
+        [
+          23679,
+          23790,
+          ""
+        ],
+        [
+          25044,
+          25060,
+          ""
+        ],
+        [
+          26095,
+          26111,
+          ""
+        ],
+        [
+          26299,
+          26315,
+          ""
+        ],
+        [
+          26506,
+          26522,
+          ""
+        ],
+        [
+          27453,
+          27461,
+          ""
+        ],
+        [
+          30237,
+          30365,
+          ""
+        ]
+      ]
+    },
+    {
+      "source": "assets/app/runtime.js",
+      "beforeSha256": "3ef27d78b828acb7789f822d94e465a9450c1642c4e9a48f54906cc03a802e95",
+      "afterSha256": "e402abe94ab893a88704c0f1ec74535dddc273cb7e721c379f366c48287c7b8d",
+      "edits": [
+        [
+          592444,
+          593044,
+          ""
+        ],
+        [
+          594098,
+          594100,
+          "cons"
+        ],
+        [
+          594281,
+          594396,
+          ""
+        ],
+        [
+          595970,
+          596035,
+          ") wireShortLeafletPopup(p"
+        ],
+        [
+          596368,
+          596387,
+          ""
+        ],
+        [
+          598136,
+          598366,
+          ""
+        ],
+        [
+          674691,
+          674699,
+          ""
+        ],
+        [
+          675582,
+          675693,
+          ""
+        ],
+        [
+          676947,
+          676963,
+          ""
+        ],
+        [
+          677998,
+          678014,
+          ""
+        ],
+        [
+          678202,
+          678218,
+          ""
+        ],
+        [
+          678409,
+          678425,
+          ""
+        ],
+        [
+          679356,
+          679364,
+          ""
+        ],
+        [
+          682140,
+          682268,
+          ""
+        ]
+      ]
+    },
+    {
+      "source": "tools/app/styles/style-070.css",
+      "beforeSha256": "bc409aad679b8a0e5ed9d984a72aebcd031303b64ac56572cb1775f7511afe8d",
+      "afterSha256": "ce06b937a5bbb23897064cf865cff27d66d9ac0c32641d4cbdfbae5f461a587e",
+      "edits": [
+        [
+          7884,
+          7884,
+          "Only the comparison rotates. "
+        ],
+        [
+          7948,
+          7950,
+          "39"
+        ],
+        [
+          9084,
+          9690,
+          ""
+        ],
+        [
+          9722,
+          9758,
+          "border-radius: 12"
+        ],
+        [
+          9814,
+          9814,
+          ".point-scene[tabindex] {\n  touch-action: none;\n  cursor: grab;\n  -webkit-tap-highlight-color: transparent;\n  -webkit-touch-callout: none;\n}\n.point-scene[tabindex]:active { cursor: grabbing; }\n.point-outlook .point-stage-3d {\n  position: relative;\n  overflow: hidden;\n  border-radius: 12px;\n  pointer-events: none;\n}\n"
+        ],
+        [
+          9888,
+          11193,
+          "192px);\n  max-height: max(100px, calc(100dvh - 192px - 2 * var(--edge-y)));\n}\n.point-outlook .point-stage-3d canvas {\n  position: absolute;\n  inset: 0;\n  width: 100%;\n  height: 100%;\n  visibility: hidden;\n  forced-color-adjust: none;\n}\n.point-scene[data-angle] .point-elevation { visibility: hidden; }\n.point-scene[data-angle] .point-stage-3d canvas { visibility: visible; }\n.point-outlook .point-orbit-hint {\n  width: 58px;\n  height: 20px;\n  margin: 5px auto 0;\n  color: #b5d6f9;\n  pointer-events: none;\n}\n.point-scene:not([tabindex]) .point-orbit-hint { visibility: hidden; }\n.point-scene:is(:hover,:focus-visible,:active) .point-orbit-hint { color: #7df9ff; "
+        ],
+        [
+          11722,
+          11794,
+          ""
+        ],
+        [
+          11860,
+          11937,
+          "10px);\n    max-height: max(92px, calc(100dvh - 94px - 2 * var(--edge-y)));\n  }\n  .point-outlook .point-orbit-hint { height: 16px; margin-top: 2px;"
+        ],
+        [
+          12035,
+          12035,
+          "  .point-outlook header strong, .point-outlook header time { color: CanvasText; }\n"
+        ]
+      ]
+    },
+    {
+      "source": "assets/styles/app-05.css",
+      "beforeSha256": "f06dc9e4b9b7ae15217127504fb4042b4f329a18e47c7b8db41fb76b56342ede",
+      "afterSha256": "4e6b2e05f82334af32096d4764968d4e6abb74ed97eba7b7ffe385ca57dad9e8",
+      "edits": [
+        [
+          340690,
+          340690,
+          "Only the comparison rotates. "
+        ],
+        [
+          340754,
+          340756,
+          "39"
+        ],
+        [
+          341890,
+          342496,
+          ""
+        ],
+        [
+          342528,
+          342564,
+          "border-radius: 12"
+        ],
+        [
+          342620,
+          342620,
+          ".point-scene[tabindex] {\n  touch-action: none;\n  cursor: grab;\n  -webkit-tap-highlight-color: transparent;\n  -webkit-touch-callout: none;\n}\n.point-scene[tabindex]:active { cursor: grabbing; }\n.point-outlook .point-stage-3d {\n  position: relative;\n  overflow: hidden;\n  border-radius: 12px;\n  pointer-events: none;\n}\n"
+        ],
+        [
+          342694,
+          343999,
+          "192px);\n  max-height: max(100px, calc(100dvh - 192px - 2 * var(--edge-y)));\n}\n.point-outlook .point-stage-3d canvas {\n  position: absolute;\n  inset: 0;\n  width: 100%;\n  height: 100%;\n  visibility: hidden;\n  forced-color-adjust: none;\n}\n.point-scene[data-angle] .point-elevation { visibility: hidden; }\n.point-scene[data-angle] .point-stage-3d canvas { visibility: visible; }\n.point-outlook .point-orbit-hint {\n  width: 58px;\n  height: 20px;\n  margin: 5px auto 0;\n  color: #b5d6f9;\n  pointer-events: none;\n}\n.point-scene:not([tabindex]) .point-orbit-hint { visibility: hidden; }\n.point-scene:is(:hover,:focus-visible,:active) .point-orbit-hint { color: #7df9ff; "
+        ],
+        [
+          344528,
+          344600,
+          ""
+        ],
+        [
+          344666,
+          344743,
+          "10px);\n    max-height: max(92px, calc(100dvh - 94px - 2 * var(--edge-y)));\n  }\n  .point-outlook .point-orbit-hint { height: 16px; margin-top: 2px;"
+        ],
+        [
+          344841,
+          344841,
+          "  .point-outlook header strong, .point-outlook header time { color: CanvasText; }\n"
+        ]
+      ]
+    },
+    {
+      "source": "index.html",
+      "beforeSha256": "f5de60f74ac9a3996e8d6d3f037c5b7b20dd75aad253aeaf53948222ecda0f57",
+      "afterSha256": "c4aaed1a89f30e62832293fc7464e5e72ea2f134515dd42e45b58f167946f109",
+      "edits": [
+        [
+          42564,
+          42580,
+          "f06dc9e4b9b7ae15"
+        ],
+        [
+          73212,
+          73228,
+          "f06dc9e4b9b7ae15"
+        ],
+        [
+          118616,
+          118716,
+          "3ef27d78b828acb7\"></script>\n  <script defer src=\"./assets/point-depth-forecast.js?v=695d08448a9464b0"
+        ]
+      ]
+    }
+  ]
+}

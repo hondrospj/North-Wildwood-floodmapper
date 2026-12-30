@@ -1,3 +1,4 @@
+import { buildStreetData, withStreetData } from './build_north_wildwood_depth_streets.mjs';
 import { readAppSource } from './app_source.mjs';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -34,6 +35,20 @@ const context = vm.createContext({
 });
 const load = (name, source = html) => vm.runInContext(extract(name, source), context);
 load('formatWaterDepth');
+load('compactDepthPopupPadding');
+context.window = {innerHeight:568};
+context.map = {attributionControl: {getContainer: () => ({
+  getBoundingClientRect: () => ({bottom:362, height:38})
+})}};
+const [topPadding, bottomPadding] = context.compactDepthPopupPadding(168);
+assert.ok(topPadding >= 70 && 568 - topPadding - bottomPadding >= 240,
+  'Allow room for the street name, reading and action on a short phone');
+assert.ok(568 - bottomPadding < 324, 'Bottom-edge taps must clear the map credits');
+context.window.innerHeight = 844;
+context.map = {};
+assert.deepEqual([...context.compactDepthPopupPadding(168)], [126,168]);
+delete context.window;
+delete context.map;
 for (const [value, expected] of [
   [0, '0 in'], [0.05, '0.6 in'], [0.1, '1.2 in'], [0.25, '3 in'],
   [0.5, '6 in'], [0.75, '9 in'], [0.99, '11.9 in'], [1, '1.00 ft'],
@@ -62,6 +77,62 @@ for (const [depth, text] of [[0, '0 in'], [0.5, '6 in'], [1, '1.00 ft'], [null, 
 context.getPointDepthChartTitle = () => 'Visualize this flood';
 context.lastRenderToken = 12;
 context.getPointDepthScaleHtml = () => { throw Error("No graphic belongs in the initial popup"); };
+// A depth tap resolves the street from the same point, without requesting map
+// tiles or an external geocoder. Rebuilding the index must be reproducible.
+const pointSource = fs.readFileSync(path.join(root, 'assets/point-depth-forecast.js'), 'utf8');
+assert.equal(withStreetData(pointSource), pointSource, 'Regenerate the street index from the municipal road layer');
+const point = {document: {addEventListener() {}}, escapeTownAddressHtml: value => value};
+point.window = point;
+vm.runInNewContext(pointSource, point);
+context.buildPointDepthStreetHtml = point.buildPointDepthStreetHtml;
+for (const [lat, lng, label] of [
+  [39.000914996, -74.796554270, 'Atlantic Avenue near East 10th Avenue'],
+  [39.000660636, -74.796528219, 'East 10th Avenue near Atlantic Avenue'],
+  [39.002992169, -74.799699446, 'New Jersey Avenue at 10th Avenue'],
+  [39.002881036, -74.799548152, 'East 10th Avenue near New Jersey Avenue'],
+  [39.003097126, -74.799842336, 'West 10th Avenue near New Jersey Avenue'],
+  [39.001194358, -74.796597668, ''],
+  [39.003431084, -74.799168619, 'New Jersey Avenue near 9th Avenue'],
+  [39.002118314, -74.798022133, 'Central Avenue near East 10th Avenue'],
+  [39.002263496, -74.797647297, 'Central Avenue near East 9th Avenue'],
+  [39.004937445, -74.802343499, 'West 10th Avenue near Delaware Avenue'],
+  [39.020353652, -74.795059679, 'Seabreeze Court near Allen Drive'],
+  [39.001888863, -74.798198233, 'East 10th Avenue near Central Avenue'],
+  [39.002786821, -74.805941299, 'Hoffman Canal Avenue near West 15th Avenue'],
+  [39.004300291, -74.801479246, 'West 10th Avenue near New York Avenue'],
+  [39.004237911, -74.800950121, 'New York Avenue near West 10th Avenue'],
+  [39.003011926, -74.799726343, 'West 10th Avenue at New Jersey Avenue'],
+  [39.000566909, -74.797132360, ''],
+  [39.020970702, -74.799549664, 'Beach Creek Bridge'],
+  [39.018666139, -74.794938054, 'Seaspray Court nearest crossing · Allen Drive'],
+  [38.993657567, -74.809163358, 'East 26th Avenue near Pacific Avenue'],
+  [39.009541217, -74.791790305, 'Olde New Jersey Avenue near Spruce Avenue'],
+  [38.999314446, -74.794763902, 'East 10th Avenue near Surf Avenue'],
+  [38.996154117, -74.801483975, 'East 18th Avenue near Atlantic Avenue'],
+  [38.995599726, -74.800725973, 'East 18th Avenue near Surf Avenue'],
+  [39.006483419, -74.804594506, ''],
+  [39.000000000, -74.780000000, ''],
+  [38.993084235, -74.798004006, 'Boardwalk near East 19th Avenue'],
+  [38.999065582, -74.790187559, 'Boardwalk nearest crossing · East 15th Avenue'],
+]) {
+  const popup = context.buildDepthQueryPopupHtml(0.5, {lat, lng});
+  const street = popup.match(/<div class="point-street">(.+?)<\/div>/)?.[1] || '';
+  assert.equal(street.replace(/<[^>]+>/g, ''), label, `${lat}, ${lng}`);
+  assert.equal(displayedDepth(popup), '6 in');
+  assert.equal(popup.includes('point-street'), Boolean(label));
+}
+for (const invalid of [null, {}, {lat:39, lng:NaN}, {lat:Infinity, lng:-74.8}]) {
+  assert.equal(point.buildPointDepthStreetHtml(invalid), '');
+}
+// Overlapping lines on a map need a real, shared junction to be cross streets.
+const road = (name, coordinates) => ({properties:{name}, geometry:{type:'LineString',coordinates}});
+const {blocks} = buildStreetData({features:[
+  road('Bridge', [[-74.80,39],[-74.80,39.002]]),
+  road('Underpass', [[-74.801,39.001],[-74.799,39.001]])
+]});
+assert.equal(blocks.length, 2);
+assert.ok(blocks.every(([,from,to])=>!from && !to));
+
 const action = context.buildDepthQueryPopupHtml(0.5);
 assert.match(action, /<h3>Forecast Water Depth<\/h3>/);
 assert.doesNotMatch(action, /<svg|point-person|point-car|point-depth-scale/i);
@@ -74,6 +145,10 @@ assert.equal(action.match(/<button/g)?.length, 1, 'The depth and action share on
 assert.match(action, /<button class="point-forecast-action point-visualize-entry"[^>]+aria-haspopup="dialog"[^>]*>[^]*depth-query-number[^]*Visualize this flood[^]*→[^]*<\/button>/);
 context.currentFloodLayer = {_floodmapperFrame:{dataMode:'observed'}};
 const past = context.buildDepthQueryPopupHtml(0.5);
+const corner = context.buildDepthQueryPopupHtml(0.5, {lat:39.00299217, lng:-74.79969945});
+assert.match(corner, /Depth Reanalysis/);
+assert.match(corner, /New Jersey Avenue<\/b> <span>at 10th Avenue/);
+assert.equal(displayedDepth(corner), '6 in');
 assert.equal(past, action.replace("Forecast Water Depth", "Depth Reanalysis"),
   "Past and Forecast have the same numeric button, timestamp ownership and visualization");
 assert.match(context.buildDepthQueryPopupHtml(0), /data-depth-ft="0" data-depth-frame="12"/);

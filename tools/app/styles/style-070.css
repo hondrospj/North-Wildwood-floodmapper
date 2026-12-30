@@ -264,9 +264,9 @@ html body .point-visualize-entry {
   }
 }
 
-/* Only the comparison rotates. The map owns the time control. */
+/* The map owns the time control. */
 .point-outlook {
-  width: min(39rem, calc(100% - 2 * var(--edge-x)));
+  width: min(46rem, calc(100% - 2 * var(--edge-x)));
   padding: clamp(12px, 3vw, 22px);
   color: #f1f6ff;
   background: radial-gradient(ellipse at 50% 95%, #1e3551, #0c1729 78%);
@@ -308,48 +308,67 @@ html body .point-visualize-entry {
   text-align: center;
   font-size: 1.05rem;
 }
+/* The same location is visible on the reading and the open comparison. */
+.point-street {
+  color: #c6d8ed;
+  font-size: 15px;
+  line-height: 1.27;
+  font-weight: 500;
+  text-align: center;
+  overflow-wrap: anywhere;
+  text-wrap: balance;
+}
+.point-street b { color: #f2f8ff; font-weight: 700; }
+.depth-query-popup .point-street { margin: -2px 0 10px; }
+.depth-query-popup .point-street b { display: block; font-size: 16px; }
+.point-outlook .point-street {
+  margin: 0 auto 12px;
+  font-size: clamp(14px, 3.7vw, 17px);
+}
+.point-outlook .point-street :is(b,span) { display: inline-block; max-width: 100%; }
 .point-outlook .point-scene {
-  border-radius: 12px;
+  overflow: hidden;
+  border-radius: 9px;
   user-select: none;
   -webkit-user-select: none;
 }
-.point-scene[tabindex] {
-  touch-action: none;
-  cursor: grab;
-  -webkit-tap-highlight-color: transparent;
-  -webkit-touch-callout: none;
-}
-.point-scene[tabindex]:active { cursor: grabbing; }
-.point-outlook .point-stage-3d {
-  position: relative;
-  overflow: hidden;
-  border-radius: 12px;
-  pointer-events: none;
-}
 .point-outlook .point-elevation {
   margin: 0;
-  max-height: calc(100vh - 192px);
-  max-height: max(100px, calc(100dvh - 192px - 2 * var(--edge-y)));
+  max-height: calc(100vh - 228px);
+  max-height: max(80px, calc(100dvh - 228px - 2 * var(--edge-y)));
 }
-.point-outlook .point-stage-3d canvas {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  visibility: hidden;
-  forced-color-adjust: none;
+/* Keep the reading and action above the timeline on a landscape phone. */
+@media (max-height: 490px) and (orientation: landscape) {
+  @layer shorely-depth-pill {
+    :is(.leaflet-popup,.maplibregl-popup):has(.depth-query-popup) {
+      --depth-pill-width: min(380px, calc(100vw - 32px));
+    }
+    :is(.leaflet-popup,.maplibregl-popup) .depth-query-popup {
+      padding: 9px 12px !important;
+    }
+    :is(.leaflet-popup,.maplibregl-popup) .depth-query-popup:has(.point-visualize-entry) h3 {
+      font-size: 15px !important;
+      margin-bottom: 5px !important;
+    }
+    :is(.leaflet-popup,.maplibregl-popup) .depth-query-popup .depth-query-value {
+      font-size: clamp(24px, 5vw, 32px) !important;
+    }
+    .nw-mobile-popup:has(.depth-query-popup) .maplibregl-popup-content {
+      overflow: auto !important;
+    }
+  }
+  .depth-query-popup .point-street {
+    margin: 0 36px 5px;
+    font-size: 14px;
+  }
+  .depth-query-popup .point-street :is(b,span) { display: inline-block; font-size: inherit; }
+  html body .depth-query-popup .point-visualize-entry {
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: 10px;
+    padding-left: 6px !important;
+  }
+  .depth-query-popup .point-forecast-label { font-size: 15px; }
 }
-.point-scene[data-angle] .point-elevation { visibility: hidden; }
-.point-scene[data-angle] .point-stage-3d canvas { visibility: visible; }
-.point-outlook .point-orbit-hint {
-  width: 58px;
-  height: 20px;
-  margin: 5px auto 0;
-  color: #b5d6f9;
-  pointer-events: none;
-}
-.point-scene:not([tabindex]) .point-orbit-hint { visibility: hidden; }
-.point-scene:is(:hover,:focus-visible,:active) .point-orbit-hint { color: #7df9ff; }
 @media (max-height: 490px) and (orientation: landscape) {
   .point-outlook { padding: 10px 16px; }
   .point-outlook header {
@@ -365,14 +384,13 @@ html body .point-visualize-entry {
   .point-outlook header strong { margin: 0; font-size: 30px; }
   .point-outlook header time { font-size: 16px; }
   .point-outlook .point-forecast-body { margin-top: 4px; }
+  .point-outlook .point-street { margin-bottom: 6px; font-size: 14px; }
   .point-outlook .point-elevation {
-    max-height: calc(100vh - 110px);
-    max-height: max(92px, calc(100dvh - 94px - 2 * var(--edge-y)));
+    max-height: calc(100vh - 144px);
+    max-height: max(68px, calc(100dvh - 144px - 2 * var(--edge-y)));
   }
-  .point-outlook .point-orbit-hint { height: 16px; margin-top: 2px; }
 }
 @media (forced-colors: active) {
   .point-outlook { background: Canvas; color: CanvasText; }
-  .point-outlook header strong, .point-outlook header time { color: CanvasText; }
   .point-outlook .point-scene { background: #0c1729; }
 }

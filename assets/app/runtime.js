@@ -12714,6 +12714,18 @@ function formatSelectedObservedDate(dateStr) {
     const PARCEL_PROJECTION_SHARES = [25, 50, 75];
     const pendingPropertyGestureUpdates = new WeakSet();
 
+    // Keep the action clear of the map credits, even when a tap is just above
+    // the timeline. Allow for the attribution growing as the basemap loads.
+    function compactDepthPopupPadding(bottom) {
+      const credits = map.attributionControl?.getContainer()?.getBoundingClientRect();
+      if (credits?.height) {
+        const top = credits.bottom - Math.max(credits.height, 40);
+        bottom = Math.max(bottom, Math.ceil(window.innerHeight - top + 6));
+      }
+      const available = window.innerHeight - bottom;
+      return [Math.min(126, Math.max(70, available - 254)), bottom];
+    }
+
     function openPersistentFloodPopup(latlng, html, maxWidth = 360) {
       if (!map) ensureMap();
       persistentDepthQueryContext = null;
@@ -12732,9 +12744,10 @@ function formatSelectedObservedDate(dateStr) {
         ? Math.max(240, Math.min(requestedPopupWidth, window.innerWidth - 28))
         : requestedPopupWidth;
       let topPadding = mobilePopup ? 126 : 16;
-      const bottomPadding = mobilePopup
+      let bottomPadding = mobilePopup
         ? Number.parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--shorely-mobile-timeline-height")) + 16 || 140
         : 16;
+      if (isDepthQueryPopup && mobilePopup) [topPadding, bottomPadding] = compactDepthPopupPadding(bottomPadding);
       let rightPadding = mobilePopup ? 10 : desktopRightRailWidth + 30;
       if (isHouseAlertPopup || isDepthQueryPopup || String(html).includes("nsi-structure-popup")) {
         const directionControl = document.getElementById("nwDefaultNavControl")?.getBoundingClientRect();
@@ -12763,7 +12776,7 @@ function formatSelectedObservedDate(dateStr) {
         .addTo(map);
       persistentFloodPopup = popup;
       document.body.classList.add("persistent-flood-popup-open");
-      if (isHouseAlertPopup) wireShortLeafletPopup(popup);
+      if (isHouseAlertPopup || isDepthQueryPopup) wireShortLeafletPopup(popup, isDepthQueryPopup);
       popup.once("remove", () => {
         if (persistentFloodPopup === popup) {
           persistentFloodPopup = null;
@@ -12774,7 +12787,7 @@ function formatSelectedObservedDate(dateStr) {
       return popup;
     }
 
-    function wireShortLeafletPopup(popup) {
+    function wireShortLeafletPopup(popup, isDepthQueryPopup) {
       const element = popup.getElement();
       const pane = element.parentElement;
       const app = document.getElementById("app");
@@ -12803,6 +12816,10 @@ function formatSelectedObservedDate(dateStr) {
         popup.options.autoPanPaddingBottomRight = compact
           ? L.point(10, dock?.height ? innerHeight - dock.top + 8 : 140)
           : L.point(right, 16);
+        if (isDepthQueryPopup && compact) {
+          [popup.options.autoPanPaddingTopLeft.y, popup.options.autoPanPaddingBottomRight.y] =
+            compactDepthPopupPadding(popup.options.autoPanPaddingBottomRight.y);
+        }
         popup.options.autoPan = autoPan;
         popup.setLatLng(popup.getLatLng());
       }
@@ -14324,7 +14341,7 @@ function formatSelectedObservedDate(dateStr) {
         '<span class="depth-query-unit">' + parts[2] + '</span>';
     }
 
-    function buildDepthQueryPopupHtml(depth) {
+    function buildDepthQueryPopupHtml(depth, latlng) {
       const value = formatDepthQueryValue(depth);
       const mode = currentFloodLayer?._floodmapperFrame?.dataMode || currentDataMode;
       const visualize = mode === "forecast" || mode === "observed";
@@ -14336,6 +14353,7 @@ function formatSelectedObservedDate(dateStr) {
       const action = buildPointDepthChartActionHtml(visualize ? reading : "");
       return '<div class="depth-query-popup" role="status" aria-live="polite">' +
         '<h3>' + getDepthQueryPopupHeading() + '</h3>' +
+        (latlng && typeof buildPointDepthStreetHtml === "function" ? buildPointDepthStreetHtml(latlng) : "") +
         (visualize && action ? action : reading + action) + '</div>';
     }
 
@@ -14365,7 +14383,7 @@ function formatSelectedObservedDate(dateStr) {
       const displayedFrame = currentFloodLayer?._floodmapperFrame;
       const stage = displayedFrame ? displayedFrame.stage : getStageValue(currentSeriesHours[currentHourIndex]);
       if (floodFrameState !== "ready") {
-        popup.setContent(buildDepthQueryPopupHtml(null));
+        popup.setContent(buildDepthQueryPopupHtml(null, context.latlng));
         popup.update();
         return;
       }
@@ -14384,15 +14402,15 @@ function formatSelectedObservedDate(dateStr) {
           if (frameToken !== lastRenderToken || persistentDepthQueryContext !== context ||
               currentFloodLayer?._floodmapperFrame !== displayedFrame || floodFrameState !== "ready") return;
           const depth = getPointDepthForHydraulicEntry(context.sample, entry, renderedFlood);
-          updatePropertyPopup(popup, buildDepthQueryPopupHtml(depth));
+          updatePropertyPopup(popup, buildDepthQueryPopupHtml(depth, context.latlng));
         }).catch(() => {
           if (frameToken === lastRenderToken && persistentDepthQueryContext === context) {
-            updatePropertyPopup(popup, buildDepthQueryPopupHtml(null));
+            updatePropertyPopup(popup, buildDepthQueryPopupHtml(null, context.latlng));
           }
         });
       }
       const depth = getDepthQueryDisplayDepth(context.sample, stage, renderedFlood, phase);
-      updatePropertyPopup(popup, buildDepthQueryPopupHtml(depth));
+      updatePropertyPopup(popup, buildDepthQueryPopupHtml(depth, context.latlng));
     }
 
     function openDepthQueryPopup(latlng, sample) {
@@ -14410,7 +14428,7 @@ function formatSelectedObservedDate(dateStr) {
       const depth = floodFrameState !== "ready" ? null : entry?.streetRetention?.length
         ? getPointDepthForHydraulicEntry(sample, entry, renderedFlood)
         : getDepthQueryDisplayDepth(sample, stage, renderedFlood, phase);
-      const popup = openPersistentFloodPopup(latlng, buildDepthQueryPopupHtml(depth), 300);
+      const popup = openPersistentFloodPopup(latlng, buildDepthQueryPopupHtml(depth, latlng), 300);
       if (sample) {
         persistentDepthQueryContext = { popup, latlng, sample };
       }
@@ -14463,7 +14481,9 @@ function formatSelectedObservedDate(dateStr) {
           if (!isCurrentQuery() || queryToken !== lastRenderToken || entry !== currentSeriesHours[currentHourIndex] || floodFrameState !== "ready") return;
           const depthFt = result?.depthM == null ? null : result.depthM / 0.3048;
           const html = '<div class="depth-query-popup" role="status" aria-live="polite">' +
-            '<h3>Physics Water Depth</h3><div class="depth-query-value">' +
+            '<h3>Physics Water Depth</h3>' +
+            (typeof buildPointDepthStreetHtml === "function" ? buildPointDepthStreetHtml(event.latlng) : "") +
+            '<div class="depth-query-value">' +
             buildDepthQueryValueHtml(result == null ? "N/A" : formatWaterDepth(depthFt == null ? 0 : depthFt)) +
             '</div><div class="house-alert-note">' +
             (result == null ? 'Outside modeled coverage' : result.wet ? 'Hydraulically connected modeled flooding' : 'Dry in this exact time step') +
