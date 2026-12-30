@@ -1,0 +1,124 @@
+{
+  "schemaVersion": 1,
+  "baselineCommit": "48ee1a3daa7d9723af409116712124afcf971371",
+  "files": [
+    {
+      "source": "assets/point-depth-forecast.js",
+      "beforeSha256": "4496d16fcd5baa7a1bf69f5cd5e1cb18885e6c67f2152d270dd9ef151e8d2bf3",
+      "afterSha256": "695d08448a9464b0f8a1d5f39e18f34f1f9e45777672b8765db04534572cdc7e",
+      "edits": [
+        [
+          1599,
+          37734,
+          ""
+        ],
+        [
+          38273,
+          38523,
+          "svg class=\"point-scene\" viewBox=\"0 ${top} 384 ${225 - top}\" role=\"img\"\n        aria-label=\"Water depth beside a sedan 4 feet 9 inches tall and a six-foot person"
+        ],
+        [
+          44889,
+          45296,
+          "</svg"
+        ],
+        [
+          55981,
+          56079,
+          "header.querySelector(\"strong\").textContent = formatDepthQueryValue(depth)"
+        ],
+        [
+          56121,
+          56492,
+          ""
+        ]
+      ]
+    },
+    {
+      "source": "tools/app/styles/style-070.css",
+      "beforeSha256": "0c0813b0a3533e41077449c100e9144d1e2cdaa17fda5d280d84ffe609abfedb",
+      "afterSha256": "bc409aad679b8a0e5ed9d984a72aebcd031303b64ac56572cb1775f7511afe8d",
+      "edits": [
+        [
+          7886,
+          7911,
+          "e local reading above one scale drawing"
+        ],
+        [
+          7978,
+          7979,
+          "3"
+        ],
+        [
+          9143,
+          9568,
+          ""
+        ],
+        [
+          9609,
+          10269,
+          "70px);\n  max-height: max(110px, calc(100dvh - 170px - 2 * var(--edge-y)));\n"
+        ],
+        [
+          10822,
+          11010,
+          "scene {\n    max-height: calc(100vh - 92px);\n    max-height: max(110px, calc(100dvh - 74px - 2 * var(--edge-y)));\n "
+        ]
+      ]
+    },
+    {
+      "source": "assets/styles/app-05.css",
+      "beforeSha256": "b3e1e56395dbc658fa99100d791937d96675c04e61b6196e6bba6e1cdde06e48",
+      "afterSha256": "f06dc9e4b9b7ae15217127504fb4042b4f329a18e47c7b8db41fb76b56342ede",
+      "edits": [
+        [
+          340692,
+          340717,
+          "e local reading above one scale drawing"
+        ],
+        [
+          340784,
+          340785,
+          "3"
+        ],
+        [
+          341949,
+          342374,
+          ""
+        ],
+        [
+          342415,
+          343075,
+          "70px);\n  max-height: max(110px, calc(100dvh - 170px - 2 * var(--edge-y)));\n"
+        ],
+        [
+          343628,
+          343816,
+          "scene {\n    max-height: calc(100vh - 92px);\n    max-height: max(110px, calc(100dvh - 74px - 2 * var(--edge-y)));\n "
+        ]
+      ]
+    },
+    {
+      "source": "index.html",
+      "beforeSha256": "33c93ebcbafb9628e04d262ff55c3616b637da300333edee58ee20ba34a7fe9f",
+      "afterSha256": "f5de60f74ac9a3996e8d6d3f037c5b7b20dd75aad253aeaf53948222ecda0f57",
+      "edits": [
+        [
+          42564,
+          42580,
+          "b3e1e56395dbc658"
+        ],
+        [
+          73212,
+          73228,
+          "b3e1e56395dbc658"
+        ],
+        [
+          118700,
+          118716,
+          "4496d16fcd5baa7a"
+        ]
+      ]
+    }
+  ]
+}

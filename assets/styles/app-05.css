@@ -9672,9 +9672,9 @@ html body .point-visualize-entry {
   }
 }
 
-/* One local reading above one scale drawing. The map owns the time control. */
+/* Only the comparison rotates. The map owns the time control. */
 .point-outlook {
-  width: min(33rem, calc(100% - 2 * var(--edge-x)));
+  width: min(39rem, calc(100% - 2 * var(--edge-x)));
   padding: clamp(12px, 3vw, 22px);
   color: #f1f6ff;
   background: radial-gradient(ellipse at 50% 95%, #1e3551, #0c1729 78%);
@@ -9717,10 +9717,47 @@ html body .point-visualize-entry {
   font-size: 1.05rem;
 }
 .point-outlook .point-scene {
-  margin: 0;
-  max-height: calc(100vh - 170px);
-  max-height: max(110px, calc(100dvh - 170px - 2 * var(--edge-y)));
+  border-radius: 12px;
+  user-select: none;
+  -webkit-user-select: none;
 }
+.point-scene[tabindex] {
+  touch-action: none;
+  cursor: grab;
+  -webkit-tap-highlight-color: transparent;
+  -webkit-touch-callout: none;
+}
+.point-scene[tabindex]:active { cursor: grabbing; }
+.point-outlook .point-stage-3d {
+  position: relative;
+  overflow: hidden;
+  border-radius: 12px;
+  pointer-events: none;
+}
+.point-outlook .point-elevation {
+  margin: 0;
+  max-height: calc(100vh - 192px);
+  max-height: max(100px, calc(100dvh - 192px - 2 * var(--edge-y)));
+}
+.point-outlook .point-stage-3d canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  visibility: hidden;
+  forced-color-adjust: none;
+}
+.point-scene[data-angle] .point-elevation { visibility: hidden; }
+.point-scene[data-angle] .point-stage-3d canvas { visibility: visible; }
+.point-outlook .point-orbit-hint {
+  width: 58px;
+  height: 20px;
+  margin: 5px auto 0;
+  color: #b5d6f9;
+  pointer-events: none;
+}
+.point-scene:not([tabindex]) .point-orbit-hint { visibility: hidden; }
+.point-scene:is(:hover,:focus-visible,:active) .point-orbit-hint { color: #7df9ff; }
 @media (max-height: 490px) and (orientation: landscape) {
   .point-outlook { padding: 10px 16px; }
   .point-outlook header {
@@ -9736,10 +9773,11 @@ html body .point-visualize-entry {
   .point-outlook header strong { margin: 0; font-size: 30px; }
   .point-outlook header time { font-size: 16px; }
   .point-outlook .point-forecast-body { margin-top: 4px; }
-  .point-outlook .point-scene {
-    max-height: calc(100vh - 92px);
-    max-height: max(110px, calc(100dvh - 74px - 2 * var(--edge-y)));
+  .point-outlook .point-elevation {
+    max-height: calc(100vh - 110px);
+    max-height: max(92px, calc(100dvh - 94px - 2 * var(--edge-y)));
   }
+  .point-outlook .point-orbit-hint { height: 16px; margin-top: 2px; }
 }
 @media (forced-colors: active) {
   .point-outlook { background: Canvas; color: CanvasText; }
