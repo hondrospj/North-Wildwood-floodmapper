@@ -326,6 +326,31 @@ function clickFixture(pitch = 60, { structureHits = null, structures = [] } = {}
   load(context, ['resize3dView', 'wire3dInteractions', 'showGlPopup', 'closeGlPopup', 'buildingsShouldRenderForCamera']); context.wire3dInteractions();
   return { context, requests, opened, notices, queriedLayers, click: () => handlers.click({ lngLat: { lat: 39.006, lng: -74.8 }, point: { x: 100, y: 100 } }), disable() { buildings = false; } };
 }
+// At pitched eaves the native level cap can cover a pixel just above the
+// measured roof. A ground-parcel fallback there would select the next lot.
+for (const kind of ['exact neighbor', 'eave', 'ambiguous', 'distant', 'wrong neighbor', 'bare ground']) {
+  const test = clickFixture(), c = test.context;
+  const a = { id: 'roof-327', properties: { footprintId: clickedFootprintId } };
+  const b = { id: 'roof-329', properties: { footprintId: 'neighbor' } };
+  c.glMap.queryRenderedFeatures = () => kind === 'bare ground' ? [] :
+    [{ properties: { roofModelId: a.id, renderHeightM: 8 } }];
+  c.buildingData = { features: [a, b] };
+  c.usesDetailedFloodDepth = () => true;
+  c.surfacePickers = new WeakMap([[c.glMap, ({ x, y }) => {
+    if (kind === 'exact neighbor') return b.id;
+    if (kind === 'wrong neighbor') return x > 101 ? b.id : y < 97 ? a.id : null;
+    if (kind === 'ambiguous' && x > 103) return b.id;
+    if (kind === 'distant' || kind === 'bare ground') return null;
+    return y > 103 ? a.id : null;
+  }]]);
+  c.resolveClickedBuildingParcel3d = async feature => ({ feature, point: null, parcel: null });
+  c.openFallbackBuildingPopup = (_point, properties) => test.opened.push(properties.footprintId);
+  await test.click();
+  assert.deepEqual(test.opened,
+    kind === 'exact neighbor' ? ['neighbor'] : kind === 'eave' ? [clickedFootprintId] :
+    kind === 'bare ground' ? ['depth'] : [], kind);
+  assert.equal(test.notices.length, ['ambiguous', 'distant', 'wrong neighbor'].includes(kind) ? 1 : 0);
+}
 for (const supersede of ['new click', 'mode', 'frame', 'disable', 'close button', 'programmatic close']) {
   for (const result of ['parcel', 'missing', 'failed']) {
     const test = clickFixture();

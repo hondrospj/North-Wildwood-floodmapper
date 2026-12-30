@@ -2224,7 +2224,31 @@
         var rendered = glMap.queryRenderedFeatures(event.point, { layers: [buildingLayerId] });
         if (buildingLayerId === "nw-3d-buildings" && typeof surfacePickers !== "undefined" &&
             surfacePickers.has(glMap) && usesDetailedFloodDepth()) {
-          var pickedId = surfacePickers.get(glMap)(event.point);
+          var pick = surfacePickers.get(glMap);
+          var pickedId = pick(event.point);
+          // The level cap can extend a few screen pixels above a sloped
+          // eave. On a near miss, require the same roof in both layers.
+          // Otherwise the ground intersection might be a parcel behind it.
+          var projectedId = rendered[0]?.properties?.roofModelId;
+          if (!pickedId && projectedId && rendered[0].properties.renderHeightM > 0) {
+            for (var radius of [2, 4, 6]) {
+              var nearby = new Set();
+              for (var k = 0; k < 8; ++k) {
+                var angle = k * Math.PI / 4;
+                var hit = pick({ x: event.point.x + radius * Math.cos(angle),
+                                 y: event.point.y + radius * Math.sin(angle) });
+                if (hit) nearby.add(hit);
+              }
+              if (!nearby.size) continue;
+              if (nearby.size === 1 && nearby.has(projectedId)) pickedId = projectedId;
+              break;
+            }
+            if (!pickedId) {
+              beginMapQuery();
+              toast("Select closer to the center of a roof.");
+              return;
+            }
+          }
           var exact = pickedId && buildingData.features.find(function (item) { return item.id === pickedId; });
           if (exact) rendered = [exact];
           else rendered = rendered.filter(function (item) { return item.properties?.renderHeightM === 0; });
