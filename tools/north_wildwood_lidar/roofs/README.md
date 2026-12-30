@@ -2,7 +2,7 @@
 
 Open the mapper in 3D, enable Buildings and zoom to street scale (zoom 15.25 or closer). Facades and roofs appear automatically. The town overview keeps the original level extrusions. The detailed layer loads once on demand. It uses the same true-scale depth buffer and vertical datum as the water and has no effect on flood depths, parcel associations or first floors.
 
-Of 4,622 original records, 41 are nearly coincident duplicates. The model draws the other 4,581 locations. At 225 locations the surveys did not support a height, so only the footprint is shown. Another 37 retain an estimated height with a level cap. The remaining 4,319 have checked roof surfaces.
+Of 4,622 original records, 41 are nearly coincident duplicates. The model draws the other 4,581 locations. At 225 locations the surveys did not support a height. The renderer uses the original footprints and separate display estimates for these locations. Another 37 retain an estimated height with a level cap. The remaining 4,319 have checked roof surfaces.
 
 | Surface | Buildings |
 | --- | ---: |
@@ -30,3 +30,7 @@ node tools/test_north_wildwood_roof_surfaces.mjs
 ```
 
 The builder checks the uncompressed deployed bytes and produces a per-ID geometry.csv. The compressed file contains roof vertices, triangle indices, wall segment coordinates and representative color. The worker checks the digest, IDs, ranges, count and index bounds before replacing the overview rendering. The renderer uses original IDs for picking and maintains a separate graphics context for export. The modeled windows are never a source of measurements.
+
+## Display estimates
+
+Run `python3 infill.py` with Shapely 2.2 to reproduce the `roofSurfaces.infill` entries in the town profile. Each entry stores the estimated height in metres, roof color, ridge rise and roof triangle indices. The estimator uses the median height above the foundation of up to nine similar buildings, ranked by size, occupancy and distance within a story group. Regular small buildings may receive a gable. Other footprints use constrained triangles to preserve setbacks. These estimates and the inferred windows are for visualization only. Survey heights, first floors and flood calculations remain unchanged.

@@ -11,6 +11,45 @@ function need(pass) {
   if (!pass) throw new Error("Invalid North Wildwood roof geometry");
 }
 
+// These footprints have no usable survey height. Build their facades in the
+// same coordinate system as measured buildings, without altering the survey.
+function infillMesh(row) {
+  const [height, rgb, rise, triangles] = row.infill;
+  const rad = Math.PI / 180, scale = 6371008.8 * Math.cos(ANCHOR[1] * rad);
+  const originY = Math.asinh(Math.tan(ANCHOR[1] * rad));
+  const points = row.ring.slice(0, -1).map(([lon, lat]) => [
+    (lon - ANCHOR[0]) * rad * scale,
+    (originY - Math.asinh(Math.tan(lat * rad))) * scale,
+    Math.round(100 * (height - rise))
+  ]);
+  const n = points.length, walls = [];
+  const length = (a, b) => Math.round(100 * Math.hypot(points[a][0] - points[b][0], points[a][1] - points[b][1]));
+  let indices = triangles;
+  if (rise > 0) {
+    // Split the gable ends at the ridge but keep a continuous window grid.
+    if (length(0, 1) < length(1, 2)) points.push(points.shift());
+    for (const [a, b] of [[1, 2], [3, 0]]) {
+      points.push([(points[a][0] + points[b][0]) / 2, (points[a][1] + points[b][1]) / 2,
+        Math.round(100 * height)]);
+    }
+    indices = [0,1,4, 0,4,5, 5,4,2, 5,2,3];
+  }
+  for (let a = 0; a < n; a++) {
+    const b = (a+1) % n, span = length(a,b);
+    if (rise > 0 && a % 2) {
+      const mid = a === 1 ? 4 : 5, half = Math.round(span/2);
+      walls.push([a,mid,0,half,span], [mid,b,half,span,span]);
+    } else {
+      walls.push([a,b,0,span,span]);
+    }
+  }
+  return {
+    x: points[0][0], y: points[0][1], grade: row.visualGround, row: {...row, height}, rgb,
+    vertices: points.length, faces: indices.length / 3, sides: walls.length,
+    infill: { points, indices, walls }
+  };
+}
+
 // The binary holds short, local coordinates, indexed roof triangles, and
 // outer-wall lengths from the full rings. Tile clipping cannot restart a facade.
 export function decode(buffer, inventory) {
@@ -48,6 +87,15 @@ export function decode(buffer, inventory) {
     need(cursor <= buffer.byteLength);
   }
   need(cursor === buffer.byteLength && count === inventory.filter(r => !r.alias && r.height > 0).length);
+  for (const row of inventory) {
+    if (row.alias || row.height > 0 || !row.infill) continue;
+    const mesh = infillMesh(row);
+    const tile = Math.floor(mesh.x / 145) + "," + Math.floor(mesh.y / 145);
+    if (!tiles.has(tile)) tiles.set(tile, []);
+    tiles.get(tile).push(mesh);
+    nv += mesh.vertices + 4 * mesh.sides;
+    ni += mesh.faces * 3 + mesh.sides * 6;
+  }
   need(nv < 2000000 && ni < 5000000);
   const geometry = new ArrayBuffer(nv * STRIDE);
   const pos = new Float32Array(geometry), color = new Uint8Array(geometry), details = new Int16Array(geometry);
@@ -67,7 +115,8 @@ export function decode(buffer, inventory) {
     let minX=Infinity, minY=Infinity, maxX=-Infinity, maxY=-Infinity, top=-Infinity, bottom=Infinity;
     for (const obj of list) {
       const { row, x, y, grade, vertices, faces, sides, rgb } = obj;
-      cursor = obj.cursor;
+      const infill = obj.infill;
+      if (!infill) cursor = obj.cursor;
       const base = vertex, heights = [], pickStart = index;
       let radius=0;
       // Mercator metres are relative to the city origin, just as for the water plane.
@@ -77,9 +126,14 @@ export function decode(buffer, inventory) {
       const tint = rgb.map((c,k) => Math.max(51, Math.min(222,
         Math.round(brightness*.94 - 29 + (c-brightness)*.86 + [0,0,11][k]))));
       for (let i = 0; i < vertices; ++i) {
-        const px = x + view.getInt32(cursor, true) / 1000;
-        const py = y + view.getInt32(cursor+4, true) / 1000;
-        const h = view.getInt32(cursor+8, true); cursor += 12;
+        let px, py, h;
+        if (infill) {
+          [px, py, h] = infill.points[i];
+        } else {
+          px = x + view.getInt32(cursor, true) / 1000;
+          py = y + view.getInt32(cursor+4, true) / 1000;
+          h = view.getInt32(cursor+8, true); cursor += 12;
+        }
         need(h >= 140 && h <= 100 * (row.height + 1.02) && Math.hypot(px-x,py-y) < 310);
         radius=Math.max(radius,Math.hypot(px-x,py-y));
         const pz = (grade + h / 100) * scale;
@@ -89,7 +143,7 @@ export function decode(buffer, inventory) {
         put(px,py,pz,tint,0,0,0,0,0);
       }
       for (let i = 0; i < faces*3; ++i) {
-        const v = word(); need(v < vertices); indices[index++] = v + base;
+        const v = infill ? infill.indices[i] : word(); need(v < vertices); indices[index++] = v + base;
       }
       if (obj.kind === 6) {
         // Interpolate shading across adaptive survey facets. Explicit gable
@@ -115,7 +169,10 @@ export function decode(buffer, inventory) {
       }
       const edgeHeights = [];
       const first = cursor;
-      for (let i = 0; i < sides; ++i) { edgeHeights.push(heights[word()]); cursor += 8; }
+      for (let i = 0; i < sides; ++i) {
+        edgeHeights.push(heights[infill ? infill.walls[i][0] : word()]);
+        if (!infill) cursor += 8;
+      }
       cursor = first;
       edgeHeights.sort((a,b)=>a-b);
       const eave = edgeHeights[Math.floor(edgeHeights.length * .24)];
@@ -123,13 +180,13 @@ export function decode(buffer, inventory) {
       const sill = Math.min(Math.max(0,Math.round(row.foundation * 30.48)), Math.max(0,eave-238));
       const floors = Math.max(1, Math.min(Math.floor((eave-sill)/225), Math.round(row.stories || (eave-sill)/305)));
       const step = Math.min(465,Math.round((eave-sill)/floors));
-      const levels = (step < 220 || row.shed) ? 0 : Math.min(22,floors);
+      const levels = step < 210 ? 0 : Math.min(22,floors);
       let seed = 0;
       for (const ch of row.id) seed = (seed*31 + ch.charCodeAt(0)) >>> 0;
       const paint = walls[seed%walls.length];
       const type = 1 + levels + 24 * (row.business ? 4 : (seed % 4));
       for (let i = 0; i < sides; ++i) {
-        const a = word(), b = word(), u = word(), w = word(), span = word();
+        const [a,b,u,w,span] = infill ? infill.walls[i] : [word(),word(),word(),word(),word()];
         need(a < vertices && b < vertices && span < 32768 && u <= span+1 && w <= span+1);
         const p=(base+a)*6, q=(base+b)*6;
         const startWall=put(pos[p],pos[p+1],pos[p+2],paint,type,u,heights[a]-sill,span,step);
@@ -170,9 +227,12 @@ if (typeof WorkerGlobalScope !== "undefined" && self instanceof WorkerGlobalScop
 let loaded;
 function prepare(config, features) {
   if (loaded) return loaded;
-  const rows = features.map(({id,properties:p})=>({
+  const rows = features.map(({id,properties:p,geometry})=>({
+    infill: p.visualInfillM ? config.infill?.[id] : null,
+    ring: p.visualInfillM ? geometry.coordinates[0] : null,
+    visualGround: p.visualGroundNavd88Ft * .3048,
     id, alias:p.sameRoofAs, height:p.renderHeightM, grade:p.lidarGroundM, stories:Number(p.stories),
-    foundation:Number(p.foundationHeightFt)||0, business:/^COM/.test(p.occupancyType||""), shed:!p.occupancyType && p.footprintSqFt < 230
+    foundation:Number(p.foundationHeightFt)||0, business:/^COM/.test(p.occupancyType||"")
   }));
   loaded = new Promise((resolve,reject)=>{
     const worker = new Worker(import.meta.url,{type:"module",name:"North Wildwood roof geometry"});
@@ -238,7 +298,7 @@ void main() {
     base*=.86+.14*smoothstep(-.05,1.3,v);
     base=mix(vec3(.69,.69,.66),base,smoothstep(-.1,.04,v));
     // Draw windows on full-height walls in the map and in 3D exports.
-    if(levels>.5 && span>2.45 && v>0. && v<level*levels) {
+    if(levels>.5 && span>1.85 && v>0. && v<level*levels) {
       float spacing=style==4. ? 3.65 : (style==2. ? 2.48 : (style==3. ? 3.64 : 3.05));
       float bays=max(1.,floor((span-.35)/spacing+.5));
       float bay=span/bays;
@@ -403,24 +463,15 @@ export async function install(map,config,payload,options) {
   try {
     map.addLayer(createLayer(model,options),ORIGINAL);
     need(map.getLayer(LAYER));
-    if (!map.getLayer("nw-unknown-outlines")) {
-      map.addLayer({
-        id:"nw-unknown-outlines", type:"fill", source:"nw-buildings-source", minzoom:CUTOVER,
-        layout: { visibility:map.getLayoutProperty(ORIGINAL,"visibility") || "visible" },
-        filter:["==",["get","renderHeightM"],0],
-        paint:{"fill-color":"#ded7cb","fill-outline-color":"#978c7e","fill-opacity":.86}
-      },LAYER);
-    }
     // The original layer remains the stable vector-tile hit target and fallback.
     map.setPaintProperty(ORIGINAL,"fill-extrusion-opacity",["step",["zoom"],1,CUTOVER,0]);
     if (!options.exportOnly) {
-      document.body.dataset.nwRoofModels=String(model.report.length);
+      document.body.dataset.nwRoofModels=String(model.picks.length);
     }
     map.triggerRepaint();
   } catch(e) {
     if(map.getLayer(ORIGINAL))map.setPaintProperty(ORIGINAL,"fill-extrusion-opacity",1);
     if(map.getLayer(LAYER))map.removeLayer(LAYER);
-    if(map.getLayer("nw-unknown-outlines"))map.removeLayer("nw-unknown-outlines");
     throw e;
   }
 }

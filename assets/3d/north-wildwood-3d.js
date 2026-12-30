@@ -885,7 +885,6 @@
     }
     setVisibility("nw-3d-buildings", shouldRender);
     setVisibility("nw-2d-buildings", showFootprints);
-    setVisibility("nw-unknown-outlines", shouldRender);
     document.body.dataset.map3dBuildingVisibility = shouldRender
       ? "pitched-3d"
       : showFootprints ? "flat-2d" : "disabled";
@@ -1697,11 +1696,13 @@
                 // A vector-only polygon has its own stable key but no NSI identity.
                 roofModelId: String(feature.id || properties.footprintId || ""),
                 renderStories: stories,
+                // Only the drawing layers use infill. Keep measured heights and flood inputs separate.
+                visualInfillM: lidarModel && !hasRoof ? TOWN_CONFIG.structures.roofSurfaces?.infill?.[feature.id]?.[0] : undefined,
                 renderHeightM: Number(renderHeightM.toFixed(3)),
                 renderHeightFt: hasRoof && Number.isFinite(properties.calculatedHeightFt) &&
                   Math.abs(properties.calculatedHeightFt - renderHeightM / 0.3048) < 0.051
                   ? properties.calculatedHeightFt : renderHeightM > 0 ? Number((renderHeightM / 0.3048).toFixed(1)) : null,
-                renderHeightSource: hasRoof ? properties.heightSource : lidarModel ? "Unresolved • outline only"
+                renderHeightSource: hasRoof ? properties.heightSource : lidarModel ? "Unresolved"
                   : tagged ? "OpenStreetMap tagged height" : "Legacy story estimate",
                 visualGroundNavd88Ft: hasRoof ? Number((properties.lidarGroundM / 0.3048).toFixed(2))
                   : Number(visualGround.values[sourceIndex].value.toFixed(2)),
@@ -1722,7 +1723,7 @@
               visualGroundNearestDerivedCount: visualGround.derivedCount,
               visualGroundMedianFallbackCount: visualGround.medianCount,
               renderHeightModel: payload?.metadata?.schema === "north-wildwood-3d-buildings-v3"
-                ? "LiDAR upper roof above local ground. Missing measurements remain flat. Display scale follows the terrain."
+                ? "LiDAR upper roof above local ground. Unmeasured structures use separate display geometry. Display scale follows the terrain."
                 : "Legacy building height estimates"
             }),
             features: sanitizedFeatures
@@ -1778,14 +1779,15 @@
         if (!exportOnly) document.body.dataset.nwRoofModels = "fallback";
         console.warn("Using the height layer while detailed roofs are unavailable.", error);
       });
-    job.then(function () { if (current() && target.getLayer("nw-measured-roofs")) roofRequests.delete(target); });
+    // Release failed requests too, so the next map move can recover the facades.
+    job.then(function () { if (roofRequests.get(target) === job) roofRequests.delete(target); });
     roofRequests.set(target, job);
     return job;
   }
 
   function checkRoofDetail() {
     var target = glMap;
-    if (!target || !buildingData || !glStyleReady || target.getZoom() < FLOOD_DEPTH_DETAIL_MIN_ZOOM ||
+    if (!target || !buildingData || !glStyleReady || target.getZoom() < FLOOD_DEPTH_DETAIL_MIN_ZOOM - 1 ||
         target.getPitch() <= 10 || !layerVisible("buildingsToggle", false) || !target.getLayer("nw-3d-buildings")) return;
     attachRoofSurfaces(target, buildingData, false, function () {
       return target === glMap && glStyleReady;
@@ -1819,7 +1821,11 @@
       glMap.addSource("nw-buildings-source", {
         type: "geojson",
         data: Object.assign({}, payload, {
-          features: payload.features.filter(function (feature) { return !feature.properties.sameRoofAs; })
+          features: payload.features.filter(function (feature) { return !feature.properties.sameRoofAs; }).map(function (feature) {
+            var p = feature.properties;
+            if (!p.visualInfillM) return feature;
+            return Object.assign({}, feature, { properties: Object.assign({}, p, { renderHeightM: p.visualInfillM }) });
+          })
         }),
         generateId: true,
         // Tile to street scale before overscaling. The old zoom-16 buckets

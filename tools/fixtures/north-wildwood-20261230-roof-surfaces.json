@@ -5,46 +5,61 @@
     {
       "source": "assets/3d/north-wildwood-3d.js",
       "beforeSha256": "10e5ff090c1a507bbe85bfa92841a821c9e755c3c08a6f1cf672a334c98159c4",
-      "afterSha256": "2f7e53a1980cdb36f040679d4b507888401213b18f9d8c55dfdfe9b3ad45b96b",
+      "afterSha256": "698672eba3dd53da2b83ac8ed25f7f79356de6dbd2b00ca27b64bd42fcd8af07",
       "edits": [
         [
-          40672,
-          40728,
+          79186,
+          79422,
           ""
         ],
         [
-          82905,
-          84650,
+          79891,
+          79891,
+          " • outline only"
+        ],
+        [
+          81229,
+          81280,
+          "Missing measurements remain flat"
+        ],
+        [
+          83087,
+          84901,
           ""
         ],
         [
-          88960,
-          89037,
+          86117,
+          86366,
           ""
         ],
         [
-          89593,
-          89593,
+          89460,
+          89537,
+          ""
+        ],
+        [
+          90093,
+          90093,
           "      (typeof buildRoofDimensionsHtml === \"function\" ? buildRoofDimensionsHtml(p) : \"\") +\n"
         ],
         [
-          102474,
-          104099,
+          102974,
+          104599,
           ""
         ],
         [
-          105223,
-          105223,
+          105723,
+          105723,
           ",\n                selectedBuilding.feature.properties"
         ],
         [
-          114961,
-          115024,
+          115461,
+          115524,
           ""
         ],
         [
-          145369,
-          145500,
+          145869,
+          146000,
           ""
         ]
       ]
@@ -147,11 +162,11 @@
     {
       "source": "tools/app/town-profile.json",
       "beforeSha256": "a6e31bd402ed3f77a8e797225ac0504fc2853208d1871e3b5f70393e5915b78f",
-      "afterSha256": "a57f38880b1505d72a79c4c5b77a5b2748a0f34471d76bab74052c6e47b43d37",
+      "afterSha256": "dddc719d507ceb933e614a8f941a7ac0e18def7bd79c63f51f3bdaf263acfd32",
       "edits": [
         [
           7941,
-          8194,
+          22865,
           ""
         ]
       ]
@@ -159,31 +174,31 @@
     {
       "source": "index.html",
       "beforeSha256": "57c7432796cc8ac1c5595d08b8e2abb3342b7fee90e010d7790e27fa475c3987",
-      "afterSha256": "4069f7b325a28059bed5fdbbe14b8324e8ed24a9ccdb9b1248e1af1075b3a61e",
+      "afterSha256": "e1abdc97ddfb552485aafb83ff91f2255f72e7037e983a5780322a59a2b3b79d",
       "edits": [
         [
           6420,
-          6628,
+          18578,
           ""
         ],
         [
-          42788,
-          42804,
+          54738,
+          54754,
           "9aec43ea3ec1d121"
         ],
         [
-          73436,
-          73452,
+          85386,
+          85402,
           "9aec43ea3ec1d121"
         ],
         [
-          118836,
-          118852,
+          130786,
+          130802,
           "58b221dca65e07be"
         ],
         [
-          119146,
-          119162,
+          131096,
+          131112,
           "10e5ff090c1a507b"
         ]
       ]

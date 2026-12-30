@@ -208,7 +208,7 @@
       for (const id of Object.keys(sources)) {
         if (liveSource(id)) delete sources[id];
       }
-      style.layers = style.layers.filter(layer => layer && layer.type !== "custom" && layer.id !== "nw-unknown-outlines" &&
+      style.layers = style.layers.filter(layer => layer && layer.type !== "custom" &&
         !layer.id.startsWith("nw-flood-") && !liveSource(layer.source));
       style.transition = { duration: 0, delay: 0 };
       sources["nw-terrain"] ||= { type: "raster-dem", url: TERRAIN_TILEJSON_URL, maxzoom: 16, tileSize: 512 };
@@ -271,7 +271,7 @@
         sources["nw-buildings-source"] = { ...buildingsSource, data: {
           type: "FeatureCollection",
           features: buildingsSource.data.features.filter(f => !f.properties?.sameRoofAs).map(({ geometry, properties }) => ({
-            type: "Feature", geometry, properties: { renderHeightM: properties?.renderHeightM }
+            type: "Feature", geometry, properties: { renderHeightM: properties?.visualInfillM || properties?.renderHeightM }
           }))
         } };
       }
