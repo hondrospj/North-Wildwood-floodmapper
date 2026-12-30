@@ -31,9 +31,9 @@ concurrency:
   cancel-in-progress: false
 jobs:
   refresh-data:
-    # A manually dispatched caller also honors the switch. Only a direct
-    # dispatch of this publisher offers the explicit one-time override.
-    if: github.ref == 'refs/heads/main' && (inputs.dry_run || inputs.override_publication_pause || vars.SHORELYSAFE_DATA_PUBLICATION_ENABLED == 'true')
+    # A one-time data override still requires the destination opt-in.
+    # Only Cup A Joe requires this opt-in. Pages and data generation run independently.
+    if: vars.SHORELYSAFE_CUPAJOE_PUBLISH_ENABLED == 'true' && (github.ref == 'refs/heads/main' && (inputs.dry_run || inputs.override_publication_pause || vars.SHORELYSAFE_DATA_PUBLICATION_ENABLED == 'true'))
 
     runs-on: ubuntu-latest
     timeout-minutes: 30
