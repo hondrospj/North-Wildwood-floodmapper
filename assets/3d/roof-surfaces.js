@@ -1,4 +1,4 @@
-import { buildLandmarks, atlasSize } from "./landmarks.js?v=ce4a31f9a40f88e1";
+import { buildLandmarks, atlasSize } from "./landmarks.js?v=b12079cd4eff1990";
 import { landmarkMaterial } from "./landmark-facades.js?v=ef2b3cd0a7239dae";
 
 // North Wildwood, NJ. Reconstructed roof planes are tied to the verified

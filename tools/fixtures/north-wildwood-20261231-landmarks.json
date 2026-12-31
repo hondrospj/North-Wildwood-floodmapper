@@ -37,7 +37,7 @@
     {
       "source": "assets/3d/roof-surfaces.js",
       "beforeSha256": "ee72c71a2b652853d8e4b374e89a8ff994be75c685e8ec8550cff0b54418eb0a",
-      "afterSha256": "77a1e29c4a6c4abce1fa0097f1f97dfffa8be1c5b851281ba2839b6358484794",
+      "afterSha256": "422714fbdff263fb41a21bc6669a9428065e2c0ddeb8a18357eadac00d48b0f7",
       "edits": [
         [
           0,
@@ -164,7 +164,7 @@
     {
       "source": "tools/app/town-profile.json",
       "beforeSha256": "75ecae06fafc57854ed629bf0ffcfb92073ca043077499c31670f52de2611d2d",
-      "afterSha256": "212bcd461cc686056a64e1e862888c34cdc7fde78a34c90c36b4544ec95d2326",
+      "afterSha256": "53cebcef8f08d1c2455e04afe0dffc1a0c195ed8a848892c7a43958bd464468b",
       "edits": [
         [
           8015,
@@ -176,7 +176,7 @@
     {
       "source": "index.html",
       "beforeSha256": "384b426a264e66e8ee6d507ff4f0c896ba0ec9c0c3959abcc02c761cc20a997d",
-      "afterSha256": "d353334cbb64b313644708e599a8fab707be119a03d44b1eaae80ae6067ab630",
+      "afterSha256": "981d1b60089430efff7bbac1edb68fdecacaa75b692d203ac9ab469e49bc5016",
       "edits": [
         [
           6476,
@@ -194,8 +194,8 @@
     },
     {
       "source": "assets/3d/landmarks.js",
-      "sha256": "ce4a31f9a40f88e1110193d5d6458b0380a183094e4455e16467fcddfad1b0ff",
-      "bytes": 44649
+      "sha256": "b12079cd4eff19909f887525df669ad0e25f8185c56bd49fd5935c506d401829",
+      "bytes": 45065
     }
   ]
 }

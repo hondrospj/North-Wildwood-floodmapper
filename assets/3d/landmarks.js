@@ -156,7 +156,9 @@ function structure(key, atlas) {
     const p=[...point(m,n,hip/l),peak], q=[...point(n,m,hip/l),peak];
     plane([a,d,q,p],cap,0);
     plane([b,c,q,p],cap,0);
-    for (const [s,t,u] of [[a,b,p],[c,d,q]]) {
+    for (const [s,t,u,side] of [[a,b,p,across?1:0],[c,d,q,across?3:2]]) {
+      // An end joined to a taller wing has no exposed gable triangle.
+      if (!hip && Array.isArray(walls) && walls[side]===null) continue;
       if(hip)plane([s,t,u],cap,0);
       else if(end[0]==="#")plane([s,t,u],end);
       else {
@@ -269,16 +271,21 @@ const designs = {
       }
     }
   },
-  police({block,bar,awning}){
+  police({block,bar,awning,wall,plane}){
     const h=4.44, single=bays("civic",6);
-    block(-23.68,-3.18,14.46,19.92,h,[bays("civic",11),null,bays("civic",10),single],roof);
-    block(14.46,-15.84,30.81,11.74,h,[bays("civic",4),
+    block(-23.68,-3.18,18.92,19.92,h,[bays("civic",12),null,bays("civic",12),single],roof);
+    block(18.92,-15.84,30.81,11.74,h,[bays("civic",3),
       course(row("civic","civic","civic","police","policeDoor","civic","civic","civic")),
       null,bays("civic",8)],roof);
-    block(14.46,11.74,28.83,19.92,h,[null,bays("civic",2),bays("civic",4),null],roof);
+    block(18.92,11.74,28.83,19.92,h,[null,bays("civic",2),bays("civic",3),null],roof);
     block(1.45,19.92,14.46,23.52,h,[null,"civic",bays("civic",4),"civic"],roof);
     block(13.58,3.06,27.5,11.39,5.68,"#b7aba0",concrete,h);
-    block(11.14,-15.1,14.46,-3.18,3.45,[brick,null,null,bays("civic",4)],felt);
+    // The low wing steps back diagonally to leave the passage beside City Hall.
+    block(14.7,-15.11,18.92,-9.13,3.49,["civic",null,null,bays("civic",2)],felt);
+    const a=[14.7,-9.13], b=[18.92,-9.13], c=[18.92,-3.18], d=[10.48,-3.18];
+    plane([[...a,3.49],[...b,3.49],[...c,3.61],[...d,3.61]],felt,0);
+    wall(d,a,0,3.61,bays("civic",2),3.49);
+    wall(d,a,-5,0,concrete);
     awning(30,-5.9,30.81,1.82,1,3.48,1.54,.49,"#314f73",ivory);
     for(const y of [-5.73,1.60])bar(32.04,y,32.24,y+.19,0,2.95,limestone);
   },
@@ -508,14 +515,14 @@ const designs = {
     block(18.31,-15.12,27,-3.41,[5.51,4.06,4.06,5.51],[null,bays("chapel",5),bays("chapel",2),bays("chapel",4)],blue);
     gable(-.2,-24.59,27,-15.12,6.94,9.24,[bays("parish",7,2),bays("parish",2,2),bays("parish",7,2),shake],felt,true,shake);
     gable(-16.47,-24.59,-.2,-17.12,4.03,7.19,[bays("parish",4),null,bays("parish",4),bays("parish",2)],blue,true,shake);
-    gable(-10.47,-50.85,9.12,-24.59,4,7.82,[bays("parish",4),bays("parish",7),null,bays("parish",7)],blue,false,shake);
+    gable(-10.47,-50.85,9.12,-24.51,4,7.82,[bays("parish",4),bays("parish",7),shake,bays("parish",7)],blue,false,shake);
     cross(12.37,17.14,4.31,2.95);
   },
   chapel({gable,block,drum,bar,cross}) {
     const red="#994f3d";
     gable(-1.74,-6.63,8.83,30.26,4.84,7.84,
       ["methodist",bays("methodist",9),"methodistGate",bays("methodist",9)],slate,false,red);
-    gable(-9.55,-6.63,3.47,3.53,4.54,6.92,[bays("methodist",2),null,bays("methodist",2),bays("methodist",3)],slate,true,red);
+    gable(-9.55,-6.45,3.47,3.53,4.54,6.92,[bays("methodist",2),null,bays("methodist",2),bays("methodist",3)],slate,true,red);
     gable(-1.72,4.68,11.11,16.48,4.6,7.79,
       [bays("methodist",2),bays("methodist",3),bays("methodist",2),null],slate,true,red);
     block(2.51,28.82,4.47,30.64,9.38,"steeple",ivory,6.32);
@@ -524,15 +531,14 @@ const designs = {
     cross(3.51,30.31,4.93,1.84,ivory);
     for(const x of [-1.72,8.67])bar(x-.12,30.26,x+.12,30.37,.14,4.86,limestone);
   },
-  king({gable,block,cross}) {
+  king({gable,cross}) {
     const wood="#e2decf";
     gable(-13.19,-21.82,2.48,-4.63,3.71,6.7,
       [course(["chapel","churchDoor","chapel"]),bays("chapel",4),null,bays("chapel",4)],slate,false,wood);
     gable(-13.19,-4.63,6.18,6.01,3.72,7.28,
       [wood,bays("chapel",3),wood,bays("chapel",3)],slate,false,wood);
     gable(-8.82,6.01,6.18,16.52,3.61,6.37,[null,bays("chapel",3),bays("chapel",4),bays("chapel",3)],slate,false,wood);
-    gable(2.49,-19.45,11.53,-10.81,5.83,7.91,
-      [bays("parish",2,2),bays("parish",2,2),bays("parish",2,2),null],felt,false,wood,3.9);
+    // The freestanding building to the south has its own roof and click ID.
     cross(-5.35,-21.93,5.03,1.81,bronze);
   },
   pub({block,gable,bar,awning}) {
@@ -738,7 +744,7 @@ const designs = {
       const a=mix(-18.64,.09,i/10),b=mix(-18.64,.09,(i+1)/10);
       const z=t=>8.5-2.58*(1-t/5)**2;
       plane([[15.42,a,z(i)],[34.7,a,z(i)],[34.7,b,z(i+1)],[15.42,b,z(i+1)]],steel,0);
-      for(const x of [15.42,34.7])wall([x,a],[x,b],5.91,z(i),cream,z(i+1));
+      for(const x of [15.42,34.7])wall([x,a],[x,b],5.92,z(i),cream,z(i+1));
     }
     // Diagonal Boardwalk frontage. Both shop bays and marquee use this line.
     const f=x=>31.26-(x+26.28)*.445;
