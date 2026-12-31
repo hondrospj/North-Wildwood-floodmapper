@@ -9,6 +9,7 @@ import numpy as np
 import shapely as s
 from pyproj import Geod
 from scipy.spatial import ConvexHull
+from site_floor import apply_site_floor
 from shapely.geometry import shape
 
 geod = Geod(ellps="WGS84")
@@ -41,7 +42,9 @@ def validate(src, updated, boundary):
             p["footprintId"] == f["id"]
             or (not p["footprintId"] and f["id"].startswith("vector-"))
         )
-        for k, v in o["properties"].items():
+        original_fields = o["properties"].copy()
+        apply_site_floor(original_fields)
+        for k, v in original_fields.items():
             if k not in (
                 "heightSource",
                 "calculatedHeightFt",

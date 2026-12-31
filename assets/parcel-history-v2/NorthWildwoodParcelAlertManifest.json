@@ -6,7 +6,7 @@
   "historicStartDate": "2007-10-01",
   "historicEndDate": "2026-08-15",
   "cdfBytes": 1328449,
-  "parcelGeoJsonBytes": 7491591,
+  "parcelGeoJsonBytes": 7491619,
   "parcelBoundaryPngBytes": 799006,
   "floodDefinition": {
     "comparison": "strictlyGreaterThan",
@@ -36,7 +36,7 @@
     "matchedParcelCount": 3699,
     "matchedResidentialParcelCount": 3561,
     "unmatchedStructureCount": 0,
-    "structureGeoJsonBytes": 2746111,
+    "structureGeoJsonBytes": 2746088,
     "generatedUtc": "2026-08-16T20:52:33Z"
   }
 }

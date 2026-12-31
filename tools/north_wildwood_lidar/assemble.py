@@ -12,6 +12,7 @@ import shapely as s
 from shapely.geometry import mapping, shape
 
 from decision import supported
+from site_floor import apply_site_floor
 from measure import frame
 from tiles import ORIGIN, project, read
 
@@ -221,6 +222,7 @@ def build(source, cache, repo, out, audit):
             roofPointCount=m.get("n", 0),
             roofCoveragePct=round(100 * m["coverage"], 1) if y else None,
         )
+        apply_site_floor(p)
         geoms.append(method)
         quality.append(y)
         reasons.extend(flags)

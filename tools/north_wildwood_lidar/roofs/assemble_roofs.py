@@ -131,7 +131,7 @@ def run(source, work, repo):
     incoming = source.read_bytes()
     assert (
         hashlib.sha256(incoming).hexdigest()
-        == "e029f07d1d40ad96c0a4ba786c2c4482269fc54f0770fe3a9e828566960293e2"
+        == "bf17163227bed7087e71df6dd4e9177241da7597343546f8f189483f4553fdbf"
     )
     d, polys = read(source)
     tree = sh.STRtree(polys)

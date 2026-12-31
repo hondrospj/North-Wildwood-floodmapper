@@ -22,7 +22,7 @@ def reconstruct(points, work, ortho):
     source = ROOT / "assets/3d/NorthWildwoodBuildings3D.geojson"
     if (
         hashlib.sha256(source.read_bytes()).hexdigest()
-        != "e029f07d1d40ad96c0a4ba786c2c4482269fc54f0770fe3a9e828566960293e2"
+        != "bf17163227bed7087e71df6dd4e9177241da7597343546f8f189483f4553fdbf"
     ):
         raise ValueError("Use the matching inventory version")
     work.mkdir(parents=True)

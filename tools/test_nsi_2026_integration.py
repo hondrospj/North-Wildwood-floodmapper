@@ -49,11 +49,18 @@ def main() -> None:
             math.isclose(first_floor, local_ground + foundation_height, abs_tol=0.011),
             f"First-floor formula failed for {footprint_id}",
         )
-        require(properties.get("method") == "localLiDARGroundPlusNSIFoundationHeight", "Unexpected floor method")
+        gym = footprint_id == "34009_63710"
+        method = "siteSpecifiedFirstFloorNavd88" if gym else "localLiDARGroundPlusNSIFoundationHeight"
+        require(properties.get("method") == method, "Unexpected floor method")
+        if gym:
+            require(properties["parcelId"] == "0507_210_3" and properties["address"] == "1003 NEW JERSEY AVE", "Wrong gym parcel")
+            require((local_ground, foundation_height, first_floor) == (4.76, 0.74, 5.50), "Wrong gym floor")
+            require(properties["nsiFoundationHeightFt"] == 0.25 and properties["nsiFirstFloorNavd88Ft"] == 5.04, "Lost original NSI data")
         require(int(properties.get("parcelMatchCount") or 0) >= 1, "Structure was not joined to a parcel")
         if properties.get("buildingId"):
             building_id_count += 1
 
+    require("34009_63710" in footprint_ids, "Missing 1003 New Jersey Avenue")
     require(building_id_count >= 3700, "NSI UBID coverage unexpectedly fell below 3,700 footprints")
     elevation_grid = cdf.get("elevationGridFtNavd88") or []
     historic_counts = cdf.get("historicFloodEventCountByElevation") or []
@@ -74,8 +81,13 @@ def main() -> None:
             properties.get("nsi2026HistoricFirstFloorExceedanceCount") == historic_counts[index],
             "Parcel NSI historic count does not match the CDF grid",
         )
+        gym = properties["parcelId"] == "0507_210_3"
+        if gym:
+            require(properties["nsi2026FootprintId"] == "34009_63710", "Gym footprint mismatch")
+            require(floor == properties["nsi2026ModelElevationNavd88Ft"] == elevation_grid[index] == 5.5, "Gym projection mismatch")
+            require(properties["nsi2026LocalGroundNavd88Ft"] + properties["nsi2026FoundationHeightFt"] == 5.5, "Gym rise mismatch")
         require(
-            properties.get("nsi2026Method") == "localLiDARGroundPlusNSIFoundationHeight",
+            properties.get("nsi2026Method") == ("siteSpecifiedFirstFloorNavd88" if gym else "localLiDARGroundPlusNSIFoundationHeight"),
             "Parcel floor method is missing",
         )
         require("historicFloodEventCount" in properties, "Original parcel-ground history was removed")

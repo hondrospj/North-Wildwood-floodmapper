@@ -25,7 +25,8 @@ def build():
         area = p["footprintSqFt"]
         use = (p.get("occupancyType") or "")[:3]
         floors = int(p.get("stories") or 1) if use else 0
-        base = (p.get("foundationHeightFt") or 0) * .3048
+        # Floor corrections must not change the reference sample for other roofs.
+        base = (p.get("nsiFoundationHeightFt", p.get("foundationHeightFt")) or 0) * .3048
         group = (use, floors, not use and area < 230)
         if p["calculatedHeightM"]:
             if not p.get("heightReview"):

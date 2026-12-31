@@ -22,6 +22,7 @@ from pathlib import Path
 from osgeo import ogr
 
 from build_parcel_alerts import DemSampler, model_elevation_record
+from north_wildwood_lidar.site_floor import apply_site_floor
 
 
 NSI_STRUCTURES_URL = "https://nsi.sec.usace.army.mil/nsiapi/structures?fmt=fc"
@@ -242,6 +243,9 @@ def clip_and_model_structures(
             }
         )
 
+    for feature in structures:
+        apply_site_floor(feature["properties"])
+
     first_floors = [feature["properties"]["modeledFirstFloorNavd88Ft"] for feature in structures]
     foundation_counts = Counter(feature["properties"]["foundationType"] or "unknown" for feature in structures)
     metadata = {
@@ -309,6 +313,8 @@ def augment_parcels(parcel_payload: dict, structures: list[dict], cdf: dict) -> 
         )
         structure["properties"]["parcelId"] = labeled_parcel.get("parcelId")
         structure["properties"]["address"] = labeled_parcel.get("address")
+        if "nsiFoundationHeightFt" in structure["properties"] and structure["properties"]["parcelId"] != "0507_210_3":
+            raise ValueError("Unexpected property for the gym floor correction")
         for index in containing:
             matches[index].append(structure)
 
@@ -352,9 +358,12 @@ def augment_parcels(parcel_payload: dict, structures: list[dict], cdf: dict) -> 
                 "nsi2026ModelElevationNavd88Ft": model_elevation,
                 "nsi2026ModelElevationIndex": model_index,
                 "nsi2026HistoricFirstFloorExceedanceCount": historic_count,
-                "nsi2026Method": "localLiDARGroundPlusNSIFoundationHeight",
+                "nsi2026Method": structure_properties["method"],
             }
         )
+
+        if "nsiFoundationHeightFt" in structure_properties:
+            properties["nsi2026SourceFoundationHeightFt"] = structure_properties["nsiFoundationHeightFt"]
 
     metadata = parcel_payload.setdefault("metadata", {})
     metadata["nsi2026"] = {
