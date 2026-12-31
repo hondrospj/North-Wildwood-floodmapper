@@ -1,0 +1,233 @@
+{
+  "schemaVersion": 1,
+  "baselineCommit": "7b94f1fe9491fb3bc60f57cacb32d4888317d6cc",
+  "files": [
+    {
+      "source": "assets/3d/building-elevation.js",
+      "beforeSha256": "45fb324baf20362e8a464a3563e3028b15f00730a3e119f12df426df3e925acc",
+      "afterSha256": "71dd9bad81f177876c6f980841dcb8c3904dccc6ea6874175a7c5e344d50eba6",
+      "edits": [
+        [
+          258,
+          266,
+          ""
+        ],
+        [
+          1430,
+          1446,
+          ""
+        ],
+        [
+          2072,
+          2079,
+          ""
+        ],
+        [
+          2472,
+          2543,
+          ""
+        ],
+        [
+          3027,
+          3314,
+          ""
+        ],
+        [
+          5729,
+          5741,
+          ""
+        ]
+      ]
+    },
+    {
+      "source": "assets/3d/roof-surfaces.js",
+      "beforeSha256": "76b7c6024ff057f25b1f1246366add952cc8f2d4aa588ed49debd4a5844d4540",
+      "afterSha256": "39325c706e4a626d5ee874e73a2a48622436f5971fe429293869f45635d2bbe3",
+      "edits": [
+        [
+          328,
+          4921,
+          ""
+        ],
+        [
+          8198,
+          8443,
+          "return {id,vertices:[...vertices.values()],faces}"
+        ],
+        [
+          14984,
+          15578,
+          "sill = Math.min(Math.max(0,Math.round(row.foundation * 30.48)), Math.max(0,eave-238));\n      const floors = Math.max(1, Math.min(Math.floor((eave-sill)/225), Math.round(row.stories || (eave-sill)/305"
+        ],
+        [
+          15859,
+          15864,
+          "t"
+        ],
+        [
+          16189,
+          16293,
+          ""
+        ],
+        [
+          17112,
+          22610,
+          ""
+        ],
+        [
+          23399,
+          23517,
+          "self.postMessage(model,[model.geometry,model.i"
+        ],
+        [
+          24748,
+          24773,
+          ""
+        ],
+        [
+          25387,
+          25415,
+          ""
+        ],
+        [
+          26067,
+          26495,
+          ""
+        ],
+        [
+          30862,
+          30869,
+          ""
+        ],
+        [
+          31030,
+          31070,
+          ""
+        ],
+        [
+          31136,
+          31143,
+          ""
+        ],
+        [
+          31710,
+          32495,
+          ""
+        ],
+        [
+          32922,
+          33037,
+          "indices,gl.STATIC_DRAW);\n      need(gl.getBufferParameter(gl.ELEMENT_ARRAY_BUFFER,gl.BUFFER_SIZE)===model.i"
+        ],
+        [
+          34505,
+          34785,
+          ""
+        ],
+        [
+          34992,
+          34997,
+          "r"
+        ],
+        [
+          35136,
+          35217,
+          ""
+        ]
+      ]
+    },
+    {
+      "source": "assets/app/runtime.js",
+      "beforeSha256": "7cd30340126b2a92901cedeb1ec19c1cefe1f4c6c950058909e9213bcf248094",
+      "afterSha256": "5ca9699f8ef0f13001c618a36551caf1c5e4f63402077eff4ff1f42f4a903539",
+      "edits": [
+        [
+          422622,
+          422929,
+          "return `${MONTH_NAMES[Number(parts.month) - 1]} ${Number(parts.day)}${year}, ${parts.hour}:${parts.minute} ${parts.dayPeriod || \"\"} ${parts.timeZoneName || \"ET\""
+        ],
+        [
+          424589,
+          424593,
+          "tru"
+        ],
+        [
+          425988,
+          426143,
+          ""
+        ],
+        [
+          426175,
+          426175,
+          "        const time = new Intl.DateTimeFormat(\"en-US\", {\n          timeZone: \"America/New_York\", hour: \"numeric\", minute: \"2-digit\", timeZoneName: \"short\"\n        }).format(est).replace(\":00\", \"\");\n"
+        ],
+        [
+          426289,
+          426344,
+          "const minuteText = parts.minute === \"00\" ? \"\" : `:${parts.minute}`;\n      return `${parts.weekday} ${Number(parts.day)} · ${parts.hour}${minuteText} ${parts.dayPeriod || \"\""
+        ]
+      ]
+    },
+    {
+      "source": "tools/app/runtime/18-flood-frame-rendering.js",
+      "beforeSha256": "343588194b448c1cb1df1fbe1031fde904cb56fcd5c57f92352f819a0b2a280e",
+      "afterSha256": "2e401583ff56dcfb7b0b1d0e11d09b5586542260e33009dc0b13f2a1111000bc",
+      "edits": [
+        [
+          8034,
+          8341,
+          "return `${MONTH_NAMES[Number(parts.month) - 1]} ${Number(parts.day)}${year}, ${parts.hour}:${parts.minute} ${parts.dayPeriod || \"\"} ${parts.timeZoneName || \"ET\""
+        ],
+        [
+          10001,
+          10005,
+          "tru"
+        ],
+        [
+          11400,
+          11555,
+          ""
+        ],
+        [
+          11587,
+          11587,
+          "        const time = new Intl.DateTimeFormat(\"en-US\", {\n          timeZone: \"America/New_York\", hour: \"numeric\", minute: \"2-digit\", timeZoneName: \"short\"\n        }).format(est).replace(\":00\", \"\");\n"
+        ],
+        [
+          11701,
+          11756,
+          "const minuteText = parts.minute === \"00\" ? \"\" : `:${parts.minute}`;\n      return `${parts.weekday} ${Number(parts.day)} · ${parts.hour}${minuteText} ${parts.dayPeriod || \"\""
+        ]
+      ]
+    },
+    {
+      "source": "tools/app/town-profile.json",
+      "beforeSha256": "3fa3f9faffcc1aec432f1f2f4dcaa8664410f02ac69ed1dc54397c8e2cf3078e",
+      "afterSha256": "58b153b60083dfeb7371e60fd7680a40aa55f1ab4f07e0a5bd0e1834fae7d21b",
+      "edits": [
+        [
+          8015,
+          10725,
+          "76b7c6024ff057f2\",\n        \"elevation\": \"./assets/3d/building-elevation.js?v=45fb324baf20362e\""
+        ]
+      ]
+    },
+    {
+      "source": "index.html",
+      "beforeSha256": "ff944659582859c1495e1404a2cca469c3c6a3113f889bbb5fc6f77f7969dec0",
+      "afterSha256": "57be006a74d3cb4be24fe1cc8ba06eca73b7fa6edba4015f58e141a6a56da388",
+      "edits": [
+        [
+          6476,
+          8425,
+          "76b7c6024ff057f2\",\"elevation\":\"./assets/3d/building-elevation.js?v=45fb324baf20362e\""
+        ],
+        [
+          132718,
+          132734,
+          "7cd30340126b2a92"
+        ]
+      ]
+    }
+  ]
+}

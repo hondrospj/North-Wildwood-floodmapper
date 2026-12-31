@@ -160,6 +160,23 @@ function restoreReleaseBytes(bytes, entry, scope) {
   return restored;
 }
 
+const FACADES_PATH = "tools/fixtures/north-wildwood-20261231-facades.json";
+const priorFacadesSnapshot = Boolean(process.env.NWW_PARITY_ROOT) && process.argv.includes("--prior-facades-snapshot");
+const facadesText = fs.readFileSync(localPath(FACADES_PATH));
+assert.equal(hashReleaseBytes(facadesText), "fce888cabb9de4a0fa3fcd94b5252ffd973cd325a6db402d79d9fb5af54b0cbb", "Retain the facades inverse");
+const facades = JSON.parse(facadesText);
+assert.equal(facades.schemaVersion, 1);
+assert.equal(facades.baselineCommit, "7b94f1fe9491fb3bc60f57cacb32d4888317d6cc");
+const facadesFiles = new Map(facades.files.map(entry => [entry.source, entry]));
+function readBeforeFacades(relative) {
+  const bytes = fs.readFileSync(localPath(relative));
+  const entry = facadesFiles.get(relative);
+  return priorFacadesSnapshot || !entry ? bytes : restoreReleaseBytes(bytes, entry, "facades");
+}
+if (!priorFacadesSnapshot) {
+  for (const entry of facades.files) readBeforeFacades(entry.source);
+}
+
 const BUILDING_ELEVATION_PATH = "tools/fixtures/north-wildwood-20261231-building-elevation.json";
 const priorBuildingElevationSnapshot = Boolean(process.env.NWW_PARITY_ROOT) && process.argv.includes("--prior-building-elevation-snapshot");
 const buildingElevationText = fs.readFileSync(localPath(BUILDING_ELEVATION_PATH));
@@ -169,14 +186,14 @@ assert.equal(buildingElevation.schemaVersion, 1);
 assert.equal(buildingElevation.baselineCommit, "49059b61e1dd20ca68a99cc78123211a09037f5e");
 const buildingElevationFiles = new Map(buildingElevation.files.map(entry => [entry.source, entry]));
 function readBeforeBuildingElevation(relative) {
-  const bytes = fs.readFileSync(localPath(relative));
+  const bytes = readBeforeFacades(relative);
   const entry = buildingElevationFiles.get(relative);
   return priorBuildingElevationSnapshot || !entry ? bytes : restoreReleaseBytes(bytes, entry, "building elevation");
 }
 if (!priorBuildingElevationSnapshot) {
   for (const entry of buildingElevation.files) readBeforeBuildingElevation(entry.source);
   for (const asset of buildingElevation.added) {
-    const bytes = fs.readFileSync(localPath(asset.source));
+    const bytes = readBeforeFacades(asset.source);
     assert.equal(bytes.length, asset.bytes, asset.source);
     assert.equal(hashReleaseBytes(bytes), asset.sha256, asset.source);
   }
@@ -3340,6 +3357,7 @@ if (process.argv.includes("--self-test")) {
       SHARED_APP_PATH, ...sharedApp.files.map(file => file.source), ...sharedApp.added.map(file => file.source),
       FIRST_MAP_PAINT_PATH, ...firstMapPaint.files.map(file => file.source), ...firstMapPaint.added.map(file => file.source),
       DATA_DELIVERY_PATH, ...dataDelivery.files.map(file => file.source), ...dataDelivery.added.map(file => file.source),
+      FACADES_PATH, ...facades.files.map(file => file.source),
       BUILDING_ELEVATION_PATH, ...buildingElevation.files.map(file => file.source), ...buildingElevation.added.map(file => file.source),
       ROOF_SURFACES_PATH, ...roofSurfaces.files.map(file => file.source),
       LIDAR_ROOFS_PATH, ...lidarRoofs.files.map(file => file.source),
@@ -3390,7 +3408,8 @@ if (process.argv.includes("--self-test")) {
     const runRelease = (args = []) => spawnSync(process.execPath, [fileURLToPath(import.meta.url), ...args], {
       env: { ...process.env, NWW_PARITY_ROOT: scratch }, encoding: "utf8"
     });
-    const runBeforeBuildingElevation = (args = []) => runRelease(["--prior-building-elevation-snapshot", ...args]);
+    const runBeforeFacades = (args = []) => runRelease(["--prior-facades-snapshot", ...args]);
+    const runBeforeBuildingElevation = (args = []) => runBeforeFacades(["--prior-building-elevation-snapshot", ...args]);
     const runBeforeRoofSurfaces = (args = []) => runBeforeBuildingElevation(["--prior-roof-surfaces-snapshot", ...args]);
     const runBeforeLidarRoofs = (args = []) => runBeforeRoofSurfaces(["--prior-lidar-roofs-snapshot", ...args]);
     const runBeforeStreetDepth = (args = []) => runBeforeLidarRoofs(["--prior-street-depth-snapshot", ...args]);
@@ -3445,12 +3464,21 @@ if (process.argv.includes("--self-test")) {
       }
     };
     assertMutationsRejected([
+      ["altered facades inverse", path.join(scratch, FACADES_PATH), Buffer.concat([facadesText, Buffer.from(" ")])],
+      ...facades.files.map(entry => {
+        const target = path.join(scratch, entry.source);
+        return ["unreviewed facades change in " + entry.source, target, Buffer.concat([fs.readFileSync(target), Buffer.from("\n")])];
+      })
+    ], runRelease);
+    for (const entry of facades.files) fs.writeFileSync(path.join(scratch, entry.source), readBeforeFacades(entry.source));
+    assert.equal(runBeforeFacades().status, 0, "The exact application before the facades must pass");
+    assertMutationsRejected([
       ["altered building elevation inverse", path.join(scratch, BUILDING_ELEVATION_PATH), Buffer.concat([buildingElevationText, Buffer.from(" ")])],
       ...[...buildingElevation.files, ...buildingElevation.added].map(entry => {
         const target = path.join(scratch, entry.source);
         return ["unreviewed building elevation change in " + entry.source, target, Buffer.concat([fs.readFileSync(target), Buffer.from("\n")])];
       })
-    ], runRelease);
+    ], runBeforeFacades);
     for (const entry of buildingElevation.files) fs.writeFileSync(path.join(scratch, entry.source), readBeforeBuildingElevation(entry.source));
     for (const file of buildingElevation.added) fs.unlinkSync(path.join(scratch, file.source));
     assert.equal(runBeforeBuildingElevation().status, 0, "The exact application before the building elevation must pass");

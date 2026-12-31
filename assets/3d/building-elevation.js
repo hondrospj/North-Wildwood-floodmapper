@@ -3,7 +3,7 @@
 const FT = 0.3048;
 const clamp = t => Math.max(0, Math.min(1, t));
 
-function project({ vertices, faces }) {
+function project({ vertices, faces, facade }) {
   // A length-weighted fourfold mean finds the building axes even where the
   // eaves have many small subdivisions. Show the short elevation and one side.
   let c = 0, s = 0;
@@ -29,7 +29,7 @@ function project({ vertices, faces }) {
   const extent = rotate(axis);
   if (extent.width > extent.length) axis += Math.PI/2;
   const aspect = Math.min(extent.width,extent.length) / Math.max(extent.width,extent.length);
-  const {left,near,width,length} = rotate(axis + Math.min(.31, .46*aspect));
+  const {left,near,width,length} = rotate(facade ? -.12 : axis + Math.min(.31, .46*aspect));
   // Oblique projection keeps the vertical scale exact. Water and ground use
   // the same recession, and the nearest corner sits on the car's baseline.
   const rise = Math.min(.084, 1.05/length);
@@ -44,7 +44,7 @@ function project({ vertices, faces }) {
 
 // The wall strip stores its original span and bay coordinates, including the
 // offset above the foundation. Match the map's four residential styles and shops.
-function material(a,b,c) {
+function material(a,b,c,facade) {
   const x=b.right-a.right, y=b.back-a.back, z=b.z-a.z;
   const X=c.right-a.right, Y=c.back-a.back, Z=c.z-a.z;
   const nx=y*Z-z*Y, ny=z*X-x*Z, nz=x*Y-y*X;
@@ -54,6 +54,7 @@ function material(a,b,c) {
     return { roof:true, light };
   }
   const light = .69 + .36*Math.abs(ny)/norm;
+  if (a.type>=128 && facade) return { light, facade, row:a.type-128 };
   const levels = (a.type-1)%24, style = Math.floor((a.type-1)/24);
   const spacing = [3.05,3.05,2.48,3.64,3.65][style];
   const bay = a.span/Math.max(1,Math.round((a.span-.35)/spacing));
@@ -65,7 +66,13 @@ function material(a,b,c) {
 function paint(bytes, offset, face, a, u, v, eave, z, water, resolution) {
   let {r,g,b} = a;
   let light = face.light;
-  if (!face.roof) {
+  if (face.facade) {
+    const {width,height,data} = face.facade;
+    const x = Math.round((width-1)*clamp(1-u/a.span));
+    const y = Math.round((height/3-1)*clamp(1-v/8))+face.row*(height/3);
+    const pixel = 4*(x+y*width);
+    r=data[pixel]; g=data[pixel+1]; b=data[pixel+2];
+  } else if (!face.roof) {
     const {levels,style,bay,w,h} = face;
     if (v < 0) {
       r=163; g=171; b=173;
@@ -117,7 +124,7 @@ export function elevation(mesh, depthFt) {
     const x=b.sx-a.sx, y=b.sy-a.sy, X=c.sx-a.sx, Y=c.sy-a.sy;
     const det=x*Y-y*X;
     if (Math.abs(det)<1e-6) continue;
-    const face = material(a,b,c);
+    const face = material(a,b,c,mesh.facade);
     const minX = Math.max(0,Math.floor(Math.min(a.sx,b.sx,c.sx)));
     const maxX = Math.min(w,Math.ceil(Math.max(a.sx,b.sx,c.sx)));
     const minY = Math.max(0,Math.floor(Math.min(a.sy,b.sy,c.sy)));

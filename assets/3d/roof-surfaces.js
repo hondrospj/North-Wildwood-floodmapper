@@ -7,6 +7,107 @@ const LAYER = "nw-measured-roofs";
 const ORIGINAL = "nw-3d-buildings";
 const STRIDE = 24;
 
+// Shore Fitness at 10th, 1003 New Jersey Avenue. The lengths are the original
+// footprint spans in centimetres, not the small strips used to fit the roof.
+// The 26.25 m return faces E 10th. Its mural has no repeating window bays.
+const GYM = "34009_63710";
+const GYM_FRONT = 128, GYM_MURAL = 129, GYM_SERVICE = 130;
+let gymAtlas;
+function gymMaterial() {
+  if (gymAtlas) return gymAtlas;
+  const canvas = document.createElement("canvas");
+  canvas.width = 1536;
+  canvas.height = 3 * 448;
+  const g = canvas.getContext("2d", {alpha:false});
+  const navy="#092b52", blue="#123f72", gold="#ffca29", ivory="#f5f4e8";
+  function panel(row, width) {
+    g.setTransform(canvas.width/width,0,0,56,0,448*row);
+    g.fillStyle = blue; g.fillRect(0,0,width,8);
+    for (let y=0;y<8;y+=.20) {
+      g.fillStyle="rgba(3,18,44,.17)"; g.fillRect(0,y,width,.013);
+      g.fillStyle="rgba(175,216,239,.08)"; g.fillRect(0,y+.013,width,.008);
+    }
+    g.fillStyle=navy; g.fillRect(0,7.72,width,.28);
+  }
+  function label(text,x,y,size,color,maxWidth) {
+    g.fillStyle=color; g.textAlign="center"; g.textBaseline="middle";
+    g.font="900 "+size*100+"px Arial, sans-serif";
+    g.save(); g.translate(x,y); g.scale(.01,.01);
+    g.fillText(text,0,0,maxWidth*100); g.restore();
+  }
+  function glazing(x,z,w,h,count,entry=false) {
+    const y=8-z-h;
+    g.fillStyle="#061a32";g.fillRect(x-.12,y-.12,w+.24,h+.28);
+    g.fillStyle="#cdd9dc";g.fillRect(x-.052,y-.052,w+.104,h+.104);
+    const pane=g.createLinearGradient(0,y,0,y+h);
+    pane.addColorStop(0,"#547e9c");pane.addColorStop(.38,"#30536c");pane.addColorStop(1,"#0a2336");
+    for (let i=0;i<count;i++) {
+      const left=x+w*i/count, span=w/count;
+      g.fillStyle="#132636";g.fillRect(left,y,span,h);
+      g.fillStyle=pane;g.fillRect(left+.035,y+.04,span-.07,h-.08);
+      g.fillStyle="#7894a0";g.fillRect(left,y,.022,h);
+      g.fillStyle="rgba(207,240,255,.13)";
+      g.beginPath();g.moveTo(left+.05,y+.07);g.lineTo(left+.74*span,y+.07);
+      g.lineTo(left+.28*span,y+h*.65);g.lineTo(left+.05,y+h*.72);g.fill();
+      if(entry) {
+        g.fillStyle=ivory;g.fillRect(left+(i ? .10 : span-.14),y+1.12,.04,.43);
+        g.fillStyle="#97aeb9";g.fillRect(left+.02,y+h-.17,span-.04,.15);
+      }
+    }
+    g.fillStyle="#152631";g.fillRect(x,y+(entry ? .46 : .34),w,.043);
+    g.fillStyle="#c9d6db";g.fillRect(x-.1,y+h,w+.2,.07);
+  }
+
+  // Glazing and trim are estimates. Keep the upper openings on the tall
+  // portion only, before the surveyed eave steps down from 7.1 to 5 m.
+  panel(0,24.60);
+  g.fillStyle=navy;g.fillRect(0,4.46,24.60,.63);
+  g.fillStyle=gold;g.fillRect(0,5.03,24.60,.052);
+  for (const x of [1.05,5.69,10.33]) {
+    glazing(x,.74,3.31,1.83,3); glazing(x,4.16,3.31,1.74,3);
+  }
+  g.fillStyle=navy;g.fillRect(14.63,3.53,4.72,4.47);
+  g.fillStyle=gold;g.fillRect(14.63,3.53,4.72,.085);
+  label("SHORE FITNESS",16.99,4.18,.55,ivory,4.24);
+  glazing(15.81,.06,2.36,2.68,2,true);
+  glazing(19.98,.72,1.93,1.85,2);
+  glazing(22.38,.06,1.15,2.6,1,true);
+  label("24/7",22.96,6.11,.28,ivory,.85);
+  g.fillStyle="#233445";g.fillRect(23.75,6.54,.16,.30);
+  g.fillStyle="#ffcf54";g.fillRect(23.77,6.56,.12,.05);
+
+  // Simplified painted side, laid out at the reported 85 by 21 feet.
+  panel(1,26.25);
+  g.fillStyle=navy;g.fillRect(.17,1.40,25.91,6.40);
+  label("RAISE THE BAR",10.62,2.70,1.95,gold,19.6);
+  const sunX=23.02, sunY=3.78;
+  g.fillStyle=gold;g.beginPath();g.arc(sunX,sunY,2.39,0,2*Math.PI);g.fill();
+  label("SHORE",sunX,sunY-.43,1.03,navy,3.93);
+  label("FITNESS",sunX,sunY+.50,.90,navy,4.0);
+  for(const [x,lean] of [[4.65,-.57],[7.23,.72],[10.28,-.41],[13.73,.56],[16.12,-.47]]) {
+    g.strokeStyle=ivory;g.lineWidth=.74;
+    g.beginPath();g.moveTo(x+lean,7.3);g.lineTo(x+lean*.15,5.38);g.lineTo(x,4.48);g.stroke();
+    g.fillStyle=gold;g.fillRect(x-.45,4.24,.9,.68);
+  }
+  g.fillStyle=ivory;g.fillRect(.8,4.40,19.6,.17);
+  for(const x of [1.38,18.58]) {
+    g.fillStyle=gold;g.fillRect(x,3.81,.64,1.37);
+    g.fillStyle=ivory;g.fillRect(x+.23,3.63,.19,1.75);
+  }
+  for(const x of [4.65,7.23,10.28,13.73,16.12]) {
+    for(let k=0;k<4;k++) {g.fillStyle=ivory;g.fillRect(x-.37+k*.2,4.18,.16,.48);}
+  }
+  for(const [y,color,phase] of [[6.03,"#51bed2",0],[6.53,"#167fae",1],[7.01,"#095886",2]]) {
+    g.fillStyle=color;g.beginPath();g.moveTo(.17,7.8);
+    for(let x=.17;x<=26.08;x+=.05)g.lineTo(x,y+.30*Math.sin(x*1.16+phase)+.14*Math.sin(2.32*x+phase));
+    g.lineTo(26.08,7.8);g.fill();
+  }
+  // Retain solid masonry on service walls rather than adding storefront glass.
+  panel(2,24);
+  gymAtlas=canvas;
+  return canvas;
+}
+
 function need(pass) {
   if (!pass) throw new Error("Invalid North Wildwood roof geometry");
 }
@@ -85,7 +186,12 @@ export function isolateBuilding(model, id) {
     if (a.type && b.z<0) b.eave = a.z-b.z;
     faces.push([a,b,c]);
   }
-  return {id,vertices:[...vertices.values()],faces};
+  const mesh = {id,vertices:[...vertices.values()],faces};
+  if (id===GYM && typeof document !== "undefined") {
+    const atlas = gymMaterial();
+    mesh.facade = atlas.getContext("2d").getImageData(0,0,atlas.width,atlas.height);
+  }
+  return mesh;
 }
 
 export async function selectedBuilding(config, payload, id) {
@@ -221,18 +327,25 @@ export function decode(buffer, inventory) {
       edgeHeights.sort((a,b)=>a-b);
       const eave = edgeHeights[Math.floor(edgeHeights.length * .24)];
       // Fit whole stories between the foundation and the lower eaves.
-      const sill = Math.min(Math.max(0,Math.round(row.foundation * 30.48)), Math.max(0,eave-238));
-      const floors = Math.max(1, Math.min(Math.floor((eave-sill)/225), Math.round(row.stories || (eave-sill)/305)));
+      const gym = row.id === GYM;
+      const sill = gym ? 0 : Math.min(Math.max(0,Math.round(row.foundation * 30.48)), Math.max(0,eave-238));
+      // A default one-story record on a high-rise formerly filled only the
+      // bottom 4.65 m. Estimate bays from the measured clear height in that case.
+      const clearance = eave-sill;
+      const undercount = clearance > 650 && clearance > 465 * (row.stories || 1);
+      const count = undercount ? clearance/(row.business ? 345 : 305) : row.stories || clearance/305;
+      const floors = Math.max(1, Math.min(Math.floor(clearance/225), Math.round(count)));
       const step = Math.min(465,Math.round((eave-sill)/floors));
       const levels = step < 210 ? 0 : Math.min(22,floors);
       let seed = 0;
       for (const ch of row.id) seed = (seed*31 + ch.charCodeAt(0)) >>> 0;
       const paint = walls[seed%walls.length];
-      const type = 1 + levels + 24 * (row.business ? 4 : (seed % 4));
+      const wallType = 1 + levels + 24 * (row.business ? 4 : (seed % 4));
       for (let i = 0; i < sides; ++i) {
         const [a,b,u,w,span] = infill ? infill.walls[i] : [word(),word(),word(),word(),word()];
         need(a < vertices && b < vertices && span < 32768 && u <= span+1 && w <= span+1);
         const p=(base+a)*6, q=(base+b)*6;
+        const type = !gym ? wallType : span===2460 ? GYM_FRONT : span===2625 ? GYM_MURAL : GYM_SERVICE;
         const startWall=put(pos[p],pos[p+1],pos[p+2],paint,type,u,heights[a]-sill,span,step);
         put(pos[q],pos[q+1],pos[q+2],paint,type,w,heights[b]-sill,span,step);
         put(pos[p],pos[p+1],(grade-5)*scale,paint,type,u,-500-sill,span,step);
@@ -246,6 +359,130 @@ export function decode(buffer, inventory) {
   }
   need(vertex===nv && index===ni);
   return { geometry, indices, ranges, report, picks };
+}
+
+// Only known overlapping footprints participate. A tiled outline may repeat a
+// single wall as many short strips in one record and one long strip in another.
+// Keep the original triangles for picking and individual building elevations.
+function reconcileWalls(model, pairs) {
+  const {geometry,indices,ranges,picks} = model;
+  const pos = new Float32Array(geometry), bytes = new Uint8Array(geometry);
+  const attrs = new Int16Array(geometry);
+  const requested = new Set(pairs.flat()), records = new Map();
+  for (const [start,end,,,grade,,,,id] of picks) {
+    if (!requested.has(id)) continue;
+    let area = 0, height = 0;
+    const strips = [];
+    for (let i = start; i < end;) {
+      const a = indices[i]*6, b = indices[i+1]*6, c = indices[i+2]*6;
+      const x = pos[a], y = pos[a+1], dx = pos[b]-x, dy = pos[b+1]-y;
+      if (!bytes[4*a+15]) {
+        area += Math.abs(dx*(pos[c+1]-y) - dy*(pos[c]-x)) / 2;
+        i += 3;
+        continue;
+      }
+      const length = Math.hypot(dx,dy);
+      if (length > .001) {
+        strips.push({i,a,b,x,y,length,ux:dx/length,uy:dy/length,covered:[]});
+        height = Math.max(height,pos[a+2]-grade,pos[b+2]-grade);
+      }
+      i += 6;
+    }
+    // Rank once for the entire footprint, so the winning material never
+    // alternates from one short triangle to the next on the same facade.
+    records.set(id,{strips,rank:height + 2*Math.log1p(area)});
+  }
+  for (const [first,second] of pairs) {
+    let winner = records.get(first), other = records.get(second);
+    if (!winner || !other) continue;
+    if (winner.rank < other.rank) [winner,other] = [other,winner];
+    for (const s of other.strips) for (const t of winner.strips) {
+      const cos = s.ux*t.ux + s.uy*t.uy;
+      if (Math.abs(cos) < .9998) continue;
+      const x = t.x-s.x, y = t.y-s.y;
+      const start = x*s.ux + y*s.uy, delta = t.length*cos;
+      let lo = Math.max(0,Math.min(start,start+delta));
+      let hi = Math.min(s.length,Math.max(start,start+delta));
+      if (hi-lo < .001) continue;
+      const offset = s.ux*y-s.uy*x, slope = (s.ux*t.uy-s.uy*t.ux)/cos;
+      if (Math.max(Math.abs(offset+(lo-start)*slope), Math.abs(offset+(hi-start)*slope)) > .04) continue;
+      // Snap just the endpoints affected by millimetre vertex quantization.
+      if (lo < .003) lo = 0;
+      if (s.length-hi < .003) hi = s.length;
+      const dz = (pos[t.b+2]-pos[t.a+2])/delta;
+      s.covered.push({lo,hi,z:pos[t.a+2]-start*dz,dz});
+    }
+  }
+
+  const replacements = new Map(), extra = [];
+  const mix = (a,b,t) => a + (b-a)*t;
+  for (const {strips} of records.values()) for (const s of strips) {
+    if (!s.covered.length) continue;
+    const fragments = [];
+    replacements.set(s.i,fragments);
+    const {a,b,length} = s;
+    const top = d => mix(pos[a+2],pos[b+2],d/length);
+    const ground = pos[indices[s.i+2]*6+2];
+    const cuts = [0,length];
+    for (const line of s.covered) {
+      cuts.push(line.lo,line.hi);
+      // Keep the upper portion where the losing eave extends above its neighbor.
+      const cross = (line.z-top(0))/((top(length)-top(0))/length-line.dz);
+      if (cross > line.lo && cross < line.hi) cuts.push(cross);
+    }
+    cuts.sort((x,y)=>x-y);
+    for (let n=1; n<cuts.length; n++) {
+      const lo=cuts[n-1], hi=cuts[n];
+      if (hi-lo < .0005) continue;
+      let left=ground, right=ground;
+      for (const line of s.covered) {
+        if (line.lo >= hi || line.hi <= lo) continue;
+        left = Math.max(left,line.z + line.dz*lo);
+        right = Math.max(right,line.z + line.dz*hi);
+      }
+      const z0=top(lo), z1=top(hi);
+      if (left >= z0-.001 && right >= z1-.001) continue;
+      const k = geometry.byteLength/STRIDE + extra.length;
+      extra.push([s,lo,z0],[s,hi,z1],[s,lo,Math.min(z0,left)],[s,hi,Math.min(z1,right)]);
+      fragments.push(k,k+1,k+2,k+1,k+3,k+2);
+    }
+  }
+
+  // Preserve the original vertex prefix. Interpolate texture coordinates in
+  // the initial wall's frame so a trimmed portion never starts a new window row.
+  if (extra.length) {
+    const extended = new ArrayBuffer(geometry.byteLength+extra.length*STRIDE);
+    const dst = new Uint8Array(extended), xyz = new Float32Array(extended), details = new Int16Array(extended);
+    dst.set(bytes);
+    let p = geometry.byteLength/4;
+    for (const [s,d,z] of extra) {
+      const {a,b} = s, t = d/s.length;
+      const top = mix(pos[a+2],pos[b+2],t), base = indices[s.i+2]*6;
+      xyz[p]=mix(pos[a],pos[b],t); xyz[p+1]=mix(pos[a+1],pos[b+1],t); xyz[p+2]=z;
+      dst.set(bytes.subarray(a*4+12,a*4+24),p*4+12);
+      details[p*2+8] = Math.round(mix(attrs[a*2+8],attrs[b*2+8],t));
+      const v = mix(attrs[a*2+9],attrs[b*2+9],t);
+      details[p*2+9] = Math.round(mix(attrs[base*2+9],v,(z-pos[base+2])/(top-pos[base+2])));
+      p += 6;
+    }
+    model.geometry = extended;
+  }
+  const edits = [...replacements].sort((a,b)=>a[0]-b[0]);
+  const draw = new Uint32Array(indices.length + edits.reduce((n,[,part])=>n+part.length-6,0));
+  let out = 0, e = 0;
+  model.drawRanges = ranges.map(([start,count,...bounds]) => {
+    const first = out, end = start+count;
+    while (e < edits.length && edits[e][0] < end) {
+      const [index,part] = edits[e++];
+      draw.set(indices.subarray(start,index),out); out += index-start;
+      draw.set(part,out); out += part.length;
+      start = index+6;
+    }
+    draw.set(indices.subarray(start,end),out); out += end-start;
+    return [first,out-first,...bounds];
+  });
+  model.drawIndices = draw;
+  return model;
 }
 
 async function getBinary(url, digest, rows) {
@@ -263,7 +500,8 @@ if (typeof WorkerGlobalScope !== "undefined" && self instanceof WorkerGlobalScop
   self.onmessage = async ({ data }) => {
     try {
       const model = await getBinary(data.url,data.digest,data.rows);
-      self.postMessage(model,[model.geometry,model.indices.buffer]);
+      reconcileWalls(model, data.pairs || []);
+      self.postMessage(model,[model.geometry,model.indices.buffer,model.drawIndices.buffer]);
     } catch (e) { self.postMessage({error:e.message}); }
   };
 }
@@ -287,7 +525,7 @@ function prepare(config, features) {
     }
     worker.onmessage=({data})=>finish(data,data.error ? new Error(data.error) : null);
     worker.onerror=e=>finish(null,new Error(e.message||"Roof worker unavailable"));
-    worker.postMessage({url:new URL(config.path,import.meta.url).href,digest:config.sha256,rows});
+    worker.postMessage({url:new URL(config.path,import.meta.url).href,digest:config.sha256,rows,pairs:config.sharedWalls});
   }).catch(error=>{loaded=null;throw error});
   return loaded;
 }
@@ -312,6 +550,7 @@ precision highp float;
 in vec3 world;
 in vec4 wall;
 flat in vec4 paint;
+uniform sampler2D u_facade;
 out vec4 outputColor;
 
 float coverage(vec2 p, vec2 halfWidth, vec2 aa) {
@@ -330,6 +569,14 @@ void main() {
     float row=world.z*.83+world.x*.26+world.y*.14;
     float grain=.012*sin(40.*row)*clamp(1.-px*7.,0.,1.);
     base=base*illumination+vec3(grain);
+  } else if(paint.a >= 128.) {
+    // Atlas rows follow the original wall runs. U increases clockwise on
+    // the surveyed ring, hence the reversal when facing the building.
+    float x=clamp(1.-wall.x/max(.01,wall.z),.001,.999);
+    float y=clamp(1.-wall.y/8.,.005,.995);
+    vec2 uv=vec2(x,(paint.a-128.+y)/3.);
+    base=textureLod(u_facade,uv,clamp(log2(max(.001,px*56.)),0.,3.)).rgb;
+    base*=.79+.28*max(dot(n,sun),0.);
   } else {
     float u=wall.x,v=wall.y,span=wall.z,level=wall.w;
     float light=.765+.30*max(dot(n,sun),0.);
@@ -432,14 +679,15 @@ function roofPick(model, m, point, canvas) {
 }
 
 function createLayer(model, options) {
-  let map,vao,vbo,ibo,program,projection,origin,unit;
+  let map,vao,vbo,ibo,program,projection,origin,unit,facade;
   const m=new Float32Array(16);
   function clear(gl) {
     if(vao)gl.deleteVertexArray(vao);
     if(vbo)gl.deleteBuffer(vbo);
     if(ibo)gl.deleteBuffer(ibo);
+    if(facade)gl.deleteTexture(facade);
     if(program)gl.deleteProgram(program);
-    vao=vbo=ibo=program=null;
+    vao=vbo=ibo=program=facade=null;
   }
   function initialize(gl) {
     const prior=gl.getParameter(gl.VERTEX_ARRAY_BINDING);
@@ -450,13 +698,28 @@ function createLayer(model, options) {
       program=gl.createProgram();gl.attachShader(program,vs);gl.attachShader(program,fs);gl.linkProgram(program);
       if(!gl.getProgramParameter(program,gl.LINK_STATUS))throw new Error(gl.getProgramInfoLog(program));
       projection=gl.getUniformLocation(program,"u_projection");
+      const oldTexture=gl.getParameter(gl.TEXTURE_BINDING_2D);
+      const oldFlip=gl.getParameter(gl.UNPACK_FLIP_Y_WEBGL);
+      try {
+        facade=gl.createTexture(); need(facade);
+        gl.bindTexture(gl.TEXTURE_2D,facade);
+        gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,false);
+        gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,gymMaterial());
+        gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);
+        gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
+        gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);
+        gl.generateMipmap(gl.TEXTURE_2D);
+      } finally {
+        gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,oldFlip);
+        gl.bindTexture(gl.TEXTURE_2D,oldTexture);
+      }
       vbo=gl.createBuffer();ibo=gl.createBuffer();vao=gl.createVertexArray();
       need(vbo&&ibo&&vao);
       gl.bindVertexArray(vao);
       gl.bindBuffer(gl.ARRAY_BUFFER,vbo);gl.bufferData(gl.ARRAY_BUFFER,model.geometry,gl.STATIC_DRAW);
       need(gl.getBufferParameter(gl.ARRAY_BUFFER,gl.BUFFER_SIZE)===model.geometry.byteLength);
-      gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,ibo);gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,model.indices,gl.STATIC_DRAW);
-      need(gl.getBufferParameter(gl.ELEMENT_ARRAY_BUFFER,gl.BUFFER_SIZE)===model.indices.byteLength);
+      gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,ibo);gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,model.drawIndices,gl.STATIC_DRAW);
+      need(gl.getBufferParameter(gl.ELEMENT_ARRAY_BUFFER,gl.BUFFER_SIZE)===model.drawIndices.byteLength);
       for (let k=0;k<3;k++)gl.enableVertexAttribArray(k);
       gl.vertexAttribPointer(0,3,gl.FLOAT,false,STRIDE,0);
       gl.vertexAttribPointer(1,4,gl.UNSIGNED_BYTE,false,STRIDE,12);
@@ -486,14 +749,21 @@ function createLayer(model, options) {
       for(let k=0;k<12;++k)m[k]=a[k]*unit;
       for(let k=0;k<4;++k)m[12+k]=a[k]*origin.x+a[4+k]*origin.y+a[12+k];
       gl.useProgram(program);gl.uniformMatrix4fv(projection,false,m);
+      // A newly linked sampler uses unit zero. Restore the host map's binding.
+      const oldUnit=gl.getParameter(gl.ACTIVE_TEXTURE);
+      gl.activeTexture(gl.TEXTURE0);
+      const oldBinding=gl.getParameter(gl.TEXTURE_BINDING_2D);
+      gl.bindTexture(gl.TEXTURE_2D,facade);
       gl.bindVertexArray(vao);
       gl.disable(gl.BLEND);gl.disable(gl.CULL_FACE);gl.enable(gl.DEPTH_TEST);
       gl.depthMask(true);gl.depthFunc(gl.LESS);
       let calls=0;
-      for(const range of model.ranges) {
+      for(const range of model.drawRanges) {
         if(!visible(m,range))continue;
         gl.drawElements(gl.TRIANGLES,range[1],gl.UNSIGNED_INT,range[0]*4);calls++;
       }
+      gl.bindTexture(gl.TEXTURE_2D,oldBinding);
+      gl.activeTexture(oldUnit);
       gl.depthMask(false);gl.bindVertexArray(null);
       if(!options.exportOnly && calls>0 && document.body.dataset.nwRoofDraw!=="ready")
         document.body.dataset.nwRoofDraw="ready";

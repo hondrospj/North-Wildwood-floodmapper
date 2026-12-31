@@ -165,7 +165,9 @@
       const parts = getNyParts(d);
       if (!parts) return "--";
       const year = includeYear ? `, ${parts.year}` : "";
-      return `${MONTH_NAMES[Number(parts.month) - 1]} ${Number(parts.day)}${year}, ${parts.hour}:${parts.minute} ${parts.dayPeriod || ""} ${parts.timeZoneName || "ET"}`.replace(/\s+/g, " ").trim();
+      // Some browsers supply a numeric GMT offset instead of the local abbreviation.
+      const zone = /^E[SD]?T$/.test(parts.timeZoneName) ? parts.timeZoneName : "";
+      return `${MONTH_NAMES[Number(parts.month) - 1]} ${Number(parts.day)}${year}, ${parts.hour}:${parts.minute} ${parts.dayPeriod || ""} ${zone}`.replace(/\s+/g, " ").trim();
     }
 
 function parseStoredESTToDate(timeEST) {
@@ -198,7 +200,7 @@ function parseStoredESTToDate(timeEST) {
       if (entry?.returnIntervalYears) return formatReturnStormOffset(entry);
       const est = getEntryESTDate(entry);
       if (!est) return "--";
-      return getNyDateTimeLabel(est, { includeWeekday: true, includeDate: true, includeZone: true, compact: false });
+      return getNyDateTimeLabel(est, { includeWeekday: true, includeDate: true, includeZone: false, compact: false });
     }
 
 function getEntryESTDate(entry) {
@@ -227,14 +229,12 @@ function getEntryESTDate(entry) {
       if (!est) return "--";
       const parts = getNyParts(est);
       if (!parts) return "--";
+      const minuteText = parts.minute === "00" ? "" : `:${parts.minute}`;
+      const time = `${parts.hour}${minuteText} ${parts.dayPeriod || ""}`.trim();
       if (isMobileTimeline()) {
-        const time = new Intl.DateTimeFormat("en-US", {
-          timeZone: "America/New_York", hour: "numeric", minute: "2-digit", timeZoneName: "short"
-        }).format(est).replace(":00", "");
         return `<span class="timeline-sr-date">${formatTimelineDayLabel(entry)} · </span>${time}`;
       }
-      const minuteText = parts.minute === "00" ? "" : `:${parts.minute}`;
-      return `${parts.weekday} ${Number(parts.day)} · ${parts.hour}${minuteText} ${parts.dayPeriod || ""}`.replace(/\s+/g, " ").trim();
+      return `${parts.weekday} ${Number(parts.day)} · ${time}`.replace(/\s+/g, " ").trim();
     }
 
     function formatTimelineDayLabel(entry) {
