@@ -187,6 +187,11 @@ function pattern(p,key) {
     box(0,91,63,9,"#212c3c66");
   }
   const rooms = {
+    popBlue:    ["#fffdf3","#58b9d2",snow,"motel"],
+    popGold:    ["#fffdf3","#f1b434",snow,"motel"],
+    popPink:    ["#fffdf3","#e56880",snow,"motel"],
+    popGreen:   ["#fffdf3","#62b798",snow,"motel"],
+    cabanaRoom: ["#a6d5df","#184161",snow,"motel"],
     walk:       ["#e2ddd0","#8fa7ac",snow,"rear"],
     ocean:      ["#d4b79a","#507893",snow,"slider"],
     aloha:      ["#f4f3ea","#ab443c","#324555","motel"],
@@ -233,6 +238,69 @@ function pattern(p,key) {
     return;
   }
   switch(key) {
+    case "popSign":
+      field("#ffdb45");band(2,6,"#bd3734");band(91,7,"#bd3734");
+      letters("Lollipop",50,36,38,88,"#b52336");box(12,58,76,29,"#b52336");
+      letters("M O T E L",50,73,21,65,snow);break;
+    case "fresh":case "freshDoor":case "freshLoft":case "freshPeak":
+      field("#eadfb9","board");band(0,4,snow);
+      if(key==="freshDoor")door(19,18,62,82,"#465f68");
+      else if(key==="freshPeak")pane(41,54,18,36,2,2,snow);
+      else if(key==="freshLoft")pane(32,18,36,61,2,1,snow);
+      else {pane(24,17,52,60,2,2);box(20,11,60,4,snow);box(10,16,9,62,"#456568");box(81,16,9,62,"#456568");}
+      break;
+    case "deli":
+      field(snow,"board");pane(4,25,31,61,2);door(39,24,19,76,iron);pane(62,25,34,61,2);band(16,5,"#3266a0");break;
+    case "deliSide":
+      field(snow,"board");pane(8,29,84,52,3);band(8,10,"#2c5791");band(84,4,"#b64335");break;
+    case "deliSign":
+      field(snow);letters("RUSSO’S  MARKET",50,33,46,95,"#20528d");
+      letters("MEATS   •   GROCERIES   •   COLD CUTS",50,76,24,87,"#b03027");break;
+    case "inletWindow":
+      field("#eae9d9","board");pane(6,16,88,60,3,2,"#36685a");band(84,6,"#406d5f");break;
+    case "inletName":case "inletEnd":
+      field("#275f52","board");band(5,3,snow);band(91,3,snow);
+      letters("THE  INLET",50,key==="inletEnd"?74:50,44,82,snow);break;
+    case "pubStone":case "owenFront":
+      field("#baa68b","brick");band(0,7,iron);band(81,3,stone);
+      if(key==="owenFront"){pane(3,30,36,45,3,1,iron);pane(61,30,36,45,3,1,iron);door(42,31,16,69,iron);}
+      else pane(9,26,82,49,3,1,iron);
+      break;
+    case "owenName":
+      field("#ad9b7b","brick");p.beginPath();p.ellipse(50,50,48,48,0,0,2*PI);
+      p.fillStyle="#171e1d";p.fill();p.strokeStyle="#efd393";p.lineWidth=2;p.stroke();
+      letters("Owen’s Pub",50,42,32,77,"#f4d48c");letters("NORTH WILDWOOD",50,72,11,56,snow);break;
+    case "pancake":
+      field("#e9e3cd","board");pane(7,23,86,57,3,1,"#355747");band(84,4,"#3d6a57");shadow(0,24);break;
+    case "samuelName":
+      field("#fbf6e2");band(1,5,"#395c48");band(94,5,"#395c48");
+      letters("SAMUEL’S",50,32,41,70,"#a7312f");letters("PANCAKE HOUSE",50,73,31,83,"#284f49");break;
+    case "diner":case "dinerEntry":case "dinerHigh":
+      field("#819eaf");band(0,8,smoke);band(84,5,snow);
+      if(key==="dinerEntry"){door(7,51,86,49,smoke,true);pane(6,12,88,29,1,2);}
+      else pane(4,19,92,56,key==="diner"?3:2,1,"#d0d9d7");
+      band(92,4,smoke);break;
+    case "starName":
+      field("#184452");band(4,2,"#73dacc");band(94,2,"#73dacc");
+      letters("STARLITE",50,40,35,88,snow);letters("D I N E R",50,74,21,69,"#f5cf66");break;
+    case "cabanaName":
+      field("#17354e");band(1,4,"#b3e1eb");band(95,4,"#b3e1eb");
+      letters("H O T E L",50,26,17,57,snow);letters("Cabana",50,61,44,88,"#bce7ed");break;
+    case "bank":case "bankDoor":case "bankPeak":case "bankName":
+      field("#aa6951","brick");
+      if(key==="bankPeak"){arch(40,33,20,41,warm,smoke);band(93,7,warm);}
+      if(key==="bank") {pane(24,19,52,59,2,3);box(20,12,60,4,warm);}
+      if(key==="bankDoor"){pane(5,23,22,54,2,2);door(33,20,34,80,iron);pane(73,23,22,54,2,2);}
+      if(key==="bankName"){field(warm);letters("STURDY SAVINGS BANK",50,52,40,94,"#19466a");}
+      break;
+    case "wawaEnd":case "storePane":case "storeDoor":
+      field("#e7d7ba");box(0,76,100,24,"#99755e");band(72,4,stone);band(19,4,"#b6382e");
+      if(key==="storePane")pane(4,37,92,38,3,1,iron,false);
+      if(key==="storeDoor")door(14,37,72,63,iron);
+      if(key==="wawaEnd")pane(27,42,46,26,2,1,iron);
+      shadow(27,18);break;
+    case "storeName":
+      field("#f3e5cd");letters("Wawa",50,52,69,84,"#b22327");break;
     case "tankPanel":
       box(0,0,100,100,ramp(0,0,0,100,"#b5d2dd","#a5c8d6","#90b9c9"));
       box(0,0,1.4,100,"#4f859655");

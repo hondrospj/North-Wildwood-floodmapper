@@ -19,8 +19,8 @@ const rows = JSON.parse(bytes("NorthWildwoodBuildings3D.geojson")).features.map(
 const source = gunzipSync(bytes("NorthWildwoodRoofs.bin.gz"));
 const extra = buildLandmarks();
 const result = decode(source.buffer.slice(source.byteOffset, source.byteOffset+source.length), rows, extra);
-assert.equal(extra.models.length,30);
-assert.equal(extra.views.size,34);
+assert.equal(extra.models.length,40);
+assert.equal(extra.views.size,44);
 assert.equal(extra.models.flatMap(m=>m.ids).length,extra.aliases.size);
 assert.equal(result.picks.length,new Set(result.picks.map(p=>p[8])).size);
 for (const [name,x,y,w,h] of extra.tiles) {

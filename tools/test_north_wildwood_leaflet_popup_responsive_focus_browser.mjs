@@ -176,7 +176,7 @@ try {
         "Resizing must keep the depth dialog's original return target");
       await mapState(page);
       assert.equal(await page.locator(popupSelector + " .point-street").textContent(),
-        "West 10th Avenue near New Jersey Avenue");
+        "10th Avenue");
       assert.equal(await reading.locator(".point-depth-inline").getAttribute("data-depth-ft"), "1.3");
       await reading.locator(".point-forecast-label").click({ trial: true });
     }

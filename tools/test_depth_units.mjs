@@ -86,34 +86,39 @@ point.window = point;
 vm.runInNewContext(pointSource, point);
 context.buildPointDepthStreetHtml = point.buildPointDepthStreetHtml;
 for (const [lat, lng, label] of [
-  [39.000914996, -74.796554270, 'Atlantic Avenue near East 10th Avenue'],
-  [39.000660636, -74.796528219, 'East 10th Avenue near Atlantic Avenue'],
-  [39.002992169, -74.799699446, 'New Jersey Avenue at 10th Avenue'],
-  [39.002881036, -74.799548152, 'East 10th Avenue near New Jersey Avenue'],
-  [39.003097126, -74.799842336, 'West 10th Avenue near New Jersey Avenue'],
+  [39.000914996, -74.796554270, 'Atlantic Avenue'],
+  [39.000660636, -74.796528219, '10th Avenue'],
+  [39.002992169, -74.799699446, '10th and New Jersey'],
+  [39.002881036, -74.799548152, '10th Avenue'],
+  [39.003097126, -74.799842336, '10th Avenue'],
   [39.001194358, -74.796597668, ''],
-  [39.003431084, -74.799168619, 'New Jersey Avenue near 9th Avenue'],
-  [39.002118314, -74.798022133, 'Central Avenue near East 10th Avenue'],
-  [39.002263496, -74.797647297, 'Central Avenue near East 9th Avenue'],
-  [39.004937445, -74.802343499, 'West 10th Avenue near Delaware Avenue'],
-  [39.020353652, -74.795059679, 'Seabreeze Court near Allen Drive'],
-  [39.001888863, -74.798198233, 'East 10th Avenue near Central Avenue'],
-  [39.002786821, -74.805941299, 'Hoffman Canal Avenue near West 15th Avenue'],
-  [39.004300291, -74.801479246, 'West 10th Avenue near New York Avenue'],
-  [39.004237911, -74.800950121, 'New York Avenue near West 10th Avenue'],
-  [39.003011926, -74.799726343, 'West 10th Avenue at New Jersey Avenue'],
+  [39.003431084, -74.799168619, 'New Jersey Avenue'],
+  [39.002118314, -74.798022133, 'Central Avenue'],
+  [39.002263496, -74.797647297, 'Central Avenue'],
+  [39.004937445, -74.802343499, '10th Avenue'],
+  [39.020353652, -74.795059679, 'Seabreeze Court'],
+  [39.001888863, -74.798198233, '10th and Central'],
+  [39.002786821, -74.805941299, 'Hoffman Canal Avenue'],
+  [39.004300291, -74.801479246, '10th Avenue'],
+  [39.004237911, -74.800950121, 'New York Avenue'],
+  [39.003011926, -74.799726343, '10th and New Jersey'],
   [39.000566909, -74.797132360, ''],
   [39.020970702, -74.799549664, 'Beach Creek Bridge'],
-  [39.018666139, -74.794938054, 'Seaspray Court nearest crossing · Allen Drive'],
-  [38.993657567, -74.809163358, 'East 26th Avenue near Pacific Avenue'],
-  [39.009541217, -74.791790305, 'Olde New Jersey Avenue near Spruce Avenue'],
-  [38.999314446, -74.794763902, 'East 10th Avenue near Surf Avenue'],
-  [38.996154117, -74.801483975, 'East 18th Avenue near Atlantic Avenue'],
-  [38.995599726, -74.800725973, 'East 18th Avenue near Surf Avenue'],
+  [39.018666139, -74.794938054, 'Seaspray Court'],
+  [38.993657567, -74.809163358, '26th Avenue'],
+  [39.009541217, -74.791790305, 'Olde New Jersey and Spruce'],
+  [38.999314446, -74.794763902, '10th Avenue'],
+  [38.996154117, -74.801483975, '18th Avenue'],
+  [38.995599726, -74.800725973, '18th Avenue'],
   [39.006483419, -74.804594506, ''],
   [39.000000000, -74.780000000, ''],
-  [38.993084235, -74.798004006, 'Boardwalk near East 19th Avenue'],
-  [38.999065582, -74.790187559, 'Boardwalk nearest crossing · East 15th Avenue'],
+  [38.993084235, -74.798004006, 'Boardwalk'],
+  [38.999065582, -74.790187559, 'Boardwalk'],
+  [39.001928533, -74.798252338, '10th and Central'],
+  [39.001850167, -74.798144984, '10th and Central'],
+  [39.001966366, -74.798206164, '10th and Central'],
+  [38.999312718, -74.795383816, 'Surf Avenue'],
+  [38.999581145, -74.795059448, '10th and Surf'],
 ]) {
   const popup = context.buildDepthQueryPopupHtml(0.5, {lat, lng});
   const street = popup.match(/<div class="point-street">(.+?)<\/div>/)?.[1] || '';
@@ -147,7 +152,7 @@ context.currentFloodLayer = {_floodmapperFrame:{dataMode:'observed'}};
 const past = context.buildDepthQueryPopupHtml(0.5);
 const corner = context.buildDepthQueryPopupHtml(0.5, {lat:39.00299217, lng:-74.79969945});
 assert.match(corner, /Depth Reanalysis/);
-assert.match(corner, /New Jersey Avenue<\/b> <span>at 10th Avenue/);
+assert.match(corner, /<b>10th and New Jersey<\/b>/);
 assert.equal(displayedDepth(corner), '6 in');
 assert.equal(past, action.replace("Forecast Water Depth", "Depth Reanalysis"),
   "Past and Forecast have the same numeric button, timestamp ownership and visualization");

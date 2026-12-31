@@ -37,7 +37,7 @@
     {
       "source": "assets/3d/roof-surfaces.js",
       "beforeSha256": "ee72c71a2b652853d8e4b374e89a8ff994be75c685e8ec8550cff0b54418eb0a",
-      "afterSha256": "0756b936cf933ecb89d93e715f9c70f0b479ba1b616282e5b389b22fa0da004d",
+      "afterSha256": "3cb6b789d7b10b543542d52bb3061e0fc53f4d8212a702dac3f5d33dd107f2a8",
       "edits": [
         [
           0,
@@ -169,7 +169,7 @@
     {
       "source": "tools/app/town-profile.json",
       "beforeSha256": "75ecae06fafc57854ed629bf0ffcfb92073ca043077499c31670f52de2611d2d",
-      "afterSha256": "36eb904511ca1bd2bfcac36030b8e7c8f0d66fa97f2f0afb84c1760160c93368",
+      "afterSha256": "2301cf127a7dc7490f04e170a87d3ab8fd6d591ec5386a5c4f1e08e5fe1f44d0",
       "edits": [
         [
           8015,
@@ -203,9 +203,36 @@
       ]
     },
     {
+      "source": "assets/point-depth-forecast.js",
+      "beforeSha256": "e8128f8c83e2ca424fefb74692ee8982ac4afaf74d2c3a3de1ac0e7e7e23e154",
+      "afterSha256": "886156973f2317818d49fde22a1ad72c010c61fe59dbb8312c604ed2a918bfcd",
+      "edits": [
+        [
+          36716,
+          36716,
+          ",radius"
+        ],
+        [
+          36793,
+          36793,
+          ",radius"
+        ],
+        [
+          37193,
+          37999,
+          "Avoid calling a distant crossing \"near\" on long dead ends and the Boardwalk.\n    const relation = distance <= radius ? \"at \" : distance <= 1500 ? \"near \" : \"nearest crossing · \";\n    return {name, cross:streetNames[left <= right ? block[1] : block[2]], relation}"
+        ],
+        [
+          38144,
+          38220,
+          "const cross = road.cross ? ' <span>' + road.relation + escapeTownAddressHtml(road.cross) + '</span>' : '';\n    return '<div class=\"point-street\"><b>' + escapeTownAddressHtml(road.name) + '</b>' + cross + '"
+        ]
+      ]
+    },
+    {
       "source": "index.html",
       "beforeSha256": "384b426a264e66e8ee6d507ff4f0c896ba0ec9c0c3959abcc02c761cc20a997d",
-      "afterSha256": "950696d4580694bdb6bd20a70b729b469dee6e6cc00152c3358afaa38b5f06e4",
+      "afterSha256": "4c4fe282abc3a94862a018c09740b63ce0125aa49d530cd621dede4bc5a50402",
       "edits": [
         [
           6476,
@@ -214,8 +241,8 @@
         ],
         [
           132718,
-          132734,
-          "5ca9699f8ef0f130"
+          132818,
+          "5ca9699f8ef0f130\"></script>\n  <script defer src=\"./assets/point-depth-forecast.js?v=e8128f8c83e2ca42"
         ]
       ]
     }
@@ -223,13 +250,13 @@
   "added": [
     {
       "source": "assets/3d/landmark-facades.js",
-      "sha256": "0b26f4572f2654767f708a0bc244f1bee8ec64bd0b7e78cb5b339335a1a2f73f",
-      "bytes": 20343
+      "sha256": "7f97d8537bc23a9f926b2afff16340f5213b077ec9b7194f4bd6ee5bb7fb3e6d",
+      "bytes": 24307
     },
     {
       "source": "assets/3d/landmarks.js",
-      "sha256": "343955734377ba4a5073e582e411f737569818e5de0548db27ee29bd2573871d",
-      "bytes": 54137
+      "sha256": "2c8ca7aad41c3e67a16bc5cec1923462df126bff07cb3e7a92746cd5484d37e9",
+      "bytes": 65797
     }
   ]
 }

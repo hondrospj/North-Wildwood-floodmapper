@@ -1,5 +1,5 @@
-import { buildLandmarks, atlasSize } from "./landmarks.js?v=343955734377ba4a";
-import { landmarkMaterial } from "./landmark-facades.js?v=0b26f4572f265476";
+import { buildLandmarks, atlasSize } from "./landmarks.js?v=2c8ca7aad41c3e67";
+import { landmarkMaterial } from "./landmark-facades.js?v=7f97d8537bc23a9f";
 
 // North Wildwood, NJ. Reconstructed roof planes are tied to the verified
 // footprint IDs. Window placement is inferred from wall geometry and story data.

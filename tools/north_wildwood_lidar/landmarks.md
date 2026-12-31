@@ -1,6 +1,6 @@
 # North Wildwood landmark models
 
-These 30 site models are visual interpretations of the buildings at the survey dates. They supply the detailed 3D map, its exports and the selected-building flood illustration. Elevations, geometry and wall finishes are illustrative. They are unsuitable for design, surveying or assessing flood risk. They do not alter the water surface, gauges, terrain, floor estimates, flood records or reported building heights. The overview and fallback continue to use the existing generalized inventory.
+These 40 site models are visual interpretations of the buildings at the survey dates. They supply the detailed 3D map, its exports and the selected-building flood illustration. Elevations, geometry and wall finishes are illustrative. They are unsuitable for design, surveying or assessing flood risk. They do not alter the water surface, gauges, terrain, floor estimates, flood records or reported building heights. The overview and fallback continue to use the existing generalized inventory.
 
 ## Geometry and evidence
 
@@ -44,5 +44,15 @@ These 30 site models are visual interpretations of the buildings at the survey d
 | Marina Bay Towers | [Planning record](https://northwildwood.com/wp-content/uploads/2021/08/PB-May-2021-Meeting-minutes.pdf#page=2) and [marina](https://marinas.com/view/marina/4qcv69_Marina_Bay_Towers_North_Wildwood_NJ_United_States) | Joined ranges, setbacks, varying parapets, service roofs and lower entry. The model uses the surveyed building. Proposed alterations are excluded. |
 | Regency Towers | [Building profile](https://www.realtor.com/realestateandhomes-detail/500-John-F-Kennedy-Blvd_North-Wildwood_NJ_08260_M98085-29820) and [exterior](https://www.trulia.com/home/500-kennedy-dr-538-north-wildwood-nj-08260-52526798) | Long elevation, offset return, two projecting roof cores and raised pool deck. The pool, balcony divisions, glazing and finishes are approximate. |
 | The Pointe at Moore’s Inlet | [Condominium association](https://thepointe.clubexpress.com/) | Four levels over a raised parking deck, light walls, arches, projecting balconies, stepped green hip roofs and a low entrance. The courtyard and pool are schematic. |
+| Lollipop Motel | [Operator](https://lollipopmotel.com/) and [visitor guide](https://wildwoodsnj.com/accommodation/lollipop-motel/) | Three-level galleries, colored doors, lower office and freestanding lettering. Pool and sign details are schematic. |
+| Children’s Fresh Air Home | [Restoration project](https://freshairhome.org/restoration-efforts/) | Long hip roof, two transverse ridges, projecting center and stacked porches. The porches interpret the renovation. |
+| Russo’s Market | [Operator](https://www.russosmarketnj.com/directions.html) | Two-story corner, stepped rear roofs, lower addition and blue canopy on the Ocean Avenue frontage. |
+| The Inlet | [Operator](https://www.theinletnww.com/contact/) | Multiple intersecting ridges and a lower clipped terrace with open railings. |
+| Owen’s Pub | [Operator](https://owens.pub/) | Sloping roof, side extension and glazed street wall with an oval name panel. |
+| Samuel’s Pancake House | [Location](https://www.visitnjshore.com/places-to-eat/samuels-pancake-house/) | Green roof trim around the Surf Avenue corner, awning and separate rear ridge. |
+| Starlite Diner | [Operator](https://oramadesign.wixstudio.com/starlite-diner) and [local account](https://watchthetramcarplease.com/star-lite-diner-is-coming-back-to-north-wildwood/) | The surveyed diner at 325 W Spruce has a high central block, rounded entrance and two low end bays. The current name postdates the survey. |
+| Hotel Cabana | [Property history](https://wildwoodvideoarchive.com/new-north-wildwood-boardwalk-motel-hotel-cabana-wildwood/) | Long wings enclose an open court. The lower frontage follows the angle of the Boardwalk. Pool and colors are schematic. |
+| Sturdy Savings Bank | [North Wildwood branch](https://www.bankbranchlocator.com/sturdy-savings-bank-north-wildwood-branch.html) | Long gable intersected by the entry gable, rear canopy and estimated brick and glazing details. |
+| Wawa | [North Wildwood location](https://wildwoodsnj.com/dining/wawa-north-wildwood/) | The Spruce Avenue store has a long low roof field with higher edges. Storefront divisions, canopy and colors are estimates. |
 
 Run `node tools/test_north_wildwood_landmarks.mjs` from the repository root to check the landmark meshes, texture coordinates and click identities.

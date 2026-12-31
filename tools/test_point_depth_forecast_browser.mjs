@@ -180,7 +180,7 @@ try {
     await forecastAction.focus();
     await forecastAction.press("Enter");
     await verifyScene(depth);
-    assert.equal(await dialog.locator(".point-street").textContent(), "West 10th Avenue near New Jersey Avenue");
+    assert.equal(await dialog.locator(".point-street").textContent(), "10th Avenue");
     const box=await dialog.boundingBox();
     assert.ok(box.x>=0 && box.x+box.width<=width && box.y>=0 && box.y+box.height<=height);
     assert.equal(await reading.textContent(),depth>0 && depth<=.1 ? "0–1.2 in" : depth.toFixed(2)+" ft");

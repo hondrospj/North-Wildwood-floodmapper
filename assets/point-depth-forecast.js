@@ -663,11 +663,11 @@
         const tolerance = best?.block === block ? 0 : .75;
         if (distance > radius || distance >= closest-tolerance) continue;
         closest = distance;
-        best = {block,i,fraction,name,radius};
+        best = {block,i,fraction,name};
       }
     }
     if (!best) return null;
-    const {block,i,fraction,name,radius} = best;
+    const {block,i,fraction,name} = best;
     let left = block[1] ? block[3] : Infinity, right = block[2] ? block[4] : Infinity;
     for (let k=7; k<block.length; k+=2) {
       const length = Math.hypot(block[k]-block[k-2],block[k+1]-block[k-1]);
@@ -675,16 +675,26 @@
       if (k >= i) right += k === i ? length*(1-fraction) : length;
     }
     const distance = Math.min(left,right);
-    // Avoid calling a distant crossing "near" on long dead ends and the Boardwalk.
-    const relation = distance <= radius ? "at " : distance <= 1500 ? "near " : "nearest crossing · ";
-    return {name, cross:streetNames[left <= right ? block[1] : block[2]], relation};
+    // The index stores decimetres. Include the offset from the centerline
+    // so the corner label ends within 12 m of a connected intersection.
+    const cross = streetNames[left <= right ? block[1] : block[2]];
+    const street = name.replace(/^(?:East|West) (?=\d)/, "");
+    if (!cross || Math.hypot(distance, closest) > 120) return street;
+
+    // Keep the same wording on either approach, with numbered avenues first.
+    const short = road => road.replace(/^(?:East|West) /, "")
+      .replace(/ (?:Avenue|Boulevard|Court|Circle|Drive|Road|Street)$/, "");
+    const a = short(name), b = short(cross);
+    if (a === b) return street;
+    const numbered = label => /^\d/.test(label);
+    const first = numbered(a) !== numbered(b) ? numbered(a) : a < b;
+    return first ? a + " and " + b : b + " and " + a;
   }
 
   window.buildPointDepthStreetHtml = function (location) {
     const road = location && streetAt(location);
     if (!road) return "";
-    const cross = road.cross ? ' <span>' + road.relation + escapeTownAddressHtml(road.cross) + '</span>' : '';
-    return '<div class="point-street"><b>' + escapeTownAddressHtml(road.name) + '</b>' + cross + '</div>';
+    return '<div class="point-street"><b>' + escapeTownAddressHtml(road) + '</b></div>';
   };
 
   // Fixed side elevation in inches at three SVG units per inch. The sedan
