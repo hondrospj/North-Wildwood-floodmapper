@@ -179,14 +179,43 @@
       ]
     },
     {
+      "source": "tools/app/runtime/27-mobile-and-address.js",
+      "beforeSha256": "efd2621cc0f5b612f8ed412a382d8f91adb88d6c70434913e464618c3ed95939",
+      "afterSha256": "ad898dcc2cc56fa0cacea26e82d04b520c6e7747d9ca45d41947a0d5fe246774",
+      "edits": [
+        [
+          30549,
+          30903,
+          "map.setView(latLng, Math.max(map.getZoom(), 17), { animate: tru"
+        ]
+      ]
+    },
+    {
+      "source": "assets/app/runtime.js",
+      "beforeSha256": "5ca9699f8ef0f13001c618a36551caf1c5e4f63402077eff4ff1f42f4a903539",
+      "afterSha256": "675c6195d230d7f1cd05b49089b30bd8278b56d33ccd176563aa4432a5979f16",
+      "edits": [
+        [
+          715140,
+          715494,
+          "map.setView(latLng, Math.max(map.getZoom(), 17), { animate: tru"
+        ]
+      ]
+    },
+    {
       "source": "index.html",
       "beforeSha256": "384b426a264e66e8ee6d507ff4f0c896ba0ec9c0c3959abcc02c761cc20a997d",
-      "afterSha256": "9ed3b0995e8d6179df228eea66035c11f20cb03164264370e166b7ee8a5181d4",
+      "afterSha256": "950696d4580694bdb6bd20a70b729b469dee6e6cc00152c3358afaa38b5f06e4",
       "edits": [
         [
           6476,
           6559,
           "ee72c71a2b652853\",\"elevation\":\"./assets/3d/building-elevation.js?v=888cb12fd9909e62"
+        ],
+        [
+          132718,
+          132734,
+          "5ca9699f8ef0f130"
         ]
       ]
     }

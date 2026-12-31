@@ -700,7 +700,11 @@
           icon: getShorelySafeAddressIcon()
         }).addTo(map);
 
-        map.setView(latLng, Math.max(map.getZoom(), 17), { animate: true });
+        // The 3D camera follows Leaflet's moveend. Finish that move before
+        // opening the building card, even if History opens immediately.
+        const animate = document.body.dataset?.mapViewMode !== "3d" &&
+          !window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches;
+        map.setView(latLng, Math.max(map.getZoom(), 17), { animate });
         window.NORTH_WILDWOOD_3D?.setAddressMarker?.(latLng, label);
         if (document.body.classList.contains("mobile-optimized")) {
           document.getElementById("townAddressInput")?.blur();

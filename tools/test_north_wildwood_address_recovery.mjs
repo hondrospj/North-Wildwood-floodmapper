@@ -52,6 +52,22 @@ const valid = { ok: true, json: async () => ({ candidates: [{
 }] }) };
 const never = () => new Promise(() => {});
 
+// Never leave an address pan pending behind the 3D building dialog.
+for (const [mode, reducedMotion, expected] of [
+  ['3d', false, false], ['3d', true, false], ['2d', true, false], ['2d', false, true]
+]) {
+  const t = setup(url => url.includes('arcgis') ? Promise.resolve(valid) : Promise.resolve({ ok: false }));
+  t.context.document.body.dataset = { mapViewMode: mode };
+  t.context.window.matchMedia = query => ({ matches: reducedMotion && query === '(prefers-reduced-motion: reduce)' });
+  const moves = [];
+  t.context.map.setView = (point, zoom, options) => {
+    moves.push([point.lat, point.lng, zoom, options.animate, t.popups.length]);
+  };
+  await t.context.searchTownAddress(t.input.value);
+  assert.deepEqual(moves, [[39.005, -74.8, 17, expected, 0]]);
+  assert.equal(t.popups.length, 1);
+}
+
 // A response or body that never settles cannot withhold a successful peer forever.
 for (const stallBody of [false, true]) {
   for (const decisive of [false, true]) {
