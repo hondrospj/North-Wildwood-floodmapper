@@ -1,3 +1,6 @@
+import { buildLandmarks, atlasSize } from "./landmarks.js?v=ce4a31f9a40f88e1";
+import { landmarkMaterial } from "./landmark-facades.js?v=ef2b3cd0a7239dae";
+
 // North Wildwood, NJ. Reconstructed roof planes are tied to the verified
 // footprint IDs. Window placement is inferred from wall geometry and story data.
 const ROOF_KIND_COUNT = 7;
@@ -261,6 +264,7 @@ function localScale(y) {
 // Extract only the triangles of the selected structure. The map and popup
 // share the cached decode. Never substitute a different building on the lot.
 export function isolateBuilding(model, id) {
+  id = model.landmarks?.aliases.get(id) || id;
   const part = model.picks.find(row => row[8] === id);
   if (!part) return null;
   const [start,end,x0,y0,grade,x1,y1] = part;
@@ -293,6 +297,22 @@ export function isolateBuilding(model, id) {
     const atlas = gymMaterial();
     mesh.facade = atlas.getContext("2d").getImageData(0,0,atlas.width,atlas.height);
   }
+  if (model.landmarks?.views.has(id)) {
+    mesh.view = model.landmarks.views.get(id);
+    if (typeof document !== "undefined") {
+      const atlas = landmarkMaterial(model.landmarks.tiles, atlasSize, atlasSize);
+      // Copy only the material rows used by this structure.
+      let lo=atlas.height, hi=0;
+      for (const v of vertices.values()) if (v.type===132) {
+        const y=Math.floor(v.v*10);
+        lo=Math.min(lo,y); hi=Math.max(hi,y);
+      }
+      if (hi>=lo) {
+        const { width, height, data } = atlas.getContext("2d").getImageData(0,lo,atlas.width,hi-lo+1);
+        mesh.facade = { width, height, data, top:lo };
+      }
+    }
+  }
   return mesh;
 }
 
@@ -305,7 +325,7 @@ export async function selectedBuilding(config, payload, id) {
 
 // The binary holds short, local coordinates, indexed roof triangles, and
 // outer-wall lengths from the full rings. Tile clipping cannot restart a facade.
-export function decode(buffer, inventory) {
+export function decode(buffer, inventory, landmarks = null) {
   const view = new DataView(buffer);
   const text = new TextDecoder();
   let cursor = 0;
@@ -330,28 +350,40 @@ export function decode(buffer, inventory) {
     need(Math.abs(x) < 4400 && Math.abs(y) < 4500 && Math.abs(grade - row.grade) < .001);
     need(width > 0 && length >= width && length < 500);
     seen.add(key);
-    const tile = Math.floor(x / 145) + "," + Math.floor(y / 145);
-    if (!tiles.has(tile)) tiles.set(tile, []);
-    tiles.get(tile).push({ cursor, x, y, grade, row, vertices, faces, sides, rgb, kind });
     report.push([id, kind, flags, length, width]);
-    if (key === GYM) {
-      nv += canopyTop.length + canopyTrim.length;
-      ni += canopyFaces.length;
+    // Keep validating the source inventory. An independently modeled site
+    // replaces all of its tiled fragments before either GPU pass or picking.
+    if (!landmarks?.aliases.has(key)) {
+      const tile = Math.floor(x / 145) + "," + Math.floor(y / 145);
+      if (!tiles.has(tile)) tiles.set(tile, []);
+      tiles.get(tile).push({ cursor, x, y, grade, row, vertices, faces, sides, rgb, kind });
+      if (key === GYM) {
+        nv += canopyTop.length + canopyTrim.length;
+        ni += canopyFaces.length;
+      }
+      nv += vertices + 4 * sides;
+      ni += 3 * faces + 6 * sides;
     }
-    nv += vertices + 4 * sides;
-    ni += 3 * faces + 6 * sides;
     cursor += 12 * vertices + 6 * faces + 10 * sides;
     need(cursor <= buffer.byteLength);
   }
   need(cursor === buffer.byteLength && count === inventory.filter(r => !r.alias && r.height > 0).length);
   for (const row of inventory) {
-    if (row.alias || row.height > 0 || !row.infill) continue;
+    if (landmarks?.aliases.has(row.id) || row.alias || row.height > 0 || !row.infill) continue;
     const mesh = infillMesh(row);
     const tile = Math.floor(mesh.x / 145) + "," + Math.floor(mesh.y / 145);
     if (!tiles.has(tile)) tiles.set(tile, []);
     tiles.get(tile).push(mesh);
     nv += mesh.vertices + 4 * mesh.sides;
     ni += mesh.faces * 3 + mesh.sides * 6;
+  }
+  if (landmarks) {
+    const ids = new Set(inventory.map(row=>row.id));
+    for (const site of landmarks.models) {
+      need(site.ids.every(id=>ids.has(id)));
+      nv += site.vertices.length;
+      ni += site.indices.length;
+    }
   }
   need(nv < 2000000 && ni < 5000000);
   const geometry = new ArrayBuffer(nv * STRIDE);
@@ -486,8 +518,32 @@ export function decode(buffer, inventory) {
     }
     ranges.push([start,index-start,minX,minY,bottom,maxX,maxY,top]);
   }
+  const model = { geometry, indices, ranges, report, picks };
+  if (landmarks) {
+    const { models, aliases, views, tiles } = landmarks;
+    model.landmarks = { aliases, views, tiles };
+    for (const site of models) {
+      const start = index, base = vertex, scale = localScale(site.y);
+      const ground = site.grade * scale;
+      let x0=Infinity,y0=Infinity,x1=-Infinity,y1=-Infinity,top=-Infinity;
+      for (const [x,y,z,c,type,u,v] of site.vertices) {
+        const height = ground+z*scale;
+        put(x,y,height,c,type,u,v,0,0);
+        x0=Math.min(x0,x); x1=Math.max(x1,x);
+        y0=Math.min(y0,y); y1=Math.max(y1,y);
+        top=Math.max(top,height);
+      }
+      for (const i of site.indices) indices[index++]=base+i;
+      ranges.push([start,index-start,x0,y0,ground-5*scale,x1,y1,top]);
+      for (let i=0;i<site.sections.length;i++) {
+        const [offset,id]=site.sections[i];
+        const end=site.sections[i+1]?.[0] ?? site.indices.length;
+        picks.push([start+offset,start+end,x0,y0,ground,x1,y1,top,id]);
+      }
+    }
+  }
   need(vertex===nv && index===ni);
-  return { geometry, indices, ranges, report, picks };
+  return model;
 }
 
 // Inventory-specific render aliases. Each smaller record has the same data
@@ -554,6 +610,8 @@ function reconcileWalls(model, pairs) {
   const present = new Set(picks.map(row => row[8]));
   const omitted = [], requested = new Set(pairs.flat()), records = new Map();
   for (const [start,end,,,grade,,,,id] of picks) {
+    // Custom facades already replaced their overlapping source records.
+    if (model.landmarks?.views.has(id)) continue;
     // Drop the entire repeated shell, including its internal cut face and
     // its duplicate roof. Never drop a record if its full outline is absent.
     if (present.has(clippedFootprints.get(id))) {
@@ -684,7 +742,7 @@ async function getBinary(url, digest, rows) {
     ? await new Response(new Blob([wire]).stream().pipeThrough(new DecompressionStream("gzip"))).arrayBuffer() : wire;
   const hash = await crypto.subtle.digest("SHA-256", buffer);
   need(Array.from(new Uint8Array(hash), x=>x.toString(16).padStart(2,"0")).join("") === digest);
-  return decode(buffer, rows);
+  return decode(buffer, rows, buildLandmarks());
 }
 
 if (typeof WorkerGlobalScope !== "undefined" && self instanceof WorkerGlobalScope) {
@@ -742,6 +800,7 @@ in vec3 world;
 in vec4 wall;
 flat in vec4 paint;
 uniform sampler2D u_facade;
+uniform sampler2D u_landmarks;
 out vec4 outputColor;
 
 float coverage(vec2 p, vec2 halfWidth, vec2 aa) {
@@ -765,6 +824,11 @@ void main() {
     float course=fract((world.z+world.x*.002)*9.);
     float seam=(1.-smoothstep(.0,.11,course))*max(n.z,0.)*clamp(1.-px*9.,0.,1.);
     base*=light-.15*seam;
+  } else if(paint.a == 132.) {
+    vec2 uv=wall.xy*10./vec2(textureSize(u_landmarks,0));
+    float lod=clamp(log2(max(.001,px*34.)),0.,2.);
+    base=textureLod(u_landmarks,uv,lod).rgb;
+    base*=.81+.28*max(dot(n,sun),0.);
   } else if(paint.a >= 128.) {
     // Atlas rows follow the original wall runs. U increases clockwise on
     // the surveyed ring, hence the reversal when facing the building.
@@ -875,15 +939,16 @@ function roofPick(model, m, point, canvas) {
 }
 
 function createLayer(model, options) {
-  let map,vao,vbo,ibo,program,projection,origin,unit,facade;
+  let map,vao,vbo,ibo,program,projection,origin,unit,facade,landmarkTexture,landmarkSampler;
   const m=new Float32Array(16);
   function clear(gl) {
     if(vao)gl.deleteVertexArray(vao);
     if(vbo)gl.deleteBuffer(vbo);
     if(ibo)gl.deleteBuffer(ibo);
     if(facade)gl.deleteTexture(facade);
+    if(landmarkTexture)gl.deleteTexture(landmarkTexture);
     if(program)gl.deleteProgram(program);
-    vao=vbo=ibo=program=facade=null;
+    vao=vbo=ibo=program=facade=landmarkTexture=null;
   }
   function initialize(gl) {
     const prior=gl.getParameter(gl.VERTEX_ARRAY_BINDING);
@@ -894,17 +959,23 @@ function createLayer(model, options) {
       program=gl.createProgram();gl.attachShader(program,vs);gl.attachShader(program,fs);gl.linkProgram(program);
       if(!gl.getProgramParameter(program,gl.LINK_STATUS))throw new Error(gl.getProgramInfoLog(program));
       projection=gl.getUniformLocation(program,"u_projection");
+      landmarkSampler=gl.getUniformLocation(program,"u_landmarks");
       const oldTexture=gl.getParameter(gl.TEXTURE_BINDING_2D);
       const oldFlip=gl.getParameter(gl.UNPACK_FLIP_Y_WEBGL);
-      try {
-        facade=gl.createTexture(); need(facade);
-        gl.bindTexture(gl.TEXTURE_2D,facade);
-        gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,false);
-        gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,gymMaterial());
+      function texture(canvas) {
+        const handle=gl.createTexture(); need(handle);
+        gl.bindTexture(gl.TEXTURE_2D,handle);
+        gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,canvas);
         gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);
         gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
         gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);
         gl.generateMipmap(gl.TEXTURE_2D);
+        return handle;
+      }
+      try {
+        gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,false);
+        facade=texture(gymMaterial());
+        landmarkTexture=texture(landmarkMaterial(model.landmarks.tiles,atlasSize,atlasSize));
       } finally {
         gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,oldFlip);
         gl.bindTexture(gl.TEXTURE_2D,oldTexture);
@@ -945,11 +1016,15 @@ function createLayer(model, options) {
       for(let k=0;k<12;++k)m[k]=a[k]*unit;
       for(let k=0;k<4;++k)m[12+k]=a[k]*origin.x+a[4+k]*origin.y+a[12+k];
       gl.useProgram(program);gl.uniformMatrix4fv(projection,false,m);
-      // A newly linked sampler uses unit zero. Restore the host map's binding.
+      // Keep the gym on unit zero. Restore both of the host map's bindings.
+      gl.uniform1i(landmarkSampler,1);
       const oldUnit=gl.getParameter(gl.ACTIVE_TEXTURE);
       gl.activeTexture(gl.TEXTURE0);
       const oldBinding=gl.getParameter(gl.TEXTURE_BINDING_2D);
       gl.bindTexture(gl.TEXTURE_2D,facade);
+      gl.activeTexture(gl.TEXTURE1);
+      const oldLandmarks=gl.getParameter(gl.TEXTURE_BINDING_2D);
+      gl.bindTexture(gl.TEXTURE_2D,landmarkTexture);
       gl.bindVertexArray(vao);
       gl.disable(gl.BLEND);gl.disable(gl.CULL_FACE);gl.enable(gl.DEPTH_TEST);
       gl.depthMask(true);gl.depthFunc(gl.LESS);
@@ -958,6 +1033,8 @@ function createLayer(model, options) {
         if(!visible(m,range))continue;
         gl.drawElements(gl.TRIANGLES,range[1],gl.UNSIGNED_INT,range[0]*4);calls++;
       }
+      gl.bindTexture(gl.TEXTURE_2D,oldLandmarks);
+      gl.activeTexture(gl.TEXTURE0);
       gl.bindTexture(gl.TEXTURE_2D,oldBinding);
       gl.activeTexture(oldUnit);
       gl.depthMask(false);gl.bindVertexArray(null);

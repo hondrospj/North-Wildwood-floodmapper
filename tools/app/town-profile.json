@@ -199,8 +199,8 @@
       "nsi2026GeojsonPath": "./assets/nsi-2026/NorthWildwoodNSI2026Structures.geojson?v=20260816-nsi-floor-impact-v2",
       "verticalScale": 1,
       "roofSurfaces": {
-        "module": "./assets/3d/roof-surfaces.js?v=ee72c71a2b652853",
-        "elevation": "./assets/3d/building-elevation.js?v=888cb12fd9909e62",
+        "module": "./assets/3d/roof-surfaces.js?v=77a1e29c4a6c4abc",
+        "elevation": "./assets/3d/building-elevation.js?v=91424a9389bbcece",
         "sharedWalls": [
           ["vector-724", "34009_110818"],
           ["vector-740", "34009_101545"],

@@ -160,6 +160,28 @@ function restoreReleaseBytes(bytes, entry, scope) {
   return restored;
 }
 
+const LANDMARKS_PATH = "tools/fixtures/north-wildwood-20261231-landmarks.json";
+const priorLandmarksSnapshot = Boolean(process.env.NWW_PARITY_ROOT) && process.argv.includes("--prior-landmarks-snapshot");
+const landmarksText = fs.readFileSync(localPath(LANDMARKS_PATH));
+assert.equal(hashReleaseBytes(landmarksText), "b2c7a69e21ff1dfbf2ecbffa9bc60a2e92f14f647f2aa793f642fae23e020819", "Retain the landmarks inverse");
+const landmarks = JSON.parse(landmarksText);
+assert.equal(landmarks.schemaVersion, 1);
+assert.equal(landmarks.baselineCommit, "151ec54790134236f51ea68e829a69730c884151");
+const landmarksFiles = new Map(landmarks.files.map(entry => [entry.source, entry]));
+function readBeforeLandmarks(relative) {
+  const bytes = fs.readFileSync(localPath(relative));
+  const entry = landmarksFiles.get(relative);
+  return priorLandmarksSnapshot || !entry ? bytes : restoreReleaseBytes(bytes, entry, "landmarks");
+}
+if (!priorLandmarksSnapshot) {
+  for (const entry of landmarks.files) readBeforeLandmarks(entry.source);
+  for (const asset of landmarks.added) {
+    const bytes = fs.readFileSync(localPath(asset.source));
+    assert.equal(bytes.length, asset.bytes, asset.source);
+    assert.equal(hashReleaseBytes(bytes), asset.sha256, asset.source);
+  }
+}
+
 const FACADES_PATH = "tools/fixtures/north-wildwood-20261231-facades.json";
 const priorFacadesSnapshot = Boolean(process.env.NWW_PARITY_ROOT) && process.argv.includes("--prior-facades-snapshot");
 const facadesText = fs.readFileSync(localPath(FACADES_PATH));
@@ -169,7 +191,7 @@ assert.equal(facades.schemaVersion, 1);
 assert.equal(facades.baselineCommit, "7b94f1fe9491fb3bc60f57cacb32d4888317d6cc");
 const facadesFiles = new Map(facades.files.map(entry => [entry.source, entry]));
 function readBeforeFacades(relative) {
-  const bytes = fs.readFileSync(localPath(relative));
+  const bytes = readBeforeLandmarks(relative);
   const entry = facadesFiles.get(relative);
   return priorFacadesSnapshot || !entry ? bytes : restoreReleaseBytes(bytes, entry, "facades");
 }
@@ -3357,6 +3379,7 @@ if (process.argv.includes("--self-test")) {
       SHARED_APP_PATH, ...sharedApp.files.map(file => file.source), ...sharedApp.added.map(file => file.source),
       FIRST_MAP_PAINT_PATH, ...firstMapPaint.files.map(file => file.source), ...firstMapPaint.added.map(file => file.source),
       DATA_DELIVERY_PATH, ...dataDelivery.files.map(file => file.source), ...dataDelivery.added.map(file => file.source),
+      LANDMARKS_PATH, ...landmarks.files.map(file => file.source), ...landmarks.added.map(file => file.source),
       FACADES_PATH, ...facades.files.map(file => file.source),
       BUILDING_ELEVATION_PATH, ...buildingElevation.files.map(file => file.source), ...buildingElevation.added.map(file => file.source),
       ROOF_SURFACES_PATH, ...roofSurfaces.files.map(file => file.source),
@@ -3408,7 +3431,8 @@ if (process.argv.includes("--self-test")) {
     const runRelease = (args = []) => spawnSync(process.execPath, [fileURLToPath(import.meta.url), ...args], {
       env: { ...process.env, NWW_PARITY_ROOT: scratch }, encoding: "utf8"
     });
-    const runBeforeFacades = (args = []) => runRelease(["--prior-facades-snapshot", ...args]);
+    const runBeforeLandmarks = (args = []) => runRelease(["--prior-landmarks-snapshot", ...args]);
+    const runBeforeFacades = (args = []) => runBeforeLandmarks(["--prior-facades-snapshot", ...args]);
     const runBeforeBuildingElevation = (args = []) => runBeforeFacades(["--prior-building-elevation-snapshot", ...args]);
     const runBeforeRoofSurfaces = (args = []) => runBeforeBuildingElevation(["--prior-roof-surfaces-snapshot", ...args]);
     const runBeforeLidarRoofs = (args = []) => runBeforeRoofSurfaces(["--prior-lidar-roofs-snapshot", ...args]);
@@ -3464,12 +3488,22 @@ if (process.argv.includes("--self-test")) {
       }
     };
     assertMutationsRejected([
+      ["altered landmarks inverse", path.join(scratch, LANDMARKS_PATH), Buffer.concat([landmarksText, Buffer.from(" ")])],
+      ...[...landmarks.files, ...landmarks.added].map(entry => {
+        const target = path.join(scratch, entry.source);
+        return ["unreviewed landmarks change in " + entry.source, target, Buffer.concat([fs.readFileSync(target), Buffer.from("\n")])];
+      })
+    ], runRelease);
+    for (const entry of landmarks.files) fs.writeFileSync(path.join(scratch, entry.source), readBeforeLandmarks(entry.source));
+    for (const file of landmarks.added) fs.unlinkSync(path.join(scratch, file.source));
+    assert.equal(runBeforeLandmarks().status, 0, "The exact application before the landmarks must pass");
+    assertMutationsRejected([
       ["altered facades inverse", path.join(scratch, FACADES_PATH), Buffer.concat([facadesText, Buffer.from(" ")])],
       ...facades.files.map(entry => {
         const target = path.join(scratch, entry.source);
         return ["unreviewed facades change in " + entry.source, target, Buffer.concat([fs.readFileSync(target), Buffer.from("\n")])];
       })
-    ], runRelease);
+    ], runBeforeLandmarks);
     for (const entry of facades.files) fs.writeFileSync(path.join(scratch, entry.source), readBeforeFacades(entry.source));
     assert.equal(runBeforeFacades().status, 0, "The exact application before the facades must pass");
     assertMutationsRejected([

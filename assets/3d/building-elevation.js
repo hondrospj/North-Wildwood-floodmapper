@@ -3,7 +3,7 @@
 const FT = 0.3048;
 const clamp = t => Math.max(0, Math.min(1, t));
 
-function project({ vertices, faces, facade }) {
+function project({ vertices, faces, facade, view }) {
   // A length-weighted fourfold mean finds the building axes even where the
   // eaves have many small subdivisions. Show the short elevation and one side.
   let c = 0, s = 0;
@@ -29,7 +29,7 @@ function project({ vertices, faces, facade }) {
   const extent = rotate(axis);
   if (extent.width > extent.length) axis += Math.PI/2;
   const aspect = Math.min(extent.width,extent.length) / Math.max(extent.width,extent.length);
-  const {left,near,width,length} = rotate(facade ? .11 : axis + Math.min(.31, .46*aspect));
+  const {left,near,width,length} = rotate(view ?? (facade ? .11 : axis + Math.min(.31, .46*aspect)));
   // Oblique projection keeps the vertical scale exact. Water and ground use
   // the same recession, and the nearest corner sits on the car's baseline.
   const rise = Math.min(.084, 1.05/length);
@@ -37,7 +37,7 @@ function project({ vertices, faces, facade }) {
   for (const v of vertices) {
     // Mercator Y increases south. Looking south from the mural corner,
     // west is screen right. Keep the lettering and storefront in street order.
-    v.right = facade ? width-(v.right-left) : v.right-left;
+    v.right = facade || view!==undefined ? width-(v.right-left) : v.right-left;
     v.back -= near;
     v.up = v.z + rise*v.back;
     height = Math.max(height,v.up);
@@ -57,6 +57,7 @@ function material(a,b,c,facade) {
     return { roof:true, light };
   }
   const light = .69 + .36*Math.abs(ny)/norm;
+  if (a.type===132) return facade ? {light, facade, atlas:true} : {light, roof:true};
   if (a.type>=128 && facade) return { light, facade, row:a.type-128 };
   const levels = (a.type-1)%24, style = Math.floor((a.type-1)/24);
   const spacing = [3.05,3.05,2.48,3.64,3.65][style];
@@ -71,8 +72,9 @@ function paint(bytes, offset, face, a, u, v, eave, z, water, resolution) {
   let light = face.light;
   if (face.facade) {
     const {width,height,data} = face.facade;
-    const x = Math.round((width-1)*clamp(1-u/a.span));
-    const y = Math.round((height/4-1)*clamp(1-v/8))+face.row*(height/4);
+    const x = face.atlas ? Math.floor(u*10) : Math.round((width-1)*clamp(1-u/a.span));
+    const y = face.atlas ? Math.floor(v*10)-face.facade.top :
+      Math.round((height/4-1)*clamp(1-v/8))+face.row*(height/4);
     const pixel = 4*(x+y*width);
     r=data[pixel]; g=data[pixel+1]; b=data[pixel+2];
   } else if (!face.roof) {

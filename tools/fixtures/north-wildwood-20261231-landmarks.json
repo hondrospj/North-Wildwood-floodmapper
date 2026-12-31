@@ -1,0 +1,201 @@
+{
+  "schemaVersion": 1,
+  "baselineCommit": "151ec54790134236f51ea68e829a69730c884151",
+  "files": [
+    {
+      "source": "assets/3d/building-elevation.js",
+      "beforeSha256": "888cb12fd9909e623d72f205b0ec15a74a003e388bf237d4d9e5d7306a32aca4",
+      "afterSha256": "91424a9389bbcece6c68c65441a720d2b8d924a5c3afd54416e43012ee9e5c39",
+      "edits": [
+        [
+          266,
+          272,
+          ""
+        ],
+        [
+          1452,
+          1508,
+          "facade ? .11 : axis + Math.min(.31, .46*aspect"
+        ],
+        [
+          1930,
+          1950,
+          ""
+        ],
+        [
+          2763,
+          2849,
+          ""
+        ],
+        [
+          3478,
+          3618,
+          "Math.round((width-1)*clamp(1-u/a.span));\n    const y ="
+        ]
+      ]
+    },
+    {
+      "source": "assets/3d/roof-surfaces.js",
+      "beforeSha256": "ee72c71a2b652853d8e4b374e89a8ff994be75c685e8ec8550cff0b54418eb0a",
+      "afterSha256": "77a1e29c4a6c4abce1fa0097f1f97dfffa8be1c5b851281ba2839b6358484794",
+      "edits": [
+        [
+          0,
+          157,
+          ""
+        ],
+        [
+          11496,
+          11543,
+          ""
+        ],
+        [
+          12962,
+          13616,
+          ""
+        ],
+        [
+          14108,
+          14126,
+          ""
+        ],
+        [
+          15403,
+          15403,
+          "    const tile = Math.floor(x / 145) + \",\" + Math.floor(y / 145);\n    if (!tiles.has(tile)) tiles.set(tile, []);\n    tiles.get(tile).push({ cursor, x, y, grade, row, vertices, faces, sides, rgb, kind });\n"
+        ],
+        [
+          15458,
+          16043,
+          "if (key === GYM) {\n      nv += canopyTop.length + canopyTrim.length;\n      ni += canopyFaces.length"
+        ],
+        [
+          16051,
+          16051,
+          "    nv += vertices + 4 * sides;\n    ni += 3 * faces + 6 * sides;\n"
+        ],
+        [
+          16295,
+          16329,
+          ""
+        ],
+        [
+          16657,
+          16894,
+          ""
+        ],
+        [
+          23838,
+          24894,
+          ""
+        ],
+        [
+          24938,
+          24943,
+          "{ geometry, indices, ranges, report, picks }"
+        ],
+        [
+          27588,
+          27711,
+          ""
+        ],
+        [
+          33561,
+          33579,
+          ""
+        ],
+        [
+          35812,
+          35843,
+          ""
+        ],
+        [
+          36742,
+          36965,
+          ""
+        ],
+        [
+          41767,
+          41799,
+          ""
+        ],
+        [
+          42000,
+          42058,
+          ""
+        ],
+        [
+          42131,
+          42147,
+          ""
+        ],
+        [
+          42714,
+          42782,
+          ""
+        ],
+        [
+          42912,
+          43117,
+          "try {\n        facade=gl.createTexture(); need(facade);\n        gl.bindTexture(gl.TEXTURE_2D,facade);\n        gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,false);\n        gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,gymMaterial()"
+        ],
+        [
+          43401,
+          43631,
+          ""
+        ],
+        [
+          45782,
+          45888,
+          "A newly linked sampler uses unit zero. Restore the host map's binding."
+        ],
+        [
+          46089,
+          46244,
+          ""
+        ],
+        [
+          46595,
+          46682,
+          ""
+        ]
+      ]
+    },
+    {
+      "source": "tools/app/town-profile.json",
+      "beforeSha256": "75ecae06fafc57854ed629bf0ffcfb92073ca043077499c31670f52de2611d2d",
+      "afterSha256": "212bcd461cc686056a64e1e862888c34cdc7fde78a34c90c36b4544ec95d2326",
+      "edits": [
+        [
+          8015,
+          8108,
+          "ee72c71a2b652853\",\n        \"elevation\": \"./assets/3d/building-elevation.js?v=888cb12fd9909e62"
+        ]
+      ]
+    },
+    {
+      "source": "index.html",
+      "beforeSha256": "384b426a264e66e8ee6d507ff4f0c896ba0ec9c0c3959abcc02c761cc20a997d",
+      "afterSha256": "d353334cbb64b313644708e599a8fab707be119a03d44b1eaae80ae6067ab630",
+      "edits": [
+        [
+          6476,
+          6559,
+          "ee72c71a2b652853\",\"elevation\":\"./assets/3d/building-elevation.js?v=888cb12fd9909e62"
+        ]
+      ]
+    }
+  ],
+  "added": [
+    {
+      "source": "assets/3d/landmark-facades.js",
+      "sha256": "ef2b3cd0a7239daef64c6a879871702998cfe3ef6ea101758b03fc1c2ff702de",
+      "bytes": 19255
+    },
+    {
+      "source": "assets/3d/landmarks.js",
+      "sha256": "ce4a31f9a40f88e1110193d5d6458b0380a183094e4455e16467fcddfad1b0ff",
+      "bytes": 44649
+    }
+  ]
+}
