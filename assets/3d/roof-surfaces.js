@@ -1,5 +1,5 @@
-import { buildLandmarks, atlasSize } from "./landmarks.js?v=b12079cd4eff1990";
-import { landmarkMaterial } from "./landmark-facades.js?v=ef2b3cd0a7239dae";
+import { buildLandmarks, atlasSize } from "./landmarks.js?v=343955734377ba4a";
+import { landmarkMaterial } from "./landmark-facades.js?v=0b26f4572f265476";
 
 // North Wildwood, NJ. Reconstructed roof planes are tied to the verified
 // footprint IDs. Window placement is inferred from wall geometry and story data.
@@ -267,7 +267,8 @@ export function isolateBuilding(model, id) {
   id = model.landmarks?.aliases.get(id) || id;
   const part = model.picks.find(row => row[8] === id);
   if (!part) return null;
-  const [start,end,x0,y0,grade,x1,y1] = part;
+  const [,,x0,y0,grade,x1,y1] = part;
+  const [start,end] = model.landmarks?.complexes?.get(id) || part;
   const x = (x0+x1)/2, y = (y0+y1)/2, scale = localScale(y);
   const position = new Float32Array(model.geometry);
   const color = new Uint8Array(model.geometry);
@@ -521,7 +522,7 @@ export function decode(buffer, inventory, landmarks = null) {
   const model = { geometry, indices, ranges, report, picks };
   if (landmarks) {
     const { models, aliases, views, tiles } = landmarks;
-    model.landmarks = { aliases, views, tiles };
+    model.landmarks = { aliases, views, tiles, complexes: new Map() };
     for (const site of models) {
       const start = index, base = vertex, scale = localScale(site.y);
       const ground = site.grade * scale;
@@ -537,6 +538,10 @@ export function decode(buffer, inventory, landmarks = null) {
       ranges.push([start,index-start,x0,y0,ground-5*scale,x1,y1,top]);
       for (let i=0;i<site.sections.length;i++) {
         const [offset,id]=site.sections[i];
+        // The marina and Regency wings touch. Pick their flood records
+        // separately but include adjoining walls in the flood illustration.
+        if (site.key==="bay" || site.key==="regency")
+          model.landmarks.complexes.set(id,[start,index]);
         const end=site.sections[i+1]?.[0] ?? site.indices.length;
         picks.push([start+offset,start+end,x0,y0,ground,x1,y1,top,id]);
       }

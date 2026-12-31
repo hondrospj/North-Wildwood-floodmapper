@@ -233,6 +233,29 @@ function pattern(p,key) {
     return;
   }
   switch(key) {
+    case "tankPanel":
+      box(0,0,100,100,ramp(0,0,0,100,"#b5d2dd","#a5c8d6","#90b9c9"));
+      box(0,0,1.4,100,"#4f859655");
+      break;
+    case "marina":
+      field("#e5e0d1");band(0,6,"#c7c5b9");pane(16,15,68,56,3,1,"#f2efdf");
+      vent(32,77,36,12,"#b1b1a6");box(1,0,4,100,"#c8c4b3");break;
+    case "marinaLow":
+      field("#d4ceb9","brick");pane(13,17,74,62,3,2,cream);band(1,7,"#f9f4e9");break;
+    case "regencyGlass":
+      field("#e4b8a1");pane(7,12,86,84,3,1,"#f7f3e9",false);
+      box(8,15,23,78,"#e0e2da30");band(0,6,"#fff6e8");shadow(6,17);break;
+    case "regencyEnd":
+      field("#deae96");pane(20,19,60,55,2,1,"#fdede2");band(0,6,"#fff6e8");break;
+    case "pointe":
+      field("#e9d8bb","board");pane(8,16,56,80,3,1,snow,false);pane(72,16,21,53,1,2,snow);
+      band(0,5,snow);shadow(5,17);break;
+    case "pointeSide":
+      field("#e9d8bb","board");pane(24,18,52,56,2,2,snow);band(0,4,snow);break;
+    case "pointeArch":
+      field("#ead8b6");arch(8,12,84,91,snow,"#3b4444",false);
+      box(0,88,11,12,cream);box(89,88,11,12,cream);band(1,7,snow);break;
+
     case "hallBack": field(brick,"brick");pane(32,20,36,51,1,2);break;
     case "civic": case "police": case "policeDoor":
       field("#ae6b54","brick");

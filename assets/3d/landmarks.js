@@ -29,6 +29,10 @@ export const sites = {
   gateway: ["Gateway 26", ["34009_118539"], [-340.175, 1627.115, -0.6840624, 0.7292893, 0.726332, 0.6868477], 2.11, 2, -12],
   american: ["American Inn", ["34009_23812", "vector-2344"], [435.076, 1006.963, -0.6841877, 0.729278, 0.7263212, 0.686973], 2.21, 2, -16],
   acme: ["ACME Markets", ["34009_150323", "vector-2519"], [-1112.84, 795.867, -0.6840635, 0.7294329, 0.7264757, 0.6868482], 1.62, 2, 12],
+  tank: ["North Wildwood Water Tower", ["34009_63051"], [287.567, -17.469, -0.6842632, 0.7293845, 0.726428, 0.687048], 1.63, 0, 16],
+  bay: ["Marina Bay Towers", ["34009_118180", "vector-4713", "34009_118176", "vector-4712"], [79.465, -166.821, -0.684257, 0.7294163, 0.7264599, 0.6870417], 1.47, 0, 22],
+  regency: ["Regency Towers", ["34009_159231", "vector-3825", "vector-3834", "vector-3850", "34009_159229", "vector-3824"], [902.647, 522.739, -0.6842728, 0.7292812, 0.7263248, 0.6870581], 2.43, 1, -23],
+  pointe: ["The Pointe at Moore’s Inlet", ["vector-5437", "vector-5423"], [690.785, -565.852, -0.684348, 0.7293992, 0.7264431, 0.6871328], 1.88, 3, 19],
 };
 
 const PI = Math.PI;
@@ -84,7 +88,7 @@ function structure(key, atlas) {
   const vertices=[], indices=[];
   const sections = [[0,ids[0]]];
   const model = {key,name,ids,grade,view,vertices,indices,sections,x:ox,y:oy};
-  // Two campuses have independently recorded wings with their own flood data.
+  // Some sites have independently recorded wings with their own flood data.
   // Preserve those IDs when clicking either the roof or a ground-floor window.
   function annex(id) {
     if (!ids.includes(id)) throw new Error("Missing wing identity");
@@ -186,7 +190,7 @@ function structure(key, atlas) {
     bar(x-.29*h,y-t,x+.29*h,y+t,z+.65*h,z+.65*h+2*t,c);
   }
   // Projection in front of one specified wall. Railings have real gaps.
-  function deck(x,y,X,Y,i,lo,h,levels,depth,posts,trim,rail,dividers=false) {
+  function deck(x,y,X,Y,i,lo,h,levels,depth,posts,trim,rail,dividers=false,openTop=false) {
     const ring=corners(x,y,X,Y), a=ring[i], b=ring[(i+1)%4];
     const L=Math.hypot(a[0]-b[0],a[1]-b[1]);
     const u=(b[0]-a[0])/L,v=(b[1]-a[1])/L;
@@ -199,7 +203,7 @@ function structure(key, atlas) {
     for(let j=0;j<=levels;j++) {
       const z=lo+step*j;
       if(z>.2) strip(-.055,L+.055,.001,depth+.06,z-.18,z,trim,concrete);
-      if(j===levels || z<.54)continue;
+      if((j===levels && !openTop) || z<.54)continue;
       for(const base of [.14,.91]) strip(0,L,depth-.055,depth+.035,z+base,z+base+.067,rail);
       const n=Math.ceil(L/.36);
       // Paired faces avoid drawing thousands of nearly invisible boxes.
@@ -212,7 +216,7 @@ function structure(key, atlas) {
     for(let j=0;j<=posts;j++) {
       const t=.071;
       const s=mix(t,L-t,j/posts);
-      strip(s-t,s+t,dividers ? .012 : depth-.18,depth-.026,lo,h-.18,trim);
+      strip(s-t,s+t,dividers ? .012 : depth-.18,depth-.026,lo,openTop?h+.93:h-.18,trim);
     }
   }
   function awning(x,y,X,Y,i,z,depth,drop,c,edge=c) {
@@ -776,6 +780,141 @@ const designs = {
     block(-22.19,-7.45,-.72,-5.44,8.53,[tan,tan,"market",tan],concrete,5.31);
     for(const x of [-33.31,-28.79,-24.55,-20.73])
       bar(x-.67,-55.34,x+.67,-52.27,7.81,9.46,steel,white);
+  },
+  tank({drum}) {
+    // Circular fit to the cylindrical wall and the radial slope of its cap.
+    const x=-7.98,y=8.67,r=4.56, blue="#90bbcc", light="#b8d5df";
+    const band=(lo,hi,radius,fill)=>drum(x,y,lo,hi,radius,radius,48,fill,null);
+    band(-5,.24,r+.12,concrete);
+    band(.24,34.3,r,"tankPanel");
+    for(const h of [3.12,7.54,12.02,16.49,20.97,23.1,25.27,27.49,29.63,32.03])
+      band(h,h+.055,r+.025,blue);
+    band(34.22,34.37,r+.15,light);
+    drum(x,y,34.37,36.07,r+.13,0,48,"#a1c4ce");
+    drum(x,y,35.83,37.08,.52,.52,16,steel,light);
+    drum(x,y,37.08,37.17,.64,0,16,light);
+    // Silhouette of the upper rim. The fine fittings are simplified.
+    for(let i=0;i<12;i++) {
+      const a=PI*i/6;
+      drum(x+4.88*Math.cos(a),y+4.88*Math.sin(a),32.19,34.44,.16,.16,8,light,white);
+    }
+  },
+  bay({block,bar,deck,wall,annex}) {
+    // The two ranges carry separate flood records. The taller service
+    // rooms and setback at the turn stay on the transverse range.
+    const h=23.67, color="#d8d2c5", pale="#eeeae0", edge="#778e99";
+    const units=(n,lobby=false)=>course(Array.from({length:n},(_,i)=>lobby && i===(n>>1)?"lobby":"marinaLow"),
+      ...repeat(repeat("marina",n),6));
+    block(-6.41,8.48,30.53,25.77,h,[units(12,true),null,units(12),units(4)],felt);
+    wall([30.53,8.48],[30.53,14.72],0,h,units(2));
+    wall([30.53,8.48],[30.53,14.72],-5,0,concrete);
+    deck(-5.24,8.48,27.06,25.77,2,h/7,19.64,5,2.33,10,pale,edge,false,true);
+    for(const x of [-6.43,4.93,15.67,26.27])bar(x,8.25,x+.29,8.52,0,h+.82,pale);
+    block(30.53,14.72,52.51,31.26,h,[null,units(5),units(7),null],felt);
+    wall([30.53,31.26],[30.53,25.77],0,h,"stair");
+    wall([30.53,31.26],[30.53,25.77],-5,0,concrete);
+    wall([30.53,14.72],[36.66,14.72],0,h,units(2));
+    wall([30.53,14.72],[36.66,14.72],-5,0,concrete);
+    block(27.86,25.85,30.53,31.26,21.96,["stair",null,bays("marina",1,6),bays("marina",2,6)],color);
+    block(37.19,14.29,42.46,20.02,26.89,["grille",color,null,color],pale,h);
+    block(37.55,20.02,43.69,25.84,29.24,[color,"grille",color,color],roof,h);
+    block(41.83,27.08,48.67,32.47,26.91,[pale,pale,"grille",color],roof,h-.2);
+    block(31.6,31.26,59.27,36.55,[22.02,22.02,21.22,21.22],
+      [null,"stair",course(row(repeat("marinaLow",4),"lobby",repeat("marinaLow",4)),...repeat(repeat("marina",9),5)),units(2)],concrete);
+    block(30.02,36.55,59.92,38.59,7.77,[null,"lobby",bays("marinaLow",9,2),"lobby"],pale);
+    block(38.39,38.59,51.58,40.38,6.58,[null,"lobby",bays("lobby",4,2),"lobby"],concrete);
+    block(38.8,40.38,50.9,41.04,6.25,[null,pale,bays("lobby",3),pale],roof);
+    block(52.51,14.72,56.18,31.26,21.07,[null,units(6),null,null],pale);
+    bar(-6.5,8.36,30.64,8.69,h,h+.81,color,pale);
+    bar(-6.54,8.46,-6.21,25.81,h,h+.81,color,pale);
+    bar(-6.46,25.51,27.56,25.84,h,h+.81,color,pale);
+    annex("34009_118176");
+    block(36.66,-30.31,52.51,14.72,h,[units(5),null,null,units(14,true)],felt);
+    block(40.64,-33.36,52.51,-30.31,h,[units(4),color,null,"stair"],felt);
+    block(52.51,-33.36,56.18,14.72,21.07,[bays("stair",1,6),bays("marina",15,6),null,null],pale);
+    wall([52.51,-30.31],[52.51,14.72],21.07,h,bays("marina",15));
+    bar(52.2,-33.49,52.58,14.64,h,h+.77,color,pale);
+    bar(36.58,-30.37,36.86,14.69,h,h+.84,color,pale);
+    deck(36.66,-32.93,56.18,14.61,1,3.51,17.81,4,1.77,14,pale,edge,false,true);
+    block(52.53,-33.29,56.16,14.66,[23.35,21.08,21.08,23.35],pale,concrete,21.07);
+  },
+  regency({block,bar,deck,wall,annex}) {
+    // A long apartment bar with an offset return overlooking the lower sun deck.
+    const pale="#f2ddd0",trim="#f2ede6",rail="#f2eee9",h=22.47,low=4.45;
+    const stack=n=>bays("regencyGlass",n,6);
+    const end=n=>bays("regencyEnd",n,6);
+    block(-11.8,-37.4,7.74,45.08,low,[bays("park",5),bays("park",16),bays("park",5),bays("park",16)],concrete);
+    block(-11.8,-37.4,7.74,45.08,h,[end(5),null,end(5),stack(23)],roof,low);
+    wall([7.74,-37.4],[7.74,27.72],low,h,stack(18));
+    wall([7.74,38.91],[7.74,45.08],low,h,end(2));
+    deck(-11.8,-35.05,7.74,26.32,1,low,18.22,5,1.97,17,trim,rail,true,true);
+    deck(-11.8,-35.05,7.74,35.62,3,low,18.22,5,2.06,20,trim,rail,true,true);
+    block(7.74,27.72,41.51,38.91,low,[bays("park",8),"lobby",bays("park",8),null],concrete);
+    block(7.74,27.72,41.51,38.91,22.6,[stack(10),end(3),stack(10),null],roof,low);
+    deck(9.84,27.72,41.37,38.91,0,low,18.22,5,1.61,9,trim,rail,false,true);
+    deck(9.84,27.72,41.37,38.91,2,low,18.22,5,1.79,9,trim,rail,false,true);
+    block(-13.86,35.79,-11.8,45.09,22.63,[pale,null,bays("stair",1,7),bays("regencyEnd",2,7)],roof);
+    block(7.74,38.91,9.76,45.08,22.6,[null,bays("regencyEnd",2,7),pale,null],roof);
+    block(-1.53,25.4,4.72,34.36,26.68,[pale,"grille",pale,pale],concrete,h);
+    block(2.26,-35.22,6.33,-31.32,26.64,["grille",pale,pale,pale],concrete,h);
+    block(-5.79,-1.79,3.54,2.77,23.05,"#aba8a1",white,h);
+    for(const y of [-27.4,-10.93,6.52,23.89]){
+      bar(-12.12,y,-11.74,y+.3,low,22.62,pale);
+      bar(7.69,y,8.06,y+.3,low,22.62,pale);
+    }
+    annex("34009_159229");
+    block(7.74,-23.65,42.89,27.72,low,[bays("park",9),bays("park",13),null,null],"#d7d1bf");
+    for(const y of [-23.65,25.95])bar(9.85,y,43.04,y+.16,low,low+.83,trim);
+    bar(42.77,-23.62,43.03,25.94,low,low+.88,pale);
+    bar(18.78,-9.08,31.63,12.69,low,low+.13,trim);
+    bar(19.47,-8.4,30.94,12,low+.13,low+.163,"#4d9faa");
+  },
+  pointe({block,bar,deck,gable,plane}) {
+    const green="#527d70",cream="#ebdabb", eave=15.05,h=17.76,low=3.01;
+    // The roof is flat at the top, with a much shallower hip at each edge.
+    function hip(x,y,X,Y,a,b,A,B) {
+      const lower=corners(x,y,X,Y).map(v=>[...v,eave]);
+      const curb=corners(a-.25,b-.25,A+.25,B+.25).map(v=>[...v,16.17]);
+      const upper=corners(a,b,A,B).map(v=>[...v,h]);
+      for(let i=0;i<4;i++){
+        const j=(i+1)%4;
+        plane([lower[i],lower[j],curb[j],curb[i]],green,0);
+        plane([curb[i],curb[j],upper[j],upper[i]],"#739487",0);
+      }
+      plane(upper,"#afb4a8",0);
+    }
+    const glazing=n=>bays("pointe",n,4),side=n=>bays("pointeSide",n,4);
+    // Four residential levels over a raised parking podium. The shorter
+    // ranges face one another across the open court on the southeast.
+    block(-21.61,-40.89,28.81,29.94,low,[bays("pointeArch",11),bays("pointeArch",15),
+      bays("pointeArch",11),bays("pointeArch",15)],"#dbceb6");
+    block(-19.63,-40.89,-.2,29.94,eave,[side(4),side(15),side(4),glazing(15)],cream,low);
+    deck(-19.63,-39.4,-.2,28.4,3,low,12.15,3,2.07,15,white,white,false,true);
+    hip(-19.87,-41.02,.04,30.08,-12.45,-36.32,-4.96,25.14);
+    for (const y of [-35.03,-19.41,-3.74,11.95,25.07]) {
+      gable(-21.6,y-1.69,-15.18,y+1.69,eave,16.06,[cream,cream,cream,cream],green,true,ivory,1.25,eave);
+    }
+    for (const [a,b,lip] of [[-37.37,-18.27,0],[7.4,26.45,2]]) {
+      block(-.2,a,16.3,b,eave,[glazing(5),null,glazing(5),null],cream,low);
+      deck(.16,a,16.04,b,lip,low,12.15,3,2.09,4,white,white,false,true);
+      hip(-2.64,a-.23,25.89,b+.23,.18,a+5.72,24.19,b-5.73);
+    }
+    for (const [a,b] of [[-40.89,-12.49],[1.63,29.94]]) {
+      block(16.3,a,26.76,b,eave,[side(3),glazing(6),side(3),side(6)],cream,low);
+      deck(21.07,a,26.76,b,1,low,12.15,3,1.92,6,white,white,false,true);
+      hip(16.3,a-.1,28.84,b+.14,20.38,a+4.24,25.96,b-4.49);
+    }
+    for (const y of [-17.8,1.56]) {
+      block(-.2,y,3.49,y+5.51,eave,[side(1),side(1),side(1),null],cream,low);
+      gable(-3.46,y-.31,4.1,y+5.87,eave,17.53,[cream,cream,cream,cream],green,true,cream,2.69,eave);
+    }
+    // Keep the low, hipped entrance distinct from the roof of either end pavilion.
+    gable(16.31,-11.93,28.64,1.44,6.28,9.75,[bays("pointeSide",3),bays("pointeArch",3),bays("pointeSide",3),bays("pointeArch",3)],
+      green,true,ivory,4.99,low);
+    bar(5.53,-8.35,13.03,-1.25,low,low+.035,white);
+    bar(5.86,-8.03,12.69,-1.57,low+.035,low+.063,"#629dae");
+    for(const x of [-16.6,24.42]) for(const y of [-39.52,28.43])
+      bar(x-.18,y-.18,x+.18,y+.18,0,eave,ivory);
   }
 };
 
@@ -790,6 +929,10 @@ export function buildLandmarks() {
       aliases.set(part,part);
       views.set(part,part==="34009_124380" ? model.view+PI/2 : model.view);
     }
+    // These two wings have their own duplicate fragments as well as their
+    // own flood history. Keep their record even in the combined illustration.
+    if (key==="bay") aliases.set("vector-4712","34009_118176");
+    if (key==="regency") aliases.set("vector-3824","34009_159229");
     models.push(model);
   }
   return {models,aliases,views,tiles:atlas.tiles};

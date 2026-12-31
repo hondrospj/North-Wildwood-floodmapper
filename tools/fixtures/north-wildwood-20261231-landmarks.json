@@ -37,7 +37,7 @@
     {
       "source": "assets/3d/roof-surfaces.js",
       "beforeSha256": "ee72c71a2b652853d8e4b374e89a8ff994be75c685e8ec8550cff0b54418eb0a",
-      "afterSha256": "422714fbdff263fb41a21bc6669a9428065e2c0ddeb8a18357eadac00d48b0f7",
+      "afterSha256": "0756b936cf933ecb89d93e715f9c70f0b479ba1b616282e5b389b22fa0da004d",
       "edits": [
         [
           0,
@@ -50,113 +50,118 @@
           ""
         ],
         [
-          12962,
-          13616,
+          11633,
+          11722,
+          "start,end,x0,y0,grade,x1,y1] ="
+        ],
+        [
+          13021,
+          13675,
           ""
         ],
         [
-          14108,
-          14126,
+          14167,
+          14185,
           ""
         ],
         [
-          15403,
-          15403,
+          15462,
+          15462,
           "    const tile = Math.floor(x / 145) + \",\" + Math.floor(y / 145);\n    if (!tiles.has(tile)) tiles.set(tile, []);\n    tiles.get(tile).push({ cursor, x, y, grade, row, vertices, faces, sides, rgb, kind });\n"
         ],
         [
-          15458,
-          16043,
+          15517,
+          16102,
           "if (key === GYM) {\n      nv += canopyTop.length + canopyTrim.length;\n      ni += canopyFaces.length"
         ],
         [
-          16051,
-          16051,
+          16110,
+          16110,
           "    nv += vertices + 4 * sides;\n    ni += 3 * faces + 6 * sides;\n"
         ],
         [
-          16295,
-          16329,
+          16354,
+          16388,
           ""
         ],
         [
-          16657,
-          16894,
+          16716,
+          16953,
           ""
         ],
         [
-          23838,
-          24894,
+          23897,
+          25237,
           ""
         ],
         [
-          24938,
-          24943,
+          25281,
+          25286,
           "{ geometry, indices, ranges, report, picks }"
         ],
         [
-          27588,
-          27711,
+          27931,
+          28054,
           ""
         ],
         [
-          33561,
-          33579,
+          33904,
+          33922,
           ""
         ],
         [
-          35812,
-          35843,
+          36155,
+          36186,
           ""
         ],
         [
-          36742,
-          36965,
+          37085,
+          37308,
           ""
         ],
         [
-          41767,
-          41799,
+          42110,
+          42142,
           ""
         ],
         [
-          42000,
-          42058,
+          42343,
+          42401,
           ""
         ],
         [
-          42131,
-          42147,
+          42474,
+          42490,
           ""
         ],
         [
-          42714,
-          42782,
+          43057,
+          43125,
           ""
         ],
         [
-          42912,
-          43117,
+          43255,
+          43460,
           "try {\n        facade=gl.createTexture(); need(facade);\n        gl.bindTexture(gl.TEXTURE_2D,facade);\n        gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,false);\n        gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,gymMaterial()"
         ],
         [
-          43401,
-          43631,
+          43744,
+          43974,
           ""
         ],
         [
-          45782,
-          45888,
+          46125,
+          46231,
           "A newly linked sampler uses unit zero. Restore the host map's binding."
         ],
         [
-          46089,
-          46244,
+          46432,
+          46587,
           ""
         ],
         [
-          46595,
-          46682,
+          46938,
+          47025,
           ""
         ]
       ]
@@ -164,7 +169,7 @@
     {
       "source": "tools/app/town-profile.json",
       "beforeSha256": "75ecae06fafc57854ed629bf0ffcfb92073ca043077499c31670f52de2611d2d",
-      "afterSha256": "53cebcef8f08d1c2455e04afe0dffc1a0c195ed8a848892c7a43958bd464468b",
+      "afterSha256": "36eb904511ca1bd2bfcac36030b8e7c8f0d66fa97f2f0afb84c1760160c93368",
       "edits": [
         [
           8015,
@@ -176,7 +181,7 @@
     {
       "source": "index.html",
       "beforeSha256": "384b426a264e66e8ee6d507ff4f0c896ba0ec9c0c3959abcc02c761cc20a997d",
-      "afterSha256": "981d1b60089430efff7bbac1edb68fdecacaa75b692d203ac9ab469e49bc5016",
+      "afterSha256": "9ed3b0995e8d6179df228eea66035c11f20cb03164264370e166b7ee8a5181d4",
       "edits": [
         [
           6476,
@@ -189,13 +194,13 @@
   "added": [
     {
       "source": "assets/3d/landmark-facades.js",
-      "sha256": "ef2b3cd0a7239daef64c6a879871702998cfe3ef6ea101758b03fc1c2ff702de",
-      "bytes": 19255
+      "sha256": "0b26f4572f2654767f708a0bc244f1bee8ec64bd0b7e78cb5b339335a1a2f73f",
+      "bytes": 20343
     },
     {
       "source": "assets/3d/landmarks.js",
-      "sha256": "b12079cd4eff19909f887525df669ad0e25f8185c56bd49fd5935c506d401829",
-      "bytes": 45065
+      "sha256": "343955734377ba4a5073e582e411f737569818e5de0548db27ee29bd2573871d",
+      "bytes": 54137
     }
   ]
 }

@@ -19,8 +19,8 @@ const rows = JSON.parse(bytes("NorthWildwoodBuildings3D.geojson")).features.map(
 const source = gunzipSync(bytes("NorthWildwoodRoofs.bin.gz"));
 const extra = buildLandmarks();
 const result = decode(source.buffer.slice(source.byteOffset, source.byteOffset+source.length), rows, extra);
-assert.equal(extra.models.length,26);
-assert.equal(extra.views.size,28);
+assert.equal(extra.models.length,30);
+assert.equal(extra.views.size,34);
 assert.equal(extra.models.flatMap(m=>m.ids).length,extra.aliases.size);
 assert.equal(result.picks.length,new Set(result.picks.map(p=>p[8])).size);
 for (const [name,x,y,w,h] of extra.tiles) {
@@ -38,7 +38,19 @@ for (const [id,target] of extra.aliases) {
   }
   if (id!==target) assert.ok(!result.picks.some(p=>p[8]===id),id);
 }
-for (const id of ["34009_183909","34009_124380"]) assert.equal(extra.aliases.get(id),id);
+for (const [key,wing,alias] of [
+  ["bay","34009_118176","vector-4712"],
+  ["regency","34009_159229","vector-3824"]
+]) {
+  const main = sites[key][1][0];
+  const first = isolateBuilding(result,main);
+  const second = isolateBuilding(result,alias);
+  assert.equal(second.id,wing);
+  assert.equal(second.faces.length,first.faces.length);
+  assert.notDeepEqual(result.picks.find(p=>p[8]===wing).slice(0,2),
+                      result.picks.find(p=>p[8]===main).slice(0,2));
+}
+for (const id of ["34009_183909","34009_124380","34009_118176","34009_159229"]) assert.equal(extra.aliases.get(id),id);
 assert.notEqual(sites.hall[1][0],sites.police[1][0]);
 assert.ok(isolateBuilding(result,"34009_63710").vertices.some(v=>v.type===129));
 console.log("Landmark geometry and identity checks passed for",extra.models.length,"sites.");

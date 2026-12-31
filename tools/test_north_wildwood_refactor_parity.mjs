@@ -163,7 +163,7 @@ function restoreReleaseBytes(bytes, entry, scope) {
 const LANDMARKS_PATH = "tools/fixtures/north-wildwood-20261231-landmarks.json";
 const priorLandmarksSnapshot = Boolean(process.env.NWW_PARITY_ROOT) && process.argv.includes("--prior-landmarks-snapshot");
 const landmarksText = fs.readFileSync(localPath(LANDMARKS_PATH));
-assert.equal(hashReleaseBytes(landmarksText), "3ea0b81b6cade521cce4cf342ab5ca516bffbcf3bfdce80bf997054a713d23c3", "Retain the landmarks inverse");
+assert.equal(hashReleaseBytes(landmarksText), "3b975ef6129347afbb4f5ee922053fd50f1b22801df6777ee824a49c1e8943f1", "Retain the landmarks inverse");
 const landmarks = JSON.parse(landmarksText);
 assert.equal(landmarks.schemaVersion, 1);
 assert.equal(landmarks.baselineCommit, "151ec54790134236f51ea68e829a69730c884151");
