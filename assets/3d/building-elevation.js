@@ -29,13 +29,16 @@ function project({ vertices, faces, facade }) {
   const extent = rotate(axis);
   if (extent.width > extent.length) axis += Math.PI/2;
   const aspect = Math.min(extent.width,extent.length) / Math.max(extent.width,extent.length);
-  const {left,near,width,length} = rotate(facade ? -.12 : axis + Math.min(.31, .46*aspect));
+  const {left,near,width,length} = rotate(facade ? .11 : axis + Math.min(.31, .46*aspect));
   // Oblique projection keeps the vertical scale exact. Water and ground use
   // the same recession, and the nearest corner sits on the car's baseline.
   const rise = Math.min(.084, 1.05/length);
   let height = 0;
   for (const v of vertices) {
-    v.right -= left; v.back -= near;
+    // Mercator Y increases south. Looking south from the mural corner,
+    // west is screen right. Keep the lettering and storefront in street order.
+    v.right = facade ? width-(v.right-left) : v.right-left;
+    v.back -= near;
     v.up = v.z + rise*v.back;
     height = Math.max(height,v.up);
   }
@@ -69,7 +72,7 @@ function paint(bytes, offset, face, a, u, v, eave, z, water, resolution) {
   if (face.facade) {
     const {width,height,data} = face.facade;
     const x = Math.round((width-1)*clamp(1-u/a.span));
-    const y = Math.round((height/3-1)*clamp(1-v/8))+face.row*(height/3);
+    const y = Math.round((height/4-1)*clamp(1-v/8))+face.row*(height/4);
     const pixel = 4*(x+y*width);
     r=data[pixel]; g=data[pixel+1]; b=data[pixel+2];
   } else if (!face.roof) {

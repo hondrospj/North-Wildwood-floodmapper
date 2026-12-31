@@ -7,106 +7,205 @@ const LAYER = "nw-measured-roofs";
 const ORIGINAL = "nw-3d-buildings";
 const STRIDE = 24;
 
-// Shore Fitness at 10th, 1003 New Jersey Avenue. The lengths are the original
-// footprint spans in centimetres, not the small strips used to fit the roof.
-// The 26.25 m return faces E 10th. Its mural has no repeating window bays.
+// Shore Fitness at 10th. The inventory joins 1003 and 1005 New Jersey Ave.
+// Keep its measured spans and roof, but end the gym frontage at the party wall.
+// Reference views for the openings and finishes (no remote textures at runtime):
+// https://www.myshorefitness.com/north-wildwood-gym
+// https://wildwoodvideoarchive.com/jersey-shore-fitness-gym-unveils-new-mural/
+// https://www.bestprosintown.com/nj/north-wildwood/shore-fitness-at-10th-/gallery/#id=IpiqOaR7sr.jpg
+// Positions in metres below are photographic estimates, not survey points.
 const GYM = "34009_63710";
-const GYM_FRONT = 128, GYM_MURAL = 129, GYM_SERVICE = 130;
+const GYM_FRONT = 128, GYM_MURAL = 129, GYM_BACK = 130, GYM_SERVICE = 131;
+const GYM_WIDTH = 14.35;
 let gymAtlas;
 function gymMaterial() {
   if (gymAtlas) return gymAtlas;
   const canvas = document.createElement("canvas");
   canvas.width = 1536;
-  canvas.height = 3 * 448;
+  canvas.height = 4 * 448;
   const g = canvas.getContext("2d", {alpha:false});
-  const navy="#092b52", blue="#123f72", gold="#ffca29", ivory="#f5f4e8";
-  function panel(row, width) {
+  const navy="#142e50", gold="#ffda0d", sky="#39b9ee", steel="#dce2e0", white="#f3f2ec";
+  const box=(x,y,w,h,color)=>{g.fillStyle=color; g.fillRect(x,y,w,h);};
+  function line(x,y,X,Y,color,width) {
+    g.beginPath(); g.moveTo(x,y); g.lineTo(X,Y);
+    g.strokeStyle=color; g.lineWidth=width; g.stroke();
+  }
+  function panel(row,width,color) {
     g.setTransform(canvas.width/width,0,0,56,0,448*row);
-    g.fillStyle = blue; g.fillRect(0,0,width,8);
-    for (let y=0;y<8;y+=.20) {
-      g.fillStyle="rgba(3,18,44,.17)"; g.fillRect(0,y,width,.013);
-      g.fillStyle="rgba(175,216,239,.08)"; g.fillRect(0,y+.013,width,.008);
-    }
-    g.fillStyle=navy; g.fillRect(0,7.72,width,.28);
+    box(0,0,width,8,color);
+    box(0,7.89,width,.11,"rgba(0,0,0,.18)");
   }
-  function label(text,x,y,size,color,maxWidth) {
-    g.fillStyle=color; g.textAlign="center"; g.textBaseline="middle";
-    g.font="900 "+size*100+"px Arial, sans-serif";
-    g.save(); g.translate(x,y); g.scale(.01,.01);
-    g.fillText(text,0,0,maxWidth*100); g.restore();
+  function label(text,x,y,h,w,color) {
+    g.save();
+    g.font="bold 100px 'Arial Narrow',Arial,sans-serif";
+    g.textAlign="center"; g.textBaseline="middle";
+    g.fillStyle=color;
+    g.translate(x,y); g.scale(w/g.measureText(text).width,h/74);
+    g.fillText(text,0,0); g.restore();
   }
-  function glazing(x,z,w,h,count,entry=false) {
-    const y=8-z-h;
-    g.fillStyle="#061a32";g.fillRect(x-.12,y-.12,w+.24,h+.28);
-    g.fillStyle="#cdd9dc";g.fillRect(x-.052,y-.052,w+.104,h+.104);
+  function logo(x,y,w) {
+    g.save(); g.translate(x,y); g.scale(w,w);
+    box(-.38,-.35,.97,.82,"rgba(0,13,30,.36)");
+    box(-.5,-.4,1,.8,"#c39a0e"); box(-.5,-.42,.99,.79,gold);
+    label("SHORE",0,-.222,.246,.91,navy);
+    label("FITNESS",0,.03,.22,.91,navy);
+    label("AT 10TH",0,.244,.10,.53,navy);
+    g.restore();
+  }
+  function windowBay(x,y,w,h,panes=1,door=false) {
     const pane=g.createLinearGradient(0,y,0,y+h);
-    pane.addColorStop(0,"#547e9c");pane.addColorStop(.38,"#30536c");pane.addColorStop(1,"#0a2336");
-    for (let i=0;i<count;i++) {
-      const left=x+w*i/count, span=w/count;
-      g.fillStyle="#132636";g.fillRect(left,y,span,h);
-      g.fillStyle=pane;g.fillRect(left+.035,y+.04,span-.07,h-.08);
-      g.fillStyle="#7894a0";g.fillRect(left,y,.022,h);
-      g.fillStyle="rgba(207,240,255,.13)";
-      g.beginPath();g.moveTo(left+.05,y+.07);g.lineTo(left+.74*span,y+.07);
-      g.lineTo(left+.28*span,y+h*.65);g.lineTo(left+.05,y+h*.72);g.fill();
-      if(entry) {
-        g.fillStyle=ivory;g.fillRect(left+(i ? .10 : span-.14),y+1.12,.04,.43);
-        g.fillStyle="#97aeb9";g.fillRect(left+.02,y+h-.17,span-.04,.15);
-      }
+    pane.addColorStop(0,"#274055"); pane.addColorStop(.52,"#87a7bc");
+    pane.addColorStop(.56,"#59768c"); pane.addColorStop(1,"#263744");
+    box(x-.065,y-.095,w+.13,h+.14,"#0c1a27");
+    box(x-.037,y-.034,w+.074,h+.076,steel);
+    box(x,y,w,h,pane);
+    box(x,y,w,.12,"rgba(4,21,32,.30)");
+    g.fillStyle="rgba(247,252,255,.17)";
+    g.beginPath(); g.moveTo(x,y);g.lineTo(x+.81*w,y);
+    g.lineTo(x+.23*w,y+h);g.lineTo(x,y+h);g.fill();
+    for (let i=1;i<panes;i++) box(x+i*w/panes-.021,y,.042,h,steel);
+    box(x-.064,y+h,w+.128,.061,white);
+    box(x-.058,y+h+.061,w+.12,.032,"rgba(0,0,0,.4)");
+    if (door) {
+      box(x-.023,y+h-.106,w+.046,.13,"#a4a9ab");
+      box(x+.037,y+.84,.045,.38,white);
     }
-    g.fillStyle="#152631";g.fillRect(x,y+(entry ? .46 : .34),w,.043);
-    g.fillStyle="#c9d6db";g.fillRect(x-.1,y+h,w+.2,.07);
   }
+  function waves(x,y,width,rows) {
+    g.strokeStyle=sky; g.lineWidth=.136;
+    for(let k=0;k<rows;k++) {
+      g.beginPath(); g.moveTo(x,y);
+      for(let i=0;i<width-.02;i+=.73) {
+        const d=Math.min(.73,width-i);
+        g.quadraticCurveTo(x+i+d*.5,y+.31,x+i+d,y);
+      }
+      g.stroke(); y+=.73;
+    }
+  }
+  // New Jersey Ave. Exposed brick under the canopy, four different openings
+  // between recessed entries. Pale upper wall with narrow vertical lights.
+  panel(0,24.60,"#e7e6df");
+  box(0,.45,GYM_WIDTH,4.26,"#d7d6d0");
+  box(0,.65,GYM_WIDTH,.22,white);
+  box(0,.87,GYM_WIDTH,.08,"#b6b9ba");
+  for (const x of [1.84,3.74,5.64,7.54,9.44,11.34,13.24]) windowBay(x-.175,1.82,.35,1.58);
+  box(0,4.54,GYM_WIDTH,3.46,"#b9a697");
+  const bricks=["#8e523f","#985d45","#ad6f55","#734036","#995845","#c49579","#a05b42","#704335"];
+  for(let j=0;j<44;j++) for(let i=0;i<70;i++) {
+    const x=i*.205+(j%2)*.102;
+    box(x,4.57+j*.078,Math.min(.191,GYM_WIDTH-x),.066,bricks[(i*7+j*3+((i*j+17)%11))%8]);
+  }
+  for(const [x,w,n] of [[3.64,2.66,3],[7.54,1.33,1],[9.52,.98,1],[11.12,1.47,1]]) {
+    windowBay(x,5.56,w,1.58,n);
+  }
+  box(0,4.79,2.47,3.21,navy);
+  waves(0,5.61,2.47,4);
+  // The self-service recess continues the waves around the street corner.
+  box(.59,5.51,1.33,2.49,"rgba(0,10,24,.48)");
+  windowBay(.81,5.74,.87,2.11,1,true);
+  label("SELF-SERVICE",1.245,5.98,.092,.71,gold);
+  label("24/7 ENTRANCE",1.245,6.10,.091,.73,gold);
+  box(1.86,6.46,.127,.19,"#222d30"); box(1.88,6.49,.08,.03,"#b0c36b");
+  box(12.94,4.81,1.41,3.19,"#736253");
+  windowBay(13.22,5.69,.84,2.16,1,true);
+  const shadow=g.createLinearGradient(0,4.7,0,5.91);
+  shadow.addColorStop(0,"rgba(19,17,22,.7)"); shadow.addColorStop(1,"rgba(19,17,22,0)");
+  box(0,4.7,GYM_WIDTH,1.21,shadow);
+  box(.18,4.77,6.19,.59,white);
+  label("SHORE FITNESS AT 10TH",3.28,5.07,.35,5.77,navy);
 
-  // Glazing and trim are estimates. Keep the upper openings on the tall
-  // portion only, before the surveyed eave steps down from 7.1 to 5 m.
-  panel(0,24.60);
-  g.fillStyle=navy;g.fillRect(0,4.46,24.60,.63);
-  g.fillStyle=gold;g.fillRect(0,5.03,24.60,.052);
-  for (const x of [1.05,5.69,10.33]) {
-    glazing(x,.74,3.31,1.83,3); glazing(x,4.16,3.31,1.74,3);
-  }
-  g.fillStyle=navy;g.fillRect(14.63,3.53,4.72,4.47);
-  g.fillStyle=gold;g.fillRect(14.63,3.53,4.72,.085);
-  label("SHORE FITNESS",16.99,4.18,.55,ivory,4.24);
-  glazing(15.81,.06,2.36,2.68,2,true);
-  glazing(19.98,.72,1.93,1.85,2);
-  glazing(22.38,.06,1.15,2.6,1,true);
-  label("24/7",22.96,6.11,.28,ivory,.85);
-  g.fillStyle="#233445";g.fillRect(23.75,6.54,.16,.30);
-  g.fillStyle="#ffcf54";g.fillRect(23.77,6.56,.12,.05);
+  // The attached single-storey commercial property has its own finish.
+  box(GYM_WIDTH,3.12,10.25,.26,"#c2c5bf");
+  box(GYM_WIDTH,3.38,10.25,.09,"#989e9e");
+  windowBay(15.18,5.52,3.21,1.67,2);
+  windowBay(19.06,5.52,1.02,2.34,1,true);
+  windowBay(20.68,5.52,3.28,1.67,2);
 
-  // Simplified painted side, laid out at the reported 85 by 21 feet.
-  panel(1,26.25);
-  g.fillStyle=navy;g.fillRect(.17,1.40,25.91,6.40);
-  label("RAISE THE BAR",10.62,2.70,1.95,gold,19.6);
-  const sunX=23.02, sunY=3.78;
-  g.fillStyle=gold;g.beginPath();g.arc(sunX,sunY,2.39,0,2*Math.PI);g.fill();
-  label("SHORE",sunX,sunY-.43,1.03,navy,3.93);
-  label("FITNESS",sunX,sunY+.50,.90,navy,4.0);
-  for(const [x,lean] of [[4.65,-.57],[7.23,.72],[10.28,-.41],[13.73,.56],[16.12,-.47]]) {
-    g.strokeStyle=ivory;g.lineWidth=.74;
-    g.beginPath();g.moveTo(x+lean,7.3);g.lineTo(x+lean*.15,5.38);g.lineTo(x,4.48);g.stroke();
-    g.fillStyle=gold;g.fillRect(x-.45,4.24,.9,.68);
+  // E 10th Avenue. Locate the seven slot windows independently of the paint.
+  // The sign and circular sun fit between the two windows nearest the street.
+  panel(1,26.25,navy);
+  box(0,4.57,26.25,.035,"#0e213b");
+  waves(0,5.61,26.25,4);
+  const arc=x=>4.63+.0151*(x-9.84)**2;
+  g.beginPath();g.moveTo(2.81,arc(2.81));
+  g.quadraticCurveTo(9.84,3.88,16.87,arc(16.87));
+  g.strokeStyle=gold;g.lineWidth=.51;g.stroke();
+  for(const side of [-1,1]) {
+    g.save();g.translate(9.84+side*7.1,5.39);g.rotate(side*.32);g.scale(side,1);
+    for(const [x,h,w] of [[-.33,2.80,.76],[.49,1.79,.49],[1.04,.68,.34]]) {
+      g.beginPath();g.roundRect(x,-h/2,w,h,.13);g.fillStyle=gold;g.fill();
+    }
+    g.restore();
   }
-  g.fillStyle=ivory;g.fillRect(.8,4.40,19.6,.17);
-  for(const x of [1.38,18.58]) {
-    g.fillStyle=gold;g.fillRect(x,3.81,.64,1.37);
-    g.fillStyle=ivory;g.fillRect(x+.23,3.63,.19,1.75);
+  // Each raised hand wraps the curved bar. Mirror the two right grips.
+  for(const x of [4.60,7.28,9.84,12.40,15.08]) {
+    g.save();g.translate(x,arc(x));g.scale(x>9.84?-1:1,1);
+    g.strokeStyle=gold;g.fillStyle=navy;g.lineWidth=.086;g.lineJoin="round";
+    g.beginPath();g.moveTo(-.44,8-arc(x));g.lineTo(-.48,1.21);
+    g.bezierCurveTo(-.48,.86,-.79,.98,-.79,.43);g.lineTo(-.79,-.04);
+    g.lineTo(.79,-.04);g.lineTo(.79,.54);
+    g.bezierCurveTo(.79,.91,.49,.97,.49,1.21);g.lineTo(.49,8-arc(x));
+    g.fill();g.stroke();
+    for(let i=0;i<4;i++) {
+      const h=[.55,.67,.70,.59][i];
+      g.beginPath();g.roundRect(-.77+.389*i,-h,.37,h+.08,.17);g.fill();g.stroke();
+    }
+    g.beginPath();g.moveTo(-.78,.49);g.lineTo(-.78,-.04);g.lineTo(.09,-.04);
+    g.quadraticCurveTo(.05,.26,-.44,.31);
+    g.bezierCurveTo(.06,.28,.27,.72,.26,1.01);g.fill();g.stroke();
+    g.restore();
   }
-  for(const x of [4.65,7.23,10.28,13.73,16.12]) {
-    for(let k=0;k<4;k++) {g.fillStyle=ivory;g.fillRect(x-.37+k*.2,4.18,.16,.48);}
+  // Curved yellow lettering above the bar.
+  for(const [ch,x,w] of [["R",3.53,1.26],["A",4.88,1.30],["I",5.84,.33],["S",6.74,1.17],
+    ["E",7.92,1.11],["T",9.46,1.16],["H",10.71,1.20],["E",11.98,1.09],
+    ["B",13.59,1.18],["A",14.98,1.27],["R",16.33,1.26]]) {
+    g.save();g.translate(x,arc(x)-1.90);g.rotate(.039*(x-9.84));
+    label(ch,0,0,2.03,w,gold);g.restore();
   }
-  for(const [y,color,phase] of [[6.03,"#51bed2",0],[6.53,"#167fae",1],[7.01,"#095886",2]]) {
-    g.fillStyle=color;g.beginPath();g.moveTo(.17,7.8);
-    for(let x=.17;x<=26.08;x+=.05)g.lineTo(x,y+.30*Math.sin(x*1.16+phase)+.14*Math.sin(2.32*x+phase));
-    g.lineTo(26.08,7.8);g.fill();
+  g.fillStyle=gold;g.beginPath();g.arc(22.22,2.49,1.73,0,2*Math.PI);g.fill();
+  logo(22.22,2.47,2.28);
+  for(const x of [2.36,5.96,9.47,13.05,16.65,20.15,23.77]) windowBay(x-.155,2.02,.31,1.40);
+  box(24.53,1.04,.10,6.93,"#0a192d");box(24.62,1.04,.038,6.93,"#2f4961");
+  box(24.43,6.13,.25,.32,"#25303a");box(24.48,6.18,.13,.18,steel);
+  box(0,.73,26.25,.42,white);box(0,1.15,26.25,.06,"#80899a");
+
+  // Rear exercise yard. Upper landing, external steel stairs and utility runs.
+  panel(2,GYM_WIDTH,"#eceee9");
+  box(9.04,2.38,1.09,2.14,"#253341");box(9.17,2.48,.86,1.97,"#354759");
+  box(11.44,5.67,.98,2.22,"#a2abaf");box(11.51,5.73,.84,2.12,white);
+  for(const x of [12.96,13.43,13.78]) {
+    box(x,1.13,.098,6.83,"#9da5aa");box(x,1.13,.065,6.83,white);
   }
-  // Retain solid masonry on service walls rather than adding storefront glass.
-  panel(2,24);
+  const iron="#202730";
+  box(8.03,4.51,2.7,.22,iron);
+  for(const x of [8.03,10.61]) box(x,3.46,.118,4.54,iron);
+  for(let i=0;i<=6;i++) {
+    line(8.03,3.46+i*.16,10.72,3.46+i*.16,iron,.045);
+    line(3.22,6.88+i*.16,8.03,3.46+i*.16,iron,.045);
+  }
+  line(3.22,7.88,8.03,4.56,iron,.151);
+  for(let i=0;i<18;i++)box(3.17+i*.27,7.88-i*.19,.34,.083,iron);
+  for(let i=0;i<5;i++)box(3.22+i*.96,6.88-i*.684,.062,1.04,iron);
+  panel(3,24,"#e0e2dc");
   gymAtlas=canvas;
   return canvas;
 }
+
+// Project the shingled awning from the actual front edge. Its short hip
+// faces E 10th. Both the picker and the selected-house view use this mesh.
+const canopyTop = [
+  [0,0,3.34], [0,1.03,3.34], [GYM_WIDTH,1.03,3.34], [GYM_WIDTH,0,3.34],
+  [0.96,0,4.22], [GYM_WIDTH,0,4.22]
+];
+const canopyTrim = [
+  [0,0,3.34], [0,1.03,3.34], [GYM_WIDTH,1.03,3.34], [GYM_WIDTH,0,3.34],
+  [0,0,3.23], [0,1.03,3.23], [GYM_WIDTH,1.03,3.23], [GYM_WIDTH,0,3.23]
+];
+const canopyFaces = [
+  0,1,4, 4,1,2, 4,2,5, 5,2,3,
+  6,7,10, 7,11,10, 7,8,11, 8,12,11, 8,9,12, 9,13,12,
+  10,11,12, 10,12,13
+];
 
 function need(pass) {
   if (!pass) throw new Error("Invalid North Wildwood roof geometry");
@@ -232,6 +331,10 @@ export function decode(buffer, inventory) {
     if (!tiles.has(tile)) tiles.set(tile, []);
     tiles.get(tile).push({ cursor, x, y, grade, row, vertices, faces, sides, rgb, kind });
     report.push([id, kind, flags, length, width]);
+    if (key === GYM) {
+      nv += canopyTop.length + canopyTrim.length;
+      ni += canopyFaces.length;
+    }
     nv += vertices + 4 * sides;
     ni += 3 * faces + 6 * sides;
     cursor += 12 * vertices + 6 * faces + 10 * sides;
@@ -340,18 +443,41 @@ export function decode(buffer, inventory) {
       let seed = 0;
       for (const ch of row.id) seed = (seed*31 + ch.charCodeAt(0)) >>> 0;
       const paint = walls[seed%walls.length];
+      let corner, end;
       const wallType = 1 + levels + 24 * (row.business ? 4 : (seed % 4));
       for (let i = 0; i < sides; ++i) {
         const [a,b,u,w,span] = infill ? infill.walls[i] : [word(),word(),word(),word(),word()];
         need(a < vertices && b < vertices && span < 32768 && u <= span+1 && w <= span+1);
         const p=(base+a)*6, q=(base+b)*6;
-        const type = !gym ? wallType : span===2460 ? GYM_FRONT : span===2625 ? GYM_MURAL : GYM_SERVICE;
+        const type = !gym ? wallType : span===2460 ? GYM_FRONT : span===2625 ? GYM_MURAL :
+          span===1435 ? GYM_BACK : GYM_SERVICE;
+        if (type===GYM_FRONT) {
+          if (u===span || w===span) corner = u===span ? p : q;
+          if (u===0 || w===0) end = u===0 ? p : q;
+        }
         const startWall=put(pos[p],pos[p+1],pos[p+2],paint,type,u,heights[a]-sill,span,step);
         put(pos[q],pos[q+1],pos[q+2],paint,type,w,heights[b]-sill,span,step);
         put(pos[p],pos[p+1],(grade-5)*scale,paint,type,u,-500-sill,span,step);
         put(pos[q],pos[q+1],(grade-5)*scale,paint,type,w,-500-sill,span,step);
         indices[index++]=startWall;indices[index++]=startWall+1;indices[index++]=startWall+2;
         indices[index++]=startWall+1;indices[index++]=startWall+3;indices[index++]=startWall+2;
+      }
+      if (gym) {
+        need(corner!==undefined && end!==undefined);
+        const x0=pos[corner], y0=pos[corner+1];
+        const dx=pos[end]-x0, dy=pos[end+1]-y0, factor=scale/Math.hypot(dx,dy);
+        const start=vertex;
+        for (const part of [canopyTop,canopyTrim]) {
+          const color=part===canopyTop ? [107,91,80] : [233,230,214];
+          for (const [d,over,z] of part) {
+            const px=x0+factor*(dx*d-dy*over), py=y0+factor*(dy*d+dx*over);
+            put(px,py,(grade+z)*scale,color,0,0,0,0,0);
+            radius=Math.max(radius,Math.hypot(px-x,py-y));
+            minX=Math.min(minX,px);maxX=Math.max(maxX,px);
+            minY=Math.min(minY,py);maxY=Math.max(maxY,py);
+          }
+        }
+        for (const i of canopyFaces) indices[index++]=start+i;
       }
       picks.push([pickStart,index,x-radius,y-radius,grade*scale,x+radius,y+radius,(grade+row.height+1.04)*scale,row.id]);
     }
@@ -361,6 +487,60 @@ export function decode(buffer, inventory) {
   return { geometry, indices, ranges, report, picks };
 }
 
+// Inventory-specific render aliases. Each smaller record has the same data
+// source, a north/south or east/west tile cut over 3 m, >=99.5% containment,
+// no projection beyond 12 cm and >=40% shared perimeter. A measured fragment
+// never yields to a height estimate. Complementary fragments keep both meshes.
+// All records retain their original pick triangles, IDs and flood associations.
+const clippedFootprints = new Map([
+  ["34009_110818", "vector-724"],
+  ["34009_101545", "vector-740"],
+  ["34009_84348", "vector-757"],
+  ["34009_64515", "vector-1205"],
+  ["vector-1244", "vector-1205"],
+  ["34009_136928", "vector-1303"],
+  ["34009_136967", "vector-1346"],
+  ["vector-1490", "vector-1472"],
+  ["34009_88080", "vector-1491"],
+  ["34009_88079", "vector-1497"],
+  ["34009_23817", "vector-2351"],
+  ["vector-2452", "vector-2510"],
+  ["vector-2481", "vector-2510"],
+  ["vector-2442", "vector-2510"],
+  ["vector-2519", "34009_150323"],
+  ["vector-2956", "34009_183910"],
+  ["34009_162558", "vector-3075"],
+  ["34009_162555", "vector-3076"],
+  ["vector-3112", "vector-3095"],
+  ["34009_148273", "vector-3095"],
+  ["34009_159229", "vector-3824"],
+  ["34009_62767", "vector-3830"],
+  ["34009_159231", "vector-3825"],
+  ["vector-4350", "34009_110635"],
+  ["34009_109060", "vector-4516"],
+  ["34009_151888", "vector-4581"],
+  ["34009_151890", "vector-4582"],
+  ["34009_26167", "vector-4592"],
+  ["34009_118180", "vector-4713"],
+  ["34009_132685", "vector-5160"],
+  ["34009_101160", "vector-5349"],
+  ["34009_84344", "vector-813"],
+  ["vector-819", "vector-820"],
+  ["34009_140427", "vector-820"],
+  ["34009_25584", "vector-1460"],
+  ["vector-1507", "34009_155204"],
+  ["vector-1504", "vector-1499"],
+  ["34009_83490", "vector-5215"],
+  ["34009_97326", "vector-5428"],
+  ["vector-5435", "vector-5422"],
+  ["34009_123548", "vector-5484"],
+  ["vector-6186", "vector-6184"],
+  ["vector-6197", "vector-6185"],
+  ["vector-6206", "34009_63289"],
+  ["vector-6207", "vector-6192"],
+  ["vector-6216", "34009_63278"],
+]);
+
 // Only known overlapping footprints participate. A tiled outline may repeat a
 // single wall as many short strips in one record and one long strip in another.
 // Keep the original triangles for picking and individual building elevations.
@@ -368,8 +548,15 @@ function reconcileWalls(model, pairs) {
   const {geometry,indices,ranges,picks} = model;
   const pos = new Float32Array(geometry), bytes = new Uint8Array(geometry);
   const attrs = new Int16Array(geometry);
-  const requested = new Set(pairs.flat()), records = new Map();
+  const present = new Set(picks.map(row => row[8]));
+  const omitted = [], requested = new Set(pairs.flat()), records = new Map();
   for (const [start,end,,,grade,,,,id] of picks) {
+    // Drop the entire repeated shell, including its internal cut face and
+    // its duplicate roof. Never drop a record if its full outline is absent.
+    if (present.has(clippedFootprints.get(id))) {
+      omitted.push([start,[],end-start]);
+      continue;
+    }
     if (!requested.has(id)) continue;
     let area = 0, height = 0;
     const strips = [];
@@ -467,16 +654,17 @@ function reconcileWalls(model, pairs) {
     }
     model.geometry = extended;
   }
-  const edits = [...replacements].sort((a,b)=>a[0]-b[0]);
-  const draw = new Uint32Array(indices.length + edits.reduce((n,[,part])=>n+part.length-6,0));
+  const edits = omitted.concat([...replacements].map(([index,part])=>[index,part,6]));
+  edits.sort((a,b)=>a[0]-b[0]);
+  const draw = new Uint32Array(indices.length + edits.reduce((n,[,part,size])=>n+part.length-size,0));
   let out = 0, e = 0;
   model.drawRanges = ranges.map(([start,count,...bounds]) => {
     const first = out, end = start+count;
     while (e < edits.length && edits[e][0] < end) {
-      const [index,part] = edits[e++];
+      const [index,part,size] = edits[e++];
       draw.set(indices.subarray(start,index),out); out += index-start;
       draw.set(part,out); out += part.length;
-      start = index+6;
+      start = index+size;
     }
     draw.set(indices.subarray(start,end),out); out += end-start;
     return [first,out-first,...bounds];
@@ -574,7 +762,7 @@ void main() {
     // the surveyed ring, hence the reversal when facing the building.
     float x=clamp(1.-wall.x/max(.01,wall.z),.001,.999);
     float y=clamp(1.-wall.y/8.,.005,.995);
-    vec2 uv=vec2(x,(paint.a-128.+y)/3.);
+    vec2 uv=vec2(x,(paint.a-128.+y)/4.);
     base=textureLod(u_facade,uv,clamp(log2(max(.001,px*56.)),0.,3.)).rgb;
     base*=.79+.28*max(dot(n,sun),0.);
   } else {

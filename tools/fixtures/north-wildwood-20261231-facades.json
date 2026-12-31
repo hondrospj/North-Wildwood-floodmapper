@@ -5,7 +5,7 @@
     {
       "source": "assets/3d/building-elevation.js",
       "beforeSha256": "45fb324baf20362e8a464a3563e3028b15f00730a3e119f12df426df3e925acc",
-      "afterSha256": "71dd9bad81f177876c6f980841dcb8c3904dccc6ea6874175a7c5e344d50eba6",
+      "afterSha256": "a77f6f842c34dd335825752fafebb79412077e326a373e966c05b4c8b1ce3145",
       "edits": [
         [
           258,
@@ -14,27 +14,32 @@
         ],
         [
           1430,
-          1446,
+          1445,
           ""
         ],
         [
-          2072,
-          2079,
+          1729,
+          1940,
+          "v.right -= left;"
+        ],
+        [
+          2266,
+          2273,
           ""
         ],
         [
-          2472,
-          2543,
+          2666,
+          2737,
           ""
         ],
         [
-          3027,
-          3314,
+          3221,
+          3508,
           ""
         ],
         [
-          5729,
-          5741,
+          5923,
+          5935,
           ""
         ]
       ]
@@ -42,96 +47,106 @@
     {
       "source": "assets/3d/roof-surfaces.js",
       "beforeSha256": "76b7c6024ff057f25b1f1246366add952cc8f2d4aa588ed49debd4a5844d4540",
-      "afterSha256": "39325c706e4a626d5ee874e73a2a48622436f5971fe429293869f45635d2bbe3",
+      "afterSha256": "80262efafb3c07c2f54251f80424f947b4229d0801f1df3243441c6eeedd19d1",
       "edits": [
         [
           328,
-          4921,
+          9079,
           ""
         ],
         [
-          8198,
-          8443,
+          12356,
+          12601,
           "return {id,vertices:[...vertices.values()],faces}"
         ],
         [
-          14984,
-          15578,
+          14612,
+          14723,
+          ""
+        ],
+        [
+          19253,
+          19847,
           "sill = Math.min(Math.max(0,Math.round(row.foundation * 30.48)), Math.max(0,eave-238));\n      const floors = Math.max(1, Math.min(Math.floor((eave-sill)/225), Math.round(row.stories || (eave-sill)/305"
         ],
         [
-          15859,
-          15864,
-          "t"
+          20122,
+          20156,
+          "const t"
         ],
         [
-          16189,
-          16293,
+          20481,
+          20776,
           ""
         ],
         [
-          17112,
-          22610,
+          21304,
+          22098,
           ""
         ],
         [
-          23399,
-          23517,
+          22389,
+          30310,
+          ""
+        ],
+        [
+          31099,
+          31217,
           "self.postMessage(model,[model.geometry,model.i"
         ],
         [
-          24748,
-          24773,
+          32448,
+          32473,
           ""
         ],
         [
-          25387,
-          25415,
+          33087,
+          33115,
           ""
         ],
         [
-          26067,
-          26495,
+          33767,
+          34195,
           ""
         ],
         [
-          30862,
-          30869,
+          38562,
+          38569,
           ""
         ],
         [
-          31030,
-          31070,
+          38730,
+          38770,
           ""
         ],
         [
-          31136,
-          31143,
+          38836,
+          38843,
           ""
         ],
         [
-          31710,
-          32495,
+          39410,
+          40195,
           ""
         ],
         [
-          32922,
-          33037,
+          40622,
+          40737,
           "indices,gl.STATIC_DRAW);\n      need(gl.getBufferParameter(gl.ELEMENT_ARRAY_BUFFER,gl.BUFFER_SIZE)===model.i"
         ],
         [
-          34505,
-          34785,
+          42205,
+          42485,
           ""
         ],
         [
-          34992,
-          34997,
+          42692,
+          42697,
           "r"
         ],
         [
-          35136,
-          35217,
+          42836,
+          42917,
           ""
         ]
       ]
@@ -203,7 +218,7 @@
     {
       "source": "tools/app/town-profile.json",
       "beforeSha256": "3fa3f9faffcc1aec432f1f2f4dcaa8664410f02ac69ed1dc54397c8e2cf3078e",
-      "afterSha256": "58b153b60083dfeb7371e60fd7680a40aa55f1ab4f07e0a5bd0e1834fae7d21b",
+      "afterSha256": "56e6c393c40608f6e3273b0d978326542642db8a660501d6583ae44c51653914",
       "edits": [
         [
           8015,
@@ -215,7 +230,7 @@
     {
       "source": "index.html",
       "beforeSha256": "ff944659582859c1495e1404a2cca469c3c6a3113f889bbb5fc6f77f7969dec0",
-      "afterSha256": "57be006a74d3cb4be24fe1cc8ba06eca73b7fa6edba4015f58e141a6a56da388",
+      "afterSha256": "70a19f75f529992cf4a52b8da6182e76f43053cc77bc5aebf8b96a5369c120a1",
       "edits": [
         [
           6476,
