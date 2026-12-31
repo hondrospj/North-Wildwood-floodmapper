@@ -5,7 +5,7 @@
     {
       "source": "assets/3d/building-elevation.js",
       "beforeSha256": "45fb324baf20362e8a464a3563e3028b15f00730a3e119f12df426df3e925acc",
-      "afterSha256": "a77f6f842c34dd335825752fafebb79412077e326a373e966c05b4c8b1ce3145",
+      "afterSha256": "888cb12fd9909e623d72f205b0ec15a74a003e388bf237d4d9e5d7306a32aca4",
       "edits": [
         [
           258,
@@ -13,33 +13,43 @@
           ""
         ],
         [
-          1430,
-          1445,
+          500,
+          516,
           ""
         ],
         [
-          1729,
-          1940,
+          1446,
+          1461,
+          ""
+        ],
+        [
+          1745,
+          1956,
           "v.right -= left;"
         ],
         [
-          2266,
-          2273,
+          2282,
+          2289,
           ""
         ],
         [
-          2666,
-          2737,
+          2512,
+          2560,
+          ") {"
+        ],
+        [
+          2727,
+          2798,
           ""
         ],
         [
-          3221,
-          3508,
+          3282,
+          3569,
           ""
         ],
         [
-          5923,
-          5935,
+          5984,
+          5996,
           ""
         ]
       ]
@@ -47,106 +57,111 @@
     {
       "source": "assets/3d/roof-surfaces.js",
       "beforeSha256": "76b7c6024ff057f25b1f1246366add952cc8f2d4aa588ed49debd4a5844d4540",
-      "afterSha256": "80262efafb3c07c2f54251f80424f947b4229d0801f1df3243441c6eeedd19d1",
+      "afterSha256": "ee72c71a2b652853d8e4b374e89a8ff994be75c685e8ec8550cff0b54418eb0a",
       "edits": [
         [
           328,
-          9079,
+          9230,
           ""
         ],
         [
-          12356,
-          12601,
+          12401,
+          12420,
+          ""
+        ],
+        [
+          12526,
+          12771,
           "return {id,vertices:[...vertices.values()],faces}"
         ],
         [
-          14612,
-          14723,
+          14782,
+          14893,
           ""
         ],
         [
-          19253,
-          19847,
+          19423,
+          20017,
           "sill = Math.min(Math.max(0,Math.round(row.foundation * 30.48)), Math.max(0,eave-238));\n      const floors = Math.max(1, Math.min(Math.floor((eave-sill)/225), Math.round(row.stories || (eave-sill)/305"
         ],
         [
-          20122,
-          20156,
+          20292,
+          20326,
           "const t"
         ],
         [
-          20481,
-          20776,
+          20651,
+          20946,
           ""
         ],
         [
-          21304,
-          22098,
+          21474,
+          22273,
           ""
         ],
         [
-          22389,
-          30310,
+          22564,
+          30485,
           ""
         ],
         [
-          31099,
-          31217,
+          31274,
+          31392,
           "self.postMessage(model,[model.geometry,model.i"
         ],
         [
-          32448,
-          32473,
+          32623,
+          32648,
           ""
         ],
         [
-          33087,
-          33115,
+          33262,
+          33290,
           ""
         ],
         [
-          33767,
-          34195,
+          33942,
+          34617,
           ""
         ],
         [
-          38562,
-          38569,
+          38984,
+          38991,
           ""
         ],
         [
-          38730,
-          38770,
+          39152,
+          39192,
           ""
         ],
         [
-          38836,
-          38843,
+          39258,
+          39265,
           ""
         ],
         [
-          39410,
-          40195,
+          39832,
+          40617,
           ""
         ],
         [
-          40622,
-          40737,
+          41044,
+          41159,
           "indices,gl.STATIC_DRAW);\n      need(gl.getBufferParameter(gl.ELEMENT_ARRAY_BUFFER,gl.BUFFER_SIZE)===model.i"
         ],
         [
-          42205,
-          42485,
+          42627,
+          42907,
           ""
         ],
         [
-          42692,
-          42697,
+          43114,
+          43119,
           "r"
         ],
         [
-          42836,
-          42917,
+          43258,
+          43339,
           ""
         ]
       ]
@@ -218,7 +233,7 @@
     {
       "source": "tools/app/town-profile.json",
       "beforeSha256": "3fa3f9faffcc1aec432f1f2f4dcaa8664410f02ac69ed1dc54397c8e2cf3078e",
-      "afterSha256": "56e6c393c40608f6e3273b0d978326542642db8a660501d6583ae44c51653914",
+      "afterSha256": "75ecae06fafc57854ed629bf0ffcfb92073ca043077499c31670f52de2611d2d",
       "edits": [
         [
           8015,
@@ -230,7 +245,7 @@
     {
       "source": "index.html",
       "beforeSha256": "ff944659582859c1495e1404a2cca469c3c6a3113f889bbb5fc6f77f7969dec0",
-      "afterSha256": "70a19f75f529992cf4a52b8da6182e76f43053cc77bc5aebf8b96a5369c120a1",
+      "afterSha256": "384b426a264e66e8ee6d507ff4f0c896ba0ec9c0c3959abcc02c761cc20a997d",
       "edits": [
         [
           6476,

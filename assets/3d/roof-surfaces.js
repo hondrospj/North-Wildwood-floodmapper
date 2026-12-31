@@ -15,6 +15,9 @@ const STRIDE = 24;
 // https://www.bestprosintown.com/nj/north-wildwood/shore-fitness-at-10th-/gallery/#id=IpiqOaR7sr.jpg
 // Positions in metres below are photographic estimates, not survey points.
 const GYM = "34009_63710";
+// Type zero is reserved for the surveyed roof. Trim and awning faces
+// project beyond it and must never contribute to plan area.
+const CANOPY = 127;
 const GYM_FRONT = 128, GYM_MURAL = 129, GYM_BACK = 130, GYM_SERVICE = 131;
 const GYM_WIDTH = 14.35;
 let gymAtlas;
@@ -281,7 +284,7 @@ export function isolateBuilding(model, id) {
   for (let i=start; i<end; i+=3) {
     const a=vertex(model.indices[i]), b=vertex(model.indices[i+1]), c=vertex(model.indices[i+2]);
     // Each wall is two triangles. Pair its bottom endpoints with the eaves.
-    if (a.type && a.z>0 && b.z>0) c.eave = a.z-c.z;
+    if (a.type && a.type!==CANOPY && a.z>0 && b.z>0) c.eave = a.z-c.z;
     if (a.type && b.z<0) b.eave = a.z-b.z;
     faces.push([a,b,c]);
   }
@@ -471,7 +474,7 @@ export function decode(buffer, inventory) {
           const color=part===canopyTop ? [107,91,80] : [233,230,214];
           for (const [d,over,z] of part) {
             const px=x0+factor*(dx*d-dy*over), py=y0+factor*(dy*d+dx*over);
-            put(px,py,(grade+z)*scale,color,0,0,0,0,0);
+            put(px,py,(grade+z)*scale,color,CANOPY,0,0,0,0);
             radius=Math.max(radius,Math.hypot(px-x,py-y));
             minX=Math.min(minX,px);maxX=Math.max(maxX,px);
             minY=Math.min(minY,py);maxY=Math.max(maxY,py);
@@ -757,6 +760,11 @@ void main() {
     float row=world.z*.83+world.x*.26+world.y*.14;
     float grain=.012*sin(40.*row)*clamp(1.-px*7.,0.,1.);
     base=base*illumination+vec3(grain);
+  } else if(paint.a == ${CANOPY}.) {
+    float light=.67+.38*max(0.,dot(n,sun))+.05*n.z;
+    float course=fract((world.z+world.x*.002)*9.);
+    float seam=(1.-smoothstep(.0,.11,course))*max(n.z,0.)*clamp(1.-px*9.,0.,1.);
+    base*=light-.15*seam;
   } else if(paint.a >= 128.) {
     // Atlas rows follow the original wall runs. U increases clockwise on
     // the surveyed ring, hence the reversal when facing the building.

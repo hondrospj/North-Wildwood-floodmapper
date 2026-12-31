@@ -8,7 +8,7 @@ function project({ vertices, faces, facade }) {
   // eaves have many small subdivisions. Show the short elevation and one side.
   let c = 0, s = 0;
   for (const [a,b] of faces) {
-    if (!a.type || a.z < 0 || b.z < 0) continue;
+    if (!a.type || a.type===127 || a.z < 0 || b.z < 0) continue;
     const dx = b.x - a.x, dy = b.y - a.y;
     const angle = 4 * Math.atan2(dy,dx), length = Math.hypot(dx,dy);
     c += length * Math.cos(angle);
@@ -52,7 +52,7 @@ function material(a,b,c,facade) {
   const X=c.right-a.right, Y=c.back-a.back, Z=c.z-a.z;
   const nx=y*Z-z*Y, ny=z*X-x*Z, nz=x*Y-y*X;
   const norm = Math.max(1e-8,Math.hypot(nx,ny,nz));
-  if (!a.type) {
+  if (!a.type || a.type===127) { // roof or projecting canopy
     const light = .75 + .35*Math.max(0,Math.sign(nz)*(-.53*nx-.39*ny+.79*nz)/norm);
     return { roof:true, light };
   }

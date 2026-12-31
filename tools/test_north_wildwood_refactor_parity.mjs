@@ -163,7 +163,7 @@ function restoreReleaseBytes(bytes, entry, scope) {
 const FACADES_PATH = "tools/fixtures/north-wildwood-20261231-facades.json";
 const priorFacadesSnapshot = Boolean(process.env.NWW_PARITY_ROOT) && process.argv.includes("--prior-facades-snapshot");
 const facadesText = fs.readFileSync(localPath(FACADES_PATH));
-assert.equal(hashReleaseBytes(facadesText), "204dac7878cc2c81af9a75cc35b4766665f12b61a99bef3d18c50177b630b965", "Retain the facades inverse");
+assert.equal(hashReleaseBytes(facadesText), "9fab6172f909f1a859f8d32ca266c7e3f1fa2ea17c457e37a00a07f252151ac3", "Retain the facades inverse");
 const facades = JSON.parse(facadesText);
 assert.equal(facades.schemaVersion, 1);
 assert.equal(facades.baselineCommit, "7b94f1fe9491fb3bc60f57cacb32d4888317d6cc");
