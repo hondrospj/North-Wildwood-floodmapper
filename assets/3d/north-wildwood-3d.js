@@ -1903,7 +1903,7 @@
     return '<div class="nsi-structure-popup building-info-card">' +
       '<span class="house-alert-kicker">Building</span>' +
       '<h3>' + address + '</h3>' +
-      buildPointDepthChartActionHtml() +
+      buildPointDepthChartActionHtml("", p.roofModelId || p.footprintId) +
       '</div>';
   }
 
@@ -2245,7 +2245,8 @@
             // A shared parcel carries flood facts for only its associated NSI
             // structure. Keep the clicked building's own facts on other roofs.
             if (footprintId && String(selectedBuilding.parcel?.properties?.nsi2026FootprintId) === String(footprintId)) {
-              openParcelFloodPrompt(selectedBuilding.parcel, L.latLng(selectedBuilding.point[1], selectedBuilding.point[0]));
+              openParcelFloodPrompt(selectedBuilding.parcel, L.latLng(selectedBuilding.point[1], selectedBuilding.point[0]),
+                selectedBuilding.feature.properties.roofModelId || footprintId);
               return;
             }
           } catch (_) {}
@@ -3145,6 +3146,7 @@
     getMap: function () { return glMap; },
     setAddressMarker: setAddressMarker,
     getBuildingData: function () { return buildingData; },
+    loadBuildingData: loadBuildingData,
     syncFlood: syncFloodLayer3d,
     prepareFloodFrame: prepareFloodFrame3d,
     commitFloodFrame: commitFloodFrame3d,

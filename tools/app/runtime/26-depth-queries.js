@@ -538,7 +538,7 @@
         return;
       }
       if (context.kind === "building") {
-        updatePropertyPopup(popup, buildHouseAlertPopup(context.feature));
+        updatePropertyPopup(popup, buildHouseAlertPopup(context.feature, context.selectedRoofId));
         return;
       }
       const displayedFrame = currentFloodLayer?._floodmapperFrame;

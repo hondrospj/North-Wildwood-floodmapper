@@ -1,0 +1,251 @@
+{
+  "schemaVersion": 1,
+  "baselineCommit": "49059b61e1dd20ca68a99cc78123211a09037f5e",
+  "files": [
+    {
+      "source": "assets/3d/north-wildwood-3d.js",
+      "beforeSha256": "698672eba3dd53da2b83ac8ed25f7f79356de6dbd2b00ca27b64bd42fcd8af07",
+      "afterSha256": "82918dbacec6c5ede139fb89d1d812f8a26080e89cacbc21b57e5738e677a0d0",
+      "edits": [
+        [
+          90130,
+          90164,
+          ""
+        ],
+        [
+          105757,
+          105837,
+          ""
+        ],
+        [
+          146311,
+          146351,
+          ""
+        ]
+      ]
+    },
+    {
+      "source": "assets/3d/roof-surfaces.js",
+      "beforeSha256": "d42a15cf4776246d9d4c30debfd8426ddb893f106cdb9e4601a6c75b065cf5d9",
+      "afterSha256": "76b7c6024ff057f25b1f1246366add952cc8f2d4aa588ed49debd4a5844d4540",
+      "edits": [
+        [
+          2070,
+          3934,
+          ""
+        ],
+        [
+          7558,
+          7570,
+          "Math.cos(ANCHOR[1] * Math.PI / 180) *\n        Math.cosh(Math.asinh(Math.tan(ANCHOR[1]*Math.PI/180)) - y / (6371008.8*Math.cos(ANCHOR[1]*Math.PI/180))"
+        ]
+      ]
+    },
+    {
+      "source": "assets/point-depth-forecast.js",
+      "beforeSha256": "c95cf1bcb0d12505e08b071fb3c736faabac3c65b7b9e53148a96347d0ce92eb",
+      "afterSha256": "e8128f8c83e2ca424fefb74692ee8982ac4afaf74d2c3a3de1ac0e7e7e23e154",
+      "edits": [
+        [
+          53973,
+          57785,
+          ""
+        ],
+        [
+          58018,
+          58028,
+          ""
+        ],
+        [
+          59204,
+          59442,
+          ""
+        ],
+        [
+          60955,
+          61492,
+          ""
+        ],
+        [
+          61859,
+          62054,
+          ""
+        ],
+        [
+          65161,
+          65171,
+          ""
+        ]
+      ]
+    },
+    {
+      "source": "assets/app/runtime.js",
+      "beforeSha256": "f13221a5f438904d829ebeaa69c09fa681004d344006b764bc8198b34fb9c9b4",
+      "afterSha256": "7cd30340126b2a92901cedeb1ec19c1cefe1f4c6c950058909e9213bcf248094",
+      "edits": [
+        [
+          602882,
+          602900,
+          ""
+        ],
+        [
+          603042,
+          603148,
+          ""
+        ],
+        [
+          603420,
+          603432,
+          ""
+        ],
+        [
+          603607,
+          603623,
+          ""
+        ],
+        [
+          603670,
+          603969,
+          ""
+        ],
+        [
+          604418,
+          604433,
+          ""
+        ],
+        [
+          604638,
+          604654,
+          ""
+        ],
+        [
+          604976,
+          605087,
+          "), 460);\n      persistentDepthQueryContext = { popup, kind: \"building\", feature"
+        ],
+        [
+          632544,
+          632561,
+          ""
+        ],
+        [
+          677519,
+          677543,
+          ""
+        ]
+      ]
+    },
+    {
+      "source": "tools/app/runtime/24-alerts-and-projections.js",
+      "beforeSha256": "e4e49c4781dbf145151b34c79e4ee287b945a9b54a64781020ee2242404fe9c0",
+      "afterSha256": "cb8ba96b7fa8f4c589d558cb2be51e4c5428d152a21b2f770ea2f2ae26254bf0",
+      "edits": [
+        [
+          16736,
+          16754,
+          ""
+        ],
+        [
+          16896,
+          17002,
+          ""
+        ],
+        [
+          17274,
+          17286,
+          ""
+        ],
+        [
+          17461,
+          17477,
+          ""
+        ],
+        [
+          17524,
+          17823,
+          ""
+        ],
+        [
+          18272,
+          18287,
+          ""
+        ],
+        [
+          18492,
+          18508,
+          ""
+        ],
+        [
+          18830,
+          18941,
+          "), 460);\n      persistentDepthQueryContext = { popup, kind: \"building\", feature"
+        ]
+      ]
+    },
+    {
+      "source": "tools/app/runtime/25-structures-and-parcels.js",
+      "beforeSha256": "1ea214469e433bbf3954393cb010e42b1324d2223c8d3ec5b6f2fc0612866d69",
+      "afterSha256": "060c8ba09dc5618afa92ed47c6919f378667cfdef2bbf06742179c7ae506e529",
+      "edits": [
+        [
+          3908,
+          3925,
+          ""
+        ]
+      ]
+    },
+    {
+      "source": "tools/app/runtime/26-depth-queries.js",
+      "beforeSha256": "0657e7a75131cc0e3a122570848c509baea137750c57cf834858b7271c20b69a",
+      "afterSha256": "0411fbada57b2fe92ecd9c7b7afe4b6bd8ed15b627753bf1ac13a1c0af0760fe",
+      "edits": [
+        [
+          24741,
+          24765,
+          ""
+        ]
+      ]
+    },
+    {
+      "source": "tools/app/town-profile.json",
+      "beforeSha256": "dddc719d507ceb933e614a8f941a7ac0e18def7bd79c63f51f3bdaf263acfd32",
+      "afterSha256": "3fa3f9faffcc1aec432f1f2f4dcaa8664410f02ac69ed1dc54397c8e2cf3078e",
+      "edits": [
+        [
+          8015,
+          8108,
+          "d42a15cf4776246d"
+        ]
+      ]
+    },
+    {
+      "source": "index.html",
+      "beforeSha256": "e1abdc97ddfb552485aafb83ff91f2255f72e7037e983a5780322a59a2b3b79d",
+      "afterSha256": "ff944659582859c1495e1404a2cca469c3c6a3113f889bbb5fc6f77f7969dec0",
+      "edits": [
+        [
+          6476,
+          6559,
+          "d42a15cf4776246d"
+        ],
+        [
+          130853,
+          130953,
+          "f13221a5f438904d\"></script>\n  <script defer src=\"./assets/point-depth-forecast.js?v=c95cf1bcb0d12505"
+        ],
+        [
+          131163,
+          131179,
+          "698672eba3dd53da"
+        ]
+      ]
+    }
+  ],
+  "added": [
+    {
+      "source": "assets/3d/building-elevation.js",
+      "bytes": 6337,
+      "sha256": "45fb324baf20362e8a464a3563e3028b15f00730a3e119f12df426df3e925acc"
+    }
+  ]
+}

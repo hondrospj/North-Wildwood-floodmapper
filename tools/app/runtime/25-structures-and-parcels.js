@@ -65,7 +65,7 @@
           '<span>Occupied First-Floor Elevation</span><strong>' + (Number.isFinite(firstFloor) ? firstFloor.toFixed(1) + ' ft NAVD88' : '—') + '</strong>' +
         '</div>' +
         '<div class="house-alert-note">Estimate</div>' +
-        buildPointDepthChartActionHtml() +
+        buildPointDepthChartActionHtml("", p.footprintId) +
         '</div>';
     }
 

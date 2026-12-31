@@ -50,6 +50,51 @@ function infillMesh(row) {
   };
 }
 
+function localScale(y) {
+  const rad = ANCHOR[1] * Math.PI / 180;
+  return Math.cos(rad) * Math.cosh(Math.asinh(Math.tan(rad)) - y / (6371008.8 * Math.cos(rad)));
+}
+
+// Extract only the triangles of the selected structure. The map and popup
+// share the cached decode. Never substitute a different building on the lot.
+export function isolateBuilding(model, id) {
+  const part = model.picks.find(row => row[8] === id);
+  if (!part) return null;
+  const [start,end,x0,y0,grade,x1,y1] = part;
+  const x = (x0+x1)/2, y = (y0+y1)/2, scale = localScale(y);
+  const position = new Float32Array(model.geometry);
+  const color = new Uint8Array(model.geometry);
+  const detail = new Int16Array(model.geometry);
+  const vertices = new Map(), faces = [];
+  function vertex(index) {
+    if (vertices.has(index)) return vertices.get(index);
+    const p = index*6;
+    const v = {
+      x:(position[p]-x)/scale, y:(position[p+1]-y)/scale, z:(position[p+2]-grade)/scale,
+      r:color[4*p+12], g:color[4*p+13], b:color[4*p+14], type:color[4*p+15],
+      u:detail[2*p+8]/100, v:detail[2*p+9]/100,
+      span:detail[2*p+10]/100, step:detail[2*p+11]/100, eave:0
+    };
+    vertices.set(index,v);
+    return v;
+  }
+  for (let i=start; i<end; i+=3) {
+    const a=vertex(model.indices[i]), b=vertex(model.indices[i+1]), c=vertex(model.indices[i+2]);
+    // Each wall is two triangles. Pair its bottom endpoints with the eaves.
+    if (a.type && a.z>0 && b.z>0) c.eave = a.z-c.z;
+    if (a.type && b.z<0) b.eave = a.z-b.z;
+    faces.push([a,b,c]);
+  }
+  return {id,vertices:[...vertices.values()],faces};
+}
+
+export async function selectedBuilding(config, payload, id) {
+  const feature = payload.features.find(f => f.id === id);
+  if (!feature) return null;
+  const model = await prepare(config,payload.features);
+  return isolateBuilding(model,feature.properties.sameRoofAs || id);
+}
+
 // The binary holds short, local coordinates, indexed roof triangles, and
 // outer-wall lengths from the full rings. Tile clipping cannot restart a facade.
 export function decode(buffer, inventory) {
@@ -120,8 +165,7 @@ export function decode(buffer, inventory) {
       const base = vertex, heights = [], pickStart = index;
       let radius=0;
       // Mercator metres are relative to the city origin, just as for the water plane.
-      const scale = Math.cos(ANCHOR[1] * Math.PI / 180) *
-        Math.cosh(Math.asinh(Math.tan(ANCHOR[1]*Math.PI/180)) - y / (6371008.8*Math.cos(ANCHOR[1]*Math.PI/180)));
+      const scale = localScale(y);
       const brightness = rgb[0]*.30 + rgb[1]*.59 + rgb[2]*.11;
       const tint = rgb.map((c,k) => Math.max(51, Math.min(222,
         Math.round(brightness*.94 - 29 + (c-brightness)*.86 + [0,0,11][k]))));
