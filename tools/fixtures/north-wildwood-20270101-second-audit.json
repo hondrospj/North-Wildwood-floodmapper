@@ -1,0 +1,270 @@
+{
+  "schemaVersion": 1,
+  "baselineCommit": "e42ce19bf3d8659cc9f1524d88cb97dee55b20c7",
+  "files": [
+    {
+      "source": "assets/app/runtime.js",
+      "beforeSha256": "ae765abf7b1f5899892f06002466e614df2084d37f2fec8b6576b9ea06032a04",
+      "afterSha256": "be13947a05b0138b38a33e8b37a47e5b2b26d5c948686783c9c879e1185c0bd6",
+      "edits": [
+        [
+          113631,
+          113946,
+          "        const firstRecentDate = refresh?.retryStartDate || (refresh?.publishedEndDate &&\n          refresh.publishedEndDate < today ? addDaysToDateKey(today, -1) : today);\n"
+        ],
+        [
+          312070,
+          312213,
+          ""
+        ],
+        [
+          315753,
+          316249,
+          ""
+        ],
+        [
+          316523,
+          316608,
+          ""
+        ],
+        [
+          316826,
+          316921,
+          "          (entryTimeMs(currentEntry) === range.startMs ? currentEntry : null);\n"
+        ],
+        [
+          443700,
+          443795,
+          "              sourceResolutionMinutes\n"
+        ],
+        [
+          511593,
+          511883,
+          ""
+        ],
+        [
+          512078,
+          512405,
+          "          hours.every((entry, index) => Number.isFinite(getStageValue(entry)) && Number.isFinite(times[index]) &&\n            (index === 0 || times[index] > times[index - 1]));\n"
+        ],
+        [
+          525462,
+          525550,
+          "    function normalizeUsgsIvObservedDays(data) {\n"
+        ],
+        [
+          526232,
+          526338,
+          ""
+        ],
+        [
+          526743,
+          526854,
+          "            if (!Number.isFinite(n) || n === noDataValue || typeof dtRaw !== \"string\" ||\n"
+        ],
+        [
+          526958,
+          527064,
+          "            if (!Number.isFinite(dt.getTime())) return;\n"
+        ],
+        [
+          530069,
+          530164,
+          "      return normalizeUsgsIvObservedDays(data);\n"
+        ],
+        [
+          530391,
+          530498,
+          "      const existing = new Set(observedData.days.map(day => String(day?.date || \"\")));\n"
+        ],
+        [
+          530592,
+          530795,
+          "        if (!existing.has(cursor)) {\n          observedData.days.push(makeObservedPlaceholderDay(cursor));\n        }\n"
+        ],
+        [
+          530849,
+          530872,
+          ""
+        ],
+        [
+          532290,
+          532354,
+          ""
+        ],
+        [
+          533172,
+          533247,
+          "        ensureObservedDatePlaceholders(startDate, today);\n"
+        ],
+        [
+          533394,
+          533615,
+          "        refresh.retryStartDate = hasReadings ? null : startDate;\n"
+        ]
+      ]
+    },
+    {
+      "source": "city-gauge/index.html",
+      "beforeSha256": "40d812cfd2c13ac12dd571d12dc697b62367135c33875f1eacc2aa9461c4fd70",
+      "afterSha256": "8676b2e7963d16d288ed9f3088145f4f2b752dcb790f5dc2c6854edf04abb451",
+      "edits": [
+        [
+          25563,
+          25768,
+          "    function years(start,end){const a=Number(start.slice(0,4)),b=Number(end.slice(0,4));return Array.from({length:b-a+1},(_,i)=>a+i)}\n"
+        ],
+        [
+          26897,
+          27008,
+          "        if(!Array.isArray(data?.readings))throw new Error(\"Invalid city archive for \"+year);\n"
+        ],
+        [
+          27795,
+          27907,
+          "        if(!Array.isArray(data?.points))throw new Error(\"Invalid comparison data for \"+year);\n"
+        ],
+        [
+          54889,
+          56017,
+          "        try{state.index=await fetchCityArchive(\"./data/index.json\");const first=state.index.coverage.firstTimestamp.slice(0,10),last=state.index.coverage.lastTimestamp.slice(0,10),firstYear=Number(first.slice(0,4)),lastYear=Number(last.slice(0,4));$(\"start\").min=$(\"end\").min=first;$(\"start\").max=$(\"end\").max=last;$(\"end\").value=last;const initialStart=shiftDate(last,-6);$(\"start\").value=initialStart<first?first:initialStart;$(\"month-jump\").min=first.slice(0,7);$(\"month-jump\").max=last.slice(0,7);$(\"month-jump\").value=last.slice(0,7);$(\"year-jump\").innerHTML='<option value=\"\">Choose…</option>'+Array.from({length:lastYear-firstYear+1},(_,index)=>{const year=firstYear+index;return `<option value=\"${year}\">${year}</option>`}).join(\"\");$(\"total\").textContent=state.index.coverage.recordCount.toLocaleString();$(\"span\").textContent=firstYear+\"–\"+lastYear;$(\"coverage\").textContent=dateLabel(state.index.coverage.firstTimestamp)+\" through \"+dateLabel(state.index.coverage.lastTimestamp);$(\"refreshed\").textContent=dateLabel(state.index.generatedAt.slice(0,10)+\" 12:00:00\");renderAnnual();renderComparison();void loadComparisonIndex();await loadRange();return state.index}\n"
+        ]
+      ]
+    },
+    {
+      "source": "index.html",
+      "beforeSha256": "a69ac714ba056baaea8d3da17e5f734bac2d9cdf3fac54244e203b3a9c2c8fdc",
+      "afterSha256": "134f44b98624821a4f4e0cee0c174dc87213d81e2d8f12655dab19a93435f55b",
+      "edits": [
+        [
+          132706,
+          132722,
+          "ae765abf7b1f5899"
+        ]
+      ]
+    },
+    {
+      "source": "tools/app/runtime/04-observation-archives.js",
+      "beforeSha256": "4145bf4aba70369c56625095ddfdafce3737910246e32af6d40c9499ad58d7ce",
+      "afterSha256": "01f119b0862890617b935d91b24998b2bce9671c04098a6d312a0f28de82964c",
+      "edits": [
+        [
+          25549,
+          25864,
+          "        const firstRecentDate = refresh?.retryStartDate || (refresh?.publishedEndDate &&\n          refresh.publishedEndDate < today ? addDaysToDateKey(today, -1) : today);\n"
+        ]
+      ]
+    },
+    {
+      "source": "tools/app/runtime/13-export-range.js",
+      "beforeSha256": "0975c9cc5c2b450c032c17f7a743752de861ffb150c88a573813d46c82ce0074",
+      "afterSha256": "234dfc6fc72bf8bf9e7346c90e742823ad878baf6bae1b597ccb967022c26b43",
+      "edits": [
+        [
+          17941,
+          18084,
+          ""
+        ],
+        [
+          21624,
+          22120,
+          ""
+        ],
+        [
+          22394,
+          22479,
+          ""
+        ],
+        [
+          22697,
+          22792,
+          "          (entryTimeMs(currentEntry) === range.startMs ? currentEntry : null);\n"
+        ]
+      ]
+    },
+    {
+      "source": "tools/app/runtime/19-observed-history.js",
+      "beforeSha256": "33b397f833684884c4f49bb66ccad17b88404465f9a8382c77d42b6b10005307",
+      "afterSha256": "16fafcedf8facfee68bfef03068a72e0605bda57b88670643377bcc9a74699d9",
+      "edits": [
+        [
+          1445,
+          1540,
+          "              sourceResolutionMinutes\n"
+        ]
+      ]
+    },
+    {
+      "source": "tools/app/runtime/21-forecast-and-observed-loading.js",
+      "beforeSha256": "8167dbe3d82f07491fe2cdb298ff2fd36dbfc967eada4358b4518f5f8df8069c",
+      "afterSha256": "71cb85621d57054a83f4ab417a840e8a3c782cdabcb67c072b5f6ee85741d342",
+      "edits": [
+        [
+          2035,
+          2325,
+          ""
+        ],
+        [
+          2520,
+          2847,
+          "          hours.every((entry, index) => Number.isFinite(getStageValue(entry)) && Number.isFinite(times[index]) &&\n            (index === 0 || times[index] > times[index - 1]));\n"
+        ],
+        [
+          15904,
+          15992,
+          "    function normalizeUsgsIvObservedDays(data) {\n"
+        ],
+        [
+          16674,
+          16780,
+          ""
+        ],
+        [
+          17185,
+          17296,
+          "            if (!Number.isFinite(n) || n === noDataValue || typeof dtRaw !== \"string\" ||\n"
+        ],
+        [
+          17400,
+          17506,
+          "            if (!Number.isFinite(dt.getTime())) return;\n"
+        ],
+        [
+          20511,
+          20606,
+          "      return normalizeUsgsIvObservedDays(data);\n"
+        ],
+        [
+          20833,
+          20940,
+          "      const existing = new Set(observedData.days.map(day => String(day?.date || \"\")));\n"
+        ],
+        [
+          21034,
+          21237,
+          "        if (!existing.has(cursor)) {\n          observedData.days.push(makeObservedPlaceholderDay(cursor));\n        }\n"
+        ],
+        [
+          21291,
+          21314,
+          ""
+        ],
+        [
+          22732,
+          22796,
+          ""
+        ],
+        [
+          23614,
+          23689,
+          "        ensureObservedDatePlaceholders(startDate, today);\n"
+        ],
+        [
+          23836,
+          24057,
+          "        refresh.retryStartDate = hasReadings ? null : startDate;\n"
+        ]
+      ]
+    }
+  ]
+}

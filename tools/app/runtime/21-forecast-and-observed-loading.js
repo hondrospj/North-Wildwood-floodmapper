@@ -42,10 +42,17 @@
         const hours = getForecastScenarioHours(data, scenario);
         if (!hours.length) return false;
         const times = hours.map(entryTimeMs);
+        // Published scenarios are hourly. Older bare hours arrays used by
+        // the calendar can have irregular spacing and no declared horizon.
+        const hourly = data.scenarioForecasts || data.forecasts ||
+          data.forecastStartUtc != null || data.forecastEndUtc != null;
         return (data.forecastStartUtc == null || times[0] === Date.parse(data.forecastStartUtc)) &&
           (data.forecastEndUtc == null || times.at(-1) === Date.parse(data.forecastEndUtc)) &&
-          hours.every((entry, index) => Number.isFinite(getStageValue(entry)) && Number.isFinite(times[index]) &&
-            (index === 0 || times[index] > times[index - 1]));
+          hours.every((entry, index) => {
+            const stage = getStageValue(entry);
+            return Number.isFinite(stage) && Math.abs(stage) < 50 && Number.isFinite(times[index]) &&
+              (index === 0 || (hourly ? times[index] - times[index - 1] === 3600000 : times[index] > times[index - 1]));
+          });
       };
       if (!forecastData || options.forceRefresh ||
           (!physicsForecastApplies() && !hasUsableScenario(forecastData, currentForecastScenario))) {
@@ -300,7 +307,7 @@
       return TOWN_CONFIG?.observed?.usgsGaugeId || TOWN_CONFIG?.site?.usgsGaugeId || SITE_CONFIG?.usgsGaugeId || "";
     }
 
-    function normalizeUsgsIvObservedDays(data) {
+    function normalizeUsgsIvObservedDays(data, startMs = -Infinity, endMs = Infinity) {
       const rows = new Map();
       const stationId = String(getUsgsObservedSiteId());
       const parameterCd = String(getUsgsObservedParameterCd());
@@ -311,6 +318,8 @@
         if (Array.isArray(sites) && sites.length && stationId && !sites.some(code => String(code?.value) === stationId)) return;
         if (Array.isArray(parameters) && parameters.length && parameterCd &&
             !parameters.some(code => String(code?.value) === parameterCd)) return;
+        const unit = series?.variable?.unit?.unitCode;
+        if (unit != null && unit !== "ft") return;
         const noDataValue = normalizeStageValue(series?.variable?.noDataValue);
         const valueGroups = Array.isArray(series?.values) ? series.values : [];
         valueGroups.forEach(group => {
@@ -318,10 +327,10 @@
           values.forEach(item => {
             const n = normalizeStageValue(item?.value);
             const dtRaw = item?.dateTime;
-            if (!Number.isFinite(n) || n === noDataValue || typeof dtRaw !== "string" ||
+            if (!Number.isFinite(n) || Math.abs(n) >= 100 || n === noDataValue || typeof dtRaw !== "string" ||
                 !/(?:Z|[+-]\d{2}:\d{2})$/i.test(dtRaw)) return;
             const dt = new Date(dtRaw);
-            if (!Number.isFinite(dt.getTime())) return;
+            if (!Number.isFinite(dt.getTime()) || dt.getTime() < startMs || dt.getTime() > endMs) return;
             const localIso = formatNyLocalIso(dt);
             const timeUtc = dt.toISOString();
             const dateKey = localIso.slice(0, 10);
@@ -389,20 +398,22 @@
       url.searchParams.set("endDT", usgsIso(endInstant));
       url.searchParams.set("siteStatus", "all");
       const data = await fetchJson(url.href, { timeoutMs: 15000 });
-      return normalizeUsgsIvObservedDays(data);
+      return normalizeUsgsIvObservedDays(data, startInstant?.getTime(), endInstant.getTime());
     }
 
     function ensureObservedDatePlaceholders(startDate, endDate) {
       if (!startDate || !endDate || compareDateKeys(startDate, endDate) > 0) return;
       if (!Array.isArray(observedData.days)) observedData.days = [];
-      const existing = new Set(observedData.days.map(day => String(day?.date || "")));
+      const existing = new Map(observedData.days.map(day => [day?.date, day]));
+      let firstGap = null;
       let cursor = startDate;
       while (cursor && compareDateKeys(cursor, endDate) <= 0) {
-        if (!existing.has(cursor)) {
-          observedData.days.push(makeObservedPlaceholderDay(cursor));
-        }
+        const day = existing.get(cursor);
+        if (!day) observedData.days.push(makeObservedPlaceholderDay(cursor));
+        if (!firstGap && (!day || day.generatedPlaceholderDay)) firstGap = cursor;
         cursor = addDaysToDateKey(cursor, 1);
       }
+      return firstGap;
     }
 
     async function extendObservedArchiveThroughToday() {
@@ -430,6 +441,7 @@
         // Include the published tail on first load. Later refreshes only need
         // a one-day overlap to pick up late readings across local midnight.
         startDate = refresh.nextRefreshAt ? addDaysToDateKey(today, -1) : publishedEndDate;
+        if (refresh.date < startDate) startDate = refresh.date;
       }
       if (refresh.retryStartDate && compareDateKeys(refresh.retryStartDate, startDate) < 0) startDate = refresh.retryStartDate;
       refresh.date = today;
@@ -448,12 +460,14 @@
           console.warn("Observed live USGS backfill failed; filling calendar placeholders through today.", err);
         }
 
-        ensureObservedDatePlaceholders(startDate, today);
+        const firstGap = ensureObservedDatePlaceholders(startDate, today);
         archive.archiveEndDate = today;
         archive.endDate = today;
         observedDaysCache = null;
         clearExportAvailabilityCache();
-        refresh.retryStartDate = hasReadings ? null : startDate;
+        // A successful response may cover only part of the requested range.
+        // Resume at the first unresolved day until those readings arrive.
+        refresh.retryStartDate = hasReadings ? firstGap : startDate;
         refresh.nextRefreshAt = Date.now() + (succeeded ? 15 * 60000 : 60000);
         return true;
       })().finally(() => {

@@ -208,6 +208,55 @@ function setup(now = '2026-11-02T17:00:00Z', date = '2026-11-02') {
   cases++;
 }
 
+// A partial success must keep older gaps eligible for selection and retry.
+// Filling one gap advances to the next, and completion restores the overlap.
+{
+  const {c, run, requests, responses, advance} = setup('2027-01-03T16:00:00Z', '2026-12-30');
+  c.ensureObservedArchiveYear = async () => true;
+  const retryFrom = () => run('observedData.liveObservedRefresh.retryStartDate');
+  const requestStart = () => new URL(requests.at(-1).url).searchParams.get('startDT');
+  responses.push(payload([['2027-01-03T10:36:00-05:00', 2]]));
+  await c.extendObservedArchiveThroughToday();
+  assert.equal(retryFrom(), '2026-12-31');
+  await c.ensureObservedArchiveForDate('2026-12-31');
+  assert.equal(requests.length, 1, 'Partial results still respect the success cooldown');
+
+  advance(15 * 60000);
+  responses.push(payload([['2026-12-31T10:36:00-05:00', 4.5]]));
+  await c.ensureObservedArchiveForDate('2026-12-31');
+  assert.equal(requestStart(), '2026-12-31T05:00:00Z');
+  assert.equal(run('getObservedDayRecord("2026-12-31").peakNAVD88'), 4.5);
+  assert.equal(retryFrom(), '2027-01-01');
+
+  advance(15 * 60000);
+  responses.push(payload([['2027-01-01T10:36:00-05:00', 3], ['2027-01-02T10:36:00-05:00', 4]]));
+  await c.ensureObservedArchiveForDate('2027-01-01');
+  assert.equal(requestStart(), '2027-01-01T05:00:00Z');
+  assert.equal(retryFrom(), null);
+  assert.equal(run('getObservedDayRecord("2027-01-03").peakNAVD88'), 2);
+  advance(15 * 60000);
+  await c.ensureObservedArchiveForDate('2026-12-31');
+  assert.equal(requests.length, 3, 'Resolved older days no longer trigger requests');
+  responses.push(payload([['2027-01-03T10:36:00-05:00', 2.1]]));
+  await c.ensureObservedArchiveForDate('2027-01-02');
+  assert.equal(requestStart(), '2027-01-02T05:00:00Z');
+  cases++;
+}
+
+// A tab that sleeps for several days must still pick up the intervening dates.
+{
+  const {c, run, requests, responses, advance} = setup();
+  c.ensureObservedArchiveYear = async () => true;
+  responses.push(payload([['2026-11-02T10:36:00-05:00', 2]]));
+  await c.extendObservedArchiveThroughToday();
+  advance(4 * 86400000);
+  responses.push(payload([['2026-11-06T10:36:00-05:00', 3]]));
+  await c.ensureObservedArchiveForDate('2026-11-02');
+  assert.equal(new URL(requests[1].url).searchParams.get('startDT'), '2026-11-02T05:00:00Z');
+  assert.equal(run('observedData.liveObservedRefresh.retryStartDate'), '2026-11-03');
+  cases++;
+}
+
 // The previous published day can end before noon. Preserve its indexed
 // peak if only the index has loaded and the IV response contains its tail.
 {
@@ -259,6 +308,44 @@ function setup(now = '2026-11-02T17:00:00Z', date = '2026-11-02') {
   await c.ensureObservedArchiveForDate('2026-11-05');
   assert.equal(c.buildObservedDailyMaximumSeries('2026-11')[0].timeUtc, '2026-11-05T19:06:00.000Z',
     'A matching real reading restores the peak time');
+  cases++;
+}
+
+// A daily peak whose time is not known shares a calendar ordering anchor
+// with a real midnight sample. It is not the midnight measurement.
+{
+  const {c, run, responses, canonical} = setup('2027-01-01T16:00:00Z', '2026-12-31');
+  run('observed15MinuteDaysByDate.delete(date); observedData.days[0].peakNAVD88 = 5; currentDataMode = "observed"');
+  responses.push(payload([['2026-12-31T00:00:00-05:00', 1], ['2026-12-31T12:00:00-05:00', 2]]));
+  await c.extendObservedArchiveThroughToday();
+  assert.equal(canonical()[0].sourceResolutionMinutes, 6, 'A 12-hour outage cannot change the IV cadence');
+  run('currentSeriesHours = buildObservedDailyMaximumSeries("2026-12"); currentHourIndex = 0;');
+  const inputs = {downloadStartInput: {dataset: {}}, downloadEndInput: {dataset: {}}};
+  c.document.getElementById = id => inputs[id];
+  c.getDownloadFormatValue = () => 'png';
+  c.getDownloadIntervalValue = () => 'hourly';
+  c.setRangeInputDate = (id, value) => { inputs[id].value = value; };
+  c.getRangeInputDate = id => inputs[id].value;
+  c.commitAllExportDateTimeEditors = () => true;
+  assert.equal(c.seedDownloadRangeToCurrentSelection(true), true);
+  const snapshot = () => c.getDownloadFrameItems('range')[0];
+  const selected = snapshot();
+  assert.equal(selected.entry.navd88StageFt, 5);
+  assert.equal(selected.entry.peakTimeKnown, false);
+  assert.equal(selected.entry.timeUtc, undefined);
+  assert.equal(selected.series.length, 1);
+  for (const input of Object.values(inputs)) {
+    input.dataset.userEdited = '1';
+    const midnight = snapshot();
+    assert.equal(midnight.entry.navd88StageFt, 1, 'An explicitly selected midnight exports the timed reading');
+    assert.equal(midnight.entry.timeUtc, '2026-12-31T05:00:00.000Z');
+    assert.equal(midnight.entry.sourceResolutionMinutes, 6);
+    delete input.dataset.userEdited;
+  }
+  // An index with no measured samples has no midnight observation to export.
+  run('observedData.days = [{date, peakNAVD88: 5, hours: []}]; observedDaysCache = null;');
+  inputs.downloadStartInput.dataset.userEdited = '1';
+  assert.equal(snapshot(), undefined, 'Never give an untimed peak a user-specified midnight timestamp');
   cases++;
 }
 
@@ -366,6 +453,24 @@ for (const fixture of [
     assert.equal(entry.isMeasuredQuarterHourArchive, true);
   }
   if (fixture.slots === 92) assert.equal(slots.some(entry => entry.displayTimeEST.slice(11, 13) === '02'), false);
+  cases++;
+}
+
+// A stale, future or wrong-unit reading must not change the requested day.
+{
+  const {c, responses} = setup();
+  const reply = payload([
+    ['2026-11-01T23:54:00-05:00', 5], ['2026-11-02T01:06:00-05:00', 999],
+    ['2026-11-02T01:12:00-05:00', -1.1], ['2026-11-02T12:06:00-05:00', 6]
+  ]);
+  const [feet] = reply.value.timeSeries;
+  feet.variable.unit = {unitCode:'ft'};
+  reply.value.timeSeries.push({...feet,variable:{unit:{unitCode:'m'}},
+    values:[{value:[{dateTime:'2026-11-02T01:18:00-05:00',value:'2'}]}]});
+  responses.push(reply);
+  const days = await c.fetchRecentUsgsObservedDays('2026-11-02','2026-11-02');
+  assert.deepEqual(Array.from(days, day => day.date), ['2026-11-02']);
+  assert.deepEqual(Array.from(days[0].hours, h => h.navd88StageFt), [-1.1]);
   cases++;
 }
 

@@ -29,7 +29,7 @@
               classification: record.classification || base.classification || "none",
               peakNAVD88: record.peakNAVD88 ?? base.peakNAVD88,
               sourceHourIndex: idx,
-              sourceResolutionMinutes
+              sourceResolutionMinutes: hour.sourceResolutionMinutes ?? sourceResolutionMinutes
             });
           }
 

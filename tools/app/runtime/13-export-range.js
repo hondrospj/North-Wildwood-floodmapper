@@ -370,6 +370,8 @@ function getDownloadRangeRequest() {
         endDate,
         startMs,
         endMs,
+        userEdited: ["downloadStartInput", "downloadEndInput"].some(id =>
+          document.getElementById(id)?.dataset?.userEdited === "1"),
         durationMs: endMs - startMs
       };
     }
@@ -454,16 +456,25 @@ function getDownloadArchiveBounds() {
 
       const interval = getDownloadIntervalValue();
       const snapshot = range.startMs === range.endMs && getDownloadFormatValue() === "png";
+      // Midnight orders an untimed daily maximum on the calendar. A default
+      // snapshot should show that selection, whereas an edited time requests
+      // the actual measurement there.
+      const untimedPeak = currentEntry?.isDailyPeakOnly && !currentEntry.peakTimeKnown;
+      if (snapshot && untimedPeak && !range.userEdited && entryTimeMs(currentEntry) === range.startMs) {
+        const item = getDownloadFrameItemFromEntry(currentEntry);
+        return item ? [item] : [];
+      }
       const entries = getDownloadSourceEntries(true, range.startDate, range.endDate, {
         includeNativeLive: interval === "daily" || snapshot,
         includeIndexedPeak: interval === "daily" && !snapshot,
         keepOverlappingForecast: interval === "15min"
       })
+        .filter(entry => !snapshot || !entry.isDailyPeakOnly || entry.peakTimeKnown)
         .filter(entry => entryTimeMs(entry) != null)
         .sort((a, b) => entryTimeMs(a) - entryTimeMs(b));
       if (snapshot) {
         const exact = entries.find(entry => entryTimeMs(entry) === range.startMs) ||
-          (entryTimeMs(currentEntry) === range.startMs ? currentEntry : null);
+          (!untimedPeak && entryTimeMs(currentEntry) === range.startMs ? currentEntry : null);
         const item = exact && getDownloadFrameItemFromEntry(exact);
         if (item) return [item];
       }

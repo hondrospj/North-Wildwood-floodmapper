@@ -160,6 +160,23 @@ function restoreReleaseBytes(bytes, entry, scope) {
   return restored;
 }
 
+const SECOND_AUDIT_PATH = "tools/fixtures/north-wildwood-20270101-second-audit.json";
+const priorSecondAuditSnapshot = Boolean(process.env.NWW_PARITY_ROOT) && process.argv.includes("--prior-second-audit-snapshot");
+const secondAuditText = fs.readFileSync(localPath(SECOND_AUDIT_PATH));
+assert.equal(hashReleaseBytes(secondAuditText), "99e65e65ed56379d32dfa84c8e55ab26770c4223c53c55de7826314ea0a199bc", "Retain the second audit inverse");
+const secondAudit = JSON.parse(secondAuditText);
+assert.equal(secondAudit.schemaVersion, 1);
+assert.equal(secondAudit.baselineCommit, "e42ce19bf3d8659cc9f1524d88cb97dee55b20c7");
+const secondAuditFiles = new Map(secondAudit.files.map(entry => [entry.source, entry]));
+function readBeforeSecondAudit(relative) {
+  const bytes = fs.readFileSync(localPath(relative));
+  const entry = secondAuditFiles.get(relative);
+  return priorSecondAuditSnapshot || !entry ? bytes : restoreReleaseBytes(bytes, entry, "second audit");
+}
+if (!priorSecondAuditSnapshot) {
+  for (const entry of secondAudit.files) readBeforeSecondAudit(entry.source);
+}
+
 const JANUARY_MAP_PATH = "tools/fixtures/north-wildwood-20270101-map-reliability.json";
 const priorJanuaryMapSnapshot = Boolean(process.env.NWW_PARITY_ROOT) && process.argv.includes("--prior-january-map-snapshot");
 const januaryMapText = fs.readFileSync(localPath(JANUARY_MAP_PATH));
@@ -169,7 +186,7 @@ assert.equal(januaryMap.schemaVersion, 1);
 assert.equal(januaryMap.baselineCommit, "562e2b37c6a6956b9fdce5fd2a16295efb94a19f");
 const januaryMapFiles = new Map(januaryMap.files.map(entry => [entry.source, entry]));
 function readBeforeJanuaryMap(relative) {
-  const bytes = fs.readFileSync(localPath(relative));
+  const bytes = readBeforeSecondAudit(relative);
   const entry = januaryMapFiles.get(relative);
   return priorJanuaryMapSnapshot || !entry ? bytes : restoreReleaseBytes(bytes, entry, "January map reliability");
 }
@@ -3396,6 +3413,7 @@ if (process.argv.includes("--self-test")) {
       SHARED_APP_PATH, ...sharedApp.files.map(file => file.source), ...sharedApp.added.map(file => file.source),
       FIRST_MAP_PAINT_PATH, ...firstMapPaint.files.map(file => file.source), ...firstMapPaint.added.map(file => file.source),
       DATA_DELIVERY_PATH, ...dataDelivery.files.map(file => file.source), ...dataDelivery.added.map(file => file.source),
+      SECOND_AUDIT_PATH, ...secondAudit.files.map(file => file.source),
       JANUARY_MAP_PATH, ...januaryMap.files.map(file => file.source),
       LANDMARKS_PATH, ...landmarks.files.map(file => file.source), ...landmarks.added.map(file => file.source),
       FACADES_PATH, ...facades.files.map(file => file.source),
@@ -3449,7 +3467,8 @@ if (process.argv.includes("--self-test")) {
     const runRelease = (args = []) => spawnSync(process.execPath, [fileURLToPath(import.meta.url), ...args], {
       env: { ...process.env, NWW_PARITY_ROOT: scratch }, encoding: "utf8"
     });
-    const runBeforeJanuaryMap = (args = []) => runRelease(["--prior-january-map-snapshot", ...args]);
+    const runBeforeSecondAudit = (args = []) => runRelease(["--prior-second-audit-snapshot", ...args]);
+    const runBeforeJanuaryMap = (args = []) => runBeforeSecondAudit(["--prior-january-map-snapshot", ...args]);
     const runBeforeLandmarks = (args = []) => runBeforeJanuaryMap(["--prior-landmarks-snapshot", ...args]);
     const runBeforeFacades = (args = []) => runBeforeLandmarks(["--prior-facades-snapshot", ...args]);
     const runBeforeBuildingElevation = (args = []) => runBeforeFacades(["--prior-building-elevation-snapshot", ...args]);
@@ -3507,12 +3526,21 @@ if (process.argv.includes("--self-test")) {
       }
     };
     assertMutationsRejected([
+      ["altered second audit inverse", path.join(scratch, SECOND_AUDIT_PATH), Buffer.concat([secondAuditText, Buffer.from(" ")])],
+      ...secondAudit.files.map(entry => {
+        const target = path.join(scratch, entry.source);
+        return ["unreviewed second audit change in " + entry.source, target, Buffer.concat([fs.readFileSync(target), Buffer.from("\n")])];
+      })
+    ], runRelease);
+    for (const entry of secondAudit.files) fs.writeFileSync(path.join(scratch, entry.source), readBeforeSecondAudit(entry.source));
+    assert.equal(runBeforeSecondAudit().status, 0, "The exact pre-second audit application must pass");
+    assertMutationsRejected([
       ["altered January map inverse", path.join(scratch, JANUARY_MAP_PATH), Buffer.concat([januaryMapText, Buffer.from(" ")])],
       ...januaryMap.files.map(entry => {
         const target = path.join(scratch, entry.source);
         return ["unreviewed January map change in " + entry.source, target, Buffer.concat([fs.readFileSync(target), Buffer.from("\n")])];
       })
-    ], runRelease);
+    ], runBeforeSecondAudit);
     for (const entry of januaryMap.files) fs.writeFileSync(path.join(scratch, entry.source), readBeforeJanuaryMap(entry.source));
     assert.equal(runBeforeJanuaryMap().status, 0, "The exact pre-January map application must pass");
     assertMutationsRejected([

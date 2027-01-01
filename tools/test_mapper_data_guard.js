@@ -44,6 +44,9 @@ async function runFunctions(functions,adjustment=0){
  let loaderFixtures=6;
  // A valid sibling must not authorize a malformed forecast for display or export.
  for (const broken of [
+   [hours[0], hours[2]],
+   [hours[0], {...hours[1], timeUtc:'2026-10-21T13:01:00Z'}, hours[2]],
+   [hours[0], {...hours[1], navd88StageFt:999}, hours[2]],
    [hours[0], hours[0], hours[2]],
    [hours[1], hours[0], hours[2]],
    [hours[0], {...hours[1], navd88StageFt:null}, hours[2]],

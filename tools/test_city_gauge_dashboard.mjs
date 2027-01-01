@@ -78,6 +78,29 @@ async function pageFor(){const page=await browser.newPage({viewport:{width:390,h
 async function ready(page){await page.waitForFunction(()=>state.loadedRange&&state.points.length>0&&!document.getElementById('load').disabled,{}, {timeout:60000});}
 async function snapshot(page,label){if(output)await page.screenshot({path:path.join(output,`${name}-city-${label}.png`)});}
 try {
+  // An outage can span a whole calendar year. Adjacent years still work.
+  const gapPage=await pageFor();
+  let missingRequests=0;
+  await gapPage.route('**/data/index.json',route=>route.fulfill({json:{
+    ...primaryIndex,years:primaryIndex.years.filter(row=>row.year!==2024)
+  }}));
+  await gapPage.route('**/data/2024.json',route=>{missingRequests++;return route.abort()});
+  try {
+    await gapPage.goto(url,{waitUntil:'domcontentloaded'});await ready(gapPage);
+    assert.equal(await gapPage.locator('#year-jump option[value="2024"]').count(),0);
+    const select=async(start,end)=>gapPage.evaluate(async([a,b])=>{
+      document.getElementById('start').value=a;
+      document.getElementById('end').value=b;
+      await loadRange();
+      return {years:[...new Set(state.points.map(p=>p.timestamp.slice(0,4)))],
+        empty:!document.getElementById('empty').hidden,error:!document.getElementById('error').hidden};
+    },[start,end]);
+    assert.deepEqual(await select('2023-12-31','2025-01-01'),{years:['2023','2025'],empty:false,error:false});
+    assert.deepEqual(await select('2024-01-01','2024-12-31'),{years:[],empty:true,error:false});
+    assert.equal(missingRequests,0);
+    checks.push('A missing year leaves both adjacent years available and its own date range empty');
+  } finally {await gapPage.close()}
+
   const primaryPending=await pageFor();let releasePrimaryIndex;
   const primaryGate=new Promise(resolve=>releasePrimaryIndex=resolve);let primaryIndexSeen;
   const primarySeen=new Promise(resolve=>primaryIndexSeen=resolve);const pendingErrors=[];
@@ -126,7 +149,14 @@ try {
 
   const outage=await pageFor();let releaseComparison;const heldComparison=new Promise(resolve=>releaseComparison=resolve);let comparisonSeen;const seenComparison=new Promise(resolve=>comparisonSeen=resolve);
   await outage.route(outagePattern,async route=>{comparisonSeen();await heldComparison;await route.fulfill({status:503,body:'Unavailable'});});
-  await outage.goto(url);await ready(outage);await requestGate(seenComparison,'default comparison shard request');
+  await outage.goto(url);await ready(outage);
+  await outage.waitForFunction(()=>state.comparisonIndex);
+  // A new municipal year may have no paired quarter-hours yet.
+  if(!await outage.evaluate(year=>state.comparisonIndex.years.some(row=>row.year===year),latestArchiveYear)){
+    await outage.locator('#year-jump').selectOption('2026');
+    await outage.waitForFunction(()=>state.loadedRange?.start==='2026-01-01'&&!document.getElementById('load').disabled);
+  }
+  await requestGate(seenComparison,'comparison shard request');
   assert.ok(await outage.evaluate(()=>state.chartPoints.length>0&&!!state.plotArea),'municipal plot renders while optional comparison is still pending');
   releaseComparison();await outage.waitForFunction(()=>document.getElementById('comparison-window-status').textContent.includes('unavailable'));
   assert.ok(await outage.evaluate(()=>state.points.length>0&&document.getElementById('error').hidden&&state.comparisonPoints.length===0));
@@ -167,7 +197,12 @@ try {
     assert.ok(await bodyPending.evaluate(()=>!state.comparisonIndex&&!!state.plotArea),'primary plot renders while optional index body remains pending');
     await bodyPending.clock.fastForward(10001);await bodyPending.locator('#comparison-retry').waitFor({state:'visible'});
     assert.ok(await bodyPending.evaluate(()=>!state.comparisonIndexPromise&&state.chartPoints.length>0&&document.getElementById('error').hidden),'body deadline leaves primary usable and clears the in-flight request for retry');
-    heldIndexBody.release();await bodyPending.locator('#comparison-retry').click();await bodyPending.waitForFunction(()=>state.comparisonIndex&&state.comparisonPoints.length>0);
+    heldIndexBody.release();await bodyPending.locator('#comparison-retry').click();
+    await bodyPending.waitForFunction(()=>state.comparisonIndex);
+    if(!await bodyPending.evaluate(year=>state.comparisonIndex.years.some(row=>row.year===year),latestArchiveYear)){
+      await bodyPending.locator('#year-jump').selectOption('2025');
+    }
+    await bodyPending.waitForFunction(()=>state.comparisonPoints.length>0);
     checks.push('comparison index body deadline preserves primary and supports successful retry');await snapshot(bodyPending,'index-body-retry');
   }finally{await bodyPending.close();await heldIndexBody.close();}
   const firstDate=primaryIndex.coverage.firstTimestamp.slice(0,10),firstYear=Number(firstDate.slice(0,4));
@@ -234,7 +269,7 @@ try {
       await bodyPage.clock.fastForward(10001);await bodyPage.waitForFunction(()=>!document.getElementById('load').disabled&&document.getElementById('error').textContent.includes('too long'),{},{timeout:5000});
       assert.equal(await bodyPage.locator('#loading').isVisible(),false,'Body deadline clears the loading overlay');
       if(kind==='index')assert.ok(await bodyPage.evaluate(()=>!state.index&&!state.indexPromise&&!!state.indexError));
-      else assert.ok(await bodyPage.evaluate(year=>state.loadedRange.start.startsWith(String(year))&&!state.cache.has(2024),latestArchiveYear),'Partial shard body cannot replace the existing committed chart');
+      else assert.ok(await bodyPage.evaluate(year=>state.loadedRange.end.startsWith(String(year))&&!state.cache.has(2024),latestArchiveYear),'Partial shard body cannot replace the existing committed chart');
       await bodyPage.locator('#load').click();await ready(bodyPage);heldPrimaryBody.release();
       assert.ok(await bodyPage.evaluate(expected=>state.points.length>0&&!!state.plotArea&&document.getElementById('error').hidden&&(expected==='index'||state.points.every(point=>point.timestamp.startsWith('2024'))),kind));
       checks.push(`primary ${kind} response-body deadline remains retryable through native Show`);await snapshot(bodyPage,`primary-${kind}-body-retry`);

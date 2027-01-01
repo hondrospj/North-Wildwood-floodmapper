@@ -30,13 +30,20 @@
     const count=144;
     const steps=(count-1)*4+1;
     if(m.town!==town || m.gridId!==gridId || m.width!==width || m.height!==height ||
-       !id(m.groupId)||!id(m.groundId)||m.queryWidth!==768||!(m.queryHeight>0&&m.queryHeight<8192)||
+       !id(m.groupId)||!id(m.groundId)||m.queryWidth!==768||!Number.isInteger(m.queryHeight)||m.queryHeight<=0||m.queryHeight>512||
        m.folder!==(past?"past/"+gridId+"/":"cycles/"+m.run+"/")||
        Object.keys(m.frames).length!==(past?1757:steps*labels.length) ||
        !Object.values(m.frames).every(f=>id(f.depth)&&id(f.dynamic)&&id(f.query))) throw Error("Incompatible flood grid");
     if(water&&!water.compatible(m))throw Error("Open-water and municipal grids differ");
     if (current && m.groupId!==current.groupId) throw Error("Grid revision changed");
-    if(past) return m;
+    if(past){
+      // A complete count can still contain a duplicated phase under a wrong
+      // name. Validate every key before caching the catalog for this session.
+      for(const phase of ["rising","crest","ebb-2","ebb-6","ebb-12","ebb-24","peak"]){
+        for(let n=-50;n<=200;n++)if(!m.frames[phase+"/"+n])throw Error("Missing historical frame");
+      }
+      return m;
+    }
     const f=m.forecast, t=Date.parse(f.forecastStartUtc);
     const cycle=Date.parse(f.sourceCycleUtc),issued=Date.parse(f.issuedUtc);
     const end=Date.parse(f.forecastEndUtc);
@@ -44,10 +51,13 @@
        f.sourceType!=="SHORELYSAFE_V41_WEIGHTED_ECMWF_103_PATHS" || f.weatherPaths!==103 ||
        f.sourceDatum!=="MLLW" || f.mapDatum!=="NAVD88" || !/^[0-9a-f]{64}$/.test(f.sourceCsvSha256) ||
        !Number.isFinite(cycle) || cycle%(6*hour)!==0 || cycle>Date.now() ||
+       (f.petssCycleUtc!=null && Date.parse(f.petssCycleUtc)!==cycle) ||
        !(issued>=cycle && issued<=Date.now()+300000) || end<=Date.now() ||
        t!==cycle+hour ||
        !id(m.run)||f.usgsGaugeId!==gauge||f.stationId!==station||f.navd88OffsetFromMllwFt!==offset||
        !Number.isFinite(t)||end!==t+(count-1)*hour) throw Error("Wrong forecast station, datum or horizon");
+    // Freshness timers use the legacy field even for V41-only manifests.
+    f.petssCycleUtc=f.sourceCycleUtc;
     for(const scenario of labels){
       const rows=f.scenarioForecasts[scenario].hours;
       if(!Array.isArray(rows)||rows.length!==count)throw Error("Incomplete forecast");
@@ -55,7 +65,7 @@
         if(!m.frames[scenario+"/"+(t/1000+n*900)])throw Error("Missing quarter hour");
         if(n%4===0){
           const row=rows[n/4];
-          if(Date.parse(row.timeUtc)!==t+n*900000||!Number.isFinite(row.navd88StageFt)||
+          if(Date.parse(row.timeUtc)!==t+n*900000||!Number.isFinite(row.navd88StageFt)||Math.abs(row.navd88StageFt)>=50||
              !Number.isFinite(row.mllwStageFt)||Math.abs(row.navd88StageFt-row.mllwStageFt-offset)>0.000001||
              (scenario==="highEnd" && row.navd88StageFt<f.scenarioForecasts.lowEnd.hours[n/4].navd88StageFt))
             throw Error("Invalid forecast hour");
@@ -193,15 +203,16 @@
     }
     throw Error("No verified image for "+key);
   }
-  async function pixels(url,w,h,digest){
-    const response=await fetch(url,{signal:AbortSignal.timeout(digest?5000:30000)});
+  async function verifyBytes(bytes,digest){
+    const hash=new Uint8Array(await crypto.subtle.digest("SHA-256",bytes));
+    const actual=Array.from(hash.subarray(0,12),x=>x.toString(16).padStart(2,"0")).join("");
+    if(actual!==digest)throw Error("Numeric flood grid checksum mismatch");
+  }
+  async function pixels(url,w,h,digest,{rgb=false,timeout=30000}={}){
+    const response=await fetch(url,{signal:AbortSignal.timeout(timeout)});
     if(!response.ok)throw Error("Depth raster missing");
     const blob=await response.blob();
-    if(digest){
-      const bytes=new Uint8Array(await crypto.subtle.digest("SHA-256",await blob.arrayBuffer()));
-      const actual=Array.from(bytes.subarray(0,12),x=>x.toString(16).padStart(2,"0")).join("");
-      if(actual!==digest)throw Error("Point forecast checksum mismatch");
-    }
+    if(!rgb)await verifyBytes(await blob.arrayBuffer(),digest);
     const bi=await createImageBitmap(blob,{colorSpaceConversion:"none",premultiplyAlpha:"none"});
     const canvas=document.createElement("canvas");
     try{
@@ -209,14 +220,25 @@
       canvas.width=w;canvas.height=h;
       const ctx=canvas.getContext("2d",{willReadFrequently:true});
       ctx.drawImage(bi,0,0);
-      return ctx.getImageData(0,0,w,h).data;
+      const data=ctx.getImageData(0,0,w,h).data;
+      if(rgb){
+        // build_raster_catalog.cjs names group and ground grids by their
+        // original RGB triples, not their compressed PNG representations.
+        const plane=new Uint8Array(data.length/4*3);
+        for(let i=0,j=0;i<data.length;i+=4){
+          plane[j++]=data[i];plane[j++]=data[i+1];plane[j++]=data[i+2];
+        }
+        await verifyBytes(plane,digest);
+      }
+      return data;
     }finally{bi.close();canvas.width=canvas.height=0;}
   }
   function terrain() {
     if(!gridPromise)gridPromise=Promise.resolve(current||past()).then(async p=>{
       const root=base+p.folder;
       const [groups,values]=await Promise.all([
-        pixels(root+p.groupId+".png",width,height),pixels(root+p.groundId+".png",width,height)
+        pixels(root+p.groupId+".png",width,height,p.groupId,{rgb:true}),
+        pixels(root+p.groundId+".png",width,height,p.groundId,{rgb:true})
       ]);
       return {width,height,values,groups};
     }).catch(err=>{gridPromise=null;throw err;});
@@ -227,7 +249,11 @@
     const {pack,row}=await lookup(entry,phase,stage);
     const url=base+pack.folder+row.query+".png";
     if(!tables.has(url)){
-      tables.set(url,pixels(url,pack.queryWidth,pack.queryHeight).catch(e=>{tables.delete(url);throw e;}));
+      const request=pixels(url,pack.queryWidth,pack.queryHeight,row.query).catch(e=>{
+        if(tables.get(url)===request)tables.delete(url);
+        throw e;
+      });
+      tables.set(url,request);
       if(tables.size>5)tables.delete(tables.keys().next().value);
     }
     return tables.get(url);
@@ -326,6 +352,16 @@
              const list=index.scenarios?.[name];
              return Array.isArray(list)&&list.length===count&&list.every(id);
            }))throw Error("Incompatible point forecast");
+        // Individual dry blocks can legitimately be shared. Identical sets
+        // of blocks must agree for every input frame, not just the popup time.
+        const first=Date.parse(pack.forecast.forecastStartUtc)/1000;
+        for(const [i,a] of labels.entries())for(const b of labels.slice(i+1)){
+          if(!index.scenarios[a].every((hash,j)=>hash===index.scenarios[b][j]))continue;
+          for(let t=0;t<index.steps;t++){
+            const suffix="/"+(first+900*t);
+            if(pack.frames[a+suffix].query!==pack.frames[b+suffix].query)throw Error("Point forecast scenario mismatch");
+          }
+        }
         return index;
       }).catch(error=>{indexes.delete(pack);throw error;});
       indexes.set(pack,request);
@@ -348,7 +384,7 @@
     const hash=index.scenarios[scenario][Math.floor(point.group/index.blockSize)];
     const url=base+pack.folder+hash+".png";
     if(!blocks.has(url)){
-      const request=pixels(url,index.blockSize,index.steps,hash).catch(error=>{
+      const request=pixels(url,index.blockSize,index.steps,hash,{timeout:5000}).catch(error=>{
         if(blocks.get(url)===request)blocks.delete(url);
         throw error;
       });
