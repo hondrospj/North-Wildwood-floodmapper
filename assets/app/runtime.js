@@ -14364,7 +14364,7 @@ function formatSelectedObservedDate(dateStr) {
         buildDepthQueryValueHtml(value) + '</span></span>';
       const action = buildPointDepthChartActionHtml(visualize ? reading : "");
       return '<div class="depth-query-popup" role="status" aria-live="polite">' +
-        '<h3>' + getDepthQueryPopupHeading() + '</h3>' +
+        (mode === "observed" ? '<h3 class="depth-reanalysis">' : '<h3>') + getDepthQueryPopupHeading() + '</h3>' +
         (latlng && typeof buildPointDepthStreetHtml === "function" ? buildPointDepthStreetHtml(latlng) : "") +
         (visualize && action ? action : reading + action) + '</div>';
     }

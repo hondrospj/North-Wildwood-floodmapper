@@ -14,7 +14,7 @@ try {
     <button type="button" data-location="0">First property</button>
     <button type="button" data-location="1">Second property</button>
     <div class="leaflet-popup"><a class="leaflet-popup-close-button" aria-label="Close map popup">×</a><section class="building-info-card"><h3>10 Example St</h3>
-      <button class="point-forecast-action">Visualize this flood</button></section></div></main>`);
+      <button class="point-forecast-action">Visualize flood</button></section></div></main>`);
   await page.addScriptTag({path:fileURLToPath(new URL("../assets/modal-focus.js",import.meta.url))});
   for (const sheet of ["style-053.css", "style-070.css"]) {
     await page.addStyleTag({path:fileURLToPath(new URL("./app/styles/" + sheet,import.meta.url))});
@@ -58,10 +58,10 @@ try {
     });
   });
   await page.addScriptTag({path:fileURLToPath(new URL("../assets/point-depth-forecast.js",import.meta.url))});
-  const open = () => page.locator("#app").getByRole("button",{name:"Visualize this flood"}).click();
+  const open = () => page.locator("#app").getByRole("button",{name:"Visualize flood"}).click();
   const close = () => page.getByRole("dialog").getByRole("button",{name:/close (visualization|chart)/i}).click();
   await open();
-  const dialog = page.getByRole("dialog",{name:"Visualize this flood"});
+  const dialog = page.getByRole("dialog",{name:"Visualize flood"});
   await dialog.locator(".point-scene").waitFor();
   assert.doesNotMatch(await dialog.textContent(), /10 Example St|39\.001|-74\.801|Mean|Likely/i);
   assert.equal(await dialog.locator("small").count(), 0);
@@ -276,7 +276,7 @@ try {
     window.currentFloodLayer._floodmapperFrame = {dataMode:"observed",entry:readings[1],series:readings};
   });
   const popupAction = page.locator(".leaflet-popup:not(.retired) .point-forecast-action");
-  assert.equal(await page.evaluate(()=>getPointDepthChartTitle()), "Visualize this flood");
+  assert.equal(await page.evaluate(()=>getPointDepthChartTitle()), "Visualize flood");
   await popupAction.click();
   await verifyScene(1.2);
   assert.equal(await reading.textContent(),"1.20 ft");

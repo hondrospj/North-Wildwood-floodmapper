@@ -63,6 +63,17 @@
     return { stops: [[0, base * unit], [16, base * unit], [19, (base + growth) * unit], [24, (base + growth) * unit]] };
   }
 
+  // Popup street names use the same zoom stops as local roads on the map.
+  const localNameSize = [[0, 16], [14, 16], [16, 18], [19, 20], [24, 20]];
+  function streetNameSize(zoom) {
+    if (!Number.isFinite(zoom)) return 16;
+    for (let i = 1; i < localNameSize.length; i++) {
+      const [z, size] = localNameSize[i], [prev, start] = localNameSize[i-1];
+      if (zoom <= z) return start + (size - start) * (zoom - prev) / (z - prev);
+    }
+    return localNameSize.at(-1)[1];
+  }
+
   function styleRoadLabels(style, settings = {}) {
     if (!style || !Array.isArray(style.layers)) throw new Error("Road-label style is unavailable.");
     const unit = unitValue(settings.unit), exported = settings.exportMode === true;
@@ -72,7 +83,7 @@
       const role = roadRole(layer);
       if (!role || (settings.includeNames === false && !role.shield)) continue;
       const textSize = role.shield ? (exported ? 30 : 20) : role.major ? (exported ? 20 : 18) : (exported ? 20 : 16);
-      const liveNameSize = role.major ? [[0, 18], [14, 18], [16, 19], [19, 20], [24, 20]] : [[0, 16], [14, 16], [16, 18], [19, 20], [24, 20]];
+      const liveNameSize = role.major ? [[0, 18], [14, 18], [16, 19], [19, 20], [24, 20]] : localNameSize;
       layer.minzoom = role.shield ? 8 : role.major ? 10 : 12;
       delete layer.maxzoom;
       layer.layout = {
@@ -303,7 +314,7 @@
     });
     return layer;
   }
-  return Object.freeze({ VERSION, SOURCE, styleRoadLabels, styleBasemap, abbreviatedName, createLayer, isLayer,
+  return Object.freeze({ VERSION, SOURCE, streetNameSize, styleRoadLabels, styleBasemap, abbreviatedName, createLayer, isLayer,
     whenReady: (layer, options) => { if (!isLayer(layer)) return Promise.reject(new Error("Unknown road-label layer.")); return layer.whenReady(options); },
     captureCanvas: (layer, options) => { if (!isLayer(layer)) return Promise.reject(new Error("Unknown road-label layer.")); return layer.captureCanvas(options); } });
 });

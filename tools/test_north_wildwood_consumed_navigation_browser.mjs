@@ -99,7 +99,7 @@ try{
   const popup=openPersistentFloodPopup(map.getCenter(),buildDepthQueryPopupHtml(1.25),300);
   popup.getElement().querySelector('.point-forecast-action').click();
  });
- const scene=page.getByRole('dialog',{name:'Visualize this flood'});
+ const scene=page.getByRole('dialog',{name:'Visualize flood'});
  await scene.locator('.point-scene').waitFor();
  assert.ok(await scene.getByRole('button',{name:'Close visualization'}).evaluate(b=>b===document.activeElement));
  const timeBefore=await page.evaluate(()=>[lastRenderToken,currentHourIndex,currentFloodLayer._floodmapperFrame.entry.timeUtc]);

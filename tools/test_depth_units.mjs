@@ -74,7 +74,7 @@ function displayedDepth(markup) {
 for (const [depth, text] of [[0, '0 in'], [0.5, '6 in'], [1, '1.00 ft'], [null, 'N/A']]) {
   assert.equal(displayedDepth(context.buildDepthQueryPopupHtml(depth)), text);
 }
-context.getPointDepthChartTitle = () => 'Visualize this flood';
+context.getPointDepthChartTitle = () => 'Visualize flood';
 context.lastRenderToken = 12;
 context.getPointDepthScaleHtml = () => { throw Error("No graphic belongs in the initial popup"); };
 // A depth tap resolves the street from the same point, without requesting map
@@ -129,6 +129,13 @@ for (const [lat, lng, label] of [
 for (const invalid of [null, {}, {lat:39, lng:NaN}, {lat:Infinity, lng:-74.8}]) {
   assert.equal(point.buildPointDepthStreetHtml(invalid), '');
 }
+vm.runInNewContext(fs.readFileSync(path.join(root, 'assets/road-labels.js'), 'utf8'), point);
+const junction = {lat:39.00299217, lng:-74.79969945};
+point.map = {getZoom: () => 17};
+assert.match(point.buildPointDepthStreetHtml(junction), /--street-label-size:18px/);
+point.document.body = {classList:{contains: cls => cls === "map-3d-ready"}};
+point.NORTH_WILDWOOD_3D = {getMap: () => ({getZoom: () => 19})};
+assert.match(point.buildPointDepthStreetHtml(junction), /--street-label-size:20px/);
 // Overlapping lines on a map need a real, shared junction to be cross streets.
 const road = (name, coordinates) => ({properties:{name}, geometry:{type:'LineString',coordinates}});
 const {blocks} = buildStreetData({features:[
@@ -147,14 +154,14 @@ assert.match(context.buildDepthQueryPopupHtml(0.001), /data-depth-ft="0.001"/);
 assert.doesNotMatch(context.buildDepthQueryPopupHtml(null), /data-depth-ft/);
 assert.equal(displayedDepth(action), '6 in');
 assert.equal(action.match(/<button/g)?.length, 1, 'The depth and action share one focus stop');
-assert.match(action, /<button class="point-forecast-action point-visualize-entry"[^>]+aria-haspopup="dialog"[^>]*>[^]*depth-query-number[^]*Visualize this flood[^]*→[^]*<\/button>/);
+assert.match(action, /<button class="point-forecast-action point-visualize-entry"[^>]+aria-haspopup="dialog"[^>]*>[^]*depth-query-number[^]*Visualize flood[^]*→[^]*<\/button>/);
 context.currentFloodLayer = {_floodmapperFrame:{dataMode:'observed'}};
 const past = context.buildDepthQueryPopupHtml(0.5);
 const corner = context.buildDepthQueryPopupHtml(0.5, {lat:39.00299217, lng:-74.79969945});
-assert.match(corner, /Depth Reanalysis/);
+assert.match(corner, /<h3 class="depth-reanalysis">Depth Reanalysis<\/h3>/);
 assert.match(corner, /<b>10th and New Jersey<\/b>/);
 assert.equal(displayedDepth(corner), '6 in');
-assert.equal(past, action.replace("Forecast Water Depth", "Depth Reanalysis"),
+assert.equal(past, action.replace("<h3>Forecast Water Depth", '<h3 class="depth-reanalysis">Depth Reanalysis'),
   "Past and Forecast have the same numeric button, timestamp ownership and visualization");
 assert.match(context.buildDepthQueryPopupHtml(0), /data-depth-ft="0" data-depth-frame="12"/);
 assert.match(context.buildDepthQueryPopupHtml(0.001), /data-depth-ft="0.001"/);

@@ -9,7 +9,7 @@
 
   window.getPointDepthChartTitle = function (mode = displayedMode()) {
     if (mode === "return-interval") return "Modeled Depth";
-    return "Visualize this flood";
+    return "Visualize flood";
   };
 
   // Some archives use midnight or noon solely to sort date-only records.
@@ -694,7 +694,12 @@
   window.buildPointDepthStreetHtml = function (location) {
     const road = location && streetAt(location);
     if (!road) return "";
-    return '<div class="point-street"><b>' + escapeTownAddressHtml(road) + '</b></div>';
+    // The 2D road renderer uses 512 px tiles, one zoom below Leaflet.
+    const gl = document.body?.classList.contains("map-3d-ready") && window.NORTH_WILDWOOD_3D?.getMap?.();
+    const zoom = gl ? gl.getZoom() : typeof map !== "undefined" ? map?.getZoom?.() - 1 : NaN;
+    const size = window.ShorelyRoadLabels?.streetNameSize?.(zoom);
+    const scale = Number.isFinite(size) ? ' style="--street-label-size:' + size + 'px"' : "";
+    return '<div class="point-street"' + scale + '><b>' + escapeTownAddressHtml(road) + '</b></div>';
   };
 
   // Fixed side elevation in inches at three SVG units per inch. The sedan

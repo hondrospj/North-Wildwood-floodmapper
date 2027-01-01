@@ -9430,7 +9430,7 @@ html body #mapTitleBadge #mapTitleLogo{
     align-items:baseline;
     justify-content:flex-start;
     gap:8px;
-    color:#7df9ff;
+    color:var(--nw-ui-blue, #60a5fa);
     font-size:44px;
     font-weight:800;
     line-height:1.05;
@@ -9438,7 +9438,7 @@ html body #mapTitleBadge #mapTitleLogo{
     font-variant-numeric:tabular-nums;
   }
   html body .depth-query-unit{
-    color:#bdcce0;
+    color:inherit;
     font-size:20px;
     font-weight:600;
     letter-spacing:0;
@@ -9697,7 +9697,7 @@ html body .point-visualize-entry {
 .point-outlook header strong {
   grid-area: reading;
   margin-inline: 42px;
-  color: #7df9ff;
+  color: var(--nw-ui-blue, #60a5fa);
   font-size: clamp(32px, 11vw, 52px);
   font-weight: 800;
   line-height: 1.1;
@@ -9716,10 +9716,21 @@ html body .point-visualize-entry {
   text-align: center;
   font-size: 1.05rem;
 }
+/* The popup layer also owns the important Leaflet and MapLibre defaults. */
+@layer shorely-depth-pill {
+  :is(.leaflet-popup,.maplibregl-popup) .depth-query-popup h3.depth-reanalysis {
+    font-size: clamp(21px, 6.4vw, 24px) !important;
+    margin-bottom: 6px !important;
+  }
+  :is(.leaflet-popup,.maplibregl-popup) .depth-query-popup .depth-query-value {
+    color: var(--nw-ui-blue, #60a5fa) !important;
+  }
+}
+
 /* The same location is visible on the reading and the open comparison. */
 .point-street {
   color: #c6d8ed;
-  font-size: 15px;
+  font-size: var(--street-label-size, 16px);
   line-height: 1.27;
   font-weight: 500;
   text-align: center;
@@ -9728,10 +9739,9 @@ html body .point-visualize-entry {
 }
 .point-street b { color: #f2f8ff; font-weight: 700; }
 .depth-query-popup .point-street { margin: -2px 0 10px; }
-.depth-query-popup .point-street b { display: block; font-size: 16px; }
+.depth-query-popup .point-street b { display: block; font-size: inherit; }
 .point-outlook .point-street {
   margin: 0 auto 12px;
-  font-size: clamp(14px, 3.7vw, 17px);
 }
 .point-outlook .point-street :is(b,span) { display: inline-block; max-width: 100%; }
 .point-outlook .point-scene {
@@ -9758,6 +9768,10 @@ html body .point-visualize-entry {
       font-size: 15px !important;
       margin-bottom: 5px !important;
     }
+    :is(.leaflet-popup,.maplibregl-popup) .depth-query-popup:has(.point-visualize-entry) h3.depth-reanalysis {
+      font-size: 21px !important;
+      margin-bottom: 2px !important;
+    }
     :is(.leaflet-popup,.maplibregl-popup) .depth-query-popup .depth-query-value {
       font-size: clamp(24px, 5vw, 32px) !important;
     }
@@ -9766,8 +9780,7 @@ html body .point-visualize-entry {
     }
   }
   .depth-query-popup .point-street {
-    margin: 0 36px 5px;
-    font-size: 14px;
+    margin: 0 36px 4px;
   }
   .depth-query-popup .point-street :is(b,span) { display: inline-block; font-size: inherit; }
   html body .depth-query-popup .point-visualize-entry {
@@ -9792,7 +9805,7 @@ html body .point-visualize-entry {
   .point-outlook header strong { margin: 0; font-size: 30px; }
   .point-outlook header time { font-size: 16px; }
   .point-outlook .point-forecast-body { margin-top: 4px; }
-  .point-outlook .point-street { margin-bottom: 6px; font-size: 14px; }
+  .point-outlook .point-street { margin-bottom: 6px; }
   .point-outlook .point-elevation {
     max-height: calc(100vh - 144px);
     max-height: max(68px, calc(100dvh - 144px - 2 * var(--edge-y)));
