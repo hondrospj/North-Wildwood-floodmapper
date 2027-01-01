@@ -34,7 +34,7 @@
   }
 }
 
-@media (orientation: landscape) and (max-height: 280px) and (min-width: 500px) {
+@media (max-height: 280px) and (min-width: 320px) {
   html.county-compact[data-nww-phone] #floodFrameStatus {
     --notice-dock-margin: max(0px, calc((100vw - var(--cm-left, 8px) - var(--cm-right, 8px) - var(--phone-dock-max, 650px)) / 2));
     top: var(--phone-popup-top, 66px);

@@ -552,7 +552,7 @@
     const ESRI_API_KEY = window.ESRI_API_KEY || "";
     const ESRI_OSM_VECTOR_TILE_URL = "https://basemaps.arcgis.com/arcgis/rest/services/OpenStreetMap_v2/VectorTileServer";
     const ESRI_WORLD_IMAGERY_URL = "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}";
-    const FALLBACK_BASEMAP_URL = "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}";
+    const FALLBACK_BASEMAP_URL = ESRI_WORLD_IMAGERY_URL;
     const ROAD_LABELS_URL = "https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Transportation/MapServer/tile/{z}/{y}/{x}";
 
     const MONTH_NAMES = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
@@ -598,7 +598,7 @@ function cloneStyleObject(value) {
       return JSON.parse(JSON.stringify(value || {}));
     }
 
-    function styleEsriBuildingBasemap(style) {
+    function styleEsriBuildingBasemap(style, keepRoadSymbols = true) {
       const next = cloneStyleObject(style);
       if (!Array.isArray(next.layers)) return next;
 
@@ -618,22 +618,18 @@ function cloneStyleObject(value) {
         const id = String(layer?.id || "").toLowerCase();
         const sourceLayer = String(layer?.["source-layer"] || "").toLowerCase();
         const joined = `${id} ${sourceLayer}`;
-        const isSymbolTextLayer = layer?.type === "symbol";
-        const isBuildingLayer = /(building|footprint|structure)/.test(joined);
-
-        if (isSymbolTextLayer || /(label|poi|place-name|road-name|road-label|reference-label|admin-label|marine-label|water-label)/.test(joined)) {
-          return {
-            ...layer,
-            layout: {
-              ...(layer.layout || {}),
-              visibility: "none"
-            }
-          };
+        // 3D extracts labels and route shields from this style. In 2D the
+        // separate roads overlay owns the symbols and their sprite sheet.
+        if (layer?.type === "symbol") {
+          return keepRoadSymbols ? { ...layer, layout: { ...layer.layout, visibility: "none" } } : null;
         }
+        if (!layer || layer.layout?.visibility === "none" || /label|poi|place-name|road-name/.test(joined)) return null;
 
-        if (isBuildingLayer) {
+        if (/building|footprint|structure/.test(joined)) {
+          if (layer.type === "line") return null;
           const paint = { ...(layer.paint || {}) };
           if (layer.type === "fill") {
+            delete paint["fill-pattern"];
             paint["fill-color"] = "#d8d2c6";
             paint["fill-opacity"] = 0.98;
             // Esri publishes a fill edge and a separate outline for every
@@ -642,21 +638,30 @@ function cloneStyleObject(value) {
             // Preserve the established beige fill while neutralizing its edge.
             paint["fill-outline-color"] = "#d8d2c6";
           }
-          if (layer.type === "line") {
-            return {
-              ...layer,
-              layout: {
-                ...(layer.layout || {}),
-                visibility: "none"
-              }
-            };
-          }
+          return { ...layer, paint };
+        }
+
+        // Per-tile pattern atlases can exceed the flood grid itself. Keep
+        // marsh, water and restricted-area geometry with flat map colors.
+        // Decorative "/pattern" and foliage layers already have base fills.
+        if (layer.paint?.["fill-pattern"]) {
+          if (id.endsWith("/pattern") || id.startsWith("leaf type/")) return null;
+          const paint = { ...layer.paint };
+          delete paint["fill-pattern"];
+          paint["fill-color"] = id.startsWith("wetland/") ? "#bed8c3"
+            : id.startsWith("water") ? "#acd4df" : "#e4d1c5";
+          return { ...layer, paint };
+        }
+        if (layer.paint?.["line-pattern"]) {
+          const paint = { ...layer.paint };
+          delete paint["line-pattern"];
+          paint["line-color"] = "#a3988c";
           return { ...layer, paint };
         }
 
         return layer;
-      });
-
+      }).filter(Boolean);
+      if (!keepRoadSymbols) delete next.sprite;
       return next;
     }
 
@@ -669,17 +674,9 @@ function cloneStyleObject(value) {
         const sourceLayer = String(layer?.["source-layer"] || "").toLowerCase();
         const isBuildingLayer = /(building|footprint|structure)/.test(`${id} ${sourceLayer}`);
         const isBuildingGeometry = isBuildingLayer && (layer?.type === "fill" || layer?.type === "line");
-        if (!isBuildingGeometry) {
-          return {
-            ...layer,
-            layout: {
-              ...(layer.layout || {}),
-              visibility: "none"
-            }
-          };
-        }
-
+        if (!isBuildingGeometry) return null;
         const paint = { ...(layer.paint || {}) };
+        delete paint[layer.type + "-pattern"];
         if (layer.type === "fill") {
           paint["fill-color"] = "#ddd7cb";
           paint["fill-opacity"] = 0.98;
@@ -690,7 +687,8 @@ function cloneStyleObject(value) {
           paint["line-width"] = 1.05;
         }
         return { ...layer, paint };
-      });
+      }).filter(Boolean);
+      delete next.sprite;
       return next;
     }
 
@@ -706,7 +704,7 @@ function cloneStyleObject(value) {
       const options = {
         pane: paneName,
         preserveDrawingBuffer: true,
-        style: styleEsriBuildingBasemap
+        style: style => styleEsriBuildingBasemap(style, false)
       };
       if (ESRI_API_KEY) options.apikey = ESRI_API_KEY;
 
@@ -733,6 +731,17 @@ function cloneStyleObject(value) {
         const target = this._map, renderer = this._maplibreGL;
         if (!target || !target.hasLayer(this)) return;
         try {
+          // Configure the live renderer before its WebGL context is created.
+          // Export maps own their separate high-resolution capture buffers.
+          if (renderer?.options && target === map) {
+            const compact = FLOOD_COMPOSITE_CACHE_COMPACT;
+            Object.assign(renderer.options, {
+              preserveDrawingBuffer: false,
+              maxTileCacheSize: compact ? 12 : 48,
+              padding: compact ? 0.05 : 0.1,
+              pixelRatio: Math.min(window.devicePixelRatio || 1, compact ? 1.5 : 2)
+            });
+          }
           return attach.call(this);
         } catch (error) {
           if (renderer && target.hasLayer(renderer)) {
@@ -1152,8 +1161,10 @@ function cloneStyleObject(value) {
 
     function setOpacityText() {
       const percent = Math.round(overlayOpacity * 100);
+      const slider = document.getElementById("opacitySlider");
       document.getElementById("opacityText").textContent = `${percent}%`;
-      document.getElementById("opacitySlider").setAttribute("aria-valuetext", `${percent} percent`);
+      slider.setAttribute("aria-valuetext", `${percent} percent`);
+      slider.style.setProperty("--opacity-fill", `${percent}%`);
     }
 
     function getDatumLabel() {
@@ -2274,7 +2285,7 @@ function parseStoredLocalNyToDate(timeEST) {
     }
 
     function scheduleLewesArchiveIndexWarmup() {
-      if (!surrogateEnabled()) return;
+      if (!surrogateEnabled() || !canPrefetchMapData()) return;
       if (lewesArchiveIndexWarmupScheduled || lewesArchiveIndexData) return;
       lewesArchiveIndexWarmupScheduled = true;
       const start = () => ensureLewesArchiveIndex().catch(() => null);
@@ -2917,7 +2928,7 @@ function setDatumHelpOpen(isOpen) {
         legendDock.dataset.previewText = currentOverlayMode === "depth"
           ? "Flood Depth Key"
           : "Flood Stages Key";
-        // Desktop legend sizing is content-driven in north-wildwood-controls.css.
+        // Desktop legend sizing follows the card content.
       }
 
       list.innerHTML = "";
@@ -3483,13 +3494,20 @@ function setDatumHelpOpen(isOpen) {
       return promise;
     }
 
+    // Keep optional history and adjacent frames off constrained devices.
+    function canPrefetchMapData() {
+      const { connection, deviceMemory } = navigator;
+      return !isCompactFloodmapperLayout() && !connection?.saveData &&
+        !/[23]g/.test(connection?.effectiveType || "") && !(deviceMemory <= 4);
+    }
+
     // Retain encoded composites for replay; decoded raster caches stay small.
-    const FLOOD_COMPOSITE_CACHE_COMPACT = isCompactFloodmapperLayout();
+    const FLOOD_COMPOSITE_CACHE_COMPACT = !canPrefetchMapData();
     const FLOOD_COMPOSITE_CACHE_ENTRY_LIMIT = FLOOD_COMPOSITE_CACHE_COMPACT ? 16 : 48;
     const FLOOD_COMPOSITE_CACHE_BYTE_LIMIT = (FLOOD_COMPOSITE_CACHE_COMPACT ? 24 : 128) * 1024 * 1024;
     const floodCompositeBlobSizes = new Map();
 
-    const RASTER_IMAGE_CACHE_LIMIT = isCompactFloodmapperLayout() ? 2 : 4;
+    const RASTER_IMAGE_CACHE_LIMIT = FLOOD_COMPOSITE_CACHE_COMPACT ? 1 : 2;
     function getExportImageElement(url) {
       if (!url) return Promise.resolve(null);
       if (exportCancelRequested) return Promise.resolve(null);
@@ -3642,7 +3660,7 @@ function setDatumHelpOpen(isOpen) {
     const DRAINAGE_STAGE_COLORS = [
       [244, 167, 66], [231, 76, 60], [125, 60, 152]
     ];
-    const DRAINAGE_RASTER_IMAGE_CACHE_LIMIT = 4;
+    const DRAINAGE_RASTER_IMAGE_CACHE_LIMIT = RASTER_IMAGE_CACHE_LIMIT;
     const FILLING_COMPOSITE_CACHE_LIMIT = FLOOD_COMPOSITE_CACHE_ENTRY_LIMIT;
     const DRAINAGE_COMPOSITE_CACHE_LIMIT = FLOOD_COMPOSITE_CACHE_ENTRY_LIMIT;
 
@@ -4005,7 +4023,7 @@ function setDatumHelpOpen(isOpen) {
       });
     }
 
-    function getDrainageRasterImage(url) {
+    function getDrainageRasterImage(url, retainDecoded = true) {
       if (!url) return Promise.resolve(null);
       if (drainageRasterImageCache.has(url)) return awaitRasterRequest(drainageRasterImageCache.get(url));
       const releaseRaster = retainRasterObjectUrl(url);
@@ -4028,8 +4046,9 @@ function setDatumHelpOpen(isOpen) {
         image.onerror = () => finish(null);
         image.src = url;
       }).then(image => {
-        // A failed decode must not prevent the next request from retrying.
-        if (!image && drainageRasterImageCache.get(url) === promise) {
+        // Share pending decodes. A one-use source is released once delivered
+        // to its callers. Failed decodes must also be retryable.
+        if ((!image || !retainDecoded) && drainageRasterImageCache.get(url) === promise) {
           drainageRasterImageCache.delete(url);
         }
         return image;
@@ -5146,15 +5165,45 @@ function normalizeBoundaryRingsFromArcGIS(rings, sourceWkid = 3857) {
       updateColorBasemapClip();
     }
 
-    function fitInitialFloodView(bounds, startupBounds = null) {
+    function fitInitialFloodView(bounds) {
       if (mapHasFit || !bounds) return;
-      map.fitBounds(bounds, { padding: [16, 16], animate: startupBounds ? false : undefined });
-      if (isCompactFloodmapperLayout()) {
-        // Keep the previous phone zoom, which was relative to the provisional viewport.
-        const zoom = startupBounds ? map.getBoundsZoom(startupBounds, false, L.point(40, 40)) : map.getZoom();
-        map.setZoom(Math.min(zoom + 1, map.getMaxZoom()), { animate: false });
-      }
       mapHasFit = true;
+      let center, zoom;
+      const fit = () => {
+        const compact = isCompactFloodmapperLayout();
+        const size = map.getSize();
+        // Fit the boundary inside the usable map, clear of both sidebars,
+        // the title and time readout. Short laptops dock the readout inline.
+        const split = compact && getComputedStyle(document.body).getPropertyValue("--nww-side-reading").trim() === "1";
+        const creditsBelow = split && size.x < 500 && size.y <= 300;
+        const landscape = size.x >= 500 && size.y <= 560 && size.x > size.y;
+        const top = compact ? (landscape ? 16 : 70) : (size.x <= 1180 ? 104 : 90);
+        const bottom = compact ? Math.min(landscape ? 166 : 254, Math.max(16, size.y - top - 80))
+          : (size.y <= 760 ? 140 : 196);
+        // On the narrowest desktop layouts the zoom stack extends into
+        // the space normally occupied by the north-east shoreline.
+        const right = compact ? 16 : (size.x < 1024 ? 388 : 308);
+        // At high page zoom the title and time share one side, with tools
+        // and map credits on the other. Use the space between both columns.
+        map.fitBounds(bounds, {
+          paddingTopLeft: split ? [Math.min(188, size.x / 2 - 49), creditsBelow ? 2 : 10] : [compact ? 16 : 328, top],
+          paddingBottomRight: split ? [Math.min(220, size.x / 2 - 12), creditsBelow ? size.y - 76 : 134] : [right, bottom],
+          animate: false
+        });
+        center = map.getCenter();
+        zoom = map.getZoom();
+      };
+      const refit = () => {
+        // Rotation may round the old center by a pixel. Respect an intentional
+        // pan, search, or zoom and relinquish the camera once it has moved.
+        if (map.getZoom() !== zoom || map.project(center).distanceTo(map.project(map.getCenter())) > 1.5) {
+          map.off("resize", refit);
+          return;
+        }
+        fit();
+      };
+      fit();
+      map.on("resize", refit);
     }
 
     // A 41% spread doubles the displayed scale. Use the same response for
@@ -5377,9 +5426,11 @@ function normalizeBoundaryRingsFromArcGIS(rings, sourceWkid = 3857) {
         zoomControl: false,
         minZoom: 11,
         maxZoom: 22,
-        zoomSnap: 1,
+        zoomSnap: 0.25,
         zoomDelta: 1,
-        preferCanvas: true
+        // Keep the two simple municipal paths in SVG. Dense property,
+        // structure and road layers already opt into their own canvases.
+        preferCanvas: false
       });
 
       installFloodMapZoom(map);
@@ -5457,7 +5508,7 @@ function normalizeBoundaryRingsFromArcGIS(rings, sourceWkid = 3857) {
       updateColorBasemapClip();
 
       const previewBounds = getBoundaryDrivenOverlayBounds(false);
-      if (municipalBoundaryRings.length) fitInitialFloodView(getBoundaryDrivenOverlayBounds(), previewBounds);
+      if (municipalBoundaryRings.length) fitInitialFloodView(getBoundaryDrivenOverlayBounds());
       else map.fitBounds(previewBounds, { padding: [20, 20], animate: false });
       basemapColorLayer.addTo(map);
       document.body.dataset.mapInitialized = "true";
@@ -8130,9 +8181,12 @@ function updateExportSegmentedUI() {
       exportRoadsLayer.setOpacity(showLabels ? 0.98 : 0);
       const pane = exportMap.getPane("roadsPane");
       if (pane) pane.classList.toggle("roads-dark", showLabels);
+      // Keep the smaller major-road fallback for wide views only. Measure
+      // zoom at the same 1080px scale for thumbnails and full-size exports.
+      const wideView = getDownloadExtentValue() === "current" && zoom - Math.log2(unit) < 15;
       window.NORTH_WILDWOOD_EXPORT_ROADS?.redraw(exportMap, {
         enabled: showLabels, unit, obstacles, fontSize: 20, fallbackFontSize: 18, maxLabelsPerName: 1,
-        priorityFallbackSizes: getDownloadExtentValue() === "current" ? [17, 16, 15, 14, 13.25, 13] : [],
+        priorityFallbackSizes: wideView ? [17, 16, 15, 14, 13.25, 13] : [],
         fontFamily: getComputedStyle(document.body).fontFamily
       });
     }
@@ -9424,20 +9478,23 @@ function getEntryESTDate(entry) {
     function renderTimelineDays() {
       const wrap = document.getElementById("timelineDayTabs");
       if (!wrap) return;
-      const cacheKey = `${currentDataMode}:${currentOverlayMode}:${isMobileTimeline()}`;
+      const compact = isMobileTimeline();
+      const cacheKey = `${currentDataMode}:${currentOverlayMode}:${compact}`;
       if (timelineDayCache?.series === currentSeriesHours && timelineDayCache.key === cacheKey) {
+        const timeChanged = timelineDayCache.hour !== currentHourIndex;
+        timelineDayCache.hour = currentHourIndex;
         for (const {button, start, end} of timelineDayCache.groups) {
           const active = currentHourIndex >= start && currentHourIndex <= end;
           if (button.classList.contains("active") !== active) {
             button.classList.toggle("active", active);
             button.setAttribute("aria-current", String(active));
-            if (active) revealTimelineDay(button, wrap);
           }
+          if (active && compact && timeChanged) revealTimelineDay(button, wrap);
         }
         return;
       }
       wrap.innerHTML = "";
-      timelineDayCache = {series: currentSeriesHours, key: cacheKey, groups: []};
+      timelineDayCache = {series: currentSeriesHours, key: cacheKey, hour: currentHourIndex, groups: []};
       if (!currentSeriesHours.length) return;
 
       const groups = [];
@@ -9454,6 +9511,7 @@ function getEntryESTDate(entry) {
         }
       }
 
+      const lastFrame = currentSeriesHours.length - 1;
       groups.forEach(group => {
         const btn = document.createElement("button");
         btn.type = "button";
@@ -9470,14 +9528,15 @@ function getEntryESTDate(entry) {
           btn.title = `${outageHours.toFixed(0)} consecutive hours without a usable ${TOWN_CONFIG.observed?.gaugeOutageLabel ?? TOWN_CONFIG.site.gaugeName} gauge level`;
         }
         // The first and last frames occupy half a slider interval.
-        const timelineFrameWeight = currentSeriesHours.length <= 1 ? 1
-          : Math.min(currentSeriesHours.length - 1, group.end + 0.5) - Math.max(0, group.start - 0.5);
+        const timelineFrameWeight = lastFrame
+          ? Math.min(lastFrame, group.end + 0.5) - Math.max(0, group.start - 0.5) : 1;
         btn.dataset.start = String(group.start);
         btn.dataset.end = String(group.end);
         btn.style.setProperty("--shorely-timeline-frame-weight", String(timelineFrameWeight));
+        if (lastFrame) btn.style.setProperty("--day-center", String((group.start + group.end) / (2 * lastFrame)));
         // Inline priority survives the town/reference styles' equal-flex rules.
         btn.style.setProperty("flex", "var(--shorely-timeline-day-flex, 1) 1 0", "important");
-        const tideGradient = gaugeInoperable ? null : buildTimelineGroupGradient(group.start, group.end, isMobileTimeline());
+        const tideGradient = gaugeInoperable ? null : buildTimelineGroupGradient(group.start, group.end, compact);
         if (tideGradient) {
           btn.style.setProperty("--timeline-day-gradient", tideGradient);
           btn.style.backgroundImage = `linear-gradient(180deg, rgba(10,18,32,.18), rgba(10,18,32,.18)), ${tideGradient}`;
@@ -10576,7 +10635,8 @@ function formatSelectedObservedDate(dateStr) {
         ensureMap();
         const imageGeneration = imageExistsCache;
 
-        const match = await getHydraulicOverlayRecord(mode, stageValue, phase, entry, series);
+        const match = await getHydraulicOverlayRecord(mode, stageValue, phase, entry, series,
+          () => token === lastRenderToken);
         if (token !== lastRenderToken) return;
 
         if (!match) {
@@ -12303,19 +12363,28 @@ function formatSelectedObservedDate(dateStr) {
       };
       const crests = loadHistoricalTopTides().then(rank).catch(error =>
         console.warn("Historical crest list will retry when selected.", error));
-      Promise.all([crests, warmRankedFloodArchive()]).then(() => {
+      // A closed phone drawer has no visible ranking. Show the small crest
+      // list immediately, but only read both calendar archives on demand.
+      function loadRankings() {
         if (generation !== archiveGeneration) return;
-        rank();
-        if (topTideEvents.length) prefetchRankedFlood(topTideEvents[0]);
-      }).catch(error => console.warn("Flood archive will retry when selected.", error));
-      Promise.all([crests, warmObservedArchive()]).then(([, archive]) => {
-        if (generation !== archiveGeneration) return;
-        if (archive) rank();
-        else {
-          scheduleTopTidesListWarmup.indexUnavailable = true;
-          renderTopTidesModal();
-        }
-      }).catch(error => console.warn("Full flood rankings will retry when selected.", error));
+        scheduleTopTidesListWarmup.onReveal = null;
+        Promise.all([crests, warmRankedFloodArchive()]).then(() => {
+          if (generation !== archiveGeneration) return;
+          rank();
+          if (topTideEvents.length && canPrefetchMapData()) prefetchRankedFlood(topTideEvents[0]);
+        }).catch(error => console.warn("Flood archive will retry when selected.", error));
+        Promise.all([crests, warmObservedArchive()]).then(([, archive]) => {
+          if (generation !== archiveGeneration) return;
+          if (archive) rank();
+          else {
+            scheduleTopTidesListWarmup.indexUnavailable = true;
+            renderTopTidesModal();
+          }
+        }).catch(error => console.warn("Full flood rankings will retry when selected.", error));
+      }
+      if (isCompactFloodmapperLayout() && !document.body.classList.contains("mobile-controls-open")) {
+        scheduleTopTidesListWarmup.onReveal = loadRankings;
+      } else loadRankings();
     }
 
     function prefetchRankedFlood(event) {
@@ -12348,12 +12417,14 @@ function formatSelectedObservedDate(dateStr) {
     }
 
     function scheduleBackgroundDataWarmup() {
-      // Download the small calendar index while the forecast is visible, but
-      // leave JSON parsing and archive construction on demand. Past can then
-      // reuse the same in-flight response without delaying map interaction.
+      if (scheduleTopTidesListWarmup.onReveal) {
+        document.body.dataset.backgroundDataWarmup = "on-demand";
+        return;
+      }
+      // Share the original index request, including a retry after a failed
+      // ranking load. Selecting Past also requests it directly.
       document.body.dataset.backgroundDataWarmup = "index-download-only";
       preloadObservedArchiveIndexText().catch(() => null);
-      scheduleStructuralImpactsWarmup();
     }
 
     function waitForInitialFramePaint() {
@@ -13002,41 +13073,36 @@ function formatSelectedObservedDate(dateStr) {
       }
     }
 
-    function buildPointDepthChartActionHtml(reading = "", roofModelId = "") {
+    function buildPointDepthChartActionHtml(reading = "") {
       if (typeof getPointDepthChartTitle !== "function") return "";
       const label = escapeTownAddressHtml(getPointDepthChartTitle());
-      const roof = roofModelId ? ' data-roof-model-id="' + escapeTownAddressHtml(roofModelId) + '"' : "";
       // One focus target lets the numeric reading and the action open the same point.
       return '<button class="point-forecast-action' + (reading ? ' point-visualize-entry' : '') +
-        '" type="button" aria-haspopup="dialog" data-focus-restore-key="point-forecast"' + roof + '>' + reading +
+        '" type="button" aria-haspopup="dialog" data-focus-restore-key="point-forecast">' + reading +
         '<span class="point-forecast-label">' + label + ' <span aria-hidden="true">→</span></span></button>';
     }
 
-    function buildHouseAlertPopup(feature, selectedRoofId) {
+    function buildHouseAlertPopup(feature) {
       const p = feature?.properties || {};
-      // Direct hits carry the actual rendered footprint, including vector-only roofs.
-      // An address or lot alone can only identify a single associated structure.
-      const roofModelId = selectedRoofId || p.roofModelId ||
-        (p.nsi2026StructureCount === 1 ? p.nsi2026FootprintId : "");
       const address = escapeTownAddressHtml(p.address || `Selected ${TOWN_CONFIG.site.name} parcel`);
       const focusRestoreKey = p.parcelId == null ? "" : ` data-focus-restore-key="${escapeTownAddressHtml("parcel-profile:" + p.parcelId)}"`;
       return '<div class="house-alert-popup building-info-card">' +
         '<span class="house-alert-kicker">Building</span>' +
         '<h3>' + address + '</h3>' +
-        buildPointDepthChartActionHtml("", roofModelId) +
+        buildPointDepthChartActionHtml() +
         '<button class="house-alert-cta" type="button"' + focusRestoreKey + '>See Flood History &amp; Projections</button>' +
         '</div>';
     }
 
-    function openParcelFloodPrompt(feature, latlng, selectedRoofId) {
+    function openParcelFloodPrompt(feature, latlng) {
       selectedParcelFeature = feature;
       const p = feature?.properties || {};
       const popupLatLng = latlng || L.latLng(
         Number(p.centroidLat || p.analysisLat),
         Number(p.centroidLon || p.analysisLon)
       );
-      const popup = openPersistentFloodPopup(popupLatLng, buildHouseAlertPopup(feature, selectedRoofId), 460);
-      persistentDepthQueryContext = { popup, kind: "building", feature, selectedRoofId };
+      const popup = openPersistentFloodPopup(popupLatLng, buildHouseAlertPopup(feature), 460);
+      persistentDepthQueryContext = { popup, kind: "building", feature };
       return popup;
     }
 
@@ -13487,7 +13553,7 @@ function formatSelectedObservedDate(dateStr) {
           '<span>Occupied First-Floor Elevation</span><strong>' + (Number.isFinite(firstFloor) ? firstFloor.toFixed(1) + ' ft NAVD88' : '—') + '</strong>' +
         '</div>' +
         '<div class="house-alert-note">Estimate</div>' +
-        buildPointDepthChartActionHtml("", p.footprintId) +
+        buildPointDepthChartActionHtml() +
         '</div>';
     }
 
@@ -13526,10 +13592,10 @@ function formatSelectedObservedDate(dateStr) {
       return nearestDistance <= maximumDistanceMeters ? nearest : null;
     }
 
-    async function loadNsiStructureData(priority = "auto") {
+    async function loadNsiStructureData() {
       if (!NSI_STRUCTURES_URL) throw new Error("USACE NSI 2026 structures are not configured.");
       if (!nsiStructureLoadPromise) {
-        nsiStructureLoadPromise = fetchJson(NSI_STRUCTURES_URL, { cache: "force-cache", priority })
+        nsiStructureLoadPromise = fetchJson(NSI_STRUCTURES_URL, { cache: "force-cache", priority: "high" })
           .then(payload => {
             const schema = String(payload?.metadata?.schema || "");
             const configuredStructureSchema = TOWN_CONFIG.structures?.firstFloorAssetSchema;
@@ -13548,21 +13614,13 @@ function formatSelectedObservedDate(dateStr) {
       return nsiStructureLoadPromise;
     }
 
-    function scheduleStructuralImpactsWarmup() {
-      const connection = navigator.connection;
-      if (!NSI_STRUCTURES_URL || connection?.saveData || /[23]g/.test(connection?.effectiveType || "")) return;
-      const start = () => loadNsiStructureData("low").catch(() => null);
-      if (typeof window.requestIdleCallback === "function") window.requestIdleCallback(start, { timeout: 2500 });
-      else window.setTimeout(start, 1200);
-    }
-
     async function ensureNsiStructureAssets() {
       if (nsiStructuresLayer) return nsiStructuresLayer;
-      const payload = await loadNsiStructureData("high");
+      const payload = await loadNsiStructureData();
       if (nsiStructuresLayer) return nsiStructuresLayer;
       const stage = getSelectedStageNavd88();
       nsiStructureFeatures = Array.isArray(payload.features) ? payload.features : [];
-      nsiStructureRenderer = nsiStructureRenderer || L.canvas({ pane: "structuresPane", padding: 0.5, tolerance: 7 });
+      nsiStructureRenderer = nsiStructureRenderer || L.canvas({ pane: "structuresPane", padding: 0.1, tolerance: 7 });
       nsiStructuresLayer = L.geoJSON(payload, {
         pane: "structuresPane",
         renderer: nsiStructureRenderer,
@@ -14478,7 +14536,7 @@ function formatSelectedObservedDate(dateStr) {
         return;
       }
       if (context.kind === "building") {
-        updatePropertyPopup(popup, buildHouseAlertPopup(context.feature, context.selectedRoofId));
+        updatePropertyPopup(popup, buildHouseAlertPopup(context.feature));
         return;
       }
       const displayedFrame = currentFloodLayer?._floodmapperFrame;
@@ -14614,10 +14672,21 @@ function formatSelectedObservedDate(dateStr) {
     }
 
     function wireLayerToggles() {
-      document.querySelector(".layer-list")?.addEventListener("click", event => {
-        if (!isCompactFloodmapperLayout() || event.target.closest("button, a, [role='switch']")) return;
-        event.target.closest(".layer-item")?.querySelector("[role='switch']")?.click();
+      const layerList = document.querySelector(".layer-list");
+      layerList?.addEventListener("click", event => {
+        if (event.target.closest("button, a, input, select, label, [role='switch']")) return;
+        event.target.closest(".layer-item")?.querySelector("[role='switch']:not([aria-disabled='true'])")?.click();
       });
+      // Route custom switches through their click handlers once per key press.
+      // Capture first so independently loaded layers cannot toggle a second time.
+      layerList?.addEventListener("keydown", event => {
+        if (event.key !== "Enter" && event.key !== " ") return;
+        const toggle = event.target.closest("div[role='switch']");
+        if (!toggle || event.defaultPrevented) return;
+        event.preventDefault();
+        event.stopPropagation();
+        if (!event.repeat && toggle.getAttribute("aria-disabled") !== "true") toggle.click();
+      }, true);
       for (const [id, mode] of [["mapClickBuildingBtn", "building"], ["mapClickParcelBtn", "parcel"], ["mapClickDepthBtn", "depth"]]) {
         document.getElementById(id)?.addEventListener("click", () => {
           if (cancelPendingTownAddressLookup()) setTownAddressStatus("");
@@ -14635,65 +14704,37 @@ function formatSelectedObservedDate(dateStr) {
         document.getElementById("timelineDock")?.querySelector("#playBtn")?.focus({ preventScroll: true });
       });
       const roadsToggle = document.getElementById("roadsToggle");
-      const toggleRoads = () => {
+      roadsToggle?.addEventListener("click", () => {
         const enabled = roadsToggle.classList.toggle("on");
         roadsToggle.setAttribute("aria-checked", String(enabled));
         updateRoadLayerAppearance({ retry3dRoads: enabled });
-      };
-      roadsToggle?.addEventListener("click", toggleRoads);
-      roadsToggle?.addEventListener("keydown", event => {
-        if (event.key === "Enter" || event.key === " ") {
-          event.preventDefault();
-          toggleRoads();
-        }
       });
       document.getElementById("satelliteToggle")?.addEventListener("click", () => setSatelliteEnabled(true));
       document.getElementById("streetMapBtn")?.addEventListener("click", () => setSatelliteEnabled(false));
       const buildingsToggle = document.getElementById("buildingsToggle");
-      const toggleBuildings = () => {
+      buildingsToggle?.addEventListener("click", () => {
         ++townAddressBuildingChoiceGeneration;
-        const enabled = !buildingsToggle?.classList.contains("on");
+        const enabled = !buildingsToggle.classList.contains("on");
         setBuildingsEnabled(enabled).catch(error => {
           setBuildingsEnabled(false, { rollback: true }).catch(() => {});
           toast(error?.message || "Buildings could not be loaded.");
         });
-      };
-      buildingsToggle?.addEventListener("click", toggleBuildings);
-      buildingsToggle?.addEventListener("keydown", event => {
-        if (event.key === "Enter" || event.key === " ") {
-          event.preventDefault();
-          toggleBuildings();
-        }
       });
       const parcelsToggle = document.getElementById("parcelsToggle");
-      const toggleParcels = () => {
+      parcelsToggle?.addEventListener("click", () => {
         const enabled = !parcelsToggle.classList.contains("on");
         setParcelsEnabled(enabled).catch(err => {
           setParcelsEnabled(false);
           toast(err.message || "Parcels could not be loaded.");
         });
-      };
-      parcelsToggle?.addEventListener("click", toggleParcels);
-      parcelsToggle?.addEventListener("keydown", event => {
-        if (event.key === "Enter" || event.key === " ") {
-          event.preventDefault();
-          toggleParcels();
-        }
       });
       const nsiStructuresToggle = document.getElementById("nsiStructuresToggle");
-      const toggleNsiStructures = () => {
-        const enabled = !nsiStructuresToggle?.classList.contains("on");
+      nsiStructuresToggle?.addEventListener("click", () => {
+        const enabled = !nsiStructuresToggle.classList.contains("on");
         setNsiStructuresEnabled(enabled).catch(error => {
           setNsiStructuresEnabled(false).catch(() => {});
           toast(error?.message || "USACE NSI 2026 structures could not be loaded.");
         });
-      };
-      nsiStructuresToggle?.addEventListener("click", toggleNsiStructures);
-      nsiStructuresToggle?.addEventListener("keydown", event => {
-        if (event.key === "Enter" || event.key === " ") {
-          event.preventDefault();
-          toggleNsiStructures();
-        }
       });
     }
 

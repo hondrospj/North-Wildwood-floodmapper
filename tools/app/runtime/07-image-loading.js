@@ -94,13 +94,20 @@
       return promise;
     }
 
+    // Keep optional history and adjacent frames off constrained devices.
+    function canPrefetchMapData() {
+      const { connection, deviceMemory } = navigator;
+      return !isCompactFloodmapperLayout() && !connection?.saveData &&
+        !/[23]g/.test(connection?.effectiveType || "") && !(deviceMemory <= 4);
+    }
+
     // Retain encoded composites for replay; decoded raster caches stay small.
-    const FLOOD_COMPOSITE_CACHE_COMPACT = isCompactFloodmapperLayout();
+    const FLOOD_COMPOSITE_CACHE_COMPACT = !canPrefetchMapData();
     const FLOOD_COMPOSITE_CACHE_ENTRY_LIMIT = FLOOD_COMPOSITE_CACHE_COMPACT ? 16 : 48;
     const FLOOD_COMPOSITE_CACHE_BYTE_LIMIT = (FLOOD_COMPOSITE_CACHE_COMPACT ? 24 : 128) * 1024 * 1024;
     const floodCompositeBlobSizes = new Map();
 
-    const RASTER_IMAGE_CACHE_LIMIT = isCompactFloodmapperLayout() ? 2 : 4;
+    const RASTER_IMAGE_CACHE_LIMIT = FLOOD_COMPOSITE_CACHE_COMPACT ? 1 : 2;
     function getExportImageElement(url) {
       if (!url) return Promise.resolve(null);
       if (exportCancelRequested) return Promise.resolve(null);
@@ -253,7 +260,7 @@
     const DRAINAGE_STAGE_COLORS = [
       [244, 167, 66], [231, 76, 60], [125, 60, 152]
     ];
-    const DRAINAGE_RASTER_IMAGE_CACHE_LIMIT = 4;
+    const DRAINAGE_RASTER_IMAGE_CACHE_LIMIT = RASTER_IMAGE_CACHE_LIMIT;
     const FILLING_COMPOSITE_CACHE_LIMIT = FLOOD_COMPOSITE_CACHE_ENTRY_LIMIT;
     const DRAINAGE_COMPOSITE_CACHE_LIMIT = FLOOD_COMPOSITE_CACHE_ENTRY_LIMIT;
 

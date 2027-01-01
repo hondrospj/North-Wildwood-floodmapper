@@ -965,81 +965,7 @@
     select(Number.isFinite(state.time) ? nearest(state.time) : 0);
   }
 
-  // Capture the building key before awaiting a forecast or changing the map.
-  // The renderer needs only the same-town inventory and locally hosted assets.
-  async function selectedExterior(id) {
-    const config = typeof TOWN_CONFIG !== "undefined" && TOWN_CONFIG?.structures?.roofSurfaces;
-    const api = window.NORTH_WILDWOOD_3D;
-    if (!id || !config?.elevation || !api?.loadBuildingData) return null;
-    const [roofs, view, data] = await Promise.all([
-      import(new URL(config.module, APP_BASE).href),
-      import(new URL(config.elevation, APP_BASE).href),
-      api.loadBuildingData()
-    ]);
-    const mesh = await roofs.selectedBuilding(config,data,id);
-    return mesh && (depth => view.elevation(mesh,depth));
-  }
-
-  // Keep the existing reference objects at 36 units per foot. A larger viewBox
-  // accommodates the selected exterior without rescaling the water or person.
-  function addExterior(scene, house, id, label) {
-    const svg = scene.querySelector(".point-elevation");
-    const box = svg.viewBox.baseVal;
-    const margin = 42, left = margin, right = left+house.width;
-    const width = right+804, top = Math.min(box.y,216-house.height)-margin;
-    svg.setAttribute("viewBox", `0 ${top} ${width} ${240-top}`);
-    const group = svg.querySelector(".point-car");
-    const person = svg.querySelector(".point-person");
-    const carX = right+178, personX = right+77;
-    group.setAttribute("transform", `translate(${carX} 0)`);
-    person.setAttribute("transform", `translate(${personX} 0)`);
-    const [carShadow, personShadow] = svg.querySelectorAll(":scope > ellipse");
-    carShadow.setAttribute("cx", carX+284);
-    personShadow.setAttribute("cx", personX);
-    svg.querySelector(":scope > path").setAttribute("d", `M0 216H${width}`);
-    svg.querySelector(".point-water").setAttribute("width", width);
-    const line = svg.querySelector(".point-waterline");
-    line.setAttribute("x2", width);
-    line.setAttribute("vector-effect","non-scaling-stroke");
-    line.setAttribute("stroke-width","1.35");
-    // Draw the ground (or water surface) receding behind the front reference
-    // line. The visible water on each wall uses its own elevation above grade.
-    const water = Number(svg.querySelector(".point-water").getAttribute("height"));
-    const horizon = Math.max(42,house.ground*1.24);
-    const surface = svg.querySelector("#point-water-fill").cloneNode(true);
-    surface.id = "point-ground-plane";
-    const [far,near] = surface.querySelectorAll("stop");
-    far.setAttribute("stop-opacity","0");
-    near.setAttribute("stop-color",water>0 ? "#35c6ed" : "#96b0c7");
-    near.setAttribute("stop-opacity",water>0 ? ".46" : ".17");
-    svg.querySelector("defs").append(surface);
-    const plane = document.createElementNS(svg.namespaceURI,"rect");
-    plane.setAttribute("fill","url(#point-ground-plane)");
-    plane.setAttribute("width",width);
-    plane.setAttribute("y",216-water-horizon);
-    plane.setAttribute("height",horizon);
-    carShadow.before(plane);
-    const shadow = carShadow.cloneNode(false);
-    shadow.setAttribute("cx",left+house.width*.5);
-    shadow.setAttribute("rx",house.width*.51);
-    shadow.setAttribute("ry",13);
-    carShadow.before(shadow);
-    const image = document.createElementNS(svg.namespaceURI,"image");
-    image.setAttribute("class","point-building");
-    image.setAttribute("href",house.src);
-    image.setAttribute("x",left);
-    image.setAttribute("y",216-house.height);
-    image.setAttribute("width",house.width);
-    image.setAttribute("height",house.height);
-    svg.append(image);
-    scene.dataset.roofModelId = id;
-    scene.setAttribute("aria-label",scene.getAttribute("aria-label") +
-      ". Modeled exterior of " + (label || "the selected building") + " at the same scale. Window locations are estimated.");
-  }
-
-  // Read the exact displayed frame. A Past daily maximum or ranked crest can
-  // be absent from the day's quarter-hour series, or have no recorded time.
-  async function showSelectedDepth(host, trigger, location, entry, mode, frame, building) {
+  async function showSelectedDepth(host, trigger, location, entry, mode, frame) {
     const observed = mode === "observed";
     const reading = trigger.querySelector(".point-depth-inline");
     const header = host.closest("dialog").querySelector("header");
@@ -1060,9 +986,6 @@
     } else {
       writeTimestamp(stamp, time, observed);
     }
-    // Work on the model and the existing point sample concurrently. A missing
-    // model must never hide the actual water depth or select another house.
-    const exterior = building && selectedExterior(building.id).catch(() => null);
     // A depth popup already owns an unrounded reading. Only location-only
     // popups need a sample, and then only for the selected frame.
     let depth;
@@ -1095,19 +1018,6 @@
     if (street) host.prepend(street.cloneNode(true));
     const scene = host.querySelector(".point-scene");
     scene.setAttribute("aria-label", value + " · " + stamp.textContent + ". " + scene.getAttribute("aria-label"));
-    if (!exterior) return;
-    const draw = await exterior;
-    if (!draw || !scene.isConnected || !scene.closest("dialog")?.open) return;
-    try {
-      const house = draw(depth);
-      if (!house?.src) return;
-      // Replace the comparison atomically so a rendering error leaves it usable.
-      const combined = scene.cloneNode(true);
-      addExterior(combined, house, building.id, building.label);
-      scene.replaceWith(combined);
-    } catch (error) {
-      console.warn("Could not draw the selected building.", error);
-    }
   }
 
   async function openPointChart(trigger) {
@@ -1116,10 +1026,6 @@
     if (!popup || !element || (element.classList.contains("leaflet-popup")
       ? element !== popup.getElement() : element._shorelyForecastPopup !== popup)) return;
     const location = popup.getLatLng();
-    const roofId = trigger.closest("[data-roof-model-id]")?.dataset.roofModelId;
-    const building = roofId && {
-      id: roofId, label: element.querySelector("h3")?.textContent?.trim()
-    };
     const frame = currentFloodLayer?._floodmapperFrame;
     const mode = displayedMode();
     const entry = frame?.entry || currentSeriesHours[currentHourIndex];
@@ -1176,7 +1082,7 @@
         }
       }
       if (visualize) {
-        await showSelectedDepth(host, trigger, location, entry, mode, frame, building);
+        await showSelectedDepth(host, trigger, location, entry, mode, frame);
         return;
       }
       const entries = rawSeries.filter(row => Number.isFinite(row.offsetHours));

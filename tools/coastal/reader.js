@@ -123,7 +123,9 @@
     };
     window.setInterval(refreshVisibleCycle, 5*60*1000);
     document.addEventListener("visibilitychange", resume);
-    window.addEventListener("pageshow", resume);
+    // A normal pageshow follows the startup request. Only restoration from
+    // the back/forward cache can return an already open map here.
+    window.addEventListener("pageshow", event => { if (event.persisted) resume(); });
     document.addEventListener("click", event => {
       if (event.target?.closest?.("#forecastDataBtn")) resume();
     });
@@ -184,21 +186,49 @@
     return water.depth(point.bedMillift,frameLevel(entry,key));
   }
   function display(){return currentFloodLayer?._floodmapperFrame;}
+  let loadingFrames=0, waitingFrame=null, paintReady=Promise.resolve();
   async function overlay(mode,stage,phase,entry,series,isCurrent){
+    // Exports and other independent consumers have no live selection.
+    if(typeof isCurrent!=="function")return drawOverlay(mode,stage,phase,entry);
+    // Start isolated steps immediately. Under load, allow one slow pair of
+    // files to be overtaken, but never queue a download for every drag event.
+    if(loadingFrames)await new Promise(resolve=>setTimeout(resolve,128));
+    if(!isCurrent())return null;
+    if(loadingFrames>=2){
+      waitingFrame?.(false);
+      const admitted=await new Promise(resolve=>{waitingFrame=resolve;});
+      if(!admitted||!isCurrent())return null;
+    }
+    loadingFrames++;
+    try{return await drawOverlay(mode,stage,phase,entry,isCurrent);}
+    finally{
+      loadingFrames--;
+      waitingFrame?.(true);
+      waitingFrame=null;
+    }
+  }
+  async function drawOverlay(mode,stage,phase,entry,isCurrent=()=>true){
     const {pack,row,key}=await lookup(entry,phase,stage);
-    if(typeof isCurrent==="function"&&!isCurrent())return null;
+    if(!isCurrent())return null;
     if(!["depth","dynamic"].includes(mode))throw Error("Unrecognized overlay mode");
+    const level=frameLevel(entry,key);
     for(const ext of [".webp",".png"]){
       const filename=row[mode]+ext,url=base+pack.folder+filename;
+      const cached=water?.cachedOverlay(url,level,mode,row.query);
+      if(cached)return cached;
       const [image,table]=await Promise.all([
-        getDrainageRasterImage(url),water?depthTable(entry,phase,stage):null
+        getDrainageRasterImage(url,!water),water?depthTable(entry,phase,stage):null
       ]);
-      if(typeof isCurrent==="function"&&!isCurrent())return null;
+      if(!isCurrent())return null;
       if(image?.naturalWidth===width && image.naturalHeight===height){
-        const level=frameLevel(entry,key);
         if(!water)return {url,image,filename,modelStageFt:level};
-        const result=await water.overlay(image,url,level,mode,row.query,group=>groupDepth(table,group));
-        return typeof isCurrent==="function"&&!isCurrent()?null:result;
+        // Each encoder owns a 24 MB canvas. Serialize that step alone so
+        // requests can still load in parallel and recover from a slow file.
+        const paint=paintReady.then(()=>isCurrent()
+          ? water.overlay(image,url,level,mode,row.query,group=>groupDepth(table,group)) : null);
+        paintReady=paint.then(()=>{},()=>{});
+        const result=await paint;
+        return isCurrent()?result:null;
       }
     }
     throw Error("No verified image for "+key);
@@ -208,43 +238,91 @@
     const actual=Array.from(hash.subarray(0,12),x=>x.toString(16).padStart(2,"0")).join("");
     if(actual!==digest)throw Error("Numeric flood grid checksum mismatch");
   }
-  async function pixels(url,w,h,digest,{rgb=false,timeout=30000}={}){
+  async function rasterBlob(url,timeout=30000){
     const response=await fetch(url,{signal:AbortSignal.timeout(timeout)});
     if(!response.ok)throw Error("Depth raster missing");
-    const blob=await response.blob();
-    if(!rgb)await verifyBytes(await blob.arrayBuffer(),digest);
+    return response.blob();
+  }
+  async function decodeGrid(blob,w,h,rgb){
     const bi=await createImageBitmap(blob,{colorSpaceConversion:"none",premultiplyAlpha:"none"});
     const canvas=document.createElement("canvas");
     try{
       if(bi.width!==w||bi.height!==h)throw Error("Depth grid dimensions differ");
-      canvas.width=w;canvas.height=h;
+      // Retain RGB only while checking the two terrain files. Query images
+      // encode a single unsigned millifoot value in the first two channels.
+      const result=rgb?new Uint8Array(w*h*3):new Uint16Array(w*h);
+      canvas.width=w;canvas.height=Math.min(h,128);
       const ctx=canvas.getContext("2d",{willReadFrequently:true});
-      ctx.drawImage(bi,0,0);
-      const data=ctx.getImageData(0,0,w,h).data;
-      if(rgb){
-        // build_raster_catalog.cjs names group and ground grids by their
-        // original RGB triples, not their compressed PNG representations.
-        const plane=new Uint8Array(data.length/4*3);
-        for(let i=0,j=0;i<data.length;i+=4){
-          plane[j++]=data[i];plane[j++]=data[i+1];plane[j++]=data[i+2];
+      let j=0;
+      for(let y=0;y<h;y+=canvas.height){
+        const rows=Math.min(h-y,canvas.height);
+        ctx.drawImage(bi,0,y,w,rows,0,0,w,rows);
+        const data=ctx.getImageData(0,0,w,rows).data;
+        if(rgb){
+          for(let i=0;i<data.length;i+=4){
+            result[j++]=data[i];result[j++]=data[i+1];result[j++]=data[i+2];
+          }
+        }else{
+          for(let i=0;i<data.length;i+=4)result[j++]=data[i]*256+data[i+1];
         }
-        await verifyBytes(plane,digest);
       }
-      return data;
+      return result;
     }finally{bi.close();canvas.width=canvas.height=0;}
+  }
+  async function pixels(url,w,h,digest,timeout){
+    const blob=await rasterBlob(url,timeout);
+    await verifyBytes(await blob.arrayBuffer(),digest);
+    return decodeGrid(blob,w,h,false);
+  }
+  async function terrainPlane(blob,digest){
+    // build_raster_catalog.cjs names these files by the original RGB triples.
+    const plane=await decodeGrid(blob,width,height,true);
+    await verifyBytes(plane,digest);
+    return plane;
+  }
+  function groupRows(plane){
+    // Store each row between its first and last covered cell. Use slice, not
+    // a view, so the full source allocation can be released before ground.
+    const groups=[];
+    for(let y=0;y<height;y++){
+      const offset=y*width*3;
+      let start=offset,end=offset+width*3;
+      while(start<end&&!(plane[start]|plane[start+1]|plane[start+2]))start+=3;
+      while(end>start&&!(plane[end-1]|plane[end-2]|plane[end-3]))end-=3;
+      groups.push({x:(start-offset)/3,ids:plane.slice(start,end)});
+    }
+    return groups;
+  }
+  function groupElevations(groups,ground,size){
+    // A routing group includes ground in its identity. Check the invariant
+    // before sharing one exact elevation among all its cells.
+    const elevations=new Uint16Array(size);
+    for(let y=0;y<groups.length;y++){
+      const row=groups[y];
+      for(let x=row.x;x<row.x+row.ids.length/3;x++){
+        const group=groupAt(row,x);
+        if(!group)continue;
+        const i=(y*width+x)*3;
+        const value=ground[i]*256+ground[i+1];
+        if(group>=size||!value||(elevations[group]&&elevations[group]!==value))
+          throw Error("Inconsistent terrain routing group");
+        elevations[group]=value;
+      }
+    }
+    return elevations;
   }
   function terrain() {
     if(!gridPromise)gridPromise=Promise.resolve(current||past()).then(async p=>{
       const root=base+p.folder;
-      const [groups,values]=await Promise.all([
-        pixels(root+p.groupId+".png",width,height,p.groupId,{rgb:true}),
-        pixels(root+p.groundId+".png",width,height,p.groundId,{rgb:true})
-      ]);
-      return {width,height,values,groups};
+      // Fetch in parallel, but keep just one full-size bitmap in flight.
+      const [ids,ground]=await Promise.all([rasterBlob(root+p.groupId+".png"),rasterBlob(root+p.groundId+".png")]);
+      const groups=groupRows(await terrainPlane(ids,p.groupId));
+      const elevations=groupElevations(groups,await terrainPlane(ground,p.groundId),p.queryWidth*p.queryHeight);
+      return {width,height,groups,elevations};
     }).catch(err=>{gridPromise=null;throw err;});
     return gridPromise;
   }
-  const tables=new Map();
+  const tables=new Map(), tableLimit=FLOOD_COMPOSITE_CACHE_COMPACT?2:5;
   async function depthTable(entry,phase,stage){
     const {pack,row}=await lookup(entry,phase,stage);
     const url=base+pack.folder+row.query+".png";
@@ -254,17 +332,18 @@
         throw e;
       });
       tables.set(url,request);
-      if(tables.size>5)tables.delete(tables.keys().next().value);
+      if(tables.size>tableLimit)tables.delete(tables.keys().next().value);
     }
     return tables.get(url);
   }
-  function groupAt(groups,index){
-    return (groups[index]*256+groups[index+1])*256+groups[index+2];
+  function groupAt(row,x){
+    const i=(x-row.x)*3;
+    if(i<0||i>=row.ids.length)return 0;
+    return (row.ids[i]*256+row.ids[i+1])*256+row.ids[i+2];
   }
   function groupDepth(table,group){
-    const index=4*group;
-    if(index+1>=table.length)throw Error("Invalid depth index");
-    return (table[index]*256+table[index+1])/1000;
+    if(group<0||group>=table.length)throw Error("Invalid depth index");
+    return table[group]/1000;
   }
   async function read(point,entry,phase,stage){
     const key=keyFor(entry,phase,(entry&&getStageValue(entry))??stage);
@@ -287,8 +366,8 @@
       for(const [start,end] of spans){
         for(let x=start;x<end;x++){
           const pixel=y*width+x;
-          const code=grid?.bed[pixel];
-          const group=groupAt(groups,pixel*4);
+          const code=grid?water.codeAt(grid,pixel):0;
+          const group=groupAt(groups[y],x);
           if(!code&&!group)continue;
           const depth=code?water.cellDepth(code,level,readGroup):readGroup(group);
           if(!Number.isFinite(depth))throw Error("Parcel water depth unavailable");
@@ -306,7 +385,7 @@
     const xy=project(lat,lon,width,height);
     if(!xy||xy.x<0||xy.x>=width||xy.y<0||xy.y>=height)return null;
     const index=xy.y*width+xy.x;
-    const code=water?(await water.grid()).bed[index]:0;
+    const code=water?water.codeAt(await water.grid(),index):0;
     if(code){
       const bedMillift=code&65535;
       const point={bedMillift,elevation:-bedMillift/1000,group:code>>>16};
@@ -316,10 +395,10 @@
       }
       return point;
     }
-    const g=await terrain(),i=index*4;
-    const group=groupAt(g.groups,i);
+    const g=await terrain();
+    const group=groupAt(g.groups[xy.y],xy.x);
     if(!group)return null;
-    const point={group,cache:new Map(),elevation:(g.values[i]*256+g.values[i+1]-32768)/10};
+    const point={group,cache:new Map(),elevation:(g.elevations[group]-32768)/10};
     await read(point,f.entry,f.phase,f.stage);
     return point;
   }
@@ -384,7 +463,7 @@
     const hash=index.scenarios[scenario][Math.floor(point.group/index.blockSize)];
     const url=base+pack.folder+hash+".png";
     if(!blocks.has(url)){
-      const request=pixels(url,index.blockSize,index.steps,hash,{timeout:5000}).catch(error=>{
+      const request=pixels(url,index.blockSize,index.steps,hash,5000).catch(error=>{
         if(blocks.get(url)===request)blocks.delete(url);
         throw error;
       });

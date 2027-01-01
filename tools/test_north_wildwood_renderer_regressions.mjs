@@ -83,6 +83,14 @@ function rasterFixture(limit = 2) {
   load(context, ['awaitRasterRequest', 'getDrainageRasterImage']);
   return { context, images, timers };
 }
+await test('A one-use raster shares a pending decode without pinning the finished image', async () => {
+  const { context, images } = rasterFixture();
+  const requests = [context.getDrainageRasterImage('base.webp', false), context.getDrainageRasterImage('base.webp', false)];
+  assert.equal(images.length, 1);
+  images[0].onload();
+  for (const request of requests) assert.equal(await request, images[0]);
+  assert.equal(context.drainageRasterImageCache.has('base.webp'), false);
+});
 await test('A failed raster decode can be retried successfully', async () => {
   const { context, images } = rasterFixture();
   const failed = context.getDrainageRasterImage('raster-A.png');

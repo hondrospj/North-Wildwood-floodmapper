@@ -65,7 +65,7 @@
           '<span>Occupied First-Floor Elevation</span><strong>' + (Number.isFinite(firstFloor) ? firstFloor.toFixed(1) + ' ft NAVD88' : '—') + '</strong>' +
         '</div>' +
         '<div class="house-alert-note">Estimate</div>' +
-        buildPointDepthChartActionHtml("", p.footprintId) +
+        buildPointDepthChartActionHtml() +
         '</div>';
     }
 
@@ -104,10 +104,10 @@
       return nearestDistance <= maximumDistanceMeters ? nearest : null;
     }
 
-    async function loadNsiStructureData(priority = "auto") {
+    async function loadNsiStructureData() {
       if (!NSI_STRUCTURES_URL) throw new Error("USACE NSI 2026 structures are not configured.");
       if (!nsiStructureLoadPromise) {
-        nsiStructureLoadPromise = fetchJson(NSI_STRUCTURES_URL, { cache: "force-cache", priority })
+        nsiStructureLoadPromise = fetchJson(NSI_STRUCTURES_URL, { cache: "force-cache", priority: "high" })
           .then(payload => {
             const schema = String(payload?.metadata?.schema || "");
             const configuredStructureSchema = TOWN_CONFIG.structures?.firstFloorAssetSchema;
@@ -126,21 +126,13 @@
       return nsiStructureLoadPromise;
     }
 
-    function scheduleStructuralImpactsWarmup() {
-      const connection = navigator.connection;
-      if (!NSI_STRUCTURES_URL || connection?.saveData || /[23]g/.test(connection?.effectiveType || "")) return;
-      const start = () => loadNsiStructureData("low").catch(() => null);
-      if (typeof window.requestIdleCallback === "function") window.requestIdleCallback(start, { timeout: 2500 });
-      else window.setTimeout(start, 1200);
-    }
-
     async function ensureNsiStructureAssets() {
       if (nsiStructuresLayer) return nsiStructuresLayer;
-      const payload = await loadNsiStructureData("high");
+      const payload = await loadNsiStructureData();
       if (nsiStructuresLayer) return nsiStructuresLayer;
       const stage = getSelectedStageNavd88();
       nsiStructureFeatures = Array.isArray(payload.features) ? payload.features : [];
-      nsiStructureRenderer = nsiStructureRenderer || L.canvas({ pane: "structuresPane", padding: 0.5, tolerance: 7 });
+      nsiStructureRenderer = nsiStructureRenderer || L.canvas({ pane: "structuresPane", padding: 0.1, tolerance: 7 });
       nsiStructuresLayer = L.geoJSON(payload, {
         pane: "structuresPane",
         renderer: nsiStructureRenderer,

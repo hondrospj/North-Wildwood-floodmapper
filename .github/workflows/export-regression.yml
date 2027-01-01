@@ -44,6 +44,8 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
+          # Source parity checks the 3.9–5.2 ft PNG/WebP pairs pinned by
+          # north-wildwood-20261108-overnight.json. Reliability checks the full atlas.
           sparse-checkout: |
             index.html
             floodmapper_v2.json
@@ -54,8 +56,11 @@ jobs:
             assets/north-wildwood-startup-map.webp
             assets/roads/north-wildwood-road-centerlines.geojson
             assets/fonts/inter-4.1-*
-            assets/hydraulic-half-foot/
-            assets/hydraulic-v29/
+            assets/hydraulic-v29/NorthWildwoodHydraulicAssetManifest.json
+            assets/hydraulic-v29/COGs/**/*.webp
+            assets/hydraulic-v29/**/*p0390.*
+            assets/hydraulic-v29/**/*p04?0.*
+            assets/hydraulic-v29/**/*p05[0-2]0.*
             assets/parcel-history-v2/NorthWildwoodParcelAreaStages.json
             assets/vendor/html2canvas-1.4.1.*
             assets/vendor/gif.worker.js
@@ -64,7 +69,6 @@ jobs:
             assets/3d/roof-surfaces.js
             assets/3d/landmarks.js
             assets/3d/landmark-facades.js
-            assets/3d/building-elevation.js
             assets/3d/elevation-contours.js
             assets/app/
             assets/styles/

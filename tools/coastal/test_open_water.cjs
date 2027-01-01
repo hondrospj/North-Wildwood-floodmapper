@@ -31,7 +31,9 @@ const palette=input('../app/runtime/07-image-loading.js').toString()
   .match(/const DRAINAGE_DEPTH_BREAKS_FT[\s\S]*?(?=const DRAINAGE_RASTER_IMAGE_CACHE_LIMIT)/)[0];
 const lookup=input('../app/runtime/08-filling-and-drainage.js').toString()
   .match(/function getDrainageDepthColor[\s\S]*?(?=function getDrainageStageColor)/)[0];
-const api=vm.runInNewContext([palette,lookup,input('open_water.js').toString(),'northWildwoodWater;'].join('\n'));
+const source=input('open_water.js').toString().replace('__OPEN_WATER_GZIP__',input('grid/open-water.gz').toString('base64'));
+const app={Blob,atob,DecompressionStream};
+const api=vm.runInNewContext([palette,lookup,source,'northWildwoodWater;'].join('\n'),app);
 const catalog=input('build_raster_catalog.cjs').toString();
 const landColor=vm.runInNewContext([
   catalog.match(/const breaks = [\s\S]*?(?=const thresholds)/)[0],
@@ -48,9 +50,9 @@ assert.equal(api.depth(1500,-2),0);
 assert.equal(api.depth(b,null),null);
 assert.equal(api.depth(0,2),null);
 const pixels=new Uint8ClampedArray(12).fill(17);
-api.paint(pixels,[0,b,1500],[1,2],tide,'depth');
+api.paint(pixels,[b,1500],[1,2],tide,'depth');
 assert.deepEqual([...pixels],[17,17,17,17,5,14,51,225,0,0,0,0]);
-api.paint(pixels,[0,b,1500],[1,2],tide,'dynamic');
+api.paint(pixels,[b,1500],[1,2],tide,'dynamic');
 assert.deepEqual([...pixels],[17,17,17,17,244,167,66,225,0,0,0,0]);
 const channel=bed.readUInt32LE((938*2186+1526)*4);
 assert.equal(channel>>>16,18386);
@@ -58,7 +60,7 @@ assert.equal(channel&65535,26989);
 assert.equal(api.routedDepth(channel&65535,0.553).toFixed(3),'24.042');
 assert.equal(api.routedDepth(channel&65535,0),0);
 assert.equal(api.routedDepth(channel&65535,null),null);
-api.paint(pixels,[channel,0,0],[0],tide,'depth',group=>{
+api.paint(pixels,[channel],[0],tide,'depth',group=>{
   assert.equal(group,18386);return .553;
 });
 assert.deepEqual([...pixels.slice(0,4)],[5,14,51,225]);
@@ -68,14 +70,39 @@ assert.equal(bed.readUInt32LE((1435*2186+1056)*4),0);
 assert.equal(seam>>>16,18388);
 assert.equal(api.routedDepth(seam&65535,2.589).toFixed(3),'2.575');
 pixels.set(landColor(2.589));
-api.paint(pixels,[0,seam],[1],-0.911,'depth',()=>2.589);
+api.paint(pixels,[seam],[1],-0.911,'depth',()=>2.589);
 assert.deepEqual([...pixels.slice(4,8)],[...pixels.slice(0,4)]);
 for(const edge of [.1,.25,.5,1,1.5,2,2.5,3,4,5,25,50]){
   for(const offset of [-.001,0,.001]){
     const feet=edge+offset;
     pixels.set([99,212,113,205]);
-    api.paint(pixels,[0,3500,(18388<<16)|3500],[1,2],feet-3.5,'depth',()=>feet);
+    api.paint(pixels,[3500,(18388<<16)|3500],[1,2],feet-3.5,'depth',()=>feet);
     assert.deepEqual([...pixels],[99,212,113,205,...landColor(feet),...landColor(feet)]);
   }
 }
-console.log('North Wildwood open-water mask, numeric bed, depth raster and stage checks passed');
+// Exercise the production gzip path and deliberately split words across reads.
+(async()=>{
+  const grid=await api.grid();
+  assert.strictEqual(await api.grid(),grid);
+  assert.equal(grid.codes.byteLength+grid.cells.byteLength,count*8);
+  for(let i=0;i<cells;i++)assert.equal(api.codeAt(grid,i),bed.readUInt32LE(i*4));
+  const isolated=vm.runInNewContext(source.replace('return {grid,codeAt','return {decode,grid,codeAt')+';northWildwoodWater;',{...app});
+  function reader(bytes) {
+    let offset=0;
+    return {async read(){
+      if(offset>=bytes.length)return {done:true};
+      const value=bytes.subarray(offset,offset+32771);
+      offset+=value.length;
+      return {value};
+    }};
+  }
+  const split=await isolated.decode(reader(bed));
+  assert.ok(Buffer.from(split.cells.buffer).equals(Buffer.from(grid.cells.buffer)));
+  assert.ok(Buffer.from(split.codes.buffer).equals(Buffer.from(grid.codes.buffer)));
+  await assert.rejects(isolated.decode(reader(bed.subarray(1))),/dimensions/);
+  await assert.rejects(isolated.decode(reader(Buffer.alloc(bed.length))),/coverage/);
+  const band=new Uint8ClampedArray(8).fill(77);
+  api.paint(band,[12000,b,1500],[0,900,901],tide,'depth',null,1,3,900);
+  assert.deepEqual([...band],[5,14,51,225,0,0,0,0]);
+  console.log('North Wildwood open-water checks passed for every packed cell, palette and split-word decoding');
+})().catch(error=>{console.error(error);process.exitCode=1;});

@@ -61,8 +61,10 @@
 
     function setOpacityText() {
       const percent = Math.round(overlayOpacity * 100);
+      const slider = document.getElementById("opacitySlider");
       document.getElementById("opacityText").textContent = `${percent}%`;
-      document.getElementById("opacitySlider").setAttribute("aria-valuetext", `${percent} percent`);
+      slider.setAttribute("aria-valuetext", `${percent} percent`);
+      slider.style.setProperty("--opacity-fill", `${percent}%`);
     }
 
     function getDatumLabel() {

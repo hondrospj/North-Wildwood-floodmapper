@@ -55,10 +55,10 @@ console.log(cfg.site.name,seen.size,"clock, grid integrity, travel, recession an
 async function testParcelCoverage() {
   const reader = fs.readFileSync(path.join(__dirname,"reader.js"),"utf8");
   const measure = /  function groupAt[\s\S]+?(?=  async function sample)/.exec(reader)[0];
-  const groups = Uint8Array.from([1,0,1,255, 0,0,1,255, 0,0,0,255, 0,0,2,255]);
-  const table = new Uint8Array(4*65538);
-  table.set([0,1,0,255],4*2);
-  table.set([5,220,0,255],4*65537);
+  const groups = [{x:0,ids:Uint8Array.from([1,0,1, 0,0,1, 0,0,0, 0,0,2])}];
+  const table = new Uint16Array(65538);
+  table[2]=1;
+  table[65537]=1500;
   const entry = {coastalRun:"run",coastalScenario:"highEnd"};
   const depthTable = async (...args) => {
     assert.deepEqual(args,[entry,"draining",3.5]);
@@ -82,8 +82,8 @@ async function testParcelCoverage() {
   // A land cell, a dry channel, a direct tidal source and a delayed channel.
   // Tidal depths use the encoded bed and routing group, never a land placeholder.
   const bed = new Uint32Array([0,(1<<16)|25000,31712,(3<<16)|26989]);
-  water.grid = async () => ({bed});
-  table.set([2,41,0,255],4*3); // 0.553 ft above the channel placeholder
+  water.grid = async () => ({cells:[1,2,3],codes:bed.subarray(1)});
+  table[3]=553; // 0.553 ft above the channel placeholder
   const coastal = buildMeasure(terrain,async()=>table,water,e=>e.navd88StageFt,()=>0);
   const tide = -2.949469937;
   const forecast = {...frame,stage:tide,entry:{...entry,navd88StageFt:tide}};

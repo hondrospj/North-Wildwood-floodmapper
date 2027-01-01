@@ -61,7 +61,7 @@ def export_dialog(text, here):
 def extend_buildings():
  src=Path(__file__).resolve().parents[2]/'assets/3d/north-wildwood-3d.js'
  raw=src.read_bytes()
- if digest(raw)!='82918dbacec6c5ede139fb89d1d812f8a26080e89cacbc21b57e5738e677a0d0':
+ if digest(raw)!='862388e98e4504905145ee938ba4200c075a2511dbfd7bf7a605f483409efa2e':
   raise ValueError('Review the new 3D popup routing')
  anchor=b'var popup = openPersistentFloodPopup(latlng, buildBuildingPopupHtml(properties), 380);'
  if raw.count(anchor)!=1:raise ValueError('Unexpected building popup')
@@ -82,9 +82,6 @@ def compose(base):
  ids=json.loads((here/'reader.json').read_bytes())
  if digest(base) not in ids:raise ValueError('Map shell changed. Review the reader against the new application before release.')
  text=base.decode()
- charset='<meta charset="utf-8">\n'
- if text.count(charset)!=1:raise ValueError('Expected a single map charset declaration')
- text=text.replace(charset,charset+(here/'windows-help.html').read_text())
  text,count=re.subn(r'        <section class="rail-card layers-card nww-layers-card">.*?</section>',
                     (here/'layers.html').read_text().rstrip(),text,flags=re.S)
  if count!=1:raise ValueError('Expected one Layers card')
@@ -100,7 +97,7 @@ def compose(base):
  controls=(here/'layer-controls.html').read_text()
  css=(here/'history/profile.css').read_text()
  feature=(here/'history/profile.js').read_text()
- module='./assets/3d/north-wildwood-3d.js?v=82918dbacec6c5ed'
+ module='./assets/3d/north-wildwood-3d.js?v=862388e98e450490'
  if text.count(module)!=1 or text.count('<head>')!=1:raise ValueError('Unexpected 3D entry point')
  text=text.replace(module,'./assets/3d/north-wildwood-profile-3d.js?v='+digest(extend_buildings())[:16])
  text=text.replace('<head>','<head>\n<style id="nw-profile">'+css+'</style>')

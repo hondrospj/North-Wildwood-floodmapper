@@ -111,6 +111,12 @@ try {
       Array.from({ length: 10 }, (_, index) => `#${index + 1}`));
     const closeTides = tidesDialog.getByRole("button", { name: "Close top floods popup" });
     assert.equal(await closeTides.evaluate(button => document.activeElement === button), true);
+    const tideClose = await closeTides.evaluate(button => {
+      const stroke = getComputedStyle(button, "::before");
+      return [stroke.width, stroke.height, button.offsetWidth, button.offsetHeight];
+    });
+    const target = profile.touch ? 44 : 36;
+    assert.deepEqual(tideClose, ["16px", "2px", target, target]);
     if (profile.touch) await closeTides.tap();
     else await page.keyboard.press("Escape");
     await tidesDialog.waitFor({ state: "hidden" });
@@ -128,13 +134,13 @@ try {
       return {
         visible: rect.left >= -1 && rect.top >= -1 && rect.right <= innerWidth + 1 && rect.bottom <= innerHeight + 1,
         closeWidth: closeStyle.width, closeStroke: closeStyle.height,
+        target: [close.offsetWidth, close.offsetHeight],
         reachable: close.contains(document.elementFromPoint(hit.x + hit.width/2, hit.y + hit.height/2)),
         theme: [getComputedStyle(card).backgroundColor, getComputedStyle(card).borderTopColor]
       };
     });
     assert.ok(controls.visible && controls.reachable, JSON.stringify(controls));
-    assert.equal(controls.closeWidth, "14px");
-    assert.equal(controls.closeStroke, "2px");
+    assert.deepEqual([controls.closeWidth, controls.closeStroke, ...controls.target], tideClose);
     assert.deepEqual(controls.theme, state.dockTheme);
     await page.locator("#downloadModalCloseBtn").click();
     evidence.push({ profile: profile.name, ...state, export: controls });

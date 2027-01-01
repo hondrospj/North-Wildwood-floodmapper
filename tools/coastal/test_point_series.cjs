@@ -15,7 +15,14 @@ const depth = (cycle, scenario, n, g) => n === 0 ? 0 : cycle * 5000 + labels.ind
 const point = (g = group) => ({group: g, cache: new Map()});
 const terrain = { groups: [0, 8, 3], ground: [128, 24, 0] };
 
-function fixture(fault) {
+const planeHash = {};
+for (const [name, rgb] of Object.entries(terrain)) {
+  const plane = Buffer.alloc(2186 * 2824 * 3);
+  plane.set(rgb);
+  planeHash[name] = hash(plane);
+}
+
+function fixture(fault, water) {
   const counts = {index: 0, blocks: 0, queries: 0};
   const files = new Map();
   let current;
@@ -23,7 +30,7 @@ function fixture(fault) {
   function image(tag) {
     const bytes = JSON.stringify(tag);
     // Match the catalog builder. Terrain IDs hash decoded RGB bytes.
-    const id = hash(terrain[tag.kind] ? Buffer.from(terrain[tag.kind]) : bytes);
+    const id = planeHash[tag.kind] ?? hash(bytes);
     files.set(id + ".png", bytes);
     return id;
   }
@@ -55,8 +62,7 @@ function fixture(fault) {
     const block = tag.kind === "block", query = tag.kind === "query";
     const width = block ? 2048 : query ? 768 : 2186;
     const height = block ? 573 : query ? 3 : 2824;
-    // Only pixel (0, 0) is requested from either terrain image.
-    const data = new Uint8ClampedArray(block || query ? width * height * 4 : 4);
+    const data = new Uint8ClampedArray(width * height * 4);
     if (terrain[tag.kind]) data.set([...terrain[tag.kind], 255]);
     if (tag.altered) data[1]++;
     for (const g of [3, group, group + 1]) {
@@ -70,10 +76,12 @@ function fixture(fault) {
   }
   const app = {
     fetch, createImageBitmap, crypto: webcrypto, Blob, AbortSignal, URL,
+    FLOOD_COMPOSITE_CACHE_COMPACT: Boolean(water),
+    northWildwoodWater: water, setTimeout,
     console: fault ? {warn() {}} : console,
     document: {createElement: () => ({getContext: () => ({
-      drawImage(bitmap) { this.bitmap = bitmap; },
-      getImageData() { return this.bitmap; }
+      drawImage(bitmap, x, y) { this.bitmap = bitmap; this.start = y * bitmap.width * 4; },
+      getImageData(x, y, w, h) { return {data: this.bitmap.data.subarray(this.start, this.start + w * h * 4)}; }
     })})},
     applyTownConfig() {}, fetchJson() {}, FORECAST_URL: "forecast.json",
     getHydraulicOverlayRecord() {}, getOverlayStage() {}, sampleDepthModel() {},
@@ -82,6 +90,9 @@ function fixture(fault) {
     getStageValue: e => e?.navd88StageFt, entryTimeMs: e => Date.parse(e.timeUtc),
     latLngToDepthQueryPixel: () => ({x: 0, y: 0}), currentFloodLayer: {}
   };
+  const listeners = {};
+  app.document.addEventListener = app.addEventListener = (name, fn) => { listeners[name] = fn; };
+  app.setInterval = () => {};
   app.window = app;
   vm.runInNewContext(source, app);
   app.applyTownConfig({});
@@ -125,10 +136,82 @@ function fixture(fault) {
       ...loaded.scenarioForecasts[scenario].hours[Math.floor(n / 4)], timeUtc: stamp(n)
     }));
   }
-  return {app, reader, counts, load};
+  return {app, reader, counts, load, listeners};
 }
 
 async function test() {
+  {
+    const {app, listeners} = fixture();
+    let refreshes = 0;
+    app.clearTimeout = () => {};
+    app.setTimeout = () => { refreshes++; };
+    listeners.pageshow({persisted: false});
+    assert.equal(refreshes, 0, "Startup already requested the forecast");
+    listeners.pageshow({persisted: true});
+    assert.equal(refreshes, 1, "Restoring a cached map checks for a new cycle");
+    listeners.visibilitychange();
+    assert.equal(refreshes, 2, "Foregrounding the tab still checks the forecast");
+  }
+  // Hold the real reader's first encoder open while a rapid selection
+  // supersedes it. The unfinished image must never replace the new hour.
+  {
+    const painted = [];
+    let release, started;
+    const busy = new Promise(resolve => { started = resolve; });
+    const firstPaint = new Promise(resolve => { release = resolve; });
+    const setup = fixture(null, {
+      compatible: () => true,
+      cachedOverlay: () => null,
+      async overlay(image, url) {
+        painted.push(url);
+        if (painted.length === 1) {
+          started();
+          await firstPaint;
+        }
+        if (painted.length === 3) throw Error("Encoder failure");
+        return {url};
+      }
+    });
+    setup.app.getDrainageRasterImage = async () => ({naturalWidth: 2186, naturalHeight: 2824});
+    const hours = (await setup.load(1))("mean");
+    let selected = 0;
+    const render = index => setup.reader.overlay("depth", 3.5, "filling", hours[index], hours, () => selected === index);
+    const previous = render(0);
+    await busy;
+    const changes = Array.from({length: 27}, (_, i) => render(selected = i + 1));
+    const last = changes.pop();
+    assert.ok((await Promise.all(changes)).every(result => result === null));
+    assert.equal(painted.length, 1);
+    release();
+    assert.equal(await previous, null);
+    assert.equal((await last).url, painted[1]);
+    assert.equal(setup.counts.queries, 2, "Only the first and last selection fetch depth tables");
+    await assert.rejects(render(++selected), /Encoder failure/);
+    assert.equal((await render(++selected)).url, painted[3], "An encoder failure must leave the next hour usable");
+
+    // Two slow downloads, then several selections spaced far enough apart to
+    // escape a debounce. Only the newest one should start when a slot opens.
+    const downloads = [];
+    let resume;
+    const held = new Promise(resolve => { resume = resolve; });
+    setup.app.setTimeout = callback => queueMicrotask(callback);
+    setup.app.getDrainageRasterImage = async url => {
+      downloads.push(url);
+      await held;
+      return {naturalWidth: 2186, naturalHeight: 2824};
+    };
+    const slow = [];
+    for (let step = 0; step < 7; step++) {
+      slow.push(render(++selected));
+      await new Promise(setImmediate);
+    }
+    assert.equal(downloads.length, 2, "limit live frames waiting for files");
+    resume();
+    const final = slow.pop();
+    assert.ok((await Promise.all(slow)).every(frame => frame === null));
+    assert.equal((await final).url, downloads[2]);
+    assert.equal(downloads.length, 3, "skip superseded downloads");
+  }
   for (const alter of [m=>m.forecast.variant="geps20", m=>m.forecast.replay=true,
       m=>m.issued_crest_hold={}, m=>m.forecast.physical_paths=124,
       m=>m.forecast.petssCycleUtc=stamp(24),

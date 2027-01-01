@@ -243,6 +243,9 @@ const fullRanking = new Promise(resolve => { releaseFullRanking = resolve; });
 const warmup = vm.createContext({
   console, Promise, archiveGeneration: 0, observedData: null, observed15MinuteData: null, topTideEvents: [],
   loadHistoricalTopTides: async () => { calls.push("crests"); },
+  isCompactFloodmapperLayout: () => false,
+  document: { body: { classList: { contains: () => false } } },
+  canPrefetchMapData: () => true,
   prefetchRankedFlood: event => calls.push("prefetch " + event[0]),
   warmObservedArchive: () => fullRanking,
   warmRankedFloodArchive: async () => {
@@ -268,6 +271,23 @@ warmup.scheduleTopTidesListWarmup();
 await new Promise(resolve => setImmediate(resolve));
 assert.deepEqual(calls, ["crests", "index", "rank with index", "render", firstPreload], "An already-loaded index must only paint once");
 calls.length = 0;
+warmup.canPrefetchMapData = () => false;
+warmup.scheduleTopTidesListWarmup();
+await new Promise(resolve => setImmediate(resolve));
+assert.deepEqual(calls, ["crests", "index", "rank with index", "render"], "Constrained devices list past crests without loading the first replay");
+calls.length = 0;
+warmup.isCompactFloodmapperLayout = () => true;
+warmup.observed15MinuteData = null;
+warmup.scheduleTopTidesListWarmup();
+await new Promise(resolve => setImmediate(resolve));
+assert.deepEqual(calls, ["crests", "rank crests", "render"], "A closed drawer needs only the official crest list");
+calls.length = 0;
+warmup.scheduleTopTidesListWarmup.onReveal();
+assert.equal(warmup.scheduleTopTidesListWarmup.onReveal, null);
+await new Promise(resolve => setImmediate(resolve));
+assert.deepEqual(calls, ["index", "rank with index", "render"], "Revealing the rankings loads the full archive and updates once");
+calls.length = 0;
+warmup.isCompactFloodmapperLayout = () => false;
 warmup.observed15MinuteData = null;
 warmup.warmRankedFloodArchive = async () => { throw new Error("Offline index"); };
 warmup.scheduleTopTidesListWarmup();

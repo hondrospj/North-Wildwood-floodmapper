@@ -118,6 +118,15 @@ try {
     assert.equal(requests, 1); assert.equal((await state(page)).enabled, 'true'); assert.equal((await state(page)).mode, 'depth');
     await page.locator('#parcelsToggle').click();
     assert.equal(await page.evaluate(() => map.hasLayer(parcelsLayer)), false);
+    // A held key sends additional keydowns. Toggle once until the key is released.
+    await page.locator('#parcelsToggle').focus();
+    for (const [key, enabled] of [['Space', 'true'], ['Enter', 'false']]) {
+      await page.keyboard.down(key);
+      await page.keyboard.down(key);
+      await page.keyboard.up(key);
+      assert.equal((await state(page)).enabled, enabled, key + ' auto-repeat');
+    }
+    assert.equal(requests, 1, 'reopening a ready layer reused the original image');
   });
   assert.deepEqual(errors, [], 'No unexpected browser JavaScript errors');
 } finally {

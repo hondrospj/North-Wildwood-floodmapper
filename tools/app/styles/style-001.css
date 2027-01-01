@@ -84,11 +84,6 @@
       forced-color-adjust:none;
       background:ButtonText !important;
     }
-    :is(.centered-close-control,.leaflet-popup-close-button,.maplibregl-popup-close-button)::before,
-    :is(.centered-close-control,.leaflet-popup-close-button,.maplibregl-popup-close-button)::after {
-      forced-color-adjust:none;
-      --nww-close-ink:ButtonText;
-    }
   }
 }
 

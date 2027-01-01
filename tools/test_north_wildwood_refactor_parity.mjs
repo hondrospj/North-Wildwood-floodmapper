@@ -160,6 +160,33 @@ function restoreReleaseBytes(bytes, entry, scope) {
   return restored;
 }
 
+const PORTABLE_UI_PATH = "tools/fixtures/north-wildwood-20270101-portable-ui.json";
+const priorPortableUiSnapshot = Boolean(process.env.NWW_PARITY_ROOT) && process.argv.includes("--prior-portable-ui-snapshot");
+const portableUiText = fs.readFileSync(localPath(PORTABLE_UI_PATH));
+assert.equal(hashReleaseBytes(portableUiText), "c02990cb7aa37c39cdf3ea5e546f1fe9600d7b262ac0041289b6646402c81f50", "Retain the portable UI inverse");
+const portableUi = JSON.parse(portableUiText);
+assert.equal(portableUi.schemaVersion, 1);
+assert.equal(portableUi.baselineCommit, "bba85666e7c1029c25e6bb771c8d856298b8d62a");
+const portableUiFiles = new Map(portableUi.files.map(entry => [entry.source, entry]));
+// Preserve exact bytes for older audits without publishing the unused house
+// renderer or second copies of the bundled stylesheets.
+const retiredUiFiles = new Map(portableUi.retired.map(entry => [entry.source, entry]));
+function readBeforePortableUi(relative) {
+  if (!priorPortableUiSnapshot && retiredUiFiles.has(relative)) {
+    assert.equal(fs.existsSync(localPath(relative)), false, `${relative}: retired asset must stay outside the published map`);
+    const entry = retiredUiFiles.get(relative);
+    const bytes = gunzipSync(Buffer.from(entry.gzip, "base64"));
+    assert.equal(hashReleaseBytes(bytes), entry.beforeSha256, `${relative}: exact retired bytes`);
+    return bytes;
+  }
+  const bytes = fs.readFileSync(localPath(relative));
+  const entry = portableUiFiles.get(relative);
+  return priorPortableUiSnapshot || !entry ? bytes : restoreReleaseBytes(bytes, entry, "portable UI");
+}
+if (!priorPortableUiSnapshot) {
+  for (const entry of [...portableUi.files, ...portableUi.retired]) readBeforePortableUi(entry.source);
+}
+
 const SECOND_AUDIT_PATH = "tools/fixtures/north-wildwood-20270101-second-audit.json";
 const priorSecondAuditSnapshot = Boolean(process.env.NWW_PARITY_ROOT) && process.argv.includes("--prior-second-audit-snapshot");
 const secondAuditText = fs.readFileSync(localPath(SECOND_AUDIT_PATH));
@@ -169,7 +196,7 @@ assert.equal(secondAudit.schemaVersion, 1);
 assert.equal(secondAudit.baselineCommit, "e42ce19bf3d8659cc9f1524d88cb97dee55b20c7");
 const secondAuditFiles = new Map(secondAudit.files.map(entry => [entry.source, entry]));
 function readBeforeSecondAudit(relative) {
-  const bytes = fs.readFileSync(localPath(relative));
+  const bytes = readBeforePortableUi(relative);
   const entry = secondAuditFiles.get(relative);
   return priorSecondAuditSnapshot || !entry ? bytes : restoreReleaseBytes(bytes, entry, "second audit");
 }
@@ -3413,6 +3440,7 @@ if (process.argv.includes("--self-test")) {
       SHARED_APP_PATH, ...sharedApp.files.map(file => file.source), ...sharedApp.added.map(file => file.source),
       FIRST_MAP_PAINT_PATH, ...firstMapPaint.files.map(file => file.source), ...firstMapPaint.added.map(file => file.source),
       DATA_DELIVERY_PATH, ...dataDelivery.files.map(file => file.source), ...dataDelivery.added.map(file => file.source),
+      PORTABLE_UI_PATH, ...portableUi.files.map(file => file.source),
       SECOND_AUDIT_PATH, ...secondAudit.files.map(file => file.source),
       JANUARY_MAP_PATH, ...januaryMap.files.map(file => file.source),
       LANDMARKS_PATH, ...landmarks.files.map(file => file.source), ...landmarks.added.map(file => file.source),
@@ -3460,6 +3488,7 @@ if (process.argv.includes("--self-test")) {
       OVERNIGHT_PATH, ...overnight.files.map(file => file.source), ...overnight.added.map(file => file.source),
       BUILDING_VIEW_PATH, ...buildingView.files.map(file => file.source),
       LINE_AUDIT_PATH, ...lineAudit.files.map(file => file.source), "index.html"]) {
+      if (retiredUiFiles.has(relative)) continue;
       const destination = path.join(scratch, relative);
       fs.mkdirSync(path.dirname(destination), { recursive: true });
       fs.cpSync(localPath(relative), destination, { recursive: true });
@@ -3467,7 +3496,8 @@ if (process.argv.includes("--self-test")) {
     const runRelease = (args = []) => spawnSync(process.execPath, [fileURLToPath(import.meta.url), ...args], {
       env: { ...process.env, NWW_PARITY_ROOT: scratch }, encoding: "utf8"
     });
-    const runBeforeSecondAudit = (args = []) => runRelease(["--prior-second-audit-snapshot", ...args]);
+    const runBeforePortableUi = (args = []) => runRelease(["--prior-portable-ui-snapshot", ...args]);
+    const runBeforeSecondAudit = (args = []) => runBeforePortableUi(["--prior-second-audit-snapshot", ...args]);
     const runBeforeJanuaryMap = (args = []) => runBeforeSecondAudit(["--prior-january-map-snapshot", ...args]);
     const runBeforeLandmarks = (args = []) => runBeforeJanuaryMap(["--prior-landmarks-snapshot", ...args]);
     const runBeforeFacades = (args = []) => runBeforeLandmarks(["--prior-facades-snapshot", ...args]);
@@ -3526,12 +3556,25 @@ if (process.argv.includes("--self-test")) {
       }
     };
     assertMutationsRejected([
+      ["altered portable UI inverse", path.join(scratch, PORTABLE_UI_PATH), Buffer.concat([portableUiText, Buffer.from(" ")])],
+      ...portableUi.files.map(entry => {
+        const target = path.join(scratch, entry.source);
+        return ["unreviewed portable UI change in " + entry.source, target, Buffer.concat([fs.readFileSync(target), Buffer.from("\n")])];
+      })
+    ], runRelease);
+    for (const entry of [...portableUi.retired, ...portableUi.files]) {
+      const destination = path.join(scratch, entry.source);
+      fs.mkdirSync(path.dirname(destination), { recursive: true });
+      fs.writeFileSync(destination, readBeforePortableUi(entry.source));
+    }
+    assert.equal(runBeforePortableUi().status, 0, "The exact application before the portable UI change must pass");
+    assertMutationsRejected([
       ["altered second audit inverse", path.join(scratch, SECOND_AUDIT_PATH), Buffer.concat([secondAuditText, Buffer.from(" ")])],
       ...secondAudit.files.map(entry => {
         const target = path.join(scratch, entry.source);
         return ["unreviewed second audit change in " + entry.source, target, Buffer.concat([fs.readFileSync(target), Buffer.from("\n")])];
       })
-    ], runRelease);
+    ], runBeforePortableUi);
     for (const entry of secondAudit.files) fs.writeFileSync(path.join(scratch, entry.source), readBeforeSecondAudit(entry.source));
     assert.equal(runBeforeSecondAudit().status, 0, "The exact pre-second audit application must pass");
     assertMutationsRejected([

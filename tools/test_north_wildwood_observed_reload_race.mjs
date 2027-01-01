@@ -207,6 +207,7 @@ for (const outcome of ['success', 'failure']) {
 {
   const held = deferred(), calls = [];
   const c = vm.createContext({Promise, archiveGeneration: 1, topTideEvents: [],
+    isCompactFloodmapperLayout: () => false,
     console: {warn() {calls.push('warn');}},
     loadHistoricalTopTides: () => held.promise,
     warmRankedFloodArchive: async () => ({}),

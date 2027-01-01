@@ -13,7 +13,7 @@ try {
   await page.setContent(`<main id="app">
     <button type="button" data-location="0">First property</button>
     <button type="button" data-location="1">Second property</button>
-    <div class="leaflet-popup"><a class="leaflet-popup-close-button" aria-label="Close map popup">×</a><section class="building-info-card"><h3>10 Example St</h3>
+    <div class="leaflet-popup"><a class="leaflet-popup-close-button" aria-label="Close map popup">×</a><section class="building-info-card" data-roof-model-id="sample"><h3>10 Example St</h3>
       <button class="point-forecast-action">Visualize flood</button></section></div></main>`);
   await page.addScriptTag({path:fileURLToPath(new URL("../assets/modal-focus.js",import.meta.url))});
   for (const sheet of ["style-053.css", "style-070.css"]) {
@@ -23,6 +23,10 @@ try {
     HTMLMediaElement.prototype.play = () => Promise.reject(new Error("Media disabled in this test"));
     window.AudioContext = window.webkitAudioContext = undefined;
     window.escapeTownAddressHtml = value => value;
+    // A popup from an older cached build may still carry a roof identifier.
+    window.exteriorRequests = 0;
+    window.TOWN_CONFIG = {structures:{get roofSurfaces(){ window.exteriorRequests++; return null; }}};
+    window.NORTH_WILDWOOD_3D = {loadBuildingData(){ window.exteriorRequests++; }};
     document.body.setAttribute("data-shorelysafe-ui", "north-wildwood");
     const start = Date.UTC(2026,11,3,12);
     const properties = [
@@ -92,6 +96,9 @@ try {
     assert.equal(await dialog.locator("input,select,svg text,.point-forecast-plot,.point-peak,.point-durations,.point-stage,[data-view]").count(), 0);
     assert.equal(await scene.locator("canvas, .point-orbit-hint, [data-angle], [tabindex]").count(), 0);
     assert.equal(await scene.getAttribute("tabindex"), null);
+    assert.equal(await page.evaluate(() => exteriorRequests), 0, "Visualize flood never requests a house");
+    assert.equal(await dialog.locator("[data-roof-model-id],.point-house,svg image,svg use:not([href^='#point-'])").count(), 0);
+    assert.doesNotMatch(await scene.getAttribute("aria-label"), /house|building|exterior/i);
     assert.ok(await scene.locator("svg.point-elevation").isVisible());
     assert.equal(await scene.locator(".point-car").count(),1);
     assert.equal(await scene.locator(".point-person").count(),1);

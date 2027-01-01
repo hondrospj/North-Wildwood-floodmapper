@@ -8,7 +8,10 @@
       min-height:0 !important;
     }
     html body[data-floodmapper-unified] #mapTitleBadge#mapTitleBadge #mapTitleText {
-      font-size:clamp(26px,2.6vw,40px) !important;
+      /* Leave room for the logo and the navigation stack. Limit the title
+         to two balanced lines until the full name fits on one. */
+      font-size:clamp(22px,calc((100vw - 868px) / 14.5),40px) !important;
+      text-wrap:balance !important;
       line-height:1.15 !important;
       letter-spacing:-.5px !important;
     }
@@ -25,7 +28,7 @@
   }
   @media (min-width:901px) and (max-width:1100px) and (not (any-pointer:coarse)) {
     html body[data-floodmapper-unified] #mapTitleBadge#mapTitleBadge #mapTitleText {
-      font-size:23px !important;
+      font-size:clamp(16px,calc((100vw - 838px) / 8.1),23px) !important;
     }
     html body[data-floodmapper-unified] #mapTitleBadge#mapTitleBadge #mapTitlePartnerLogo {
       width:56px !important;
@@ -40,6 +43,8 @@
   @media (min-width:901px) and (max-width:960px) and (min-height:561px) and (not (any-pointer:coarse)) {
     html body[data-floodmapper-unified] #mapTitleBadge#mapTitleBadge {
       flex-direction:column !important;
+      border-radius:18px !important;
+      gap:4px !important;
     }
   }
   /* Navigation shares the panel surface and button states, including its knob. */

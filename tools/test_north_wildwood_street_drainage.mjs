@@ -5,7 +5,7 @@ import vm from "node:vm";
 const app = new URL("./app/", import.meta.url);
 const config = JSON.parse(readFileSync(new URL("town-profile.json", app))).config;
 const c = vm.createContext({
-  isCompactFloodmapperLayout: () => false,
+  isCompactFloodmapperLayout: () => false, navigator: {},
   TOWN_CONFIG: config, MINOR_FLOOD_FT: 3.25, MODERATE_FLOOD_FT: 4.25, MAJOR_FLOOD_FT: 5.25,
   MINOR_VERTICAL_PENALTY_FT: .75, MODERATE_VERTICAL_PENALTY_FT: .25, MAJOR_VERTICAL_PENALTY_FT: 0,
   MIN_DEPTH_STAGE: 0, MAX_STAGE: 20, STAGE_STEP: .1, currentSeriesHours: [], currentRawSeriesHours: [],
@@ -17,6 +17,15 @@ for (const part of ["06-inundation-catalog", "07-image-loading", "08-filling-and
   vm.runInContext(readFileSync(new URL("runtime/" + part + ".js", app), "utf8"), c);
 }
 
+assert.equal(c.canPrefetchMapData(), true);
+for (const state of [{deviceMemory: 4}, {connection: {saveData: true}}, {connection: {effectiveType: 'slow-2g'}}]) {
+  c.navigator = state;
+  assert.equal(c.canPrefetchMapData(), false);
+}
+c.navigator = {};
+c.isCompactFloodmapperLayout = () => true;
+assert.equal(c.canPrefetchMapData(), false);
+c.isCompactFloodmapperLayout = () => false;
 const rows = [4.0, 5.2, 6.2, 5.7, 4.5, 3.1, 1.5, .3, -.6, .1, 1.8, 3.5, 4.0, 3.8];
 const time = h => new Date(Date.UTC(2026,10,26,3) + h * 3600000).toISOString();
 const raw = rows.map((stageFt, h) => ({ stageFt, timeUtc: time(h) }));

@@ -198,7 +198,7 @@ function gymMaterial() {
 }
 
 // Project the shingled awning from the actual front edge. Its short hip
-// faces E 10th. Both the picker and the selected-house view use this mesh.
+// faces E 10th. The picker uses the same mesh as the map.
 const canopyTop = [
   [0,0,3.34], [0,1.03,3.34], [GYM_WIDTH,1.03,3.34], [GYM_WIDTH,0,3.34],
   [0.96,0,4.22], [GYM_WIDTH,0,4.22]
@@ -261,8 +261,7 @@ function localScale(y) {
   return Math.cos(rad) * Math.cosh(Math.asinh(Math.tan(rad)) - y / (6371008.8 * Math.cos(rad)));
 }
 
-// Extract only the triangles of the selected structure. The map and popup
-// share the cached decode. Never substitute a different building on the lot.
+// Inspect the actual rendered triangles for the offline landmark checks.
 export function isolateBuilding(model, id) {
   id = model.landmarks?.aliases.get(id) || id;
   const part = model.picks.find(row => row[8] === id);
@@ -294,34 +293,8 @@ export function isolateBuilding(model, id) {
     faces.push([a,b,c]);
   }
   const mesh = {id,vertices:[...vertices.values()],faces};
-  if (id===GYM && typeof document !== "undefined") {
-    const atlas = gymMaterial();
-    mesh.facade = atlas.getContext("2d").getImageData(0,0,atlas.width,atlas.height);
-  }
-  if (model.landmarks?.views.has(id)) {
-    mesh.view = model.landmarks.views.get(id);
-    if (typeof document !== "undefined") {
-      const atlas = landmarkMaterial(model.landmarks.tiles, atlasSize, atlasSize);
-      // Copy only the material rows used by this structure.
-      let lo=atlas.height, hi=0;
-      for (const v of vertices.values()) if (v.type===132) {
-        const y=Math.floor(v.v*10);
-        lo=Math.min(lo,y); hi=Math.max(hi,y);
-      }
-      if (hi>=lo) {
-        const { width, height, data } = atlas.getContext("2d").getImageData(0,lo,atlas.width,hi-lo+1);
-        mesh.facade = { width, height, data, top:lo };
-      }
-    }
-  }
+  if (model.landmarks?.views.has(id)) mesh.view = model.landmarks.views.get(id);
   return mesh;
-}
-
-export async function selectedBuilding(config, payload, id) {
-  const feature = payload.features.find(f => f.id === id);
-  if (!feature) return null;
-  const model = await prepare(config,payload.features);
-  return isolateBuilding(model,feature.properties.sameRoofAs || id);
 }
 
 // The binary holds short, local coordinates, indexed roof triangles, and

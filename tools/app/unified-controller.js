@@ -11,7 +11,7 @@
  const bubble=document.getElementById('timelineBubble'),slider=document.getElementById('hourSlider');
  const notice=document.getElementById('floodFrameStatus');
  const mobile=matchMedia('(max-width:900px), (max-height:560px), (max-width:1366px) and (any-pointer:coarse)');
- const shortNoticeLayout=matchMedia('(orientation:landscape) and (max-height:280px) and (min-width:500px)');
+ const shortNoticeLayout=matchMedia('(max-height:280px) and (min-width:320px)');
  const owned=new WeakMap(),bound=new WeakSet();
  const groups={forecast:'.data-source-card,#forecastScenarioCard,#returnIntervalCard,#timelineIntervalCard,#calendarCard,.mobile-top-tides-card',map:'.overlay-card,.datum-card,.opacity-card,.layers-card,.top-tides-card',tools:'#mapperTutorialBtn,#avalonTourBtn'};
  const safeProbe=document.createElement('div');safeProbe.id='unifiedSafeAreaProbe';safeProbe.setAttribute('aria-hidden','true');safeProbe.style.cssText='position:fixed;visibility:hidden;pointer-events:none;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)';body.append(safeProbe);
@@ -113,6 +113,7 @@
  }
  function syncDrawer(opener=null){
   const open=mobile.matches&&body.classList.contains('mobile-controls-open');
+  if(open||!mobile.matches)window.scheduleTopTidesListWarmup?.onReveal?.();
   const childModal=[...document.querySelectorAll('[aria-modal="true"],dialog[open]')].some(e=>e!==panel&&!panel.contains(e)&&visible(e));
   const wasModal=panel.getAttribute('aria-modal')==='true';
   if(mobile.matches)set(panel,'display',open?'flex':'none');
@@ -188,6 +189,8 @@
   // Leave the adjacent lane available to a visible warning in short landscape.
   if(!followsThumb||noticeBesideReading){
    bubble.style.removeProperty('left');
+  }else if(!desktop&&getComputedStyle(body).getPropertyValue('--nww-side-reading').trim()==='1'){
+   set(bubble,'left','0px');
   }else{
    const fraction=(slider.valueAsNumber-min)/(max-min);
    const thumbSize=parseFloat(getComputedStyle(slider).getPropertyValue('--nww-thumb-size'))||26;
@@ -356,7 +359,18 @@
  observer.observe(body,{attributes:true,attributeFilter:['class']});
  if(notice)observer.observe(notice,{subtree:true,childList:true,characterData:true,attributes:true,attributeFilter:['hidden']});
  for(const modal of document.querySelectorAll('[role="dialog"],dialog,.download-modal,.datum-modal'))if(modal!==panel)observer.observe(modal,{attributes:true,attributeFilter:['class','hidden','open','aria-modal','style']});
- const resizeObserver=new ResizeObserver(schedule);
+ // A rotation or tabbing through later dates can scroll the selected day
+ // out of view. Recenter on return to the slider, preserving manual swipes.
+ const dayStrip=document.getElementById('timelineDayTabs');
+ function showActiveDay(){
+  if(mobile.matches&&dayStrip)window.revealTimelineDay?.(dayStrip.querySelector('.timeline-day.active'),dayStrip);
+ }
+ slider?.addEventListener('focus',showActiveDay);
+ const resizeObserver=new ResizeObserver(entries=>{
+  schedule();
+  if(entries.some(entry=>entry.target===dayStrip))showActiveDay();
+ });
+ if(dayStrip)resizeObserver.observe(dayStrip);
  for(const element of [timeline,panel,rail,utilities,legend,notice,legend?.querySelector('#legendBody')])if(element)resizeObserver.observe(element);if(sourceCard)resizeObserver.observe(sourceCard);mobile.addEventListener('change',schedule);addEventListener('resize',schedule,{passive:true});window.visualViewport?.addEventListener('resize',schedule,{passive:true});window.visualViewport?.addEventListener('scroll',schedule,{passive:true});
  if(bubble&&slider){
   const bubbleResize=new ResizeObserver(scheduleTimelineBubble);

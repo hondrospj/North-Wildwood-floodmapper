@@ -50,13 +50,13 @@ jobs:
             /index.html
             /tools/test_depth_query.mjs
             /tools/app_source.*
-            /tools/app/
+            /tools/app/manifest.json
+            /tools/app/styles/
+            /tools/app/town-profile.json
             /assets/app/
             /assets/styles/
-            /assets/hydraulic-half-foot/
-            /assets/**/*Query*.png
-            /assets/**/*Query*.webp
-            /assets/**/*DevelopedMask*.webp
+            /assets/hydraulic-half-foot/*.png
+            /assets/hydraulic-half-foot/*.webp
       - uses: actions/setup-node@v4
         with:
           node-version: '22'

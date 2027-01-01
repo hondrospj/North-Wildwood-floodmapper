@@ -168,7 +168,8 @@
         ensureMap();
         const imageGeneration = imageExistsCache;
 
-        const match = await getHydraulicOverlayRecord(mode, stageValue, phase, entry, series);
+        const match = await getHydraulicOverlayRecord(mode, stageValue, phase, entry, series,
+          () => token === lastRenderToken);
         if (token !== lastRenderToken) return;
 
         if (!match) {

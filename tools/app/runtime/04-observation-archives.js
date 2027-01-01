@@ -275,7 +275,7 @@
     }
 
     function scheduleLewesArchiveIndexWarmup() {
-      if (!surrogateEnabled()) return;
+      if (!surrogateEnabled() || !canPrefetchMapData()) return;
       if (lewesArchiveIndexWarmupScheduled || lewesArchiveIndexData) return;
       lewesArchiveIndexWarmupScheduled = true;
       const start = () => ensureLewesArchiveIndex().catch(() => null);

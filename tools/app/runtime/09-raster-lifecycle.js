@@ -23,7 +23,7 @@
       });
     }
 
-    function getDrainageRasterImage(url) {
+    function getDrainageRasterImage(url, retainDecoded = true) {
       if (!url) return Promise.resolve(null);
       if (drainageRasterImageCache.has(url)) return awaitRasterRequest(drainageRasterImageCache.get(url));
       const releaseRaster = retainRasterObjectUrl(url);
@@ -46,8 +46,9 @@
         image.onerror = () => finish(null);
         image.src = url;
       }).then(image => {
-        // A failed decode must not prevent the next request from retrying.
-        if (!image && drainageRasterImageCache.get(url) === promise) {
+        // Share pending decodes. A one-use source is released once delivered
+        // to its callers. Failed decodes must also be retryable.
+        if ((!image || !retainDecoded) && drainageRasterImageCache.get(url) === promise) {
           drainageRasterImageCache.delete(url);
         }
         return image;
