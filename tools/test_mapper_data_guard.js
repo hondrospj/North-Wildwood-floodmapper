@@ -42,6 +42,21 @@ async function runFunctions(functions,adjustment=0){
  const failedCanceled=loader(functions.loadForecast,hours,{fail:true,cancel:true});assert.strictEqual(await failedCanceled.run(),false);assert.strictEqual(failedCanceled.calls.clear,0,'canceled network failure cannot clear newer source');assert.strictEqual(failedCanceled.c.currentSeriesHours.length,1);
  const invalid=loader(functions.loadForecast,[]);assert.strictEqual(await invalid.run(),false);assert.strictEqual(invalid.c.forecastData,null);assert.strictEqual(invalid.elements.stageSubText.textContent,'Forecast could not load');
  let loaderFixtures=6;
+ // A valid sibling must not authorize a malformed forecast for display or export.
+ for (const broken of [
+   [hours[0], hours[0], hours[2]],
+   [hours[1], hours[0], hours[2]],
+   [hours[0], {...hours[1], navd88StageFt:null}, hours[2]],
+   [hours[0], {...hours[1], timeUtc:'invalid'}, hours[2]]
+ ]) {
+   const partial=loader(functions.loadForecast,broken,{meanHours:hours});
+   assert.strictEqual(await partial.run(),false);
+   assert.strictEqual(partial.calls.clear,1);
+   assert.strictEqual(partial.c.currentSeriesHours.length,0);
+   assert.strictEqual(partial.c.getActiveForecastHours().length,0,'No corrupt hours remain available to export');
+   assert.strictEqual(partial.c.forecastData.scenarioForecasts.mean.hours,hours,'Usable alternatives remain available');
+   loaderFixtures++;
+ }
  if(functions.loadForecast.includes('const generation = options.generation ?? ++selectionGeneration;')){const superseded=loader(functions.loadForecast,hours,{fail:true,cancelGeneration:true});assert.strictEqual(await superseded.run(),false);assert.strictEqual(superseded.calls.clear,0,'old generation failure cannot clear newer source');assert.strictEqual(superseded.c.currentSeriesHours.length,1);loaderFixtures++;}
  return {primitive_fixtures:fixtures.length,normalizer_fixtures:9,forecast_scenario_fixtures:loaderFixtures};
 }

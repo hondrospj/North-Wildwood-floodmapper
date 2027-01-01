@@ -87,7 +87,8 @@ jobs:
       - name: Verify map export
         run: |
           node tools/build_north_wildwood_app.mjs --check
-          node tools/test_north_wildwood_refactor_parity.mjs --self-test
+          # The required reliability job runs the full mutation suite once.
+          node tools/test_north_wildwood_refactor_parity.mjs
           node --check assets/export-area.js
           node --check assets/export-preview.js
           node --check assets/export-road-labels.js

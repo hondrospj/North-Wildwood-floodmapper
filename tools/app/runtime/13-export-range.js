@@ -456,6 +456,7 @@ function getDownloadArchiveBounds() {
       const snapshot = range.startMs === range.endMs && getDownloadFormatValue() === "png";
       const entries = getDownloadSourceEntries(true, range.startDate, range.endDate, {
         includeNativeLive: interval === "daily" || snapshot,
+        includeIndexedPeak: interval === "daily" && !snapshot,
         keepOverlappingForecast: interval === "15min"
       })
         .filter(entry => entryTimeMs(entry) != null)

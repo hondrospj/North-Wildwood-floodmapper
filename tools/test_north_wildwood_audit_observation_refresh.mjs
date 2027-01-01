@@ -228,6 +228,37 @@ function setup(now = '2026-11-02T17:00:00Z', date = '2026-11-02') {
   assert.equal(new URL(requests[1].url).searchParams.get('startDT'), '2026-11-05T05:00:00Z');
   assert.equal(canonical().at(-1).navd88StageFt, -1.815);
   assert.equal(run('getObservedDayRecord(date).peakNAVD88'), 5);
+  const daily = c.buildObservedDailyMaximumSeries('2026-11')[0];
+  assert.equal(daily.navd88StageFt, 5, 'A live tail must not lower the published daily maximum');
+  assert.equal(daily.isDailyPeakOnly, true);
+  assert.equal(daily.peakTimeKnown, false);
+  assert.equal(daily.timeUtc, undefined);
+  assert.equal(daily.hydraulicCrestTimeUtc, undefined);
+  assert.equal(canonical().some(entry => entry.navd88StageFt === 5), false);
+
+  run('currentDataMode = "observed"');
+  const start = c.parseStoredLocalNyToDate('2026-11-05T00:00');
+  const end = c.parseStoredLocalNyToDate('2026-11-05T23:59');
+  const select = (startDate, endDate, interval) => {
+    c.getDownloadRangeRequest = () => ({startDate, endDate, startMs:+startDate, endMs:+endDate});
+    c.getDownloadIntervalValue = () => interval;
+    c.getDownloadFrameLimit = () => 100;
+    return c.getDownloadFrameItems('range');
+  };
+  const [exported] = select(start, end, 'daily');
+  assert.equal(exported.entry.navd88StageFt, 5);
+  assert.equal(exported.entry.peakTimeKnown, false);
+  assert.equal(exported.entry.timeUtc, undefined);
+  assert.equal(exported.series.length, 1, 'The unknown peak cannot replace a midnight reading');
+  assert.equal(select(start, end, '15min').some(item => item.entry.isDailyPeakOnly), false);
+  const tail = c.parseStoredLocalNyToDate('2026-11-05T23:30');
+  assert.equal(select(tail, end, 'daily')[0].entry.navd88StageFt, -1.81, 'Partial exports use only in-range measurements');
+
+  advance(15 * 60000);
+  responses.push(payload([['2026-11-05T14:06:00-05:00', 5]]));
+  await c.ensureObservedArchiveForDate('2026-11-05');
+  assert.equal(c.buildObservedDailyMaximumSeries('2026-11')[0].timeUtc, '2026-11-05T19:06:00.000Z',
+    'A matching real reading restores the peak time');
   cases++;
 }
 

@@ -241,6 +241,12 @@
             layer.off("load", loaded);
             layer.off("error", failed);
             if (error) {
+              // A zoom during image loading can mount detailed outlines.
+              // Retire this layer's vector and dedicated canvas before retry.
+              const vector = layer._parcelVector;
+              const renderer = vector?.options?.renderer;
+              if (vector && map.hasLayer(vector)) map.removeLayer(vector);
+              if (renderer && map.hasLayer(renderer)) map.removeLayer(renderer);
               if (map.hasLayer(layer)) map.removeLayer(layer);
               const image = layer.getElement?.();
               if (image) { try { image.src = ""; } catch (_) {} }

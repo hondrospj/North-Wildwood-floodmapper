@@ -1,0 +1,264 @@
+{
+  "schemaVersion": 1,
+  "baselineCommit": "562e2b37c6a6956b9fdce5fd2a16295efb94a19f",
+  "files": [
+    {
+      "source": "assets/app/runtime.js",
+      "beforeSha256": "4b0df323634907cedfc1d108c4dcde4032cfdbc7d2fe3df2df7dea5bf0cafbb0",
+      "afterSha256": "ae765abf7b1f5899892f06002466e614df2084d37f2fec8b6576b9ea06032a04",
+      "edits": [
+        [
+          73141,
+          73260,
+          "    function getObservedSourceHoursForDay(dayRecord, { includeNativeLive = false } = {}) {\n"
+        ],
+        [
+          75169,
+          75265,
+          "          return source.concat(live.filter(entry => !byTime.has(entryTimeMs(entry))))\n"
+        ],
+        [
+          75327,
+          76082,
+          ""
+        ],
+        [
+          85797,
+          85911,
+          "        const entries = getObservedSourceHoursForDay(day, { includeNativeLive: true });\n"
+        ],
+        [
+          85992,
+          86231,
+          ""
+        ],
+        [
+          187040,
+          187611,
+          "          const baseBand = palette.get(pixels[offset] * 65536 + pixels[offset + 1] * 256 + pixels[offset + 2]);\n          if (baseBand != null) {\n"
+        ],
+        [
+          200099,
+          200500,
+          ""
+        ],
+        [
+          200626,
+          200667,
+          "        return awaitRasterRequest(cached);\n"
+        ],
+        [
+          200723,
+          200937,
+          ""
+        ],
+        [
+          200979,
+          201129,
+          "          // Missing inputs are temporary. Cache a valid unchanged raster or\n          // completed composite, and let the next selection retry a fallback.\n          if (record) cacheRasterComposite(cache, key, record, limit);\n"
+        ],
+        [
+          201163,
+          201243,
+          "        } else if (record && record !== fallback) {\n          retireRasterObjectUrl(record.url);\n"
+        ],
+        [
+          201253,
+          201279,
+          "        return record || fallback;\n"
+        ],
+        [
+          201485,
+          201506,
+          "        return fallback;\n"
+        ],
+        [
+          201547,
+          201587,
+          "      return awaitRasterRequest(request);\n"
+        ],
+        [
+          270556,
+          271014,
+          "        const hours = getObservedSourceHoursForDay(day, options);\n"
+        ],
+        [
+          274540,
+          274798,
+          ""
+        ],
+        [
+          315615,
+          315678,
+          ""
+        ],
+        [
+          512942,
+          513435,
+          ""
+        ],
+        [
+          643164,
+          643581,
+          ""
+        ]
+      ]
+    },
+    {
+      "source": "index.html",
+      "beforeSha256": "a3ef5a83a15ff9f459e4d2ae36841ff2d211412fcdba3bc370a14ea915f5aa2d",
+      "afterSha256": "a69ac714ba056baaea8d3da17e5f734bac2d9cdf3fac54244e203b3a9c2c8fdc",
+      "edits": [
+        [
+          132706,
+          132722,
+          "4b0df323634907ce"
+        ]
+      ]
+    },
+    {
+      "source": "tools/app/runtime/03-time-series.js",
+      "beforeSha256": "d0173c45eb3f0919296a398d8883cf357ce7b5532c5aeda89e5f34734edb8320",
+      "afterSha256": "47584226dba246961c8b55a1c3073a4b787b8fa3be25d68fad7cc27e4c0a6660",
+      "edits": [
+        [
+          8740,
+          8859,
+          "    function getObservedSourceHoursForDay(dayRecord, { includeNativeLive = false } = {}) {\n"
+        ],
+        [
+          10768,
+          10864,
+          "          return source.concat(live.filter(entry => !byTime.has(entryTimeMs(entry))))\n"
+        ],
+        [
+          10926,
+          11681,
+          ""
+        ],
+        [
+          21396,
+          21510,
+          "        const entries = getObservedSourceHoursForDay(day, { includeNativeLive: true });\n"
+        ],
+        [
+          21591,
+          21830,
+          ""
+        ]
+      ]
+    },
+    {
+      "source": "tools/app/runtime/08-filling-and-drainage.js",
+      "beforeSha256": "8dac2c6510064a4f9c818f305a82658f956ec07712a6b4928ae05a82cd84eff2",
+      "afterSha256": "e0d94a840f5196cf4619c4978f62dbde7deef5dcf5292662c992ba547e8b7cba",
+      "edits": [
+        [
+          15108,
+          15679,
+          "          const baseBand = palette.get(pixels[offset] * 65536 + pixels[offset + 1] * 256 + pixels[offset + 2]);\n          if (baseBand != null) {\n"
+        ]
+      ]
+    },
+    {
+      "source": "tools/app/runtime/09-raster-lifecycle.js",
+      "beforeSha256": "9d336097f322d1d51378051751b7a9736ecfead729839a804033c38fa99e88fe",
+      "afterSha256": "bcbac39cc44ea1b0ea2b7983ca55c0a578d3c108fe5a962193c66af917002448",
+      "edits": [
+        [
+          11867,
+          12268,
+          ""
+        ],
+        [
+          12394,
+          12435,
+          "        return awaitRasterRequest(cached);\n"
+        ],
+        [
+          12491,
+          12705,
+          ""
+        ],
+        [
+          12747,
+          12897,
+          "          // Missing inputs are temporary. Cache a valid unchanged raster or\n          // completed composite, and let the next selection retry a fallback.\n          if (record) cacheRasterComposite(cache, key, record, limit);\n"
+        ],
+        [
+          12931,
+          13011,
+          "        } else if (record && record !== fallback) {\n          retireRasterObjectUrl(record.url);\n"
+        ],
+        [
+          13021,
+          13047,
+          "        return record || fallback;\n"
+        ],
+        [
+          13253,
+          13274,
+          "        return fallback;\n"
+        ],
+        [
+          13315,
+          13355,
+          "      return awaitRasterRequest(request);\n"
+        ]
+      ]
+    },
+    {
+      "source": "tools/app/runtime/11-export-selection.js",
+      "beforeSha256": "1d186b5b67286efaa1c2e25c417be8c83007ad1ed0ffbbb9dc047f5ff1ece636",
+      "afterSha256": "c601e134eefcee66f6eccb5f13150163e6eca52617320c9dd8cb349c8b91f98b",
+      "edits": [
+        [
+          10811,
+          11269,
+          "        const hours = getObservedSourceHoursForDay(day, options);\n"
+        ],
+        [
+          14795,
+          15053,
+          ""
+        ]
+      ]
+    },
+    {
+      "source": "tools/app/runtime/13-export-range.js",
+      "beforeSha256": "69e03e0a38f7947fe7d4a9993680dbbfe5e1a3a52adbdb5216776f0c86a30e12",
+      "afterSha256": "0975c9cc5c2b450c032c17f7a743752de861ffb150c88a573813d46c82ce0074",
+      "edits": [
+        [
+          21629,
+          21692,
+          ""
+        ]
+      ]
+    },
+    {
+      "source": "tools/app/runtime/21-forecast-and-observed-loading.js",
+      "beforeSha256": "87118aad9d2af1685aac99cfa28c30699557dffbda8e3fc1c119924bb2172309",
+      "afterSha256": "8167dbe3d82f07491fe2cdb298ff2fd36dbfc967eada4358b4518f5f8df8069c",
+      "edits": [
+        [
+          4312,
+          4805,
+          ""
+        ]
+      ]
+    },
+    {
+      "source": "tools/app/runtime/25-structures-and-parcels.js",
+      "beforeSha256": "060c8ba09dc5618afa92ed47c6919f378667cfdef2bbf06742179c7ae506e529",
+      "afterSha256": "7dc55d53959dd9bca68188a1e8565149f6fb49387b9c058187c1a6bb92d8fead",
+      "edits": [
+        [
+          11347,
+          11764,
+          ""
+        ]
+      ]
+    }
+  ]
+}

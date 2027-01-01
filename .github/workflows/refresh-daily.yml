@@ -28,14 +28,16 @@ jobs:
     uses: ./.github/workflows/update-observed.yml
     secrets: inherit
 
+  # An upstream municipal outage must not suppress a validated Stone Harbor refresh.
   publish-fresh-data:
     needs: update-observed
+    if: ${{ !cancelled() && needs.update-observed.result == 'success' }}
     uses: ./.github/workflows/refresh-deployed-data.yml
     secrets: inherit
 
   publish-pages:
     needs: update-observed
-    if: ${{ vars.SHORELYSAFE_DATA_PUBLICATION_ENABLED == 'true' }}
+    if: ${{ !cancelled() && needs.update-observed.result == 'success' && vars.SHORELYSAFE_DATA_PUBLICATION_ENABLED == 'true' }}
     permissions:
       contents: read
       actions: read

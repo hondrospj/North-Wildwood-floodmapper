@@ -268,31 +268,43 @@
     }
 
     function getCachedRasterComposite(cache, key, limit, fallback, build, warning) {
+      // Each caller owns its current base raster while it waits, including
+      // callers joining a pending build after the old base was evicted.
+      const resolveForCaller = async request => {
+        const release = retainRasterObjectUrl(fallback?.url);
+        try {
+          return (await awaitRasterRequest(request)) ?? fallback;
+        } finally {
+          release();
+        }
+      };
       if (cache.has(key)) {
         const cached = cache.get(key);
         cache.delete(key);
         cache.set(key, cached);
-        return awaitRasterRequest(cached);
+        return resolveForCaller(cached);
       }
 
       const request = build().then(record => {
+        // A cached null means the build succeeded with no pixel changes.
+        // Never let two caches own (and independently revoke) the base URL.
+        const composite = record === fallback ? null : record;
         if (cache.get(key) === request) {
-          // Missing inputs are temporary. Cache a valid unchanged raster or
-          // completed composite, and let the next selection retry a fallback.
-          if (record) cacheRasterComposite(cache, key, record, limit);
+          // Missing inputs are temporary and must be retried on selection.
+          if (record) cacheRasterComposite(cache, key, composite, limit);
           else cache.delete(key);
-        } else if (record && record !== fallback) {
-          retireRasterObjectUrl(record.url);
+        } else if (composite) {
+          retireRasterObjectUrl(composite.url);
         }
-        return record || fallback;
+        return composite;
       }, error => {
         if (cache.get(key) === request) cache.delete(key);
         if (error?.name === "AbortError" || error?.name === "TimeoutError") throw error;
         console.warn(warning, error);
-        return fallback;
+        return null;
       });
       cache.set(key, request);
-      return awaitRasterRequest(request);
+      return resolveForCaller(request);
     }
 
     async function getFillingInterpolatedOverlayRecord(

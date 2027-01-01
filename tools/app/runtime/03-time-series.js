@@ -209,7 +209,7 @@ function parseStoredLocalNyToDate(timeEST) {
         : injectOfficialStoneHarborCrest(entries, dayRecord.officialCrestEntry);
     }
 
-    function getObservedSourceHoursForDay(dayRecord, { includeNativeLive = false } = {}) {
+    function getObservedSourceHoursForDay(dayRecord, { includeNativeLive = false, includeIndexedPeak = false } = {}) {
       const dateStr = dayRecord?.date || dayRecord?.d;
       const dense = Array.isArray(dayRecord?.timelineRawHours) ? dayRecord.timelineRawHours : [];
       if (dayRecord?.isLewesSurrogate) {
@@ -236,8 +236,20 @@ function parseStoredLocalNyToDate(timeEST) {
           if (!includeNativeLive) return source;
           // A daily maximum can occur at a real IV instant between replay slots.
           // Add those readings without changing the quarter-hour replay or crest override.
-          return source.concat(live.filter(entry => !byTime.has(entryTimeMs(entry))))
+          const readings = source.concat(live.filter(entry => !byTime.has(entryTimeMs(entry))))
             .sort((a, b) => entryTimeMs(a) - entryTimeMs(b));
+          // A partial live response can cover only the tail of a published
+          // day. Keep the indexed maximum until detail or a real peak arrives.
+          const indexedPeak = dayRecord.liveBackfillIndexedPeakNAVD88;
+          if (includeIndexedPeak && !quarterDay && Number.isFinite(indexedPeak) &&
+              !readings.some(entry => getStageValue(entry) >= indexedPeak)) {
+            readings.unshift({
+              observedDate: dateStr, navd88StageFt: indexedPeak, stageFt: indexedPeak, value: indexedPeak,
+              observationInterval: "daily", timelineIntervalMinutes: 1440,
+              isDailyPeakOnly: true, peakTimeKnown: false, source: "canonical-daily-peak-fallback"
+            });
+          }
+          return readings;
         }
         if (quarterDay?.v?.some(value => value != null)) return applyObservedCrestToSource(dayRecord, decodeObserved15MinuteDay(quarterDay));
       }
@@ -460,8 +472,13 @@ function parseStoredLocalNyToDate(timeEST) {
       for (const day of getObservedDaysForMonth(monthKey)) {
         const dateKey = day?.date;
         if (!dateKey) continue;
-        const entries = getObservedSourceHoursForDay(day, { includeNativeLive: true });
+        const entries = getObservedSourceHoursForDay(day, { includeNativeLive: true, includeIndexedPeak: true });
         const daily = buildDailyMaximumSeries(entries, { kind: "observed" })[0];
+        if (daily?.isDailyPeakOnly && !daily.peakTimeKnown) {
+          // The date's ordering anchor is not an instant in the tide history.
+          out.push({ ...daily, peakNAVD88: getStageValue(daily) });
+          continue;
+        }
         if (daily) {
           const canonical = buildObservedCanonicalSeries(day, dateKey);
           const time = entryTimeMs(daily);

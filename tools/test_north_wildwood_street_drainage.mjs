@@ -73,6 +73,19 @@ const outputColor = [...c.getDrainageDepthColor(c.getPointDepthForHydraulicEntry
 assert.deepEqual([...untouched].slice(0,3),outputColor);
 const wetter = pixel([5,14,51,225]);
 assert.equal(c.applyStreetCrestPixels(wetter,blue,terrain,developed,{...crest,sameEbb:false}),0);
+// A translucent canvas can shift the palette by a channel value on readback.
+// A prior crest with 0.11 ft remaining must not overwrite a deeper new tide.
+const roundTrip = depth => pixel([...c.getDrainageDepthColor(depth).map(channel =>
+  Math.round(Math.round(channel * 225 / 255) * 255 / 225)), 225]);
+const oldPool = {surfaceFt:4.75, fraction:0.2, sameEbb:false};
+for (const depth of [0.24, 0.4, 0.74, 1.23, 1.75, 2.1, 2.7, 3.4, 4.4, 6.8]) {
+  const current = roundTrip(depth);
+  assert.equal(c.applyStreetCrestPixels(current,blue,terrain,developed,oldPool),0, `Keep ${depth} ft`);
+  assert.deepEqual(current,roundTrip(depth));
+}
+const capped = roundTrip(1.23);
+assert.equal(c.applyStreetCrestPixels(capped,blue,terrain,developed,{...oldPool,sameEbb:true}),1);
+assert.deepEqual(capped,blue,'The same ebb is capped at the admitted crest, not its decayed depth');
 const smallFlood = c.annotateHydraulicSeries([2.8,3.5,3.48,3.43].map((stageFt,i) =>
   ({stageFt,timeUtc:time(i/4)})));
 const minorStreet = {elevation:2.5,developedFlag:true,connectionStage:2.6,

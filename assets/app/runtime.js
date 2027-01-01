@@ -1696,7 +1696,7 @@ function parseStoredLocalNyToDate(timeEST) {
         : injectOfficialStoneHarborCrest(entries, dayRecord.officialCrestEntry);
     }
 
-    function getObservedSourceHoursForDay(dayRecord, { includeNativeLive = false } = {}) {
+    function getObservedSourceHoursForDay(dayRecord, { includeNativeLive = false, includeIndexedPeak = false } = {}) {
       const dateStr = dayRecord?.date || dayRecord?.d;
       const dense = Array.isArray(dayRecord?.timelineRawHours) ? dayRecord.timelineRawHours : [];
       if (dayRecord?.isLewesSurrogate) {
@@ -1723,8 +1723,20 @@ function parseStoredLocalNyToDate(timeEST) {
           if (!includeNativeLive) return source;
           // A daily maximum can occur at a real IV instant between replay slots.
           // Add those readings without changing the quarter-hour replay or crest override.
-          return source.concat(live.filter(entry => !byTime.has(entryTimeMs(entry))))
+          const readings = source.concat(live.filter(entry => !byTime.has(entryTimeMs(entry))))
             .sort((a, b) => entryTimeMs(a) - entryTimeMs(b));
+          // A partial live response can cover only the tail of a published
+          // day. Keep the indexed maximum until detail or a real peak arrives.
+          const indexedPeak = dayRecord.liveBackfillIndexedPeakNAVD88;
+          if (includeIndexedPeak && !quarterDay && Number.isFinite(indexedPeak) &&
+              !readings.some(entry => getStageValue(entry) >= indexedPeak)) {
+            readings.unshift({
+              observedDate: dateStr, navd88StageFt: indexedPeak, stageFt: indexedPeak, value: indexedPeak,
+              observationInterval: "daily", timelineIntervalMinutes: 1440,
+              isDailyPeakOnly: true, peakTimeKnown: false, source: "canonical-daily-peak-fallback"
+            });
+          }
+          return readings;
         }
         if (quarterDay?.v?.some(value => value != null)) return applyObservedCrestToSource(dayRecord, decodeObserved15MinuteDay(quarterDay));
       }
@@ -1947,8 +1959,13 @@ function parseStoredLocalNyToDate(timeEST) {
       for (const day of getObservedDaysForMonth(monthKey)) {
         const dateKey = day?.date;
         if (!dateKey) continue;
-        const entries = getObservedSourceHoursForDay(day, { includeNativeLive: true });
+        const entries = getObservedSourceHoursForDay(day, { includeNativeLive: true, includeIndexedPeak: true });
         const daily = buildDailyMaximumSeries(entries, { kind: "observed" })[0];
+        if (daily?.isDailyPeakOnly && !daily.peakTimeKnown) {
+          // The date's ordering anchor is not an instant in the tide history.
+          out.push({ ...daily, peakNAVD88: getStageValue(daily) });
+          continue;
+        }
         if (daily) {
           const canonical = buildObservedCanonicalSeries(day, dateKey);
           const time = entryTimeMs(daily);
@@ -3935,8 +3952,16 @@ function setDatumHelpOpen(isOpen) {
         if (!retained) continue;
         let color = getDrainageDepthColor(retained);
         if (isWetRasterPixel(pixels, offset)) {
-          const baseBand = palette.get(pixels[offset] * 65536 + pixels[offset + 1] * 256 + pixels[offset + 2]);
-          if (baseBand != null) {
+          const rgb = pixels[offset] * 65536 + pixels[offset + 1] * 256 + pixels[offset + 2];
+          let baseBand = palette.get(rgb);
+          if (baseBand == null) {
+            // Canvas premultiplies alpha. Match the parcel and point readers'
+            // tolerance so a shallower old pool cannot replace a deeper tide.
+            baseBand = DRAINAGE_DEPTH_COLORS.findIndex(band =>
+              band.every((channel, index) => Math.abs(channel - pixels[offset + index]) <= 3));
+            palette.set(rgb, baseBand);
+          }
+          if (baseBand >= 0) {
             const admittedBand = event.sameEbb
               ? DRAINAGE_DEPTH_COLORS.indexOf(getDrainageDepthColor(event.surfaceFt - (code - 32768) / 10))
               : baseBand;
@@ -4223,31 +4248,43 @@ function setDatumHelpOpen(isOpen) {
     }
 
     function getCachedRasterComposite(cache, key, limit, fallback, build, warning) {
+      // Each caller owns its current base raster while it waits, including
+      // callers joining a pending build after the old base was evicted.
+      const resolveForCaller = async request => {
+        const release = retainRasterObjectUrl(fallback?.url);
+        try {
+          return (await awaitRasterRequest(request)) ?? fallback;
+        } finally {
+          release();
+        }
+      };
       if (cache.has(key)) {
         const cached = cache.get(key);
         cache.delete(key);
         cache.set(key, cached);
-        return awaitRasterRequest(cached);
+        return resolveForCaller(cached);
       }
 
       const request = build().then(record => {
+        // A cached null means the build succeeded with no pixel changes.
+        // Never let two caches own (and independently revoke) the base URL.
+        const composite = record === fallback ? null : record;
         if (cache.get(key) === request) {
-          // Missing inputs are temporary. Cache a valid unchanged raster or
-          // completed composite, and let the next selection retry a fallback.
-          if (record) cacheRasterComposite(cache, key, record, limit);
+          // Missing inputs are temporary and must be retried on selection.
+          if (record) cacheRasterComposite(cache, key, composite, limit);
           else cache.delete(key);
-        } else if (record && record !== fallback) {
-          retireRasterObjectUrl(record.url);
+        } else if (composite) {
+          retireRasterObjectUrl(composite.url);
         }
-        return record || fallback;
+        return composite;
       }, error => {
         if (cache.get(key) === request) cache.delete(key);
         if (error?.name === "AbortError" || error?.name === "TimeoutError") throw error;
         console.warn(warning, error);
-        return fallback;
+        return null;
       });
       cache.set(key, request);
-      return awaitRasterRequest(request);
+      return resolveForCaller(request);
     }
 
     async function getFillingInterpolatedOverlayRecord(
@@ -5845,7 +5882,12 @@ function normalizeBoundaryRingsFromArcGIS(rings, sourceWkid = 3857) {
         const dateKey = String(day?.date || "");
         if (!dateKey || dateKey < startKey || dateKey > endKey) return;
 
-        const hours = getObservedSourceHoursForDay(day, options);
+        // An indexed peak with unknown time is eligible only if the range
+        // covers all of the day's published quarter-hour slots.
+        const includeIndexedPeak = options.includeIndexedPeak && day.liveBackfilled &&
+          startDate <= parseStoredLocalNyToDate(dateKey + "T00:00") &&
+          endDate >= parseStoredLocalNyToDate(dateKey + "T23:45");
+        const hours = getObservedSourceHoursForDay(day, { ...options, includeIndexedPeak });
         hours.forEach((hour, idx) => {
           const t = entryTimeMs(hour);
           if (t == null || t < minMs || t > maxMs) return;
@@ -5935,6 +5977,10 @@ function normalizeBoundaryRingsFromArcGIS(rings, sourceWkid = 3857) {
       if (!entry) return null;
       const sourceMode = entry.exportSourceMode || currentDataMode;
       const dateStr = entry.observedDate || selectedObservedDate || "";
+      if (sourceMode === "observed" && entry.isDailyPeakOnly && !entry.peakTimeKnown) {
+        // Never splice an unknown-time peak into the midnight hydraulic history.
+        return { mode: sourceMode, dateStr, index: 0, entry, series: [entry] };
+      }
       const key = sourceMode === "observed" ? `observed:${dateStr}` : sourceMode;
       if (!sourceSeries.has(key)) {
         let series;
@@ -6803,6 +6849,7 @@ function getDownloadArchiveBounds() {
       const snapshot = range.startMs === range.endMs && getDownloadFormatValue() === "png";
       const entries = getDownloadSourceEntries(true, range.startDate, range.endDate, {
         includeNativeLive: interval === "daily" || snapshot,
+        includeIndexedPeak: interval === "daily" && !snapshot,
         keepOverlappingForecast: interval === "15min"
       })
         .filter(entry => entryTimeMs(entry) != null)
@@ -10996,6 +11043,15 @@ function formatSelectedObservedDate(dateStr) {
           if (!usable.size || scenarios.some(scenario => !usable.has(scenario) && hasUsableScenario(previousForecastData, scenario))) {
             throw new Error("The forecast response is missing usable scenario data.");
           }
+          // On first load, keep the valid curves but hide malformed ones from
+          // both playback and export, including the legacy mean fallback.
+          if (usable.size !== scenarios.length) {
+            const scenarioForecasts = { ...payload.scenarioForecasts };
+            for (const scenario of scenarios) {
+              if (!usable.has(scenario)) scenarioForecasts[scenario] = { hours: [] };
+            }
+            payload = { ...payload, scenarioForecasts };
+          }
           // Do not open the last hour of expired guidance as a current forecast.
           // The same guard covers a first load, cached startup request and retry.
           if (Date.parse(payload.forecastEndUtc || "") <= Date.now()) {
@@ -13580,6 +13636,12 @@ function formatSelectedObservedDate(dateStr) {
             layer.off("load", loaded);
             layer.off("error", failed);
             if (error) {
+              // A zoom during image loading can mount detailed outlines.
+              // Retire this layer's vector and dedicated canvas before retry.
+              const vector = layer._parcelVector;
+              const renderer = vector?.options?.renderer;
+              if (vector && map.hasLayer(vector)) map.removeLayer(vector);
+              if (renderer && map.hasLayer(renderer)) map.removeLayer(renderer);
               if (map.hasLayer(layer)) map.removeLayer(layer);
               const image = layer.getElement?.();
               if (image) { try { image.src = ""; } catch (_) {} }

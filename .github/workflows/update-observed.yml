@@ -21,6 +21,17 @@ jobs:
         with:
           ref: main
           fetch-depth: 0
+          filter: blob:none
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /*.json
+            /city-gauge/data/
+            /city-gauge/comparison/
+            /observed_archive/
+            /tools/*.py
+            /tools/*.mjs
+            /tools/storm_replays.json
+            /assets/municipal-time.js
 
       - name: Set up Python
         uses: actions/setup-python@v7

@@ -241,7 +241,12 @@
         const dateKey = String(day?.date || "");
         if (!dateKey || dateKey < startKey || dateKey > endKey) return;
 
-        const hours = getObservedSourceHoursForDay(day, options);
+        // An indexed peak with unknown time is eligible only if the range
+        // covers all of the day's published quarter-hour slots.
+        const includeIndexedPeak = options.includeIndexedPeak && day.liveBackfilled &&
+          startDate <= parseStoredLocalNyToDate(dateKey + "T00:00") &&
+          endDate >= parseStoredLocalNyToDate(dateKey + "T23:45");
+        const hours = getObservedSourceHoursForDay(day, { ...options, includeIndexedPeak });
         hours.forEach((hour, idx) => {
           const t = entryTimeMs(hour);
           if (t == null || t < minMs || t > maxMs) return;
@@ -331,6 +336,10 @@
       if (!entry) return null;
       const sourceMode = entry.exportSourceMode || currentDataMode;
       const dateStr = entry.observedDate || selectedObservedDate || "";
+      if (sourceMode === "observed" && entry.isDailyPeakOnly && !entry.peakTimeKnown) {
+        // Never splice an unknown-time peak into the midnight hydraulic history.
+        return { mode: sourceMode, dateStr, index: 0, entry, series: [entry] };
+      }
       const key = sourceMode === "observed" ? `observed:${dateStr}` : sourceMode;
       if (!sourceSeries.has(key)) {
         let series;

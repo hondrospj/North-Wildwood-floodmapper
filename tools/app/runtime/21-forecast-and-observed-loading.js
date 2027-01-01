@@ -84,6 +84,15 @@
           if (!usable.size || scenarios.some(scenario => !usable.has(scenario) && hasUsableScenario(previousForecastData, scenario))) {
             throw new Error("The forecast response is missing usable scenario data.");
           }
+          // On first load, keep the valid curves but hide malformed ones from
+          // both playback and export, including the legacy mean fallback.
+          if (usable.size !== scenarios.length) {
+            const scenarioForecasts = { ...payload.scenarioForecasts };
+            for (const scenario of scenarios) {
+              if (!usable.has(scenario)) scenarioForecasts[scenario] = { hours: [] };
+            }
+            payload = { ...payload, scenarioForecasts };
+          }
           // Do not open the last hour of expired guidance as a current forecast.
           // The same guard covers a first load, cached startup request and retry.
           if (Date.parse(payload.forecastEndUtc || "") <= Date.now()) {

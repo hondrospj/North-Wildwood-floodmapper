@@ -160,6 +160,23 @@ function restoreReleaseBytes(bytes, entry, scope) {
   return restored;
 }
 
+const JANUARY_MAP_PATH = "tools/fixtures/north-wildwood-20270101-map-reliability.json";
+const priorJanuaryMapSnapshot = Boolean(process.env.NWW_PARITY_ROOT) && process.argv.includes("--prior-january-map-snapshot");
+const januaryMapText = fs.readFileSync(localPath(JANUARY_MAP_PATH));
+assert.equal(hashReleaseBytes(januaryMapText), "95f59deb65f959210a5b6f9079bcadf81a4f0b13a8e87141aa664e859cba4faa", "Retain the January map reliability inverse");
+const januaryMap = JSON.parse(januaryMapText);
+assert.equal(januaryMap.schemaVersion, 1);
+assert.equal(januaryMap.baselineCommit, "562e2b37c6a6956b9fdce5fd2a16295efb94a19f");
+const januaryMapFiles = new Map(januaryMap.files.map(entry => [entry.source, entry]));
+function readBeforeJanuaryMap(relative) {
+  const bytes = fs.readFileSync(localPath(relative));
+  const entry = januaryMapFiles.get(relative);
+  return priorJanuaryMapSnapshot || !entry ? bytes : restoreReleaseBytes(bytes, entry, "January map reliability");
+}
+if (!priorJanuaryMapSnapshot) {
+  for (const entry of januaryMap.files) readBeforeJanuaryMap(entry.source);
+}
+
 const LANDMARKS_PATH = "tools/fixtures/north-wildwood-20261231-landmarks.json";
 const priorLandmarksSnapshot = Boolean(process.env.NWW_PARITY_ROOT) && process.argv.includes("--prior-landmarks-snapshot");
 const landmarksText = fs.readFileSync(localPath(LANDMARKS_PATH));
@@ -169,7 +186,7 @@ assert.equal(landmarks.schemaVersion, 1);
 assert.equal(landmarks.baselineCommit, "151ec54790134236f51ea68e829a69730c884151");
 const landmarksFiles = new Map(landmarks.files.map(entry => [entry.source, entry]));
 function readBeforeLandmarks(relative) {
-  const bytes = fs.readFileSync(localPath(relative));
+  const bytes = readBeforeJanuaryMap(relative);
   const entry = landmarksFiles.get(relative);
   return priorLandmarksSnapshot || !entry ? bytes : restoreReleaseBytes(bytes, entry, "landmarks");
 }
@@ -3379,6 +3396,7 @@ if (process.argv.includes("--self-test")) {
       SHARED_APP_PATH, ...sharedApp.files.map(file => file.source), ...sharedApp.added.map(file => file.source),
       FIRST_MAP_PAINT_PATH, ...firstMapPaint.files.map(file => file.source), ...firstMapPaint.added.map(file => file.source),
       DATA_DELIVERY_PATH, ...dataDelivery.files.map(file => file.source), ...dataDelivery.added.map(file => file.source),
+      JANUARY_MAP_PATH, ...januaryMap.files.map(file => file.source),
       LANDMARKS_PATH, ...landmarks.files.map(file => file.source), ...landmarks.added.map(file => file.source),
       FACADES_PATH, ...facades.files.map(file => file.source),
       BUILDING_ELEVATION_PATH, ...buildingElevation.files.map(file => file.source), ...buildingElevation.added.map(file => file.source),
@@ -3431,7 +3449,8 @@ if (process.argv.includes("--self-test")) {
     const runRelease = (args = []) => spawnSync(process.execPath, [fileURLToPath(import.meta.url), ...args], {
       env: { ...process.env, NWW_PARITY_ROOT: scratch }, encoding: "utf8"
     });
-    const runBeforeLandmarks = (args = []) => runRelease(["--prior-landmarks-snapshot", ...args]);
+    const runBeforeJanuaryMap = (args = []) => runRelease(["--prior-january-map-snapshot", ...args]);
+    const runBeforeLandmarks = (args = []) => runBeforeJanuaryMap(["--prior-landmarks-snapshot", ...args]);
     const runBeforeFacades = (args = []) => runBeforeLandmarks(["--prior-facades-snapshot", ...args]);
     const runBeforeBuildingElevation = (args = []) => runBeforeFacades(["--prior-building-elevation-snapshot", ...args]);
     const runBeforeRoofSurfaces = (args = []) => runBeforeBuildingElevation(["--prior-roof-surfaces-snapshot", ...args]);
@@ -3488,12 +3507,21 @@ if (process.argv.includes("--self-test")) {
       }
     };
     assertMutationsRejected([
+      ["altered January map inverse", path.join(scratch, JANUARY_MAP_PATH), Buffer.concat([januaryMapText, Buffer.from(" ")])],
+      ...januaryMap.files.map(entry => {
+        const target = path.join(scratch, entry.source);
+        return ["unreviewed January map change in " + entry.source, target, Buffer.concat([fs.readFileSync(target), Buffer.from("\n")])];
+      })
+    ], runRelease);
+    for (const entry of januaryMap.files) fs.writeFileSync(path.join(scratch, entry.source), readBeforeJanuaryMap(entry.source));
+    assert.equal(runBeforeJanuaryMap().status, 0, "The exact pre-January map application must pass");
+    assertMutationsRejected([
       ["altered landmarks inverse", path.join(scratch, LANDMARKS_PATH), Buffer.concat([landmarksText, Buffer.from(" ")])],
       ...[...landmarks.files, ...landmarks.added].map(entry => {
         const target = path.join(scratch, entry.source);
         return ["unreviewed landmarks change in " + entry.source, target, Buffer.concat([fs.readFileSync(target), Buffer.from("\n")])];
       })
-    ], runRelease);
+    ], runBeforeJanuaryMap);
     for (const entry of landmarks.files) fs.writeFileSync(path.join(scratch, entry.source), readBeforeLandmarks(entry.source));
     for (const file of landmarks.added) fs.unlinkSync(path.join(scratch, file.source));
     assert.equal(runBeforeLandmarks().status, 0, "The exact application before the landmarks must pass");
