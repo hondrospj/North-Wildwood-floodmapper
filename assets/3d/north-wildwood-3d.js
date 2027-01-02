@@ -1812,7 +1812,17 @@
       return;
     }
     if (!glMap.getSource("nw-buildings-source")) {
-      var payload = await loadBuildingData();
+      // A map object can exist without a usable WebGL context. Wait for its
+      // load event, then fetch the optional mesh alongside required footprints.
+      var buildings = loadBuildingData();
+      var config = TOWN_CONFIG.structures.roofSurfaces;
+      if (syncOptions.prepareRoofDetail && config && buildingVisibilityPreference !== false &&
+          requestedMap.getZoom() >= FLOOD_DEPTH_DETAIL_MIN_ZOOM - 1) {
+        import(new URL(config.module, APP_BASE).href)
+          .then(function (renderer) { return renderer.prepare(config, buildings); })
+          .catch(function () {}); // attachRoofSurfaces retains the height fallback.
+      }
+      var payload = await buildings;
       if (glMap !== requestedMap || !glStyleReady) return;
       if (glMap.getSource("nw-buildings-source")) {
         syncBuildingVisibilityForCamera();
@@ -2388,7 +2398,7 @@
     });
   }
 
-  async function ensure3dMap(preloadBuildings) {
+  async function ensure3dMap(prepareRoofDetail) {
     if (glMapPromise) return glMapPromise;
     if (glMap && glStyleReady) return glMap;
     var initialization = { map: null, cancelled: false, cancelRenderer: null };
@@ -2441,18 +2451,6 @@
         canvasContextAttributes: { antialias: false }
       });
       initialization.map = glMap;
-      // A failed style request or unavailable WebGL must leave 2D lightweight.
-      // Overlap the renderer's first frame with buildings on explicit 3D entry.
-      if (preloadBuildings && TOWN_CONFIG?.structures?.buildings3dPath) {
-        var config = TOWN_CONFIG?.structures?.roofSurfaces;
-        var buildings = loadBuildingData();
-        buildings.catch(function () {}); // syncBuildings3d handles errors and retries.
-        if (config && buildingVisibilityPreference !== false && leafletZoom >= FLOOD_DEPTH_DETAIL_MIN_ZOOM - 1) {
-          import(new URL(config.module, APP_BASE).href)
-            .then(function (renderer) { return renderer.prepare(config, buildings); })
-            .catch(function () {}); // attachRoofSurfaces retains the height fallback.
-        }
-      }
       installFloodGlZoom(glMap);
       if (glMap.touchZoomRotate && typeof glMap.touchZoomRotate.disableRotation === "function") {
         glMap.touchZoomRotate.disableRotation();
@@ -2507,7 +2505,7 @@
       syncRoadLabels3d();
       syncParcels3d();
       syncNsi3d();
-      await syncBuildings3d({ preload: true });
+      await syncBuildings3d({ preload: true, prepareRoofDetail: prepareRoofDetail });
       requireCurrent();
       // Keep the working Leaflet view visible until both initial water
       // presentations are usable. Selection changes can supersede this wait.

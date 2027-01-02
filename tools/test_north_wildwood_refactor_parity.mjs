@@ -163,7 +163,7 @@ function restoreReleaseBytes(bytes, entry, scope) {
 const VISUALIZE_PATH = "tools/fixtures/north-wildwood-20270102-visualize.json";
 const priorVisualizeSnapshot = Boolean(process.env.NWW_PARITY_ROOT) && process.argv.includes("--prior-visualize-snapshot");
 const visualizeText = fs.readFileSync(localPath(VISUALIZE_PATH));
-assert.equal(hashReleaseBytes(visualizeText), "783d945b5898e371622f8cf298209ed9a77278cbf005b89d520d679212792bc5", "Retain the visualization inverse");
+assert.equal(hashReleaseBytes(visualizeText), "52451bb501f22e186a6026e4728e465bdff6f370f74af9451be5301fa17da55c", "Retain the visualization inverse");
 const visualize = JSON.parse(visualizeText);
 assert.equal(visualize.schemaVersion, 1);
 assert.equal(visualize.baselineCommit, "4dd3b57372f454aeb90bbf754de66f62b51f58d5");

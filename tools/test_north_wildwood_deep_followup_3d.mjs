@@ -23,9 +23,9 @@ for(const point of ['response','body'])for(const ending of ['timeout','cancel'])
  const old=c.load3dStyle(),rejected=assert.rejects(old,/timed out/);await flush();await timer.tick(20000);await rejected;assert.equal(c.mapStylePromise,null);
  const current=await c.load3dStyle(),cached=c.mapStylePromise;gate.resolve({layers:[{id:'obsolete'}]});await flush();assert.equal(c.mapStylePromise,cached);assert.equal(current.layers.length,0);assert.equal(timer.rows.size,0);checks++;
 }
-function startupFixture(){
+function startupFixture(emitLoad=true){
  const timer=clock(),styles=deferred(),buildings=deferred(),classes=new Set(),maps=[];let style=()=>styles.promise,build=async()=>{};
- class Map{constructor(){maps.push(this);this.listeners=new MapNative();}on(){}off(name,cb){if(this.listeners.get(name)===cb)this.listeners.delete(name);}once(name,cb){this.listeners.set(name,cb);queueMicrotask(()=>this.listeners.get(name)?.());}getPitch(){return 0;}remove(){this.removed=true;}resize(){}}
+ class Map{constructor(){maps.push(this);this.listeners=new MapNative();}on(){}off(name,cb){if(this.listeners.get(name)===cb)this.listeners.delete(name);}once(name,cb){this.listeners.set(name,cb);if(emitLoad)queueMicrotask(()=>this.listeners.get(name)?.());}getPitch(){return 0;}remove(){this.removed=true;}resize(){}}
  const MapNative=globalThis.Map;
  const c=vm.createContext({glMap:null,glMapPromise:null,glMapInitialization:null,glStyleReady:false,mapStylePromise:null,buildingDataPromise:null,window:{...timer,matchMedia:()=>({matches:false})},document:{body:{dataset:{},classList:{add:n=>classes.add(n),remove:n=>classes.delete(n)}},getElementById:()=>({})},map:{getCenter:()=>({lng:0,lat:0}),getZoom:()=>14,invalidateSize(){}},maplibregl:{Map},MAP_MAX_ZOOM:22,GRAPHICS_FALLBACK_NOTICE:'3D graphics unavailable',DEFAULT_PITCH:0,DEFAULT_BEARING:0,TERRAIN_EXAGGERATION:4,townAddressMarker:null,townAddressPopup:null,console:{warn(){}},requestAnimationFrame:cb=>queueMicrotask(cb),loadMapLibreRuntime:async()=>{},load3dStyle:()=>style(),syncBuildings3d:()=>build()});
  for(const name of ['schedulePersistentNavControlSync','syncFloodPresentationMode','syncPersistentNavControl','addCore3dLayers','wire3dInteractions','wire3dContextRecovery','syncBoundary3d','syncFloodLayer3d','syncSatellite3d','syncRoadLabels3d','syncParcels3d','syncNsi3d','updateDiagnostics','suspendLeafletVisualLayers'])c[name]=()=>{};
@@ -33,6 +33,20 @@ function startupFixture(){
  c.disposePendingFloodFrame3d=()=>{};
  c.floodPlaneLayer=null;
  vm.runInContext(fn('ensure3dMap'),c);return{c,timer,styles,buildings,maps,classes,style:value=>{style=value;},build:value=>{build=value;}};
+}
+{
+ // Some graphics backends construct a Map but never deliver a usable frame.
+ const h=startupFixture(false);
+ let requests=0;
+ h.c.TOWN_CONFIG={structures:{buildings3dPath:'Buildings'}};
+ h.c.loadBuildingData=async()=>{requests++;return {};};
+ h.build(async()=>{requests++;});
+ const attempt=h.c.ensure3dMap(true);h.styles.resolve({});await flush();
+ assert.equal(h.maps.length,1);
+ assert.equal(requests,0,'A renderer without a load event must not request buildings');
+ await h.timer.tick(20000);assert.equal(await attempt,null);
+ assert.equal(h.c.document.body.dataset.map3d,'fallback');assert.equal(h.c.glMap,null);
+ assert.equal(requests,0);assert.equal(h.maps[0].removed,true);assert.equal(h.timer.rows.size,0);checks++;
 }
 {
  const h=startupFixture(),old=h.c.ensure3dMap();await flush();await h.timer.tick(20000);assert.equal(await old,null);assert.equal(h.c.document.body.dataset.map3d,'fallback');assert.equal(h.c.glMapPromise,null);
