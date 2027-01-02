@@ -35,6 +35,8 @@ def rewrite_publish_urls(text, replacements, *, north_wildwood_index=False):
         field = '"depthQueryPngPath":'
         text = text.replace(field + json.dumps('./' + NWW_DEPTH_QUERY_ASSET),
                             field + json.dumps(NWW_ATLAS_BASE + NWW_DEPTH_QUERY_ASSET))
+        # The binary point tiles live alongside the public atlas on Pages.
+        text = text.replace('"./assets/point-depth/"', json.dumps(NWW_ATLAS_BASE + 'assets/point-depth/'))
     return text
 
 def assemble_north_wildwood(source):

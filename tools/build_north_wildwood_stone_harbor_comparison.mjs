@@ -7,7 +7,7 @@ import { fileURLToPath } from "node:url";
 const northDataDir = path.resolve("city-gauge/data");
 const outputDir = path.resolve("city-gauge/comparison");
 const currentYear = new Date().getUTCFullYear();
-const years = Array.from({ length: currentYear - 2017 + 1 }, (_, index) => 2017 + index);
+const scheduled = process.argv.includes("--scheduled");
 const stoneSite = "01411360";
 const stoneParameter = "72279";
 const northOffsetFt = -2.75;
@@ -18,10 +18,11 @@ const schema = "north-wildwood-stone-harbor-comparison-year-v3";
 
 const sha256 = (content) => createHash("sha256").update(content).digest("hex");
 // Both processing rules and municipal DST parsing affect calibration eligibility.
-const policySha256 = sha256(Buffer.concat(await Promise.all([
+const [script, municipalClock] = await Promise.all([
   fs.readFile(new URL(import.meta.url)),
   fs.readFile(new URL("../assets/municipal-time.js", import.meta.url)),
-])));
+]);
+const policySha256 = sha256(Buffer.concat([script, municipalClock]));
 
 export function cacheIdentity({ readings, recordCount }) {
   const comparisonInput = JSON.stringify({ readings, recordCount });
@@ -280,7 +281,10 @@ export async function existingPayload(year, identity, directory = outputDir) {
     const payload = JSON.parse(await fs.readFile(path.join(directory, `${year}.json`), "utf8"));
     return payload.schema === schema
       && payload.cacheIdentity?.northWildwoodSha256 === identity.northWildwoodSha256
-      && payload.cacheIdentity?.policySha256 === identity.policySha256 ? payload : null;
+      && (payload.cacheIdentity?.policySha256 === identity.policySha256 ||
+          (compatiblePriorPolicy && identity.policySha256 === policySha256 &&
+           compatiblePriorPolicy === payload.cacheIdentity?.policySha256))
+      ? payload : null;
   } catch {
     return null;
   }
@@ -289,6 +293,7 @@ export async function existingPayload(year, identity, directory = outputDir) {
 async function buildYear(year) {
   const northContent = await fs.readFile(path.join(northDataDir, `${year}.json`));
   const northPayload = JSON.parse(northContent);
+  if (northPayload.year !== year) throw new Error(`${year}: municipal year differs from its index`);
   const identity = cacheIdentity(northPayload);
   const cached = await existingPayload(year, identity);
   if (cached) {
@@ -298,7 +303,12 @@ async function buildYear(year) {
   const northFiltered = municipalComparisonRows(northPayload.readings);
   const north = northFiltered.rows;
   const stone = await fetchStoneYear(year);
-  if (!north.length || !stone.length) throw new Error(`${year}: one or both gauges returned no usable values`);
+  if (!north.length) throw new Error(`${year}: municipal gauge returned no usable values`);
+  const prior = await fs.readFile(path.join(outputDir, `${year}.json`), "utf8").then(JSON.parse, error => {
+    if (error.code !== "ENOENT") throw error;
+    return null;
+  });
+  if (!stone.length) return unpairedYear(year, prior);
   const startTime = Math.ceil(Math.max(north[0].time, stone[0].time) / quarterMs) * quarterMs;
   const endTime = Math.floor(Math.min(north.at(-1).time, stone.at(-1).time) / quarterMs) * quarterMs;
   const northValues = [];
@@ -318,7 +328,13 @@ async function buildYear(year) {
     }
   }
   const stats = comparisonStats(pairs);
-  if (!pairs.length) throw new Error(`${year}: no usable paired-gauge comparison`);
+  if (!pairs.length) return unpairedYear(year, prior);
+  if (prior) {
+    const anchors = new Set(points.map(row => row[0]));
+    if (prior.points.some(row => !anchors.has(row[0]))) {
+      throw new Error(`${year}: comparison would erase previously paired readings`);
+    }
+  }
   const peakMatches = matchPeaks(northValues, stoneValues, startTime);
   const payload = {
     schema,
@@ -346,10 +362,26 @@ async function buildYear(year) {
   return payload;
 }
 
+function unpairedYear(year, prior) {
+  // The first valid municipal reading may precede a common quarter-hour.
+  // Keep the raw readings, but authorize no city data until a comparison exists.
+  if (!scheduled || prior) throw new Error(`${year}: no usable paired-gauge comparison`);
+  console.warn(`::warning::Waiting for paired quarter-hours for ${year}. Continuing with Stone Harbor.`);
+  return null;
+}
+
 async function main() {
 await fs.mkdir(outputDir, { recursive: true });
+const municipalIndex = JSON.parse(await fs.readFile(path.join(northDataDir, "index.json"), "utf8"));
+const years = municipalIndex.years.map(row => row.year);
+if (!years.length || years.some((year, i) => !Number.isInteger(year) || year < 2017 || year > currentYear ||
+    (i && years[i - 1] >= year))) throw new Error("Invalid municipal archive years");
 const payloads = [];
-for (const year of years) payloads.push(await buildYear(year));
+for (const year of years) {
+  const payload = await buildYear(year);
+  if (payload) payloads.push(payload);
+}
+if (!payloads.length) throw new Error("No paired municipal observation years");
 const allPairs = payloads.flatMap((payload) => payload.points.map((row) => ({ north: row[1] / 100, stone: row[2] / 100 })));
 const allPeakMatches = payloads.flatMap((payload) => payload.peakMatches);
 const index = {
@@ -380,5 +412,12 @@ const index = {
 await fs.writeFile(path.join(outputDir, "index.json"), `${JSON.stringify(index, null, 2)}\n`);
 console.log(JSON.stringify({ comparison: { coverage: index.coverage, stats: index.stats, peaks: index.peaks } }));
 }
+
+// The rollover change leaves paired results identical. Accept the previous
+// fingerprints only for this exact revision and municipal clock implementation.
+const compatiblePriorPolicy = sha256(Buffer.concat([
+  script.subarray(0, script.indexOf("\n// The rollover change")), municipalClock
+])) === "4d89b022c0f2a3c3009c6564907392c6eba6cdfc355bbb0b7853756290cd0a6c"
+  ? "677ce232f260e46f0f07f73de340917b4ecb27f94fd0980714c24d88b8ab4b76" : null;
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) await main();

@@ -300,9 +300,12 @@
       exportRoadsLayer.setOpacity(showLabels ? 0.98 : 0);
       const pane = exportMap.getPane("roadsPane");
       if (pane) pane.classList.toggle("roads-dark", showLabels);
+      // Keep the smaller major-road fallback for wide views only. Measure
+      // zoom at the same 1080px scale for thumbnails and full-size exports.
+      const wideView = getDownloadExtentValue() === "current" && zoom - Math.log2(unit) < 15;
       window.NORTH_WILDWOOD_EXPORT_ROADS?.redraw(exportMap, {
         enabled: showLabels, unit, obstacles, fontSize: 20, fallbackFontSize: 18, maxLabelsPerName: 1,
-        priorityFallbackSizes: getDownloadExtentValue() === "current" ? [17, 16, 15, 14, 13.25, 13] : [],
+        priorityFallbackSizes: wideView ? [17, 16, 15, 14, 13.25, 13] : [],
         fontFamily: getComputedStyle(document.body).fontFamily
       });
     }

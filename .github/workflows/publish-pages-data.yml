@@ -186,6 +186,7 @@ jobs:
         if: ${{ !inputs.dry_run }}
         uses: actions/upload-pages-artifact@7b1f4a764d45c48632c6b24a0339c27f5614fb0b
         with:
+          name: github-pages-${{ github.run_attempt }}
           path: _site
 
       - name: Verify the release snapshots are still current
@@ -206,6 +207,8 @@ jobs:
         if: ${{ !inputs.dry_run }}
         id: deployment
         uses: actions/deploy-pages@d6db90164ac5ed86f2b6aed7e0febac5b3c0c03e
+        with:
+          artifact_name: github-pages-${{ github.run_attempt }}
 
       - name: Verify forecast, observations, and half-foot preview on GitHub Pages
         if: ${{ !inputs.dry_run }}

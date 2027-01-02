@@ -130,6 +130,10 @@ async function testColdArchiveCalendar() {
   let releaseArchive;
   const held = new Promise(resolve => { releaseArchive = resolve; });
   let archivePending = false;
+  let indexRequests = 0;
+  page.on("request", request => {
+    if (new URL(request.url()).pathname.endsWith("/observed_archive_index.json")) indexRequests++;
+  });
   await page.route("**/canonical_daily_v2.json*", async route => {
     archivePending = true;
     await held;
@@ -138,8 +142,14 @@ async function testColdArchiveCalendar() {
   try {
     await page.goto(url, { waitUntil: "domcontentloaded", timeout: 90000 });
     await page.waitForFunction(() => document.body.classList.contains("nw-app-ready"), null, { timeout: 90000 });
-    // The rank list may finish its compact index while Forecast still owns the map.
+    // Hidden phone controls should not fetch either archive. Opening the
+    // drawer starts the rankings while Forecast still owns the map.
+    await page.waitForFunction(() => document.body.dataset.backgroundDataWarmup === "on-demand");
+    assert.equal(indexRequests, 0);
+    assert.equal(archivePending, false);
+    await page.locator("#mobileControlsToggle").click();
     await page.waitForFunction(() => currentDataMode === "forecast" && observedCalendarPreviewDays?.length > 0);
+    assert.equal(indexRequests, 1, "The rank list and Past share the compact archive");
     // Load the March 1962 crest data while the primary calendar is still pending.
     await page.evaluate(() => ensureObservedArchiveForDate("1962-03-07"));
     assert.ok(await page.evaluate(() => {
@@ -147,7 +157,6 @@ async function testColdArchiveCalendar() {
       return replay?.length > 1 && replay[0].hydraulicAntecedents?.length > 0 &&
         Number.isFinite(getStageValue(replay.at(-1)));
     }), "The 1962 crest retains its measured replay and the same-gauge samples across midnight");
-    await page.locator("#mobileControlsToggle").click();
     await page.locator("#observedDataBtn").click();
     await page.locator("#observedCalendarOpenBtn").click();
     const days = page.locator("#calendarGrid button:not(:disabled)");

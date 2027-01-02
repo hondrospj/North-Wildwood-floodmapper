@@ -345,20 +345,23 @@ function getEntryESTDate(entry) {
     function renderTimelineDays() {
       const wrap = document.getElementById("timelineDayTabs");
       if (!wrap) return;
-      const cacheKey = `${currentDataMode}:${currentOverlayMode}:${isMobileTimeline()}`;
+      const compact = isMobileTimeline();
+      const cacheKey = `${currentDataMode}:${currentOverlayMode}:${compact}`;
       if (timelineDayCache?.series === currentSeriesHours && timelineDayCache.key === cacheKey) {
+        const timeChanged = timelineDayCache.hour !== currentHourIndex;
+        timelineDayCache.hour = currentHourIndex;
         for (const {button, start, end} of timelineDayCache.groups) {
           const active = currentHourIndex >= start && currentHourIndex <= end;
           if (button.classList.contains("active") !== active) {
             button.classList.toggle("active", active);
             button.setAttribute("aria-current", String(active));
-            if (active) revealTimelineDay(button, wrap);
           }
+          if (active && compact && timeChanged) revealTimelineDay(button, wrap);
         }
         return;
       }
       wrap.innerHTML = "";
-      timelineDayCache = {series: currentSeriesHours, key: cacheKey, groups: []};
+      timelineDayCache = {series: currentSeriesHours, key: cacheKey, hour: currentHourIndex, groups: []};
       if (!currentSeriesHours.length) return;
 
       const groups = [];
@@ -375,6 +378,7 @@ function getEntryESTDate(entry) {
         }
       }
 
+      const lastFrame = currentSeriesHours.length - 1;
       groups.forEach(group => {
         const btn = document.createElement("button");
         btn.type = "button";
@@ -391,14 +395,15 @@ function getEntryESTDate(entry) {
           btn.title = `${outageHours.toFixed(0)} consecutive hours without a usable ${TOWN_CONFIG.observed?.gaugeOutageLabel ?? TOWN_CONFIG.site.gaugeName} gauge level`;
         }
         // The first and last frames occupy half a slider interval.
-        const timelineFrameWeight = currentSeriesHours.length <= 1 ? 1
-          : Math.min(currentSeriesHours.length - 1, group.end + 0.5) - Math.max(0, group.start - 0.5);
+        const timelineFrameWeight = lastFrame
+          ? Math.min(lastFrame, group.end + 0.5) - Math.max(0, group.start - 0.5) : 1;
         btn.dataset.start = String(group.start);
         btn.dataset.end = String(group.end);
         btn.style.setProperty("--shorely-timeline-frame-weight", String(timelineFrameWeight));
+        if (lastFrame) btn.style.setProperty("--day-center", String((group.start + group.end) / (2 * lastFrame)));
         // Inline priority survives the town/reference styles' equal-flex rules.
         btn.style.setProperty("flex", "var(--shorely-timeline-day-flex, 1) 1 0", "important");
-        const tideGradient = gaugeInoperable ? null : buildTimelineGroupGradient(group.start, group.end, isMobileTimeline());
+        const tideGradient = gaugeInoperable ? null : buildTimelineGroupGradient(group.start, group.end, compact);
         if (tideGradient) {
           btn.style.setProperty("--timeline-day-gradient", tideGradient);
           btn.style.backgroundImage = `linear-gradient(180deg, rgba(10,18,32,.18), rgba(10,18,32,.18)), ${tideGradient}`;

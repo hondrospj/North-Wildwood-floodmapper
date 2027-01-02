@@ -201,19 +201,24 @@ for (const { seeded, compact } of [
   if (seeded) context.seedMunicipalBoundary(officialBoundary);
   const preferred = context.getBoundaryDrivenOverlayBounds();
   const configured = context.getBoundaryDrivenOverlayBounds(false);
-  const fits = [], zooms = [], boundsZooms = [];
+  const fits = [];
+  let resize, moved = false, size = compact ? {x:390, y:844} : {x:1512, y:852};
   map.fitBounds = (bounds, options) => fits.push({ bounds, options:plain(options) });
+  map.options = {};
   map.getZoom = () => 14;
-  map.getBoundsZoom = (bounds, inside, padding) => { boundsZooms.push({ bounds, inside, padding }); return 12; };
-  map.getMaxZoom = () => 22;
-  map.setZoom = (zoom, options) => zooms.push({ zoom, options:plain(options) });
-  context.L.point = (x, y) => ({ x, y });
+  map.getCenter = () => ({});
+  map.project = () => ({distanceTo: () => moved ? 2 : 0.5});
+  map.getSize = () => size;
+  map.on = (event, fn) => { assert.equal(event,'resize'); resize=fn; };
+  map.off = (event, fn) => { assert.equal(event,'resize'); assert.equal(fn,resize); resize=null; };
   context.mapHasFit = false;
   context.isCompactFloodmapperLayout = () => compact;
   vm.runInContext(startupFit, context);
   const corners = bounds => plain([bounds.getSouthWest(), bounds.getNorthEast()]);
   assert.deepEqual(corners(fits[0].bounds), corners(seeded ? preferred : configured));
-  assert.deepEqual(fits[0].options, { padding:seeded ? [16,16] : [20,20], animate:false });
+  const portrait = compact ? {paddingTopLeft:[16,70],paddingBottomRight:[16,254],animate:false}
+    : {paddingTopLeft:[328,90],paddingBottomRight:[308,196],animate:false};
+  assert.deepEqual(fits[0].options, seeded ? portrait : { padding:[20,20], animate:false });
   assert.equal(context.mapHasFit, seeded, 'Only a seeded, authoritative first fit locks the live camera');
   if (!seeded) context.seedMunicipalBoundary(officialBoundary);
   const finalBounds = context.getBoundaryDrivenOverlayBounds();
@@ -221,14 +226,19 @@ for (const { seeded, compact } of [
   context.fitInitialFloodView(finalBounds);
   assert.equal(fits.length, seeded ? 1 : 2, 'Allow one late authoritative fit only when geometry was missing at startup');
   assert.deepEqual(corners(fits.at(-1).bounds), corners(finalBounds));
-  if (!seeded) assert.deepEqual(fits.at(-1).options, { padding:[16,16] }, 'Keep the existing late-fit animation behavior');
-  assert.deepEqual(zooms, compact ? [{ zoom:seeded ? 13 : 15, options:{ animate:false } }] : []);
-  if (compact && seeded) {
-    assert.equal(boundsZooms.length, 1, 'Derive the early compact zoom from the former provisional viewport');
-    assert.deepEqual(corners(boundsZooms[0].bounds), corners(configured));
-    assert.equal(boundsZooms[0].inside, false);
-    assert.deepEqual(boundsZooms[0].padding, { x:40, y:40 });
-  } else assert.deepEqual(boundsZooms, []);
+  assert.deepEqual(fits.at(-1).options, portrait);
+  assert.match(ensureMap, /zoomSnap: 0\.25/);
+  const before = fits.length;
+  size = compact ? {x:844,y:390} : {x:1024,y:576};
+  resize();
+  assert.equal(fits.length,before + 1);
+  assert.deepEqual(fits.at(-1).options, compact
+    ? {paddingTopLeft:[16,16],paddingBottomRight:[16,166],animate:false}
+    : {paddingTopLeft:[328,104],paddingBottomRight:[308,140],animate:false});
+  moved = true;
+  resize();
+  assert.equal(fits.length,before + 1,"A manually chosen point stays selected on rotation");
+  assert.equal(resize,null);
 }
 for (const renderer of ['setFloodLayer', 'setPhysicsFloodLayer']) {
   assert.match(extractFunction(renderer), /if \(!mapHasFit(?: && floodLatLngBounds)?\) fitInitialFloodView\(getBoundaryDrivenOverlayBounds\(\) \|\| floodLatLngBounds\)/,

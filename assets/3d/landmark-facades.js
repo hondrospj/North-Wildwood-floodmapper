@@ -1,5 +1,4 @@
-// Hand-drawn wall materials. The camera sees the same surfaces on the
-// interactive map and the single-building elevation. No external imagery.
+// Hand-drawn wall materials for the interactive 3D map and exports.
 // City Hall uses feet here to match the 2024 municipal roof plan.
 const PI=Math.PI, F=41.4, D=47, H=32;
 let seed=19;
@@ -518,12 +517,21 @@ export function landmarkMaterial(tiles,width,height) {
       pattern(p,id);
     }
     p.restore();
-    // Replicate each edge into the four-pixel gutter. This also fills the
-    // corners, preventing dark lines at the ends of window runs.
-    p.drawImage(canvas,x,y,1,h,x-4,y,4,h);
-    p.drawImage(canvas,x+w-1,y,1,h,x+w,y,4,h);
-    p.drawImage(canvas,x-4,y,w+8,1,x-4,y-4,w+8,4);
-    p.drawImage(canvas,x-4,y+h-1,w+8,1,x-4,y+h,w+8,4);
+    // Extend the edge pixels into the mipmap gutters. Drawing the atlas
+    // onto itself four times per wall can copy all 2048² pixels each time.
+    const stride=w+8;
+    const tile=p.getImageData(x-4,y-4,stride,h+8);
+    const pixels=new Uint32Array(tile.data.buffer);
+    for(let row=4;row<h+4;row++){
+      const left=row*stride, right=left+stride;
+      pixels.fill(pixels[left+4],left,left+4);
+      pixels.fill(pixels[right-5],right-4,right);
+    }
+    for(let row=0;row<4;row++){
+      pixels.copyWithin(row*stride,4*stride,5*stride);
+      pixels.copyWithin((h+4+row)*stride,(h+3)*stride,(h+4)*stride);
+    }
+    p.putImageData(tile,x-4,y-4);
   }
   cached=canvas;
   return canvas;

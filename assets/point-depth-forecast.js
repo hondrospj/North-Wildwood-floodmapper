@@ -642,7 +642,7 @@
   ];
   // END generated depth streets
 
-  function streetAt({lat,lng}) {
+  function streetAt({lat,lng}, includeNearby = false) {
     if (!Number.isFinite(lat) || !Number.isFinite(lng)) return null;
     const x = (lng+74.8)*866300, y = (lat-39)*1110170;
     let best, closest = Infinity;
@@ -650,7 +650,8 @@
       const name = streetNames[block[0]];
       // A narrow corridor avoids assigning adjacent yards and water to a
       // street. Central Avenue has two carriageways about 14 m apart.
-      const radius = name === "Central Avenue" ? 72 : name === "Boardwalk" ? 42 : 60;
+      const corridor = name === "Central Avenue" ? 72 : name === "Boardwalk" ? 42 : 60;
+      const radius = includeNearby ? 400 : corridor;
       for (let i=7; i<block.length; i+=2) {
         const ax = block[i-2], ay = block[i-1], bx = block[i], by = block[i+1];
         if (x < Math.min(ax,bx)-radius || x > Math.max(ax,bx)+radius ||
@@ -663,11 +664,13 @@
         const tolerance = best?.block === block ? 0 : .75;
         if (distance > radius || distance >= closest-tolerance) continue;
         closest = distance;
-        best = {block,i,fraction,name};
+        best = {block,i,fraction,name,corridor};
       }
     }
     if (!best) return null;
     const {block,i,fraction,name} = best;
+    const street = name.replace(/^(?:East|West) (?=\d)/, "");
+    if (closest > best.corridor) return "Near " + street;
     let left = block[1] ? block[3] : Infinity, right = block[2] ? block[4] : Infinity;
     for (let k=7; k<block.length; k+=2) {
       const length = Math.hypot(block[k]-block[k-2],block[k+1]-block[k-1]);
@@ -678,7 +681,6 @@
     // The index stores decimetres. Include the offset from the centerline
     // so the corner label ends within 12 m of a connected intersection.
     const cross = streetNames[left <= right ? block[1] : block[2]];
-    const street = name.replace(/^(?:East|West) (?=\d)/, "");
     if (!cross || Math.hypot(distance, closest) > 120) return street;
 
     // Keep the same wording on either approach, with numbered avenues first.
@@ -701,6 +703,31 @@
     const scale = Number.isFinite(size) ? ' style="--street-label-size:' + size + 'px"' : "";
     return '<div class="point-street"' + scale + '><b>' + escapeTownAddressHtml(road) + '</b></div>';
   };
+
+  function addressedStreet(heading) {
+    if (!heading) return "";
+    // Municipal addresses include half numbers, ranges and condo units.
+    const address = heading.textContent.split(/[#,]|\s+(?:apt|unit|suite|rear|front)\b/i, 1)[0].trim();
+    const road = address.replace(/^\d+(?:\.\d+)?[a-z]?(?:\s*[-–]\s*\d+[a-z]?)*\s+/i, "");
+    if (road === address && !/\b(?:ave|avenue|st|street|dr|drive|ct|court|way|boardwalk)$/i.test(road)) return "";
+    // Reuse the map's spelling for known roads without dropping a direction.
+    const expanded = road.toUpperCase().replace(/^E /, "EAST ").replace(/^W /, "WEST ")
+      .replace(/ AVE$/, " AVENUE").replace(/ DR$/, " DRIVE").replace(/ CT$/, " COURT");
+    return streetNames.find(name => name.toUpperCase() === expanded) || road;
+  }
+
+  function visualizationStreet(trigger, location) {
+    const label = trigger.closest(".depth-query-popup")?.querySelector(".point-street");
+    if (label) return label.cloneNode(true);
+    // On corner lots the addressed street can differ from the nearest road.
+    const heading = trigger.closest(".building-info-card,.nsi-structure-popup")?.querySelector("h3");
+    const road = addressedStreet(heading) || streetAt(location, true);
+    if (!road) return null;
+    const line = document.createElement("div");
+    line.className = "point-street";
+    line.appendChild(document.createElement("b")).textContent = road;
+    return line;
+  }
 
   // Fixed side elevation in inches at three SVG units per inch. The sedan
   // uses a 195.7 × 57.1 inch body, 111.4 inch wheelbase and 5.3 inch clearance.
@@ -965,81 +992,7 @@
     select(Number.isFinite(state.time) ? nearest(state.time) : 0);
   }
 
-  // Capture the building key before awaiting a forecast or changing the map.
-  // The renderer needs only the same-town inventory and locally hosted assets.
-  async function selectedExterior(id) {
-    const config = typeof TOWN_CONFIG !== "undefined" && TOWN_CONFIG?.structures?.roofSurfaces;
-    const api = window.NORTH_WILDWOOD_3D;
-    if (!id || !config?.elevation || !api?.loadBuildingData) return null;
-    const [roofs, view, data] = await Promise.all([
-      import(new URL(config.module, APP_BASE).href),
-      import(new URL(config.elevation, APP_BASE).href),
-      api.loadBuildingData()
-    ]);
-    const mesh = await roofs.selectedBuilding(config,data,id);
-    return mesh && (depth => view.elevation(mesh,depth));
-  }
-
-  // Keep the existing reference objects at 36 units per foot. A larger viewBox
-  // accommodates the selected exterior without rescaling the water or person.
-  function addExterior(scene, house, id, label) {
-    const svg = scene.querySelector(".point-elevation");
-    const box = svg.viewBox.baseVal;
-    const margin = 42, left = margin, right = left+house.width;
-    const width = right+804, top = Math.min(box.y,216-house.height)-margin;
-    svg.setAttribute("viewBox", `0 ${top} ${width} ${240-top}`);
-    const group = svg.querySelector(".point-car");
-    const person = svg.querySelector(".point-person");
-    const carX = right+178, personX = right+77;
-    group.setAttribute("transform", `translate(${carX} 0)`);
-    person.setAttribute("transform", `translate(${personX} 0)`);
-    const [carShadow, personShadow] = svg.querySelectorAll(":scope > ellipse");
-    carShadow.setAttribute("cx", carX+284);
-    personShadow.setAttribute("cx", personX);
-    svg.querySelector(":scope > path").setAttribute("d", `M0 216H${width}`);
-    svg.querySelector(".point-water").setAttribute("width", width);
-    const line = svg.querySelector(".point-waterline");
-    line.setAttribute("x2", width);
-    line.setAttribute("vector-effect","non-scaling-stroke");
-    line.setAttribute("stroke-width","1.35");
-    // Draw the ground (or water surface) receding behind the front reference
-    // line. The visible water on each wall uses its own elevation above grade.
-    const water = Number(svg.querySelector(".point-water").getAttribute("height"));
-    const horizon = Math.max(42,house.ground*1.24);
-    const surface = svg.querySelector("#point-water-fill").cloneNode(true);
-    surface.id = "point-ground-plane";
-    const [far,near] = surface.querySelectorAll("stop");
-    far.setAttribute("stop-opacity","0");
-    near.setAttribute("stop-color",water>0 ? "#35c6ed" : "#96b0c7");
-    near.setAttribute("stop-opacity",water>0 ? ".46" : ".17");
-    svg.querySelector("defs").append(surface);
-    const plane = document.createElementNS(svg.namespaceURI,"rect");
-    plane.setAttribute("fill","url(#point-ground-plane)");
-    plane.setAttribute("width",width);
-    plane.setAttribute("y",216-water-horizon);
-    plane.setAttribute("height",horizon);
-    carShadow.before(plane);
-    const shadow = carShadow.cloneNode(false);
-    shadow.setAttribute("cx",left+house.width*.5);
-    shadow.setAttribute("rx",house.width*.51);
-    shadow.setAttribute("ry",13);
-    carShadow.before(shadow);
-    const image = document.createElementNS(svg.namespaceURI,"image");
-    image.setAttribute("class","point-building");
-    image.setAttribute("href",house.src);
-    image.setAttribute("x",left);
-    image.setAttribute("y",216-house.height);
-    image.setAttribute("width",house.width);
-    image.setAttribute("height",house.height);
-    svg.append(image);
-    scene.dataset.roofModelId = id;
-    scene.setAttribute("aria-label",scene.getAttribute("aria-label") +
-      ". Modeled exterior of " + (label || "the selected building") + " at the same scale. Window locations are estimated.");
-  }
-
-  // Read the exact displayed frame. A Past daily maximum or ranked crest can
-  // be absent from the day's quarter-hour series, or have no recorded time.
-  async function showSelectedDepth(host, trigger, location, entry, mode, frame, building) {
+  async function showSelectedDepth(host, trigger, location, entry, mode, frame) {
     const observed = mode === "observed";
     const reading = trigger.querySelector(".point-depth-inline");
     const header = host.closest("dialog").querySelector("header");
@@ -1060,9 +1013,6 @@
     } else {
       writeTimestamp(stamp, time, observed);
     }
-    // Work on the model and the existing point sample concurrently. A missing
-    // model must never hide the actual water depth or select another house.
-    const exterior = building && selectedExterior(building.id).catch(() => null);
     // A depth popup already owns an unrounded reading. Only location-only
     // popups need a sample, and then only for the selected frame.
     let depth;
@@ -1090,24 +1040,8 @@
     const value = formatDepthQueryValue(depth);
     header.querySelector("strong").textContent = value;
     host.innerHTML = floodScene(depth);
-    // Use the same street snapshot as the tapped depth, even if the map moves.
-    const street = trigger.closest(".depth-query-popup")?.querySelector(".point-street");
-    if (street) host.prepend(street.cloneNode(true));
     const scene = host.querySelector(".point-scene");
     scene.setAttribute("aria-label", value + " · " + stamp.textContent + ". " + scene.getAttribute("aria-label"));
-    if (!exterior) return;
-    const draw = await exterior;
-    if (!draw || !scene.isConnected || !scene.closest("dialog")?.open) return;
-    try {
-      const house = draw(depth);
-      if (!house?.src) return;
-      // Replace the comparison atomically so a rendering error leaves it usable.
-      const combined = scene.cloneNode(true);
-      addExterior(combined, house, building.id, building.label);
-      scene.replaceWith(combined);
-    } catch (error) {
-      console.warn("Could not draw the selected building.", error);
-    }
   }
 
   async function openPointChart(trigger) {
@@ -1116,10 +1050,6 @@
     if (!popup || !element || (element.classList.contains("leaflet-popup")
       ? element !== popup.getElement() : element._shorelyForecastPopup !== popup)) return;
     const location = popup.getLatLng();
-    const roofId = trigger.closest("[data-roof-model-id]")?.dataset.roofModelId;
-    const building = roofId && {
-      id: roofId, label: element.querySelector("h3")?.textContent?.trim()
-    };
     const frame = currentFloodLayer?._floodmapperFrame;
     const mode = displayedMode();
     const entry = frame?.entry || currentSeriesHours[currentHourIndex];
@@ -1140,6 +1070,13 @@
     if (visualize) {
       dialog.classList.add("point-outlook");
       dialog.setAttribute("aria-label", title);
+      // Capture the selection before any asynchronous depth or forecast work.
+      const street = visualizationStreet(trigger, location);
+      if (street) {
+        street.id = "point-forecast-location";
+        dialog.setAttribute("aria-describedby", street.id);
+        dialog.querySelector("header").after(street);
+      }
     } else {
       dialog.setAttribute("aria-labelledby", "point-forecast-title");
       dialog.querySelector("h2").textContent = title;
@@ -1176,7 +1113,7 @@
         }
       }
       if (visualize) {
-        await showSelectedDepth(host, trigger, location, entry, mode, frame, building);
+        await showSelectedDepth(host, trigger, location, entry, mode, frame);
         return;
       }
       const entries = rawSeries.filter(row => Number.isFinite(row.offsetHours));

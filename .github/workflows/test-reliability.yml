@@ -45,6 +45,14 @@ jobs:
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
+        with:
+          # Match the published site. Only v29 and half-foot grids are active.
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /*
+            !/assets/hydraulic-v17/
+            !/assets/hydraulic-v19/
+            !/assets/hydraulic-v20/
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
@@ -235,6 +243,14 @@ jobs:
       NWW_AUDIT_OUTPUT: audit-results/${{ matrix.browser }}/ui
     steps:
       - uses: actions/checkout@v4
+        with:
+          # Match the published site. Only v29 and half-foot grids are active.
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /*
+            !/assets/hydraulic-v17/
+            !/assets/hydraulic-v19/
+            !/assets/hydraulic-v20/
       - uses: actions/setup-node@v4
         with:
           node-version: '22'

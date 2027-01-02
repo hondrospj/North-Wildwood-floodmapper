@@ -2,6 +2,8 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
+import { spawnSync } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
 import { cacheIdentity, comparisonStatus, existingPayload, municipalComparisonRows, parseStone } from './build_north_wildwood_stone_harbor_comparison.mjs';
 const providerReadings = [
   {dateTime:'2026-11-08T05:00:00Z', value:null},
@@ -45,5 +47,54 @@ try {
   assert.equal(await existingPayload(currentYear,identity,directory),null,'current year always refreshes USGS data');
   delete payload.cacheIdentity;await fs.writeFile(target,JSON.stringify(payload));
   assert.equal(await existingPayload(2020,identity,directory),null,'legacy count-only caches rebuild');
+
+  // The city can miss an entire year and restart between USGS quarter-hours.
+  // Run the real comparison command without making any provider requests.
+  const script = fileURLToPath(new URL('./build_north_wildwood_stone_harbor_comparison.mjs', import.meta.url));
+  const data = path.join(directory, 'city-gauge/data');
+  const comparison = path.join(directory, 'city-gauge/comparison');
+  await fs.mkdir(data, {recursive:true});
+  await fs.writeFile(path.join(data,'index.json'), JSON.stringify({years:[{year:2026},{year:2028}]}));
+  const readingsFor = (year, times) => {
+    const readings = times.map((time, i) => [year + '-01-01 00:' + time + ':00', 3+i]);
+    return fs.writeFile(path.join(data, year + '.json'), JSON.stringify({year, recordCount:readings.length, readings}));
+  };
+  await readingsFor(2026, ['00','15','30']);
+  await readingsFor(2028, ['03']);
+  function compare(scheduled, limit=3) {
+    const fixture = `
+      const now = Date.parse('2028-01-02T12:00:00Z');
+      globalThis.Date = class extends Date {
+        constructor(...args) { super(...(args.length ? args : [now])); }
+        static now() { return now; }
+      };
+      globalThis.fetch = async url => {
+        const start = Date.parse(url.searchParams.get('startDT'));
+        const end = Date.parse(url.searchParams.get('endDT'));
+        const value = [2026, 2028].flatMap(year => ['00','15','30'].slice(0,year===2028?${limit}:3)
+          .map((minute,i)=>({dateTime: year+'-01-01T05:'+minute+':00Z', value:String(i+0.25)})))
+          .filter(p=>Date.parse(p.dateTime)>=start && Date.parse(p.dateTime)<=end);
+        return Response.json({value:{timeSeries:[{values:[{value}]}]}});
+      };
+    `;
+    return spawnSync(process.execPath, ['--import','data:text/javascript,'+encodeURIComponent(fixture),script,
+      ...(scheduled?['--scheduled']:[])], {cwd:directory, encoding:'utf8', timeout:15000});
+  }
+  assert.equal(compare(false).status,1,'Manual rebuild fails without comparison pairs');
+  const waiting = compare(true);
+  assert.equal(waiting.status,0,waiting.stderr);
+  assert.match(waiting.stderr,/Waiting for paired quarter-hours/);
+  const index = async () => JSON.parse(await fs.readFile(path.join(comparison,'index.json')));
+  assert.deepEqual((await index()).years.map(row=>row.year),[2026]);
+  await readingsFor(2028, ['00','15','30']);
+  const paired = compare(true);
+  assert.equal(paired.status,0,paired.stderr);
+  assert.deepEqual((await index()).years.map(row=>[row.year,row.stats.pairCount]),[[2026,3],[2028,3]]);
+  const shard = path.join(comparison,'2028.json');
+  const saved = await fs.readFile(shard);
+  for (const limit of [0,1]) {
+    assert.equal(compare(true,limit).status,1,'A partial response cannot discard verified pairs');
+    assert.deepEqual(await fs.readFile(shard),saved);
+  }
   console.log('Municipal comparison filtering, status and cache checks passed');
 } finally {await fs.rm(directory,{recursive:true,force:true});}

@@ -1,8 +1,19 @@
     function wireLayerToggles() {
-      document.querySelector(".layer-list")?.addEventListener("click", event => {
-        if (!isCompactFloodmapperLayout() || event.target.closest("button, a, [role='switch']")) return;
-        event.target.closest(".layer-item")?.querySelector("[role='switch']")?.click();
+      const layerList = document.querySelector(".layer-list");
+      layerList?.addEventListener("click", event => {
+        if (event.target.closest("button, a, input, select, label, [role='switch']")) return;
+        event.target.closest(".layer-item")?.querySelector("[role='switch']:not([aria-disabled='true'])")?.click();
       });
+      // Route custom switches through their click handlers once per key press.
+      // Capture first so independently loaded layers cannot toggle a second time.
+      layerList?.addEventListener("keydown", event => {
+        if (event.key !== "Enter" && event.key !== " ") return;
+        const toggle = event.target.closest("div[role='switch']");
+        if (!toggle || event.defaultPrevented) return;
+        event.preventDefault();
+        event.stopPropagation();
+        if (!event.repeat && toggle.getAttribute("aria-disabled") !== "true") toggle.click();
+      }, true);
       for (const [id, mode] of [["mapClickBuildingBtn", "building"], ["mapClickParcelBtn", "parcel"], ["mapClickDepthBtn", "depth"]]) {
         document.getElementById(id)?.addEventListener("click", () => {
           if (cancelPendingTownAddressLookup()) setTownAddressStatus("");
@@ -10,7 +21,7 @@
           // Start the shared terrain lookup only when the user chooses Depth in Past.
           // A tap reuses this promise. A failed preload can retry at the point.
           if (mode === "depth" && currentDataMode === "observed" &&
-              window.coastalRasterMap && !window.navigator.connection?.saveData) {
+              window.coastalRasterMap && !window.coastalRasterMap.pointTiles && !window.navigator.connection?.saveData) {
             getDepthQueryGrid().catch(() => {});
           }
         });
@@ -20,65 +31,37 @@
         document.getElementById("timelineDock")?.querySelector("#playBtn")?.focus({ preventScroll: true });
       });
       const roadsToggle = document.getElementById("roadsToggle");
-      const toggleRoads = () => {
+      roadsToggle?.addEventListener("click", () => {
         const enabled = roadsToggle.classList.toggle("on");
         roadsToggle.setAttribute("aria-checked", String(enabled));
         updateRoadLayerAppearance({ retry3dRoads: enabled });
-      };
-      roadsToggle?.addEventListener("click", toggleRoads);
-      roadsToggle?.addEventListener("keydown", event => {
-        if (event.key === "Enter" || event.key === " ") {
-          event.preventDefault();
-          toggleRoads();
-        }
       });
       document.getElementById("satelliteToggle")?.addEventListener("click", () => setSatelliteEnabled(true));
       document.getElementById("streetMapBtn")?.addEventListener("click", () => setSatelliteEnabled(false));
       const buildingsToggle = document.getElementById("buildingsToggle");
-      const toggleBuildings = () => {
+      buildingsToggle?.addEventListener("click", () => {
         ++townAddressBuildingChoiceGeneration;
-        const enabled = !buildingsToggle?.classList.contains("on");
+        const enabled = !buildingsToggle.classList.contains("on");
         setBuildingsEnabled(enabled).catch(error => {
           setBuildingsEnabled(false, { rollback: true }).catch(() => {});
           toast(error?.message || "Buildings could not be loaded.");
         });
-      };
-      buildingsToggle?.addEventListener("click", toggleBuildings);
-      buildingsToggle?.addEventListener("keydown", event => {
-        if (event.key === "Enter" || event.key === " ") {
-          event.preventDefault();
-          toggleBuildings();
-        }
       });
       const parcelsToggle = document.getElementById("parcelsToggle");
-      const toggleParcels = () => {
+      parcelsToggle?.addEventListener("click", () => {
         const enabled = !parcelsToggle.classList.contains("on");
         setParcelsEnabled(enabled).catch(err => {
           setParcelsEnabled(false);
           toast(err.message || "Parcels could not be loaded.");
         });
-      };
-      parcelsToggle?.addEventListener("click", toggleParcels);
-      parcelsToggle?.addEventListener("keydown", event => {
-        if (event.key === "Enter" || event.key === " ") {
-          event.preventDefault();
-          toggleParcels();
-        }
       });
       const nsiStructuresToggle = document.getElementById("nsiStructuresToggle");
-      const toggleNsiStructures = () => {
-        const enabled = !nsiStructuresToggle?.classList.contains("on");
+      nsiStructuresToggle?.addEventListener("click", () => {
+        const enabled = !nsiStructuresToggle.classList.contains("on");
         setNsiStructuresEnabled(enabled).catch(error => {
           setNsiStructuresEnabled(false).catch(() => {});
           toast(error?.message || "USACE NSI 2026 structures could not be loaded.");
         });
-      };
-      nsiStructuresToggle?.addEventListener("click", toggleNsiStructures);
-      nsiStructuresToggle?.addEventListener("keydown", event => {
-        if (event.key === "Enter" || event.key === " ") {
-          event.preventDefault();
-          toggleNsiStructures();
-        }
       });
     }
 

@@ -104,9 +104,14 @@ async function checkExtremeViewports(page) {
   await drawer.locator('#forecastDataBtn').tap();
   await drawer.locator('#mobileControlsClose').tap();
 
-  for (const width of [500,568]) {
-    await page.setViewportSize({ width, height: width === 500 ? 250 : 240 });
+  for (const [width,height] of [[320,256],[400,225],[427,267],[480,270],[500,250],[568,240]]) {
+    await page.setViewportSize({ width, height });
     await page.waitForFunction(() => floodFrameState === 'ready' && !pendingTimelineSelection && !requestedTimelineSelection);
+    await page.waitForFunction(w => map.getSize().x === w, width);
+    const actions = await page.locator('.nww-mobile-actions').boundingBox();
+    const credit = await page.locator('#map .leaflet-control-attribution').boundingBox();
+    assert(credit && actions && credit.y >= actions.y + actions.height, 'Credits clear the controls at ' + width);
+    await checkAttributionClearance(page);
     const warning = 'Observed detail could not load. Previous interval shown. Select an interval to retry.';
     await page.evaluate(message => {
       setFloodFrameStatus(message,'error');

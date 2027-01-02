@@ -552,7 +552,7 @@
     const ESRI_API_KEY = window.ESRI_API_KEY || "";
     const ESRI_OSM_VECTOR_TILE_URL = "https://basemaps.arcgis.com/arcgis/rest/services/OpenStreetMap_v2/VectorTileServer";
     const ESRI_WORLD_IMAGERY_URL = "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}";
-    const FALLBACK_BASEMAP_URL = "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}";
+    const FALLBACK_BASEMAP_URL = ESRI_WORLD_IMAGERY_URL;
     const ROAD_LABELS_URL = "https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Transportation/MapServer/tile/{z}/{y}/{x}";
 
     const MONTH_NAMES = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
@@ -598,7 +598,7 @@ function cloneStyleObject(value) {
       return JSON.parse(JSON.stringify(value || {}));
     }
 
-    function styleEsriBuildingBasemap(style) {
+    function styleEsriBuildingBasemap(style, keepRoadSymbols = true) {
       const next = cloneStyleObject(style);
       if (!Array.isArray(next.layers)) return next;
 
@@ -618,22 +618,18 @@ function cloneStyleObject(value) {
         const id = String(layer?.id || "").toLowerCase();
         const sourceLayer = String(layer?.["source-layer"] || "").toLowerCase();
         const joined = `${id} ${sourceLayer}`;
-        const isSymbolTextLayer = layer?.type === "symbol";
-        const isBuildingLayer = /(building|footprint|structure)/.test(joined);
-
-        if (isSymbolTextLayer || /(label|poi|place-name|road-name|road-label|reference-label|admin-label|marine-label|water-label)/.test(joined)) {
-          return {
-            ...layer,
-            layout: {
-              ...(layer.layout || {}),
-              visibility: "none"
-            }
-          };
+        // 3D extracts labels and route shields from this style. In 2D the
+        // separate roads overlay owns the symbols and their sprite sheet.
+        if (layer?.type === "symbol") {
+          return keepRoadSymbols ? { ...layer, layout: { ...layer.layout, visibility: "none" } } : null;
         }
+        if (!layer || layer.layout?.visibility === "none" || /label|poi|place-name|road-name/.test(joined)) return null;
 
-        if (isBuildingLayer) {
+        if (/building|footprint|structure/.test(joined)) {
+          if (layer.type === "line") return null;
           const paint = { ...(layer.paint || {}) };
           if (layer.type === "fill") {
+            delete paint["fill-pattern"];
             paint["fill-color"] = "#d8d2c6";
             paint["fill-opacity"] = 0.98;
             // Esri publishes a fill edge and a separate outline for every
@@ -642,21 +638,30 @@ function cloneStyleObject(value) {
             // Preserve the established beige fill while neutralizing its edge.
             paint["fill-outline-color"] = "#d8d2c6";
           }
-          if (layer.type === "line") {
-            return {
-              ...layer,
-              layout: {
-                ...(layer.layout || {}),
-                visibility: "none"
-              }
-            };
-          }
+          return { ...layer, paint };
+        }
+
+        // Per-tile pattern atlases can exceed the flood grid itself. Keep
+        // marsh, water and restricted-area geometry with flat map colors.
+        // Decorative "/pattern" and foliage layers already have base fills.
+        if (layer.paint?.["fill-pattern"]) {
+          if (id.endsWith("/pattern") || id.startsWith("leaf type/")) return null;
+          const paint = { ...layer.paint };
+          delete paint["fill-pattern"];
+          paint["fill-color"] = id.startsWith("wetland/") ? "#bed8c3"
+            : id.startsWith("water") ? "#acd4df" : "#e4d1c5";
+          return { ...layer, paint };
+        }
+        if (layer.paint?.["line-pattern"]) {
+          const paint = { ...layer.paint };
+          delete paint["line-pattern"];
+          paint["line-color"] = "#a3988c";
           return { ...layer, paint };
         }
 
         return layer;
-      });
-
+      }).filter(Boolean);
+      if (!keepRoadSymbols) delete next.sprite;
       return next;
     }
 
@@ -669,17 +674,9 @@ function cloneStyleObject(value) {
         const sourceLayer = String(layer?.["source-layer"] || "").toLowerCase();
         const isBuildingLayer = /(building|footprint|structure)/.test(`${id} ${sourceLayer}`);
         const isBuildingGeometry = isBuildingLayer && (layer?.type === "fill" || layer?.type === "line");
-        if (!isBuildingGeometry) {
-          return {
-            ...layer,
-            layout: {
-              ...(layer.layout || {}),
-              visibility: "none"
-            }
-          };
-        }
-
+        if (!isBuildingGeometry) return null;
         const paint = { ...(layer.paint || {}) };
+        delete paint[layer.type + "-pattern"];
         if (layer.type === "fill") {
           paint["fill-color"] = "#ddd7cb";
           paint["fill-opacity"] = 0.98;
@@ -690,7 +687,8 @@ function cloneStyleObject(value) {
           paint["line-width"] = 1.05;
         }
         return { ...layer, paint };
-      });
+      }).filter(Boolean);
+      delete next.sprite;
       return next;
     }
 
@@ -706,7 +704,7 @@ function cloneStyleObject(value) {
       const options = {
         pane: paneName,
         preserveDrawingBuffer: true,
-        style: styleEsriBuildingBasemap
+        style: style => styleEsriBuildingBasemap(style, false)
       };
       if (ESRI_API_KEY) options.apikey = ESRI_API_KEY;
 
@@ -733,6 +731,17 @@ function cloneStyleObject(value) {
         const target = this._map, renderer = this._maplibreGL;
         if (!target || !target.hasLayer(this)) return;
         try {
+          // Configure the live renderer before its WebGL context is created.
+          // Export maps own their separate high-resolution capture buffers.
+          if (renderer?.options && target === map) {
+            const compact = FLOOD_COMPOSITE_CACHE_COMPACT;
+            Object.assign(renderer.options, {
+              preserveDrawingBuffer: false,
+              maxTileCacheSize: compact ? 12 : 48,
+              padding: compact ? 0.05 : 0.1,
+              pixelRatio: Math.min(window.devicePixelRatio || 1, compact ? 1.5 : 2)
+            });
+          }
           return attach.call(this);
         } catch (error) {
           if (renderer && target.hasLayer(renderer)) {

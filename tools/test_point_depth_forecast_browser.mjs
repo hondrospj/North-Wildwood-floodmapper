@@ -13,7 +13,7 @@ try {
   await page.setContent(`<main id="app">
     <button type="button" data-location="0">First property</button>
     <button type="button" data-location="1">Second property</button>
-    <div class="leaflet-popup"><a class="leaflet-popup-close-button" aria-label="Close map popup">×</a><section class="building-info-card"><h3>10 Example St</h3>
+    <div class="leaflet-popup"><a class="leaflet-popup-close-button" aria-label="Close map popup">×</a><section class="building-info-card" data-roof-model-id="sample"><h3>10 Example St</h3>
       <button class="point-forecast-action">Visualize flood</button></section></div></main>`);
   await page.addScriptTag({path:fileURLToPath(new URL("../assets/modal-focus.js",import.meta.url))});
   for (const sheet of ["style-053.css", "style-070.css"]) {
@@ -23,6 +23,10 @@ try {
     HTMLMediaElement.prototype.play = () => Promise.reject(new Error("Media disabled in this test"));
     window.AudioContext = window.webkitAudioContext = undefined;
     window.escapeTownAddressHtml = value => value;
+    // A popup from an older cached build may still carry a roof identifier.
+    window.exteriorRequests = 0;
+    window.TOWN_CONFIG = {structures:{get roofSurfaces(){ window.exteriorRequests++; return null; }}};
+    window.NORTH_WILDWOOD_3D = {loadBuildingData(){ window.exteriorRequests++; }};
     document.body.setAttribute("data-shorelysafe-ui", "north-wildwood");
     const start = Date.UTC(2026,11,3,12);
     const properties = [
@@ -63,6 +67,9 @@ try {
   await open();
   const dialog = page.getByRole("dialog",{name:"Visualize flood"});
   await dialog.locator(".point-scene").waitFor();
+  const street = dialog.locator(".point-street");
+  assert.equal(await street.textContent(), "Example St");
+  assert.equal(await dialog.getAttribute("aria-describedby"), await street.getAttribute("id"));
   assert.doesNotMatch(await dialog.textContent(), /10 Example St|39\.001|-74\.801|Mean|Likely/i);
   assert.equal(await dialog.locator("small").count(), 0);
   const closeStyle = selector => page.locator(selector).evaluate(button => {
@@ -92,6 +99,9 @@ try {
     assert.equal(await dialog.locator("input,select,svg text,.point-forecast-plot,.point-peak,.point-durations,.point-stage,[data-view]").count(), 0);
     assert.equal(await scene.locator("canvas, .point-orbit-hint, [data-angle], [tabindex]").count(), 0);
     assert.equal(await scene.getAttribute("tabindex"), null);
+    assert.equal(await page.evaluate(() => exteriorRequests), 0, "Visualize flood never requests a house");
+    assert.equal(await dialog.locator("[data-roof-model-id],.point-house,svg image,svg use:not([href^='#point-'])").count(), 0);
+    assert.doesNotMatch(await scene.getAttribute("aria-label"), /house|building|exterior/i);
     assert.ok(await scene.locator("svg.point-elevation").isVisible());
     assert.equal(await scene.locator(".point-car").count(),1);
     assert.equal(await scene.locator(".point-person").count(),1);
@@ -164,6 +174,54 @@ try {
   await dialog.waitFor({state:"hidden"});
   assert.ok(await forecastAction.evaluate(el => document.activeElement === el));
   await page.getByRole("button",{name:"Second property"}).click();
+  // A mirrored 3D popup uses the same selected address, even on a corner lot.
+  await page.evaluate(()=>{
+    const popup=document.querySelector(".leaflet-popup");
+    popup.className="maplibregl-popup";
+    popup._shorelyForecastPopup=persistentFloodPopup;
+    popup.querySelector("h3").textContent="328 E 24TH AVE #112";
+  });
+  await open();
+  await verifyScene(1);
+  assert.equal(await street.textContent(),"East 24th Avenue");
+  await close();
+  for(const [address,expected] of [
+    ["121-123-125 W 25TH AVE","West 25th Avenue"],
+    ["315.5 E 19TH AVE","East 19th Avenue"],
+    ["CENTRAL AVE","Central Avenue"]
+  ]){
+    await page.locator("#app section h3").evaluate((h,value)=>h.textContent=value,address);
+    await open();
+    await verifyScene(1);
+    assert.equal(await street.textContent(),expected);
+    await close();
+  }
+  await page.evaluate(()=>{
+    const popup=document.querySelector(".maplibregl-popup");
+    popup.className="leaflet-popup";
+    popup.querySelector("h3").textContent="Selected building";
+    window.selectedLocation=persistentFloodPopup.getLatLng;
+    window.beforeGeographicSample=sampleDepthModel;
+    window.sampleDepthModel=()=>({});
+  });
+  for(const [lat,lng,expected] of [
+    [39.002992169,-74.799699446,"10th and New Jersey"],
+    [39.001194358,-74.796597668,/^Near /],
+    [39,-74.78,null]
+  ]){
+    await page.evaluate(point=>{persistentFloodPopup.getLatLng=()=>point;},{lat,lng});
+    await open();
+    await verifyScene(1);
+    if(expected===null)assert.equal(await street.count(),0,"Never invent an offshore address");
+    else if(typeof expected==="string")assert.equal(await street.textContent(),expected);
+    else assert.match(await street.textContent(),expected);
+    await close();
+  }
+  await page.evaluate(()=>{
+    persistentFloodPopup.getLatLng=window.selectedLocation;
+    window.sampleDepthModel=window.beforeGeographicSample;
+    document.querySelector("section h3").textContent=window.selectedLocation().address;
+  });
 
   // The popup owns an unrounded snapshot, even when the label uses inches.
   await forecastAction.evaluate(el=>{
@@ -246,6 +304,9 @@ try {
   });
   await open();
   await page.waitForFunction(()=>!!window.finishSample);
+  assert.equal(await street.textContent(),"St Demetrios Ave","Show the street while loading");
+  await page.locator("#app section h3").evaluate(h=>h.textContent="999 Different Ave");
+  assert.equal(await street.textContent(),"St Demetrios Ave","Keep the clicked selection");
   await close();
   await page.evaluate(()=>{
     window.sampleDepthModel=window.originalSample;
@@ -255,7 +316,9 @@ try {
   await verifyScene(.5);
   await page.evaluate(()=>window.finishSample({}));
   await verifyScene(.5);
+  assert.equal(await street.textContent(),"Different Ave");
   await close();
+  await page.locator("#app section h3").evaluate(h=>h.textContent="312 St Demetrios Ave");
 
   await page.setViewportSize({width:320,height:568});
   // The same fixed comparison is available with reduced motion in Past.
@@ -279,6 +342,7 @@ try {
   assert.equal(await page.evaluate(()=>getPointDepthChartTitle()), "Visualize flood");
   await popupAction.click();
   await verifyScene(1.2);
+  assert.equal(await street.textContent(),"St Demetrios Ave");
   assert.equal(await reading.textContent(),"1.20 ft");
   assert.equal(await stamp.textContent(),"Dec 3, 2026, 7:15 AM EST");
   const [stampBox, closeBox] = await Promise.all([stamp.boundingBox(),dialog.getByRole("button").boundingBox()]);

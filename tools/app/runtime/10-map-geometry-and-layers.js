@@ -651,15 +651,45 @@ function normalizeBoundaryRingsFromArcGIS(rings, sourceWkid = 3857) {
       updateColorBasemapClip();
     }
 
-    function fitInitialFloodView(bounds, startupBounds = null) {
+    function fitInitialFloodView(bounds) {
       if (mapHasFit || !bounds) return;
-      map.fitBounds(bounds, { padding: [16, 16], animate: startupBounds ? false : undefined });
-      if (isCompactFloodmapperLayout()) {
-        // Keep the previous phone zoom, which was relative to the provisional viewport.
-        const zoom = startupBounds ? map.getBoundsZoom(startupBounds, false, L.point(40, 40)) : map.getZoom();
-        map.setZoom(Math.min(zoom + 1, map.getMaxZoom()), { animate: false });
-      }
       mapHasFit = true;
+      let center, zoom;
+      const fit = () => {
+        const compact = isCompactFloodmapperLayout();
+        const size = map.getSize();
+        // Fit the boundary inside the usable map, clear of both sidebars,
+        // the title and time readout. Short laptops dock the readout inline.
+        const split = compact && getComputedStyle(document.body).getPropertyValue("--nww-side-reading").trim() === "1";
+        const creditsBelow = split && size.x < 500 && size.y <= 300;
+        const landscape = size.x >= 500 && size.y <= 560 && size.x > size.y;
+        const top = compact ? (landscape ? 16 : 70) : (size.x <= 1180 ? 104 : 90);
+        const bottom = compact ? Math.min(landscape ? 166 : 254, Math.max(16, size.y - top - 80))
+          : (size.y <= 760 ? 140 : 196);
+        // On the narrowest desktop layouts the zoom stack extends into
+        // the space normally occupied by the north-east shoreline.
+        const right = compact ? 16 : (size.x < 1024 ? 388 : 308);
+        // At high page zoom the title and time share one side, with tools
+        // and map credits on the other. Use the space between both columns.
+        map.fitBounds(bounds, {
+          paddingTopLeft: split ? [Math.min(188, size.x / 2 - 49), creditsBelow ? 2 : 10] : [compact ? 16 : 328, top],
+          paddingBottomRight: split ? [Math.min(220, size.x / 2 - 12), creditsBelow ? size.y - 76 : 134] : [right, bottom],
+          animate: false
+        });
+        center = map.getCenter();
+        zoom = map.getZoom();
+      };
+      const refit = () => {
+        // Rotation may round the old center by a pixel. Respect an intentional
+        // pan, search, or zoom and relinquish the camera once it has moved.
+        if (map.getZoom() !== zoom || map.project(center).distanceTo(map.project(map.getCenter())) > 1.5) {
+          map.off("resize", refit);
+          return;
+        }
+        fit();
+      };
+      fit();
+      map.on("resize", refit);
     }
 
     // A 41% spread doubles the displayed scale. Use the same response for
@@ -882,9 +912,11 @@ function normalizeBoundaryRingsFromArcGIS(rings, sourceWkid = 3857) {
         zoomControl: false,
         minZoom: 11,
         maxZoom: 22,
-        zoomSnap: 1,
+        zoomSnap: 0.25,
         zoomDelta: 1,
-        preferCanvas: true
+        // Keep the two simple municipal paths in SVG. Dense property,
+        // structure and road layers already opt into their own canvases.
+        preferCanvas: false
       });
 
       installFloodMapZoom(map);
@@ -962,7 +994,7 @@ function normalizeBoundaryRingsFromArcGIS(rings, sourceWkid = 3857) {
       updateColorBasemapClip();
 
       const previewBounds = getBoundaryDrivenOverlayBounds(false);
-      if (municipalBoundaryRings.length) fitInitialFloodView(getBoundaryDrivenOverlayBounds(), previewBounds);
+      if (municipalBoundaryRings.length) fitInitialFloodView(getBoundaryDrivenOverlayBounds());
       else map.fitBounds(previewBounds, { padding: [20, 20], animate: false });
       basemapColorLayer.addTo(map);
       document.body.dataset.mapInitialized = "true";

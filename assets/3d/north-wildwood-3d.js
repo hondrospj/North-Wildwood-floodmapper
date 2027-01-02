@@ -1903,7 +1903,7 @@
     return '<div class="nsi-structure-popup building-info-card">' +
       '<span class="house-alert-kicker">Building</span>' +
       '<h3>' + address + '</h3>' +
-      buildPointDepthChartActionHtml("", p.roofModelId || p.footprintId) +
+      buildPointDepthChartActionHtml() +
       '</div>';
   }
 
@@ -2245,8 +2245,7 @@
             // A shared parcel carries flood facts for only its associated NSI
             // structure. Keep the clicked building's own facts on other roofs.
             if (footprintId && String(selectedBuilding.parcel?.properties?.nsi2026FootprintId) === String(footprintId)) {
-              openParcelFloodPrompt(selectedBuilding.parcel, L.latLng(selectedBuilding.point[1], selectedBuilding.point[0]),
-                selectedBuilding.feature.properties.roofModelId || footprintId);
+              openParcelFloodPrompt(selectedBuilding.parcel, L.latLng(selectedBuilding.point[1], selectedBuilding.point[0]));
               return;
             }
           } catch (_) {}
@@ -2397,12 +2396,11 @@
     function current() { return glMapInitialization === initialization && !initialization.cancelled; }
     function requireCurrent() { if (!current()) throw new Error("The 3D initialization was superseded."); }
     var startup = (async function () {
-      await loadMapLibreRuntime();
+      var resources = await Promise.all([loadMapLibreRuntime(), load3dStyle()]);
       requireCurrent();
       var container = document.getElementById("map3d");
       if (!container) throw new Error("The 3D map container is unavailable.");
-      var style = await load3dStyle();
-      requireCurrent();
+      var style = resources[1];
       var leafletCenter = map && map.getCenter ? map.getCenter() : { lng: TOWN_CONFIG.map.center.lon, lat: TOWN_CONFIG.map.center.lat };
       var leafletZoom = map && map.getZoom ? map.getZoom() : 13;
       var mobileRenderer = window.matchMedia("(pointer: coarse), (max-width: 900px)").matches;
@@ -2453,6 +2451,8 @@
       glMap.on("pitch", syncFloodPresentationMode);
       glMap.on("zoom", syncFloodPresentationMode);
       glMap.on("moveend", syncPersistentNavControl);
+      // Begin the single shared request while zooming toward street level.
+      glMap.on("zoom", function () { checkRoofDetail(); });
       glMap.on("moveend", function () { checkRoofDetail(); });
       syncPersistentNavControl();
       glMap.on("error", function (event) {
@@ -2752,6 +2752,8 @@
       glMap.jumpTo(camera);
       if (desired3dMode) enableDefaultBuildings3d();
       syncFloodPresentationMode();
+      // jumpTo can fire moveend synchronously, before Buildings turns on.
+      if (desired3dMode) checkRoofDetail();
       if (modeTransitionTimer) window.clearTimeout(modeTransitionTimer);
       modeTransitionTimer = window.setTimeout(finishModeTransition, 120);
       requestAnimationFrame(function () {
@@ -2806,6 +2808,16 @@
       desired3dMode = true;
       setModeBusy(true);
       syncPersistentNavControl();
+      // Start required footprints alongside the renderer. Only prepare the
+      // optional detailed mesh on explicit 3D entry at neighborhood zoom.
+      var config = TOWN_CONFIG?.structures?.roofSurfaces;
+      var buildings = loadBuildingData();
+      buildings.catch(function () {}); // syncBuildings3d handles errors and retries.
+      if (config && buildingVisibilityPreference !== false && map.getZoom() >= FLOOD_DEPTH_DETAIL_MIN_ZOOM - 1) {
+        import(new URL(config.module, APP_BASE).href)
+          .then(function (renderer) { return renderer.prepare(config, buildings); })
+          .catch(function () {}); // attachRoofSurfaces retains the height fallback.
+      }
       var nextMap = await ensure3dMap();
       if (nextMap) {
         transitionMode(true, Number.isFinite(pendingBearing) ? pendingBearing : nextMap.getBearing());

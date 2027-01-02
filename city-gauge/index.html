@@ -134,7 +134,7 @@
     function timeLabel(timestamp){const [h,m,s]=timestamp.slice(11).split(":"),n=Number(h);return `${n%12||12}:${m}:${s} ${n>=12?"PM":"AM"}`}
     const epoch = globalThis.NorthWildwoodTime.municipalEpoch;
     function usable(v){return Number.isFinite(v)&&v>-20&&v<20}
-    function years(start,end){const a=Number(start.slice(0,4)),b=Number(end.slice(0,4));return Array.from({length:b-a+1},(_,i)=>a+i)}
+    function years(start,end){const a=Number(start.slice(0,4)),b=Number(end.slice(0,4));return state.index.years.map(row=>row.year).filter(year=>Number.isInteger(year)&&year>=a&&year<=b).sort((x,y)=>x-y)}
     function rangeLabel(a,b){return a===b?dateLabel(a+" 12:00:00"):dateLabel(a+" 12:00:00")+" – "+dateLabel(b+" 12:00:00")}
     function floodClass(value){return value>=FLOOD.major?{name:"Major",className:"major"}:value>=FLOOD.moderate?{name:"Moderate",className:"moderate"}:value>=FLOOD.minor?{name:"Minor",className:"minor"}:{name:"Below minor",className:""}}
     function lowerBound(points,time){let low=0,high=points.length;while(low<high){const mid=(low+high)>>1;if(points[mid].time<time)low=mid+1;else high=mid}return low}
@@ -150,7 +150,7 @@
     function getShard(year) {
       return cachedYear(state.cache,year,async()=>{
         const data=await fetchCityArchive("./data/"+year+".json",year);
-        if(!Array.isArray(data?.readings))throw new Error("Invalid city archive for "+year);
+        if(data?.year!==year||!Array.isArray(data.readings))throw new Error("Invalid city archive for "+year);
         return data;
       });
     }
@@ -163,7 +163,7 @@
     function getComparisonShard(year) {
       return cachedYear(state.comparisonCache,year,async()=>{
         const data=await fetchComparison("./comparison/"+year+".json");
-        if(!Array.isArray(data?.points))throw new Error("Invalid comparison data for "+year);
+        if(data?.year!==year||!Array.isArray(data.points))throw new Error("Invalid comparison data for "+year);
         return data;
       });
     }
@@ -345,7 +345,7 @@
       if(state.index)return Promise.resolve(state.index);
       state.indexError=null;$("loading").hidden=false;showError("");
       state.indexPromise=(async()=>{
-        try{state.index=await fetchCityArchive("./data/index.json");const first=state.index.coverage.firstTimestamp.slice(0,10),last=state.index.coverage.lastTimestamp.slice(0,10),firstYear=Number(first.slice(0,4)),lastYear=Number(last.slice(0,4));$("start").min=$("end").min=first;$("start").max=$("end").max=last;$("end").value=last;const initialStart=shiftDate(last,-6);$("start").value=initialStart<first?first:initialStart;$("month-jump").min=first.slice(0,7);$("month-jump").max=last.slice(0,7);$("month-jump").value=last.slice(0,7);$("year-jump").innerHTML='<option value="">Choose…</option>'+Array.from({length:lastYear-firstYear+1},(_,index)=>{const year=firstYear+index;return `<option value="${year}">${year}</option>`}).join("");$("total").textContent=state.index.coverage.recordCount.toLocaleString();$("span").textContent=firstYear+"–"+lastYear;$("coverage").textContent=dateLabel(state.index.coverage.firstTimestamp)+" through "+dateLabel(state.index.coverage.lastTimestamp);$("refreshed").textContent=dateLabel(state.index.generatedAt.slice(0,10)+" 12:00:00");renderAnnual();renderComparison();void loadComparisonIndex();await loadRange();return state.index}
+        try{state.index=await fetchCityArchive("./data/index.json");const first=state.index.coverage.firstTimestamp.slice(0,10),last=state.index.coverage.lastTimestamp.slice(0,10),firstYear=Number(first.slice(0,4)),lastYear=Number(last.slice(0,4));$("start").min=$("end").min=first;$("start").max=$("end").max=last;$("end").value=last;const initialStart=shiftDate(last,-6);$("start").value=initialStart<first?first:initialStart;$("month-jump").min=first.slice(0,7);$("month-jump").max=last.slice(0,7);$("month-jump").value=last.slice(0,7);$("year-jump").innerHTML='<option value="">Choose…</option>'+years(first,last).map(year=>{return `<option value="${year}">${year}</option>`}).join("");$("total").textContent=state.index.coverage.recordCount.toLocaleString();$("span").textContent=firstYear+"–"+lastYear;$("coverage").textContent=dateLabel(state.index.coverage.firstTimestamp)+" through "+dateLabel(state.index.coverage.lastTimestamp);$("refreshed").textContent=dateLabel(state.index.generatedAt.slice(0,10)+" 12:00:00");renderAnnual();renderComparison();void loadComparisonIndex();await loadRange();return state.index}
         catch(error){state.index=null;state.indexError=error.message||"The city archive could not load.";$("loading").hidden=true;$("load").disabled=false;showError(state.indexError);return null}
         finally{state.indexPromise=null}
       })();

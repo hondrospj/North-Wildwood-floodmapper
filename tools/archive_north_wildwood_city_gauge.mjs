@@ -6,6 +6,7 @@ const endpoint = "http://173.15.136.30/datawise/DashBoards/getSingleSensorData.p
 const outputDir = path.resolve("city-gauge/data");
 const currentYear = new Date().getUTCFullYear();
 const years = Array.from({ length: currentYear - 2017 + 1 }, (_, index) => 2017 + index);
+const scheduled = process.argv.includes("--scheduled");
 const gapMs = 30 * 60 * 1000;
 const eventSeparationMs = 6 * 60 * 60 * 1000;
 const isolatedSpikeThresholdFt = 3;
@@ -181,6 +182,10 @@ function buildAnnualFlooding(archives) {
   };
 }
 
+// Datawise returns this metadata-only envelope before its first observation
+// of the year. Its UTC offset attribute is spelled "offet" on the wire.
+const emptySensor = /^\s*<markers>\s*<marker offet="(?:-18000|-14400)"\s*\/>\s*<marker name="North Wildwood Tide"\s*\/>\s*<marker units="ft"\s*\/>\s*<\/markers>\s*$/;
+
 async function fetchYear(year) {
   const url = new URL(endpoint);
   url.searchParams.set("sid", "1005");
@@ -188,13 +193,28 @@ async function fetchYear(year) {
   url.searchParams.set("end", `01/01/${year + 1} 00:00:00`);
   const response = await fetch(url, { signal: AbortSignal.timeout(240_000) });
   if (!response.ok) throw new Error(`${year}: HTTP ${response.status}`);
-  const readings = parseReadings(await response.text(), year);
+  const xml = await response.text();
+  // An unexpected sensor or unit must never be relabelled as local feet.
+  for (const [, field, value] of xml.matchAll(/<marker\s+(name|units)="([^"]*)"/g)) {
+    if (value !== (field === "name" ? "North Wildwood Tide" : "ft")) {
+      throw new Error(`${year}: unexpected municipal gauge ${field}`);
+    }
+  }
+  const readings = parseReadings(xml, year);
   const usable = readings.filter(([, value]) => isUsableValue(value));
-  if (!usable.length) throw new Error(`${year}: municipal gauge returned no usable readings`);
   const previous = await fs.readFile(path.join(outputDir, `${year}.json`), "utf8").then(JSON.parse, error => {
     if (error.code !== "ENOENT") throw error;
     return null;
   });
+  if (!usable.length) {
+    if (scheduled && !previous && emptySensor.test(xml)) {
+      const index = JSON.parse(await fs.readFile(path.join(outputDir, "index.json"), "utf8"));
+      // The station can be offline across multiple Jan 1 boundaries. Never
+      // drop an indexed year, even when its local file is also missing.
+      if (index.years.some(row => row.year < year) && !index.years.some(row => row.year === year)) return null;
+    }
+    throw new Error(`${year}: municipal gauge returned no usable readings`);
+  }
   if (previous?.usableRecordCount > 0) {
     const incomingDays = new Set(usable.map(([stamp]) => stamp.slice(0, 10)));
     const missingDay = Array.isArray(previous.readings)
@@ -202,6 +222,17 @@ async function fetchYear(year) {
       : [previous.firstTimestamp, previous.lastTimestamp].some(stamp => stamp && !incomingDays.has(stamp.slice(0, 10)));
     if (missingDay) {
       throw new Error(`${year}: municipal gauge response would erase previously archived days`);
+    }
+    // Preserve within-day observations, including repeated fall-back times.
+    // A correction at the same timestamp can still revise the level.
+    if (Array.isArray(previous.readings)) {
+      const counts = new Map();
+      for (const [stamp] of usable) counts.set(stamp, (counts.get(stamp) ?? 0) + 1);
+      for (const [stamp, value] of previous.readings) {
+        if (!isUsableValue(value)) continue;
+        if (!counts.get(stamp)) throw new Error(`${year}: municipal gauge response would erase an archived reading at ${stamp}`);
+        counts.set(stamp, counts.get(stamp) - 1);
+      }
     }
   }
   let duplicateTimestampRows = 0;
@@ -251,15 +282,28 @@ await fs.mkdir(outputDir, { recursive: true });
 const payloads = [];
 let nextIndex = 0;
 
-async function worker() {
-  while (nextIndex < years.length) {
-    payloads.push(await fetchYear(years[nextIndex++]));
+async function worker(pendingYears) {
+  while (nextIndex < pendingYears.length) {
+    const year = pendingYears[nextIndex++];
+    const payload = await fetchYear(year);
+    if (payload) payloads.push(payload);
+    else console.warn(`::warning::No observations for unarchived municipal year ${year}. Leaving a gap.`);
   }
 }
 
 if (process.argv.includes("--from-existing")) {
-  for (const year of years) {
+  // An offline rebuild can run before the first January report, or after a
+  // full-year gap. Never silently remove a year already listed in the index.
+  const files = new Set(await fs.readdir(outputDir));
+  const available = years.filter(year => files.has(`${year}.json`));
+  if (!available.length) throw new Error("No saved municipal observations");
+  if (files.has("index.json")) {
+    const index = JSON.parse(await fs.readFile(path.join(outputDir, "index.json"), "utf8"));
+    if (index.years.some(row => !available.includes(row.year))) throw new Error("Missing indexed municipal year");
+  }
+  for (const year of available) {
     const payload = JSON.parse(await fs.readFile(path.join(outputDir, `${year}.json`), "utf8"));
+    if (payload.year !== year) throw new Error(`${year}: wrong municipal year file`);
     payload.sensor = {
       ...payload.sensor,
       datum: "MLLW",
@@ -273,7 +317,23 @@ if (process.argv.includes("--from-existing")) {
     payloads.push(payload);
   }
 } else {
-  await Promise.all([worker(), worker()]);
+  const pendingYears = years.slice();
+  if (scheduled) {
+    // Probe the new year before transferring the historical record. Both the
+    // archive and comparison consume complete sets of years, never empty files.
+    const localYear = Number(new Intl.DateTimeFormat("en-US", {
+      timeZone: "America/New_York", year: "numeric"
+    }).format(new Date()));
+    const latest = localYear === currentYear ? await fetchYear(currentYear) : null;
+    if (!latest) {
+      console.warn(`::warning::No municipal readings yet for ${currentYear}. Keeping the existing city archive and continuing the Stone Harbor update.`);
+      if (process.env.GITHUB_OUTPUT) await fs.appendFile(process.env.GITHUB_OUTPUT, "deferred=true\n");
+      process.exit(0);
+    }
+    payloads.push(latest);
+    pendingYears.pop();
+  }
+  await Promise.all([worker(pendingYears), worker(pendingYears)]);
   // Finish validating every year before replacing the saved archive.
   for (const payload of payloads) {
     await fs.writeFile(path.join(outputDir, `${payload.year}.json`), `${JSON.stringify(payload)}\n`);

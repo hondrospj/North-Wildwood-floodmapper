@@ -329,41 +329,36 @@
       }
     }
 
-    function buildPointDepthChartActionHtml(reading = "", roofModelId = "") {
+    function buildPointDepthChartActionHtml(reading = "") {
       if (typeof getPointDepthChartTitle !== "function") return "";
       const label = escapeTownAddressHtml(getPointDepthChartTitle());
-      const roof = roofModelId ? ' data-roof-model-id="' + escapeTownAddressHtml(roofModelId) + '"' : "";
       // One focus target lets the numeric reading and the action open the same point.
       return '<button class="point-forecast-action' + (reading ? ' point-visualize-entry' : '') +
-        '" type="button" aria-haspopup="dialog" data-focus-restore-key="point-forecast"' + roof + '>' + reading +
+        '" type="button" aria-haspopup="dialog" data-focus-restore-key="point-forecast">' + reading +
         '<span class="point-forecast-label">' + label + ' <span aria-hidden="true">→</span></span></button>';
     }
 
-    function buildHouseAlertPopup(feature, selectedRoofId) {
+    function buildHouseAlertPopup(feature) {
       const p = feature?.properties || {};
-      // Direct hits carry the actual rendered footprint, including vector-only roofs.
-      // An address or lot alone can only identify a single associated structure.
-      const roofModelId = selectedRoofId || p.roofModelId ||
-        (p.nsi2026StructureCount === 1 ? p.nsi2026FootprintId : "");
       const address = escapeTownAddressHtml(p.address || `Selected ${TOWN_CONFIG.site.name} parcel`);
       const focusRestoreKey = p.parcelId == null ? "" : ` data-focus-restore-key="${escapeTownAddressHtml("parcel-profile:" + p.parcelId)}"`;
       return '<div class="house-alert-popup building-info-card">' +
         '<span class="house-alert-kicker">Building</span>' +
         '<h3>' + address + '</h3>' +
-        buildPointDepthChartActionHtml("", roofModelId) +
+        buildPointDepthChartActionHtml() +
         '<button class="house-alert-cta" type="button"' + focusRestoreKey + '>See Flood History &amp; Projections</button>' +
         '</div>';
     }
 
-    function openParcelFloodPrompt(feature, latlng, selectedRoofId) {
+    function openParcelFloodPrompt(feature, latlng) {
       selectedParcelFeature = feature;
       const p = feature?.properties || {};
       const popupLatLng = latlng || L.latLng(
         Number(p.centroidLat || p.analysisLat),
         Number(p.centroidLon || p.analysisLon)
       );
-      const popup = openPersistentFloodPopup(popupLatLng, buildHouseAlertPopup(feature, selectedRoofId), 460);
-      persistentDepthQueryContext = { popup, kind: "building", feature, selectedRoofId };
+      const popup = openPersistentFloodPopup(popupLatLng, buildHouseAlertPopup(feature), 460);
+      persistentDepthQueryContext = { popup, kind: "building", feature };
       return popup;
     }
 

@@ -7809,7 +7809,6 @@ html body #mapTitleBadge #mapTitleLogo{
     --nww-pill-outline:rgba(191,219,254,.22);
     --nww-close-surface:#1b2739;
     --nww-close-hover:#263850;
-    --nww-close-ink:#eaf0ff;
   }
 
   @layer north-wildwood-control-layout {
@@ -7817,63 +7816,175 @@ html body #mapTitleBadge #mapTitleLogo{
       font-family:var(--nww-ui-font-family) !important;
       --nww-close-size:36px;
       --nww-help-size:28px;
+      --nww-icon-ink:#eef5ff;
+      --nww-icon-line:#506581;
     }
     :root.county-compact { --nww-close-size:44px; --nww-help-size:44px; }
-    @media (max-height:800px) and (not (any-pointer:coarse)) {
-      :root:not(.county-compact) { --nww-help-size:20px; }
-    }
     @media (any-pointer:coarse) {
       :root { --nww-close-size:44px; --nww-help-size:44px; }
     }
-    :is(.centered-close-control,.leaflet-popup-close-button,.maplibregl-popup-close-button):not([hidden]) {
-      width:var(--nww-close-size) !important;
-      min-width:var(--nww-close-size) !important;
-      max-width:var(--nww-close-size) !important;
-      height:var(--nww-close-size) !important;
-      min-height:var(--nww-close-size) !important;
-      max-height:var(--nww-close-size) !important;
-      flex:0 0 var(--nww-close-size) !important;
-      border-radius:8px !important;
+    /* The shape is fixed in CSS pixels. Only the button target grows for touch. */
+    :is(.help-btn,.property-help > summary) {
+      --nww-target:var(--nww-help-size);
+      list-style:none !important;
+      color:var(--nww-icon-ink) !important;
+    }
+    .property-help > summary::-webkit-details-marker { display:none; }
+    :is(.centered-close-control,.leaflet-popup-close-button,.maplibregl-popup-close-button) {
+      --nww-target:var(--nww-close-size);
+      /* Establish the containing block without moving positioned popup controls. */
+      contain:layout !important;
+      color:transparent !important;
+      font-size:0 !important;
+      text-shadow:none !important;
+      text-indent:0 !important;
+    }
+    :is(.help-btn,.property-help > summary,.centered-close-control,.leaflet-popup-close-button,.maplibregl-popup-close-button):not([hidden]) {
+      box-sizing:border-box !important;
+      display:grid !important;
+      place-items:center !important;
+      place-content:center !important;
+      flex:0 0 var(--nww-target) !important;
+      width:var(--nww-target) !important;
+      height:var(--nww-target) !important;
+      min-width:var(--nww-target) !important;
+      min-height:var(--nww-target) !important;
+      max-width:var(--nww-target) !important;
+      max-height:var(--nww-target) !important;
+      padding:0 !important;
+      line-height:1 !important;
+      border:1px solid var(--nww-icon-line) !important;
+      border-radius:50% !important;
+      background:var(--nww-close-surface) !important;
+      box-shadow:none !important;
+      cursor:pointer;
     }
     body:not(.mobile-controls-open) #mobileControlsClose { display:none !important; }
-    :is(.help-btn,.property-help > summary) {
-      box-sizing:border-box !important;
-      width:var(--nww-help-size) !important;
-      min-width:var(--nww-help-size) !important;
-      max-width:var(--nww-help-size) !important;
-      height:var(--nww-help-size) !important;
-      min-height:var(--nww-help-size) !important;
-      max-height:var(--nww-help-size) !important;
-      flex:0 0 var(--nww-help-size) !important;
-      padding:0 !important;
-      font-size:16px !important;
-      font-weight:750 !important;
-      line-height:1 !important;
-      letter-spacing:0 !important;
+    @media (hover:hover) {
+      :is(.help-btn,.property-help > summary,.centered-close-control,.leaflet-popup-close-button,.maplibregl-popup-close-button):not([hidden]):hover {
+        background:var(--nww-close-hover) !important;
+        border-color:#94bde9 !important;
+      }
     }
-
-    /* Inter 4.1, 750 weight. Use its outline so system font rasterization cannot resize the mark. */
+    /* One Inter outline for panel, calendar, property and tour help. */
     .help-glyph {
-      display:inline-block;
-      width:.486em;
-      height:.747em;
+      display:block !important;
+      width:8.5px !important;
+      height:13px !important;
       flex:none;
-      background:currentColor;
+      margin:0 !important;
+      background:var(--nww-icon-ink) !important;
       forced-color-adjust:none;
       mask:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 6.49 10%22%3E%3Cpath d=%22M2.05 6.86V6.69Q2.05 5.87 2.19 5.39Q2.33 4.92 2.6 4.64Q2.87 4.36 3.26 4.11Q3.7 3.83 4.01 3.51Q4.31 3.18 4.31 2.73Q4.31 2.41 4.16 2.18Q4.01 1.95 3.76 1.82Q3.51 1.69 3.2 1.69Q2.9 1.69 2.63 1.82Q2.36 1.95 2.2 2.21Q2.03 2.46 2.01 2.83H0Q0.01 1.86 0.45 1.24Q0.89 0.61 1.61 0.31Q2.34 0 3.21 0Q4.17 0 4.91 0.31Q5.64 0.62 6.06 1.21Q6.49 1.8 6.49 2.64Q6.49 3.48 6.08 4.04Q5.68 4.59 5 4.99Q4.63 5.21 4.39 5.43Q4.15 5.66 4.03 5.95Q3.91 6.24 3.91 6.69V6.86ZM2.99 10Q2.45 10 2.11 9.68Q1.77 9.36 1.77 8.85Q1.77 8.33 2.11 8.01Q2.45 7.69 2.99 7.69Q3.53 7.69 3.87 8.01Q4.2 8.33 4.2 8.85Q4.2 9.36 3.87 9.68Q3.53 10 2.99 10Z%22/%3E%3C/svg%3E") center / contain no-repeat;
     }
+    :is(.leaflet-popup-close-button,.maplibregl-popup-close-button) > span {display:none !important}
+    :is(.centered-close-control,.leaflet-popup-close-button,.maplibregl-popup-close-button)::before,
+    :is(.centered-close-control,.leaflet-popup-close-button,.maplibregl-popup-close-button)::after {
+      content:"" !important;
+      display:block !important;
+      position:absolute !important;
+      inset:50% auto auto 50% !important;
+      margin:0 !important;
+      width:16px !important;
+      height:2px !important;
+      border:none !important;
+      border-radius:2px !important;
+      background:var(--nww-icon-ink) !important;
+      box-shadow:none !important;
+      transform:translate(-50%,-50%) rotate(45deg) !important;
+      transform-origin:center !important;
+      pointer-events:none !important;
+      forced-color-adjust:none;
+    }
+    :is(.centered-close-control,.leaflet-popup-close-button,.maplibregl-popup-close-button)::after {
+      transform:translate(-50%,-50%) rotate(-45deg) !important;
+    }
+    @media (forced-colors:active) {
+      :root { --nww-icon-ink:ButtonText; --nww-icon-line:ButtonText; }
+    }
 
-    #observedCalendarHelpBtn {
-      min-width:var(--nww-help-size) !important;
-      min-height:var(--nww-help-size) !important;
-      font-size:14px !important;
+    /* Keep the opacity track visible on dark panels, including WebKit,
+       which can ignore accent-color. Preserve the system high-contrast track. */
+    @media (forced-colors:none) {
+      #opacitySlider {
+        --knob:16px;
+        appearance:none;
+        height:24px;
+        background:linear-gradient(to right,#68acff var(--opacity-fill,75%),#627690 0) center/100% 5px no-repeat;
+        cursor:pointer;
+      }
+      :root.county-compact #opacitySlider { --knob:22px; height:44px; }
+      #opacitySlider::-webkit-slider-thumb {
+        appearance:none;
+        width:var(--knob);
+        height:var(--knob);
+        border:2px solid #fff;
+        border-radius:50%;
+        background:#2563eb;
+      }
+      #opacitySlider::-moz-range-thumb {
+        box-sizing:border-box;
+        width:var(--knob);
+        height:var(--knob);
+        border:2px solid #fff;
+        border-radius:50%;
+        background:#2563eb;
+      }
     }
-    @media (max-height:800px) and (not (any-pointer:coarse)) {
-      :root:not(.county-compact) #observedCalendarHelpBtn { font-size:11px !important; }
+    /* Indicate keyboard focus on the movable handle, never the entire track.
+       Keep engine-specific thumb selectors in separate rules. */
+    :is(#timelineDock #hourSlider,#opacitySlider):focus {
+      outline:none !important;
+      box-shadow:none !important;
     }
-    @media (any-pointer:coarse) {
-      #observedCalendarHelpBtn { font-size:16px !important; }
+    :is(#timelineDock #hourSlider,#opacitySlider):focus-visible {
+      --nww-thumb-ring:2px solid #f8fafc;
     }
+    :is(#timelineDock #hourSlider,#opacitySlider):focus-visible::-webkit-slider-thumb {
+      outline:var(--nww-thumb-ring) !important;
+      outline-offset:2px !important;
+      box-shadow:0 0 0 2px #0c1729 !important;
+    }
+    :is(#timelineDock #hourSlider,#opacitySlider):focus-visible::-moz-range-thumb {
+      outline:var(--nww-thumb-ring) !important;
+      outline-offset:2px !important;
+      box-shadow:0 0 0 2px #0c1729 !important;
+    }
+    @media (forced-colors:active) {
+      :is(#timelineDock #hourSlider,#opacitySlider):focus-visible { --nww-thumb-ring:2px solid Highlight; }
+    }
+
+    /* The published coastal view lists seven switches directly. On a short
+       laptop, pair the short labels and give the road-depth rule its own row. */
+    @media (max-height:740px) {
+      body[data-sidebar-density="tight"] #rightRail .layer-list:has(> .layer-item) {
+        display:grid !important;
+        grid-template-columns:repeat(2,minmax(0,1fr)) !important;
+        column-gap:10px !important;
+        align-items:stretch !important;
+      }
+      body[data-sidebar-density="tight"] #rightRail .layer-list > .layer-item {
+        grid-column:auto !important;
+        min-height:26px !important;
+        padding-block:0 !important;
+        min-width:0 !important;
+      }
+      body[data-sidebar-density="tight"] #rightRail .layer-list > .layer-item:has(#roadImpactsToggle) {
+        grid-column:1 / -1 !important;
+      }
+      body[data-sidebar-density="tight"] #rightRail .layer-list > .layer-item:nth-last-child(2) {
+        border-bottom:0 !important;
+      }
+      body[data-sidebar-density="tight"] #rightRail .layer-list > .layer-item .layer-name {
+        white-space:normal !important;
+        line-height:1.1 !important;
+      }
+    }
+    .layer-item:has([role="switch"]:not([aria-disabled="true"])) { cursor:pointer; }
+    @media (hover:hover) {
+      .layer-item:hover .layer-name { color:#93c5fd !important; }
+    }
+
     .nww-calendar-heading-actions {
       display:flex;
       align-items:center;
@@ -7921,11 +8032,43 @@ html body #mapTitleBadge #mapTitleLogo{
     #timelineDock #timelineDayTabs .timeline-day {
       white-space:nowrap !important;
     }
-    /* Let partial days keep their proportional width on the shared desktop time axis. */
-    #timelineDock:not([data-nww-centered-slider]) #timelineDayTabs .timeline-day { min-width:66px !important; }
-    #timelineDock:not([data-nww-centered-slider]) #timelineDayTabs .timeline-day.gauge-inoperable { min-width:132px !important; }
+    /* Fit complete dates between the transport and key. Snap swipes to a
+       whole day. Desktop bands retain their proportional time axis. */
+    :root.county-compact #timelineDayTabs {
+      container:nww-days / inline-size;
+      scroll-snap-type:x mandatory;
+      overscroll-behavior-x:contain;
+      --day-gap:5px;
+      gap:var(--day-gap) !important;
+    }
+    :root.county-compact #timelineDayTabs .timeline-day {
+      min-width:calc((100% + var(--day-gap)) / var(--days-visible,1) - var(--day-gap)) !important;
+      scroll-snap-align:start;
+    }
+    :root.county-compact #timelineDayTabs .timeline-day.gauge-inoperable {
+      white-space:normal !important;
+      font-size:12px !important;
+      line-height:1.15 !important;
+    }
+    @container nww-days (min-width:141px) { .timeline-day { --days-visible:2; } }
+    @container nww-days (min-width:214px) { .timeline-day { --days-visible:3; } }
+    @container nww-days (min-width:287px) { .timeline-day { --days-visible:4; } }
+    @container nww-days (min-width:360px) { .timeline-day { --days-visible:5; } }
+    @container nww-days (min-width:433px) { .timeline-day { --days-visible:6; } }
+    @container nww-days (min-width:506px) { .timeline-day { --days-visible:7; } }
 
     /* Anchor short edge labels inward without widening their time bands. */
+    #timelineDock[data-nww-centered-slider] #timelineDayTabs {
+      container-type:inline-size;
+    }
+    /* A partial date can be less than one hour wide. Reserve space for
+       its text in the adjacent day, keeping the slider and bands aligned. */
+    #timelineDock[data-nww-centered-slider] .timeline-day:nth-child(2):not(:last-child) > .timeline-day-label {
+      transform:translateX(max(0px, 74px - 100cqi * var(--day-center, .5)));
+    }
+    #timelineDock[data-nww-centered-slider] .timeline-day:nth-last-child(2):not(:first-child) > .timeline-day-label {
+      transform:translateX(min(0px, 100cqi * (1 - var(--day-center, .5)) - 74px));
+    }
     #timelineDock[data-nww-centered-slider] #timelineDayTabs .timeline-day:is(:first-child,:last-child) {
       position:relative !important;
       overflow:visible !important;
@@ -7996,54 +8139,6 @@ html body #mapTitleBadge #mapTitleLogo{
   }
 
   @layer north-wildwood-pills {
-    /* Keep position, size and hit areas owned by the containing dialog. */
-    .centered-close-control:not([hidden]) {
-      position:relative;
-    }
-    :is(.centered-close-control,.leaflet-popup-close-button,.maplibregl-popup-close-button):not([hidden]) {
-      display:grid !important;
-      place-items:center !important;
-      box-sizing:border-box !important;
-      padding:0 !important;
-      border:1px solid var(--nww-pill-outline) !important;
-      border-radius:10px !important;
-      background:var(--nww-close-surface) !important;
-      box-shadow:none !important;
-      color:transparent !important;
-      font-size:0 !important;
-      line-height:0 !important;
-      text-indent:0 !important;
-    }
-    :is(.centered-close-control,.leaflet-popup-close-button,.maplibregl-popup-close-button):hover {
-      background:var(--nww-close-hover) !important;
-    }
-    :is(.leaflet-popup-close-button,.maplibregl-popup-close-button) > span {
-      display:none !important;
-    }
-    :is(.centered-close-control,.leaflet-popup-close-button,.maplibregl-popup-close-button)::before,
-    :is(.centered-close-control,.leaflet-popup-close-button,.maplibregl-popup-close-button)::after {
-      content:"" !important;
-      position:absolute !important;
-      left:50% !important;
-      top:50% !important;
-      width:14px !important;
-      height:2px !important;
-      margin:0 !important;
-      border:0 !important;
-      border-radius:999px !important;
-      background:var(--nww-close-ink) !important;
-      box-shadow:none !important;
-      pointer-events:none !important;
-      transform-origin:center !important;
-    }
-    :is(.centered-close-control,.leaflet-popup-close-button,.maplibregl-popup-close-button)::before {
-      transform:translate(-50%,-50%) rotate(45deg) !important;
-    }
-    :is(.centered-close-control,.leaflet-popup-close-button,.maplibregl-popup-close-button)::after {
-      transform:translate(-50%,-50%) rotate(-45deg) !important;
-    }
-
-
     html body[data-shorelysafe-ui] :is(#timelineDock,#timelineBubble,#legendDock,#webcamPanel,#mapTitleBadge,
         #floodHistoryPane,.download-modal-card,.datum-modal-card,.top-tides-modal-card,
         .shorely-flood-popup .leaflet-popup-content-wrapper,.maplibregl-popup .maplibregl-popup-content),
@@ -8051,15 +8146,6 @@ html body #mapTitleBadge #mapTitleLogo{
       background-color:var(--nww-pill-surface) !important;
       border-color:var(--nww-pill-outline) !important;
     }
-    html body[data-shorelysafe-ui] :is(.centered-close-control,.leaflet-popup-close-button,.maplibregl-popup-close-button):not([hidden]) {
-      border-color:var(--nww-pill-outline) !important;
-      border-radius:10px !important;
-      background-color:var(--nww-close-surface) !important;
-    }
-    html body[data-shorelysafe-ui] :is(.centered-close-control,.leaflet-popup-close-button,.maplibregl-popup-close-button):hover {
-      background-color:var(--nww-close-hover) !important;
-    }
-
     :is(.leaflet-popup,.maplibregl-popup):has(:is(.building-info-card,.nsi-structure-popup,.depth-query-popup,.shorely-v11-depth-query)) {
       --nww-popup-close-size:var(--nww-close-size);
       --nww-popup-close-edge:8px;
@@ -8073,12 +8159,6 @@ html body #mapTitleBadge #mapTitleLogo{
       position:absolute !important;
       inset:var(--nww-popup-close-edge) var(--nww-popup-close-edge) auto auto !important;
       z-index:12 !important;
-      width:var(--nww-popup-close-size) !important;
-      min-width:var(--nww-popup-close-size) !important;
-      max-width:var(--nww-popup-close-size) !important;
-      height:var(--nww-popup-close-size) !important;
-      min-height:var(--nww-popup-close-size) !important;
-      max-height:var(--nww-popup-close-size) !important;
       margin:0 !important;
       text-decoration:none !important;
       transform:none !important;
@@ -9949,7 +10029,10 @@ html body.observed-mode[data-floodmapper-unified] #leftPanel > #calendarCard .se
       min-height:0 !important;
     }
     html body[data-floodmapper-unified] #mapTitleBadge#mapTitleBadge #mapTitleText {
-      font-size:clamp(26px,2.6vw,40px) !important;
+      /* Leave room for the logo and the navigation stack. Limit the title
+         to two balanced lines until the full name fits on one. */
+      font-size:clamp(22px,calc((100vw - 868px) / 14.5),40px) !important;
+      text-wrap:balance !important;
       line-height:1.15 !important;
       letter-spacing:-.5px !important;
     }
@@ -9966,7 +10049,7 @@ html body.observed-mode[data-floodmapper-unified] #leftPanel > #calendarCard .se
   }
   @media (min-width:901px) and (max-width:1100px) and (not (any-pointer:coarse)) {
     html body[data-floodmapper-unified] #mapTitleBadge#mapTitleBadge #mapTitleText {
-      font-size:23px !important;
+      font-size:clamp(16px,calc((100vw - 838px) / 8.1),23px) !important;
     }
     html body[data-floodmapper-unified] #mapTitleBadge#mapTitleBadge #mapTitlePartnerLogo {
       width:56px !important;
@@ -9981,6 +10064,8 @@ html body.observed-mode[data-floodmapper-unified] #leftPanel > #calendarCard .se
   @media (min-width:901px) and (max-width:960px) and (min-height:561px) and (not (any-pointer:coarse)) {
     html body[data-floodmapper-unified] #mapTitleBadge#mapTitleBadge {
       flex-direction:column !important;
+      border-radius:18px !important;
+      gap:4px !important;
     }
   }
   /* Navigation shares the panel surface and button states, including its knob. */

@@ -105,19 +105,28 @@
       };
       const crests = loadHistoricalTopTides().then(rank).catch(error =>
         console.warn("Historical crest list will retry when selected.", error));
-      Promise.all([crests, warmRankedFloodArchive()]).then(() => {
+      // A closed phone drawer has no visible ranking. Show the small crest
+      // list immediately, but only read both calendar archives on demand.
+      function loadRankings() {
         if (generation !== archiveGeneration) return;
-        rank();
-        if (topTideEvents.length) prefetchRankedFlood(topTideEvents[0]);
-      }).catch(error => console.warn("Flood archive will retry when selected.", error));
-      Promise.all([crests, warmObservedArchive()]).then(([, archive]) => {
-        if (generation !== archiveGeneration) return;
-        if (archive) rank();
-        else {
-          scheduleTopTidesListWarmup.indexUnavailable = true;
-          renderTopTidesModal();
-        }
-      }).catch(error => console.warn("Full flood rankings will retry when selected.", error));
+        scheduleTopTidesListWarmup.onReveal = null;
+        Promise.all([crests, warmRankedFloodArchive()]).then(() => {
+          if (generation !== archiveGeneration) return;
+          rank();
+          if (topTideEvents.length && canPrefetchMapData()) prefetchRankedFlood(topTideEvents[0]);
+        }).catch(error => console.warn("Flood archive will retry when selected.", error));
+        Promise.all([crests, warmObservedArchive()]).then(([, archive]) => {
+          if (generation !== archiveGeneration) return;
+          if (archive) rank();
+          else {
+            scheduleTopTidesListWarmup.indexUnavailable = true;
+            renderTopTidesModal();
+          }
+        }).catch(error => console.warn("Full flood rankings will retry when selected.", error));
+      }
+      if (isCompactFloodmapperLayout() && !document.body.classList.contains("mobile-controls-open")) {
+        scheduleTopTidesListWarmup.onReveal = loadRankings;
+      } else loadRankings();
     }
 
     function prefetchRankedFlood(event) {
@@ -150,12 +159,14 @@
     }
 
     function scheduleBackgroundDataWarmup() {
-      // Download the small calendar index while the forecast is visible, but
-      // leave JSON parsing and archive construction on demand. Past can then
-      // reuse the same in-flight response without delaying map interaction.
+      if (scheduleTopTidesListWarmup.onReveal) {
+        document.body.dataset.backgroundDataWarmup = "on-demand";
+        return;
+      }
+      // Share the original index request, including a retry after a failed
+      // ranking load. Selecting Past also requests it directly.
       document.body.dataset.backgroundDataWarmup = "index-download-only";
       preloadObservedArchiveIndexText().catch(() => null);
-      scheduleStructuralImpactsWarmup();
     }
 
     function waitForInitialFramePaint() {

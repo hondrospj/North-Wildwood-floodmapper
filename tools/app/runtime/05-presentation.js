@@ -191,7 +191,7 @@
         legendDock.dataset.previewText = currentOverlayMode === "depth"
           ? "Flood Depth Key"
           : "Flood Stages Key";
-        // Desktop legend sizing is content-driven in north-wildwood-controls.css.
+        // Desktop legend sizing follows the card content.
       }
 
       list.innerHTML = "";

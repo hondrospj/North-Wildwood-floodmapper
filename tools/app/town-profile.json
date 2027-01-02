@@ -199,8 +199,7 @@
       "nsi2026GeojsonPath": "./assets/nsi-2026/NorthWildwoodNSI2026Structures.geojson?v=5fa3dc3b87b8a629",
       "verticalScale": 1,
       "roofSurfaces": {
-        "module": "./assets/3d/roof-surfaces.js?v=3cb6b789d7b10b54",
-        "elevation": "./assets/3d/building-elevation.js?v=91424a9389bbcece",
+        "module": "./assets/3d/roof-surfaces.js?v=97d17c0ced18c276",
         "sharedWalls": [
           ["vector-724", "34009_110818"],
           ["vector-740", "34009_101545"],

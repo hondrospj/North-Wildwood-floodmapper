@@ -306,8 +306,16 @@
         if (!retained) continue;
         let color = getDrainageDepthColor(retained);
         if (isWetRasterPixel(pixels, offset)) {
-          const baseBand = palette.get(pixels[offset] * 65536 + pixels[offset + 1] * 256 + pixels[offset + 2]);
-          if (baseBand != null) {
+          const rgb = pixels[offset] * 65536 + pixels[offset + 1] * 256 + pixels[offset + 2];
+          let baseBand = palette.get(rgb);
+          if (baseBand == null) {
+            // Canvas premultiplies alpha. Match the parcel and point readers'
+            // tolerance so a shallower old pool cannot replace a deeper tide.
+            baseBand = DRAINAGE_DEPTH_COLORS.findIndex(band =>
+              band.every((channel, index) => Math.abs(channel - pixels[offset + index]) <= 3));
+            palette.set(rgb, baseBand);
+          }
+          if (baseBand >= 0) {
             const admittedBand = event.sameEbb
               ? DRAINAGE_DEPTH_COLORS.indexOf(getDrainageDepthColor(event.surfaceFt - (code - 32768) / 10))
               : baseBand;

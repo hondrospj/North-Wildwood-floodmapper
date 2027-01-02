@@ -23,7 +23,7 @@ async function closeShape(locator, size) {
   // WebKit can report a 44 CSS-pixel hit target as 43.999992 after a transform.
   assert.ok(Math.abs(width - size) < 0.001 && Math.abs(height - size) < 0.001,
     `Expected a ${size}px square close button, measured ${width} × ${height}`);
-  assert.deepEqual(appearance, { radius: '8px', strokes: [['14px', '2px'], ['14px', '2px']], reachable: true });
+  assert.deepEqual(appearance, { radius: '50%', strokes: [['16px', '2px'], ['16px', '2px']], reachable: true });
 }
 
 try {
@@ -88,12 +88,13 @@ try {
     assert.deepEqual(families, [controlFont], 'All visible labels use the shared font family');
     const helpSize = isMobile ? '44px' : '28px';
     const helpShapes = await page.locator('.help-btn,.property-help > summary').evaluateAll(buttons => buttons.map(button => {
-      const { width, height, fontSize, fontFamily } = getComputedStyle(button);
-      return { width, height, fontSize, fontFamily };
+      const { width, height, fontFamily, borderRadius } = getComputedStyle(button);
+      const mark = getComputedStyle(button.querySelector('.help-glyph'));
+      return { width, height, fontFamily, borderRadius, glyph:[mark.width, mark.height, mark.maskImage !== 'none'] };
     }));
     assert.ok(helpShapes.length >= 8);
     assert.deepEqual(helpShapes, Array.from({ length: helpShapes.length }, () => ({
-      width: helpSize, height: helpSize, fontSize: isMobile ? '16px' : '14px', fontFamily: controlFont,
+      width: helpSize, height: helpSize, fontFamily: controlFont, borderRadius: '50%', glyph:['8.5px','13px',true],
     })));
     const layers = page.locator('.layers-card');
     const groups = layers.locator('.layer-group');
@@ -262,6 +263,37 @@ try {
       }
       return text.left >= Math.max(pill.left, viewport.left) - 1 && text.right <= Math.min(pill.right, viewport.right) + 1;
     }, null, { timeout: 8000 });
+    if (isMobile) {
+      await page.setViewportSize({width:844,height:390});
+      await page.waitForFunction(() => document.getElementById("timelineDayTabs").clientWidth > 300);
+      await page.setViewportSize({width:320,height:568});
+      const activeDateVisible = () => {
+        const strip = document.getElementById("timelineDayTabs");
+        const day = strip.querySelector(".timeline-day.active").getBoundingClientRect();
+        const viewport = strip.getBoundingClientRect();
+        return strip.scrollWidth > strip.clientWidth && viewport.width < 200 &&
+          day.left >= viewport.left - 1 && day.right <= viewport.right + 1;
+      };
+      await page.waitForFunction(activeDateVisible, null, { timeout: 8000 });
+      // Browsing other dates should never strand the reading above a different day.
+      await page.evaluate(() => {
+        currentHourIndex = 84;
+        syncSliderBounds();
+        updateTimelineAccessibility();
+        renderTimelineDays();
+      });
+      const browseEarlierDays = async () => {
+        await page.locator('#timelineDayTabs').evaluate(strip => { strip.scrollLeft = 0; });
+        await page.waitForFunction(() => document.getElementById('timelineDayTabs').scrollLeft < 2);
+      };
+      await page.waitForFunction(activeDateVisible, null, { timeout: 8000 });
+      await browseEarlierDays();
+      await page.locator('#hourSlider').focus();
+      await page.waitForFunction(activeDateVisible, null, { timeout: 8000 });
+      await browseEarlierDays();
+      await page.evaluate(() => { currentHourIndex++; syncSliderBounds(); renderTimelineDays(); });
+      await page.waitForFunction(activeDateVisible, null, { timeout: 8000 });
+    }
     console.log(`${engine} ${width}×${height} passed layout, help, popup, close controls, retained frame and partial Tuesday checks`);
     await context.close();
   }

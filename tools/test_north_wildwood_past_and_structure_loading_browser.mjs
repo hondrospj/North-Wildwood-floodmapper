@@ -56,12 +56,10 @@ async function measureHelp(page, profile) {
   }
   const onDesktop = profile.width > 900;
   if (!baseline) {
-    const expected = onDesktop ? profile.height <= 800 ? [20, 11] : [28, 14] : [44, 16];
-    assert.deepEqual(dimensions.button, [expected[0], expected[0]]);
-    assert.ok(dimensions.mask && dimensions.vector);
-    for (const [index, fraction] of [0.486, 0.747].entries()) {
-      assert.ok(Math.abs(dimensions.vector[index] - expected[1] * fraction) < 0.07, JSON.stringify(dimensions));
-    }
+    assert.deepEqual(dimensions.button, onDesktop ? [28, 28] : [44, 44]);
+    assert.ok(dimensions.mask);
+    assert.deepEqual(dimensions.vector, [8.5, 13]);
+    assert.equal(dimensions.mask, report.help[0]?.mask ?? dimensions.mask);
   }
   report.help.push({ ...profile, ...dimensions });
   return page.locator(id);
@@ -253,7 +251,7 @@ async function testLateGaugeReplay() {
   }
 }
 
-async function testStructureWarmup() {
+async function testStructureOnDemand() {
   const context = await browser.newContext({ viewport: { width: 1440, height: 900 }, timezoneId: "America/New_York" });
   await context.addInitScript(() => {
     Object.defineProperty(navigator, "connection", { value: { saveData: false, effectiveType: "4g" } });
@@ -269,12 +267,14 @@ async function testStructureWarmup() {
   });
   try {
     await waitForMap(page);
-    await page.waitForFunction(() => structureRequests === 1, null, { timeout: 15_000 });
+    assert.equal(await page.evaluate(() => structureRequests), 0);
     await openLayerGroup(page, 'Buildings & Property');
     const toggle = page.locator("#nsiStructuresToggle");
     assert.equal(await toggle.getAttribute("aria-checked"), "false");
     assert.equal(await page.evaluate(() => nsiStructuresLayer), null);
+    assert.equal(await page.evaluate(() => nsiStructureLoadPromise), null);
     await toggle.click();
+    await page.waitForFunction(() => structureRequests === 1, null, { timeout: 15_000 });
     await toggle.click();
     releaseStructures();
     await page.evaluate(async () => { await nsiStructureLoadPromise; });
@@ -294,25 +294,27 @@ async function testStructureWarmup() {
   }
 }
 
-// The public map adds the profile layout and platform adjustment at assembly time.
+// Exercise the same shared icon styles with the public profile loaded first.
 async function testPublishedHelp() {
   const page = await browser.newPage();
   try {
-    const read = name => readFile(new URL('./coastal/' + name, import.meta.url), 'utf8');
-    const profile = await read('history/profile.css');
-    const platform = await read('windows-help.html');
-    await page.setContent(`<!doctype html><style>${profile}</style>${platform}
-      <button class="help-btn" style="display:grid;width:28px;height:28px">
-        <span class="help-glyph" aria-hidden="true"></span>
-      </button>`);
-    const button = await page.locator('.help-btn').boundingBox();
-    const mark = await page.locator('.help-glyph').boundingBox();
-    const scale = process.platform === 'win32' ? 0.8 : 1;
-    assert.equal(button.width, 28);
-    assert.equal(button.height, 28);
-    assert.ok(Math.abs(mark.width - 6.5 * scale) < 0.05);
-    assert.ok(Math.abs(mark.height - 10 * scale) < 0.05);
-    report.publishedHelp = { button, mark };
+    const read = name => readFile(new URL(name, import.meta.url), 'utf8');
+    const profile = await read('./coastal/history/profile.css');
+    const controls = await read('./app/styles/style-053.css');
+    await page.setContent(`<!doctype html><style>${profile}</style><style>${controls}</style>
+      <button class="help-btn"><span class="help-glyph" aria-hidden="true"></span></button>
+      <details class="property-help"><summary><span class="help-glyph"></span></summary></details>`);
+    for (const platform of ['os-mac','os-windows']) {
+      await page.evaluate(name => document.documentElement.className = name, platform);
+      for (const target of ['.help-btn','.property-help > summary']) {
+        const button = await page.locator(target).boundingBox();
+        const mark = await page.locator(target + ' .help-glyph').boundingBox();
+        assert.deepEqual([button.width,button.height,mark.width,mark.height], [28,28,8.5,13]);
+        assert.ok(Math.abs(mark.x + mark.width/2 - button.x - button.width/2) <= 0.5);
+        assert.ok(Math.abs(mark.y + mark.height/2 - button.y - button.height/2) <= 0.5);
+      }
+    }
+    report.publishedHelp = 'Shared on both desktop platforms';
   } finally {
     await page.close();
   }
@@ -329,7 +331,7 @@ try {
     if (!baseline || profile.width > 900) await testCalendar(profile);
   }
   if (!baseline) {
-    await testStructureWarmup();
+    await testStructureOnDemand();
     await testLateGaugeReplay();
   }
 } finally {

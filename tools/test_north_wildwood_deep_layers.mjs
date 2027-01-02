@@ -109,6 +109,28 @@ await test('A failed parcel image reports failure and a healthy toggle retry loa
   assert.equal(f.layers.has(replacement), true); assert.equal(f.metadataRequests, 1);
   assert.equal(f.timers.size, 0); assert.equal(replacement.listenerCount(), 0);
 });
+await test('A zoom while the parcel image loads cannot strand detailed outlines after failure', async () => {
+  const f = fixture();
+  f.context.map.getZoom = () => 17;
+  f.element('parcelsToggle').click(); await flush();
+  const pending = f.images[0];
+  pending.setOpacity = () => {};
+  f.context.updateParcelBoundaryResolution();
+  assert.ok(f.layers.has(pending._parcelVector));
+  const renderer = f.context.L.canvas();
+  pending._parcelVector.options = {renderer};
+  f.layers.add(renderer);
+  pending.fire('error'); await flush();
+  assert.equal(f.element('parcelsToggle').attrs['aria-checked'], 'false');
+  assert.equal(f.layers.size, 0, 'Remove both zoom levels of the failed parcel layer');
+  f.element('parcelsToggle').click(); await flush();
+  const retry = f.images.at(-1);
+  retry.setOpacity = () => {};
+  retry.fire('load'); await flush();
+  assert.ok(f.layers.has(retry._parcelVector));
+  f.element('parcelsToggle').click(); await flush();
+  assert.equal(f.layers.size, 0);
+});
 await test('Enabling Parcels waits for image decode rather than resolving after GeoJSON', async () => {
   const f = fixture(), decode = deferred(); let settled = false;
   const pending = f.context.setParcelsEnabled(true).then(() => { settled = true; }); await flush();

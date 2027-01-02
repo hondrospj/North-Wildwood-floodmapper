@@ -105,7 +105,9 @@ for (const [loader, member] of [['getShard', 'readings'], ['getComparisonShard',
   assert.equal(fetchCount - before, 1, `${loader} shares a concurrent year download`);
   finish({});
   assert.ok((await both).every(result => result.status === 'rejected'), 'Invalid year data stays retryable');
-  page.fetch = async () => ({ok: true, json: async () => ({[member]: []})});
+  page.fetch = async () => ({ok: true, json: async () => ({year:2023, [member]: []})});
+  await assert.rejects(evaluate(`${loader}(2024)`), /Invalid/, 'Wrong-year files stay retryable');
+  page.fetch = async () => ({ok: true, json: async () => ({year:2024, [member]: []})});
   assert.ok(Array.isArray((await evaluate(`${loader}(2024)`))[member]));
 }
 evaluate(`const firstTime=epoch("2024-02-01 00:00:00"), lastTime=firstTime+7*86400000;

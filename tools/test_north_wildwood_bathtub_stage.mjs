@@ -68,7 +68,8 @@ assert.match(source, /#legendDock\[data-legend-mode="dynamic"\][\s\S]+font-size:
 assert.match(source, /deferPhysicsCatalog: true/);
 assert.match(extractFunction("reloadAll"), /renderHour\(currentHourIndex\)[\s\S]+waitForInitialFramePaint\(\)[\s\S]+scheduleForecastCatalogWarmup\(\)/);
 const setFloodLayer = extractFunction("setFloodLayer");
-assert.match(setFloodLayer, /getHydraulicOverlayRecord\(mode, stageValue, phase, entry, series\)/);
+assert.match(setFloodLayer, /getHydraulicOverlayRecord\(mode, stageValue, phase, entry, series,\s*\(\) => token === lastRenderToken\)/,
+  "The reader must receive the selected frame and reject superseded timeline work");
 assert.doesNotMatch(setFloodLayer, /getOverlayRecord\(/);
 assert.doesNotMatch(extractFunction("scheduleHistoricalTopTideWarmup"), /"dynamic"/);
 

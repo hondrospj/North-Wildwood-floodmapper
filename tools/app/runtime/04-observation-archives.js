@@ -275,7 +275,7 @@
     }
 
     function scheduleLewesArchiveIndexWarmup() {
-      if (!surrogateEnabled()) return;
+      if (!surrogateEnabled() || !canPrefetchMapData()) return;
       if (lewesArchiveIndexWarmupScheduled || lewesArchiveIndexData) return;
       lewesArchiveIndexWarmupScheduled = true;
       const start = () => ensureLewesArchiveIndex().catch(() => null);
@@ -473,8 +473,10 @@
       if (source === "stone-harbor" && typeof extendObservedArchiveThroughToday === "function") {
         const today = getTodayNyDateKey();
         const refresh = observedData?.liveObservedRefresh;
-        const firstRecentDate = refresh?.retryStartDate || (refresh?.publishedEndDate &&
-          refresh.publishedEndDate < today ? addDaysToDateKey(today, -1) : today);
+        let firstRecentDate = refresh?.publishedEndDate && refresh.publishedEndDate < today
+          ? addDaysToDateKey(today, -1) : today;
+        if (refresh?.date < firstRecentDate) firstRecentDate = refresh.date;
+        if (refresh?.retryStartDate < firstRecentDate) firstRecentDate = refresh.retryStartDate;
         if (dateStr >= firstRecentDate && dateStr <= today) {
           if (refreshRecent) {
             await extendObservedArchiveThroughToday();

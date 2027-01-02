@@ -19,24 +19,41 @@ jobs:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
+          filter: blob:none
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /*.json
+            /city-gauge/data/
+            /city-gauge/comparison/
+            /observed_archive/
+            /tools/*.py
+            /tools/*.mjs
+            /tools/storm_replays.json
+            /assets/municipal-time.js
       - uses: actions/setup-node@v4
         with:
           node-version: 22
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - name: Retrieve every municipal tide record
-        run: node tools/archive_north_wildwood_city_gauge.mjs
+      - name: Retrieve municipal tide records
+        id: municipal
+        run: node tools/archive_north_wildwood_city_gauge.mjs ${{ github.event_name == 'schedule' && '--scheduled' || '' }}
       - name: Align with Stone Harbor in NAVD88
-        run: node tools/build_north_wildwood_stone_harbor_comparison.mjs
+        if: steps.municipal.outputs.deferred != 'true'
+        run: node tools/build_north_wildwood_stone_harbor_comparison.mjs ${{ github.event_name == 'schedule' && '--scheduled' || '' }}
       - name: Apply the city gauge to the public observed archive
+        if: steps.municipal.outputs.deferred != 'true'
         run: python3 tools/merge_north_wildwood_city_gauge.py
       - name: Validate observation quality and provenance
+        if: steps.municipal.outputs.deferred != 'true'
         run: python3 tools/validate_observed_contract.py
 
       - name: Rebuild browser-optimized archive indexes and year shards
+        if: steps.municipal.outputs.deferred != 'true'
         run: python3 tools/build_observed_archive_shards.py
       - name: Commit the refreshed archive
+        if: steps.municipal.outputs.deferred != 'true'
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"

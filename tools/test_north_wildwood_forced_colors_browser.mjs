@@ -79,6 +79,16 @@ try {
           Number(document.getElementById("hourSlider").value) === expected &&
           floodFrameState === "ready", priorTime + direction);
 
+        const focus = await track.evaluate(el => {
+          const css = getComputedStyle(el);
+          return { focused: document.activeElement === el && el.matches(':focus-visible'),
+            outline: css.outlineStyle, shadow: css.boxShadow,
+            ring: css.getPropertyValue('--nww-thumb-ring').trim() };
+        });
+        assert.deepEqual(focus, { focused: true, outline: "none", shadow: "none",
+          ring: forced ? "2px solid Highlight" : "2px solid #f8fafc" },
+          "Arrow navigation keeps the keyboard cue on the thumb and off the rail");
+
         const triangle = page.locator("#playBtn .playTriangle");
         const [shape, glyphColor] = await styles(triangle, ["clipPath", "backgroundColor"]);
         assert.equal(shape.startsWith("polygon("), forced);

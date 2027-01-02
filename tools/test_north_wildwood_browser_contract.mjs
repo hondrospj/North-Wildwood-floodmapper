@@ -65,11 +65,33 @@ assert.match(
   /paint\["fill-outline-color"\] = "#d8d2c6"/,
   "Basemap building fill edges must match the roof color at overview scale"
 );
-assert.match(
-  SOURCE,
-  /if \(layer\.type === "line"\) \{[\s\S]+visibility: "none"/,
-  "Basemap building outline layers must be hidden"
-);
+{
+  const style = { sprite: "symbols", layers: [
+    { id:"building/outline", type:"line" },
+    { id:"building/edge", type:"line", paint:{"line-pattern":"stroke"} },
+    { id:"building/roof", type:"fill", paint:{"fill-pattern":"tile"} },
+    { id:"road/shield", type:"symbol" },
+    { id:"wetland/marsh", type:"fill", paint:{"fill-pattern":"reed"} }
+  ] };
+  const base = vm.createContext({ style });
+  for (const fn of ["cloneStyleObject", "styleEsriBuildingBasemap", "styleEsriBuildingForeground"]) {
+    vm.runInContext(extractFunction(fn), base);
+  }
+  const overview = base.styleEsriBuildingBasemap(style, false);
+  assert.deepEqual(Array.from(overview.layers, layer => layer.id), ["building/roof", "wetland/marsh"],
+    "The overview keeps the fills without drawing building edges or a second symbol layer");
+  assert.equal(overview.layers[0].paint["fill-outline-color"], "#d8d2c6");
+  const foreground = base.styleEsriBuildingForeground(style);
+  assert.deepEqual(Array.from(foreground.layers, layer => layer.id), ["building/outline", "building/edge", "building/roof"]);
+  for (const result of [overview, foreground]) {
+    assert.equal(result.sprite, undefined);
+    assert.ok(result.layers.every(layer => !layer.paint?.[layer.type + "-pattern"]));
+  }
+  const perspective = base.styleEsriBuildingBasemap(style);
+  assert.equal(perspective.sprite, "symbols");
+  assert.equal(perspective.layers.find(layer => layer.type === "symbol").id, "road/shield");
+  assert.equal(style.layers[2].paint["fill-pattern"], "tile", "Rendering must not edit the shared source style");
+}
 assert.match(
   THREE_D_SOURCE,
   /"line-width": \["interpolate", \["linear"\], \["zoom"\], 11, 0\.45, 13, 0\.7, 15, 0\.95, 17, 1\.25, 19, 1\.6\]/
