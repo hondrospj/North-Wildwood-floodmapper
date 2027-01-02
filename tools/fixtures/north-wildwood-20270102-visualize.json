@@ -126,11 +126,16 @@
     {
       "source": "assets/app/runtime.js",
       "beforeSha256": "38e82739125a9723bad0774af3874de38fba8068b5ea57f6c95686ffa8320fdf",
-      "afterSha256": "6381b3548117e1c0c00ace606bec0d06b4efdbd5159191905ce21ab4e1aa61e7",
+      "afterSha256": "f0ad5b1c05436bef3e589e86dc7dae147d8dd287ecd7dd306486721b693de403",
       "edits": [
         [
-          695335,
-          695374,
+          258779,
+          259155,
+          "if (isCompactFloodmapperLayout()) {\n        const dock = document.getElementById(\"timelineDock\")?.getBoundingClientRect();\n        if (dock?.height) control.style.setProperty(\"--map-click-mode-bottom\", `${Math.ceil(innerHeight - dock.top + 10)}px`);\n      } else {\n        control.style.setProperty(\"--map-click-mode-left\", `${(titleRect.left + titleRect.right) / 2}px`);"
+        ],
+        [
+          695340,
+          695379,
           ""
         ]
       ]
@@ -183,14 +188,36 @@
       ]
     },
     {
+      "source": "assets/styles/app-05.css",
+      "beforeSha256": "c0095a6aa20b1e9fc9142d4d8b5348e83fc0ef95b54b82c88945ec032151f282",
+      "afterSha256": "4473dbe4734bd4883c31fdfb96a0b5d4ae66dfc21a2d7d7c8a599461a2976acc",
+      "edits": [
+        [
+          302767,
+          302929,
+          "auto !important;\n      bottom:var(--map-click-mode-bottom,calc(var(--cm-bottom,8px) + 190px))"
+        ]
+      ]
+    },
+    {
       "source": "index.html",
       "beforeSha256": "a44f51a009d4e9e7190d0dc551c9fb906b5afd5216c71df92171bc37792ed1f7",
-      "afterSha256": "11e93db91f4382edc24c22c009e6cea8b84ea162c67dd99694905feb9f0030c4",
+      "afterSha256": "37aafc36a444c79584bafa5259acd9bd65756229cb4f68d1a658d6b217490ed5",
       "edits": [
         [
           6464,
           6480,
           "702bea98c38b1df7"
+        ],
+        [
+          56041,
+          56057,
+          "c0095a6aa20b1e9f"
+        ],
+        [
+          86049,
+          86065,
+          "c0095a6aa20b1e9f"
         ],
         [
           131481,
@@ -205,6 +232,18 @@
       ]
     },
     {
+      "source": "tools/app/runtime/10-map-geometry-and-layers.js",
+      "beforeSha256": "6003cd33bdd00d11cdd86b382cf4f47627f80e1d0db91a2133e3c5ba613c7484",
+      "afterSha256": "5a44ad577a63d7c825ce9b1f85c767b7deafc7e3636b1b286354efce7069ba95",
+      "edits": [
+        [
+          45348,
+          45724,
+          "if (isCompactFloodmapperLayout()) {\n        const dock = document.getElementById(\"timelineDock\")?.getBoundingClientRect();\n        if (dock?.height) control.style.setProperty(\"--map-click-mode-bottom\", `${Math.ceil(innerHeight - dock.top + 10)}px`);\n      } else {\n        control.style.setProperty(\"--map-click-mode-left\", `${(titleRect.left + titleRect.right) / 2}px`);"
+        ]
+      ]
+    },
+    {
       "source": "tools/app/runtime/27-mobile-and-address.js",
       "beforeSha256": "8edfb385f18f311b10e7889c31457685734bf84fda647516226f62a0367fd7e4",
       "afterSha256": "19f15c479fb9ff512d3167a99c555c859bca9cad7b9be837cac3eaddd35791bc",
@@ -213,6 +252,18 @@
           1550,
           1589,
           ""
+        ]
+      ]
+    },
+    {
+      "source": "tools/app/styles/style-061.css",
+      "beforeSha256": "138cf3adf8105840f2975c6ef563bf8ebb67b63d6d31c6a0971087022ce6f33d",
+      "afterSha256": "2ffc39a5d152e8a01f0916e19c61d8d0fd0cc7bd09a78af423e3486e4f59de32",
+      "edits": [
+        [
+          1544,
+          1706,
+          "auto !important;\n      bottom:var(--map-click-mode-bottom,calc(var(--cm-bottom,8px) + 190px))"
         ]
       ]
     },

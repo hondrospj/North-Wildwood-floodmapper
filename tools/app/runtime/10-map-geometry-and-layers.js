@@ -1075,11 +1075,12 @@ function normalizeBoundaryRingsFromArcGIS(rings, sourceWkid = 3857) {
       const titleRect = title.getBoundingClientRect();
       if (!Number.isFinite(titleRect.bottom) || titleRect.height < 2) return;
       control.style.setProperty("--map-click-mode-top", `${Math.ceil(titleRect.bottom + 7)}px`);
-      if (isCompactFloodmapperLayout()) {
-        const dock = document.getElementById("timelineDock")?.getBoundingClientRect();
-        if (dock?.height) control.style.setProperty("--map-click-mode-bottom", `${Math.ceil(innerHeight - dock.top + 10)}px`);
-      } else {
-        control.style.setProperty("--map-click-mode-left", `${(titleRect.left + titleRect.right) / 2}px`);
+      // The time label moves across the map above the slider. Anchor the
+      // compact mode buttons to the title instead, including after rotation.
+      const compact = isCompactFloodmapperLayout();
+      const left = compact ? titleRect.left : (titleRect.left + titleRect.right) / 2;
+      control.style.setProperty("--map-click-mode-left", `${left}px`);
+      if (!compact) {
         control.style.setProperty("--map-click-mode-width", title.style.maxWidth || `${titleRect.width}px`);
       }
     }

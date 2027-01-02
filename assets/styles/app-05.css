@@ -8645,8 +8645,10 @@ html body #mapTitleBadge #mapTitleLogo{
       }
     }
     html.county-compact body[data-floodmapper-unified] #mapClickModeControl:not([hidden]) {
-      top:auto !important;
-      bottom:var(--map-click-mode-bottom,calc(var(--cm-bottom,8px) + 190px)) !important;
+      top:var(--map-click-mode-top,72px) !important;
+      left:var(--map-click-mode-left,var(--cm-left,8px)) !important;
+      bottom:auto !important;
+      transform:none !important;
     }
   }
 

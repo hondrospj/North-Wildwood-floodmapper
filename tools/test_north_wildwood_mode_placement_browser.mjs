@@ -62,7 +62,7 @@ try {
           return { id, target: element?.id || element?.className || null, reachable: control.contains(element) };
         };
         return {
-          control: measure("mapClickModeControl"), dock: measure("timelineDock"),
+          control: measure("mapClickModeControl"), dock: measure("timelineDock"), bubble: measure("timelineBubble"),
           title: measure("mapTitleBadge"), reducedMotion: matchMedia("(prefers-reduced-motion:reduce)").matches,
           toolbar: measure("nwwMobileUtilities"), tour: hit("mobileMapperTutorialBtn"),
           hits: [hit("mapClickParcelBtn"), hit("mapClickDepthBtn")],
@@ -72,6 +72,11 @@ try {
       assert.ok(result.geometry.hits.every(row => row.reachable), JSON.stringify(result.geometry));
       assert.ok(result.geometry.control.bottom <= result.geometry.dock.top - 5, "Mode controls clear the timeline");
       assert.ok(result.geometry.control.top >= result.geometry.title.bottom + 5, "Mode controls clear the title");
+      if (compact) {
+        const { control, bubble, title } = result.geometry;
+        assert.ok(Math.abs(control.left - title.left) <= 1, "Mode controls align with the compact title");
+        if (bubble.height) assert.ok(control.bottom <= bubble.top - 5, "Mode labels stay clear as the time reading moves");
+      }
       if (shortCompact) {
         assert.ok(await tourShortcut.isVisible() && result.geometry.tour.reachable,
           "The Tour stays reachable on short screens while map modes are active");
