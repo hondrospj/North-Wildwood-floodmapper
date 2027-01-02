@@ -160,6 +160,23 @@ function restoreReleaseBytes(bytes, entry, scope) {
   return restored;
 }
 
+const VISUALIZE_PATH = "tools/fixtures/north-wildwood-20270102-visualize.json";
+const priorVisualizeSnapshot = Boolean(process.env.NWW_PARITY_ROOT) && process.argv.includes("--prior-visualize-snapshot");
+const visualizeText = fs.readFileSync(localPath(VISUALIZE_PATH));
+assert.equal(hashReleaseBytes(visualizeText), "420310bbfe6569779a4e5010577d5cf9c5f0380a77a35eaef00cb60833a91736", "Retain the visualization inverse");
+const visualize = JSON.parse(visualizeText);
+assert.equal(visualize.schemaVersion, 1);
+assert.equal(visualize.baselineCommit, "4dd3b57372f454aeb90bbf754de66f62b51f58d5");
+const visualizeFiles = new Map(visualize.files.map(entry => [entry.source, entry]));
+function readBeforeVisualize(relative) {
+  const bytes = fs.readFileSync(localPath(relative));
+  const entry = visualizeFiles.get(relative);
+  return priorVisualizeSnapshot || !entry ? bytes : restoreReleaseBytes(bytes, entry, "visualization");
+}
+if (!priorVisualizeSnapshot) {
+  for (const entry of visualize.files) readBeforeVisualize(entry.source);
+}
+
 const PORTABLE_UI_PATH = "tools/fixtures/north-wildwood-20270101-portable-ui.json";
 const priorPortableUiSnapshot = Boolean(process.env.NWW_PARITY_ROOT) && process.argv.includes("--prior-portable-ui-snapshot");
 const portableUiText = fs.readFileSync(localPath(PORTABLE_UI_PATH));
@@ -179,7 +196,7 @@ function readBeforePortableUi(relative) {
     assert.equal(hashReleaseBytes(bytes), entry.beforeSha256, `${relative}: exact retired bytes`);
     return bytes;
   }
-  const bytes = fs.readFileSync(localPath(relative));
+  const bytes = readBeforeVisualize(relative);
   const entry = portableUiFiles.get(relative);
   return priorPortableUiSnapshot || !entry ? bytes : restoreReleaseBytes(bytes, entry, "portable UI");
 }
@@ -237,7 +254,7 @@ function readBeforeLandmarks(relative) {
 if (!priorLandmarksSnapshot) {
   for (const entry of landmarks.files) readBeforeLandmarks(entry.source);
   for (const asset of landmarks.added) {
-    const bytes = fs.readFileSync(localPath(asset.source));
+    const bytes = readBeforeJanuaryMap(asset.source);
     assert.equal(bytes.length, asset.bytes, asset.source);
     assert.equal(hashReleaseBytes(bytes), asset.sha256, asset.source);
   }
@@ -3440,6 +3457,7 @@ if (process.argv.includes("--self-test")) {
       SHARED_APP_PATH, ...sharedApp.files.map(file => file.source), ...sharedApp.added.map(file => file.source),
       FIRST_MAP_PAINT_PATH, ...firstMapPaint.files.map(file => file.source), ...firstMapPaint.added.map(file => file.source),
       DATA_DELIVERY_PATH, ...dataDelivery.files.map(file => file.source), ...dataDelivery.added.map(file => file.source),
+      VISUALIZE_PATH, ...visualize.files.map(file => file.source),
       PORTABLE_UI_PATH, ...portableUi.files.map(file => file.source),
       SECOND_AUDIT_PATH, ...secondAudit.files.map(file => file.source),
       JANUARY_MAP_PATH, ...januaryMap.files.map(file => file.source),
@@ -3496,7 +3514,8 @@ if (process.argv.includes("--self-test")) {
     const runRelease = (args = []) => spawnSync(process.execPath, [fileURLToPath(import.meta.url), ...args], {
       env: { ...process.env, NWW_PARITY_ROOT: scratch }, encoding: "utf8"
     });
-    const runBeforePortableUi = (args = []) => runRelease(["--prior-portable-ui-snapshot", ...args]);
+    const runBeforeVisualize = (args = []) => runRelease(["--prior-visualize-snapshot", ...args]);
+    const runBeforePortableUi = (args = []) => runBeforeVisualize(["--prior-portable-ui-snapshot", ...args]);
     const runBeforeSecondAudit = (args = []) => runBeforePortableUi(["--prior-second-audit-snapshot", ...args]);
     const runBeforeJanuaryMap = (args = []) => runBeforeSecondAudit(["--prior-january-map-snapshot", ...args]);
     const runBeforeLandmarks = (args = []) => runBeforeJanuaryMap(["--prior-landmarks-snapshot", ...args]);
@@ -3556,12 +3575,21 @@ if (process.argv.includes("--self-test")) {
       }
     };
     assertMutationsRejected([
+      ["altered visualization inverse", path.join(scratch, VISUALIZE_PATH), Buffer.concat([visualizeText, Buffer.from(" ")])],
+      ...visualize.files.map(entry => {
+        const target = path.join(scratch, entry.source);
+        return ["unreviewed visualization change in " + entry.source, target, Buffer.concat([fs.readFileSync(target), Buffer.from("\n")])];
+      })
+    ], runRelease);
+    for (const entry of visualize.files) fs.writeFileSync(path.join(scratch, entry.source), readBeforeVisualize(entry.source));
+    assert.equal(runBeforeVisualize().status, 0, "The exact pre-visualization application must pass");
+    assertMutationsRejected([
       ["altered portable UI inverse", path.join(scratch, PORTABLE_UI_PATH), Buffer.concat([portableUiText, Buffer.from(" ")])],
       ...portableUi.files.map(entry => {
         const target = path.join(scratch, entry.source);
         return ["unreviewed portable UI change in " + entry.source, target, Buffer.concat([fs.readFileSync(target), Buffer.from("\n")])];
       })
-    ], runRelease);
+    ], runBeforeVisualize);
     for (const entry of [...portableUi.retired, ...portableUi.files]) {
       const destination = path.join(scratch, entry.source);
       fs.mkdirSync(path.dirname(destination), { recursive: true });

@@ -21,7 +21,7 @@
           // Start the shared terrain lookup only when the user chooses Depth in Past.
           // A tap reuses this promise. A failed preload can retry at the point.
           if (mode === "depth" && currentDataMode === "observed" &&
-              window.coastalRasterMap && !window.navigator.connection?.saveData) {
+              window.coastalRasterMap && !window.coastalRasterMap.pointTiles && !window.navigator.connection?.saveData) {
             getDepthQueryGrid().catch(() => {});
           }
         });

@@ -642,7 +642,7 @@
   ];
   // END generated depth streets
 
-  function streetAt({lat,lng}) {
+  function streetAt({lat,lng}, includeNearby = false) {
     if (!Number.isFinite(lat) || !Number.isFinite(lng)) return null;
     const x = (lng+74.8)*866300, y = (lat-39)*1110170;
     let best, closest = Infinity;
@@ -650,7 +650,8 @@
       const name = streetNames[block[0]];
       // A narrow corridor avoids assigning adjacent yards and water to a
       // street. Central Avenue has two carriageways about 14 m apart.
-      const radius = name === "Central Avenue" ? 72 : name === "Boardwalk" ? 42 : 60;
+      const corridor = name === "Central Avenue" ? 72 : name === "Boardwalk" ? 42 : 60;
+      const radius = includeNearby ? 400 : corridor;
       for (let i=7; i<block.length; i+=2) {
         const ax = block[i-2], ay = block[i-1], bx = block[i], by = block[i+1];
         if (x < Math.min(ax,bx)-radius || x > Math.max(ax,bx)+radius ||
@@ -663,11 +664,13 @@
         const tolerance = best?.block === block ? 0 : .75;
         if (distance > radius || distance >= closest-tolerance) continue;
         closest = distance;
-        best = {block,i,fraction,name};
+        best = {block,i,fraction,name,corridor};
       }
     }
     if (!best) return null;
     const {block,i,fraction,name} = best;
+    const street = name.replace(/^(?:East|West) (?=\d)/, "");
+    if (closest > best.corridor) return "Near " + street;
     let left = block[1] ? block[3] : Infinity, right = block[2] ? block[4] : Infinity;
     for (let k=7; k<block.length; k+=2) {
       const length = Math.hypot(block[k]-block[k-2],block[k+1]-block[k-1]);
@@ -678,7 +681,6 @@
     // The index stores decimetres. Include the offset from the centerline
     // so the corner label ends within 12 m of a connected intersection.
     const cross = streetNames[left <= right ? block[1] : block[2]];
-    const street = name.replace(/^(?:East|West) (?=\d)/, "");
     if (!cross || Math.hypot(distance, closest) > 120) return street;
 
     // Keep the same wording on either approach, with numbered avenues first.
@@ -701,6 +703,31 @@
     const scale = Number.isFinite(size) ? ' style="--street-label-size:' + size + 'px"' : "";
     return '<div class="point-street"' + scale + '><b>' + escapeTownAddressHtml(road) + '</b></div>';
   };
+
+  function addressedStreet(heading) {
+    if (!heading) return "";
+    // Municipal addresses include half numbers, ranges and condo units.
+    const address = heading.textContent.split(/[#,]|\s+(?:apt|unit|suite|rear|front)\b/i, 1)[0].trim();
+    const road = address.replace(/^\d+(?:\.\d+)?[a-z]?(?:\s*[-–]\s*\d+[a-z]?)*\s+/i, "");
+    if (road === address && !/\b(?:ave|avenue|st|street|dr|drive|ct|court|way|boardwalk)$/i.test(road)) return "";
+    // Reuse the map's spelling for known roads without dropping a direction.
+    const expanded = road.toUpperCase().replace(/^E /, "EAST ").replace(/^W /, "WEST ")
+      .replace(/ AVE$/, " AVENUE").replace(/ DR$/, " DRIVE").replace(/ CT$/, " COURT");
+    return streetNames.find(name => name.toUpperCase() === expanded) || road;
+  }
+
+  function visualizationStreet(trigger, location) {
+    const label = trigger.closest(".depth-query-popup")?.querySelector(".point-street");
+    if (label) return label.cloneNode(true);
+    // On corner lots the addressed street can differ from the nearest road.
+    const heading = trigger.closest(".building-info-card,.nsi-structure-popup")?.querySelector("h3");
+    const road = addressedStreet(heading) || streetAt(location, true);
+    if (!road) return null;
+    const line = document.createElement("div");
+    line.className = "point-street";
+    line.appendChild(document.createElement("b")).textContent = road;
+    return line;
+  }
 
   // Fixed side elevation in inches at three SVG units per inch. The sedan
   // uses a 195.7 × 57.1 inch body, 111.4 inch wheelbase and 5.3 inch clearance.
@@ -1013,9 +1040,6 @@
     const value = formatDepthQueryValue(depth);
     header.querySelector("strong").textContent = value;
     host.innerHTML = floodScene(depth);
-    // Use the same street snapshot as the tapped depth, even if the map moves.
-    const street = trigger.closest(".depth-query-popup")?.querySelector(".point-street");
-    if (street) host.prepend(street.cloneNode(true));
     const scene = host.querySelector(".point-scene");
     scene.setAttribute("aria-label", value + " · " + stamp.textContent + ". " + scene.getAttribute("aria-label"));
   }
@@ -1046,6 +1070,13 @@
     if (visualize) {
       dialog.classList.add("point-outlook");
       dialog.setAttribute("aria-label", title);
+      // Capture the selection before any asynchronous depth or forecast work.
+      const street = visualizationStreet(trigger, location);
+      if (street) {
+        street.id = "point-forecast-location";
+        dialog.setAttribute("aria-describedby", street.id);
+        dialog.querySelector("header").after(street);
+      }
     } else {
       dialog.setAttribute("aria-labelledby", "point-forecast-title");
       dialog.querySelector("h2").textContent = title;

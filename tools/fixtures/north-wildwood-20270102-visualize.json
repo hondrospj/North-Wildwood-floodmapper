@@ -1,0 +1,223 @@
+{
+  "schemaVersion": 1,
+  "baselineCommit": "4dd3b57372f454aeb90bbf754de66f62b51f58d5",
+  "files": [
+    {
+      "source": "assets/3d/landmark-facades.js",
+      "beforeSha256": "7f97d8537bc23a9f926b2afff16340f5213b077ec9b7194f4bd6ee5bb7fb3e6d",
+      "afterSha256": "c71f14161bac49601f7d5155593f9b981d8eba3dea5c412babb6df387c3436f3",
+      "edits": [
+        [
+          28,
+          67,
+          ". The camera sees the same surfaces on the\n// interactive map and the single-building elevation. No external imagery"
+        ],
+        [
+          23860,
+          24505,
+          "Replicate each edge into the four-pixel gutter. This also fills the\n    // corners, preventing dark lines at the ends of window runs.\n    p.drawImage(canvas,x,y,1,h,x-4,y,4,h);\n    p.drawImage(canvas,x+w-1,y,1,h,x+w,y,4,h);\n    p.drawImage(canvas,x-4,y,w+8,1,x-4,y-4,w+8,4);\n    p.drawImage(canvas,x-4,y+h-1,w+8,1,x-4,y+h,w+8,"
+        ]
+      ]
+    },
+    {
+      "source": "assets/3d/north-wildwood-3d.js",
+      "beforeSha256": "862388e98e4504905145ee938ba4200c075a2511dbfd7bf7a605f483409efa2e",
+      "afterSha256": "03277826dc9324cb38d7fcd0437dbb5f4849643cad44fdeac92a84f7e6ec86ee",
+      "edits": [
+        [
+          112706,
+          112778,
+          "await loadMapLibreRuntime("
+        ],
+        [
+          112958,
+          112970,
+          "await load3dStyle();\n      requireCurrent()"
+        ],
+        [
+          115476,
+          115612,
+          ""
+        ],
+        [
+          129780,
+          129899,
+          ""
+        ],
+        [
+          132180,
+          132863,
+          ""
+        ]
+      ]
+    },
+    {
+      "source": "assets/3d/roof-surfaces.js",
+      "beforeSha256": "702bea98c38b1df7527288894a987a158a50a29a6d328c5d8e5501f88006b666",
+      "afterSha256": "97d17c0ced18c276c52bf4f87ac78f9f33162f57416886c33a18dea8783b7f7c",
+      "edits": [
+        [
+          137,
+          153,
+          "7f97d8537bc23a9f"
+        ],
+        [
+          32249,
+          32249,
+          ", rows"
+        ],
+        [
+          32757,
+          32763,
+          "decode(buffer, rows, buildLandmarks())"
+        ],
+        [
+          32910,
+          33238,
+          "const model = await getBinary(data.url,data.digest,data.rows"
+        ],
+        [
+          33294,
+          33553,
+          "self.postMessage(model,[model.geometry,model.indices.buffer,model."
+        ],
+        [
+          33640,
+          33690,
+          "let loaded;\nfunction prepare(config, features) {\n  if (loaded) return loaded;\n  const rows ="
+        ],
+        [
+          34103,
+          34190,
+          ""
+        ],
+        [
+          34830,
+          35004,
+          "rows,pairs:config.sharedWalls}"
+        ],
+        [
+          39393,
+          39393,
+          "  if (!gl.getShaderParameter(handle,gl.COMPILE_STATUS)) {\n    const msg=gl.getShaderInfoLog(handle);gl.deleteShader(handle);throw new Error(msg);\n  }\n"
+        ],
+        [
+          42234,
+          42468,
+          "if(!gl.getProgramParameter(program,gl.LINK_STATUS))throw new Error(gl.getProgramInfoLog(program"
+        ],
+        [
+          46890,
+          46890,
+          ".features"
+        ]
+      ]
+    },
+    {
+      "source": "assets/app/runtime.js",
+      "beforeSha256": "38e82739125a9723bad0774af3874de38fba8068b5ea57f6c95686ffa8320fdf",
+      "afterSha256": "6381b3548117e1c0c00ace606bec0d06b4efdbd5159191905ce21ab4e1aa61e7",
+      "edits": [
+        [
+          695335,
+          695374,
+          ""
+        ]
+      ]
+    },
+    {
+      "source": "assets/point-depth-forecast.js",
+      "beforeSha256": "8a27191906d72a34ea824f58218549157f0a0b25b7fe2ddfc781c0895e970c94",
+      "afterSha256": "94bffc925268047665faf74d7ca161ff1241f3129f31d3d60ade0d686ca3396d",
+      "edits": [
+        [
+          35425,
+          35448,
+          ""
+        ],
+        [
+          35849,
+          35976,
+          "radius = name === \"Central Avenue\" ? 72 : name === \"Boardwalk\" ? 42 : 60"
+        ],
+        [
+          36789,
+          36798,
+          ""
+        ],
+        [
+          36885,
+          37005,
+          ""
+        ],
+        [
+          37604,
+          37604,
+          "    const street = name.replace(/^(?:East|West) (?=\\d)/, \"\");\n"
+        ],
+        [
+          38819,
+          40248,
+          ""
+        ],
+        [
+          58760,
+          58760,
+          "    // Use the same street snapshot as the tapped depth, even if the map moves.\n    const street = trigger.closest(\".depth-query-popup\")?.querySelector(\".point-street\");\n    if (street) host.prepend(street.cloneNode(true));\n"
+        ],
+        [
+          60525,
+          60854,
+          ""
+        ]
+      ]
+    },
+    {
+      "source": "index.html",
+      "beforeSha256": "a44f51a009d4e9e7190d0dc551c9fb906b5afd5216c71df92171bc37792ed1f7",
+      "afterSha256": "d9244d1a53616a6b33a78f8ec650cd866bfcfdae0ac2c04937e24d8d8ce97643",
+      "edits": [
+        [
+          6464,
+          6480,
+          "702bea98c38b1df7"
+        ],
+        [
+          131481,
+          131581,
+          "38e82739125a9723\"></script>\n  <script defer src=\"./assets/point-depth-forecast.js?v=8a27191906d72a34"
+        ],
+        [
+          131791,
+          131807,
+          "862388e98e450490"
+        ]
+      ]
+    },
+    {
+      "source": "tools/app/runtime/27-mobile-and-address.js",
+      "beforeSha256": "8edfb385f18f311b10e7889c31457685734bf84fda647516226f62a0367fd7e4",
+      "afterSha256": "19f15c479fb9ff512d3167a99c555c859bca9cad7b9be837cac3eaddd35791bc",
+      "edits": [
+        [
+          1550,
+          1589,
+          ""
+        ]
+      ]
+    },
+    {
+      "source": "tools/app/town-profile.json",
+      "beforeSha256": "7a382cb6084bd9e8d0ab8671cc4ec2550bc523f7fed07f1c7a4b9e3f80593536",
+      "afterSha256": "a1ad476b8c182f36b19859a95ea7839aa2000ba6628e39543fb09497bd2da2d9",
+      "edits": [
+        [
+          8003,
+          8019,
+          "702bea98c38b1df7"
+        ]
+      ]
+    }
+  ],
+  "retired": []
+}

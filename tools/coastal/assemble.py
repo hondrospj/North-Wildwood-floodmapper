@@ -1,6 +1,6 @@
 """Combine the pinned and tested base map with the reviewed coastal reader."""
 from pathlib import Path
-import base64,gzip,hashlib,json,re,sys
+import base64,gzip,hashlib,json,re,subprocess,sys
 def digest(b):return hashlib.sha256(b).hexdigest()
 
 def export_dialog(text, here):
@@ -61,7 +61,7 @@ def export_dialog(text, here):
 def extend_buildings():
  src=Path(__file__).resolve().parents[2]/'assets/3d/north-wildwood-3d.js'
  raw=src.read_bytes()
- if digest(raw)!='862388e98e4504905145ee938ba4200c075a2511dbfd7bf7a605f483409efa2e':
+ if digest(raw)!='03277826dc9324cb38d7fcd0437dbb5f4849643cad44fdeac92a84f7e6ec86ee':
   raise ValueError('Review the new 3D popup routing')
  anchor=b'var popup = openPersistentFloodPopup(latlng, buildBuildingPopupHtml(properties), 380);'
  if raw.count(anchor)!=1:raise ValueError('Unexpected building popup')
@@ -77,7 +77,7 @@ def extend_buildings():
   raw=raw.replace(diagnostic,b'if (!initial.exportOnly) '+diagnostic)
  return raw.replace(anchor,(here/'export-scene.js').read_bytes()+b'\n'+(here/'export-3d.js').read_bytes()+b'\n'+anchor)
 
-def compose(base):
+def compose(base, site=None):
  here=Path(__file__).resolve().parent
  ids=json.loads((here/'reader.json').read_bytes())
  if digest(base) not in ids:raise ValueError('Map shell changed. Review the reader against the new application before release.')
@@ -90,14 +90,19 @@ def compose(base):
   raise ValueError('Unexpected open-water depth grid')
  loader=(here/'open_water.js').read_text()
  if loader.count('__OPEN_WATER_GZIP__')!=1:raise ValueError('Missing open-water asset slot')
- reader=loader.replace('__OPEN_WATER_GZIP__',base64.b64encode(bed).decode('ascii'))+(here/'reader.js').read_text()
+ # The reviewed HTML pins the grid IDs and every decoded point tile digest.
+ command=['node',here/'point_tiles.cjs']
+ if site is not None:command.append(site/'assets/point-depth')
+ tiles=subprocess.check_output(command,text=True)
+ reader=(loader.replace('__OPEN_WATER_GZIP__',base64.b64encode(bed).decode('ascii'))+
+         'const northWildwoodPointTiles='+tiles+';\n'+(here/'reader.js').read_text())
  text=re.sub('<script id="floodmapper-early-forecast">.*?</script>','',text,count=1,flags=re.S)
  anchor='<script data-nww-script="script-007"'
  if text.count(anchor)!=1 or 'coastal-raster-reader' in text:raise ValueError('Unrecognized runtime order')
  controls=(here/'layer-controls.html').read_text()
  css=(here/'history/profile.css').read_text()
  feature=(here/'history/profile.js').read_text()
- module='./assets/3d/north-wildwood-3d.js?v=862388e98e450490'
+ module='./assets/3d/north-wildwood-3d.js?v=03277826dc9324cb'
  if text.count(module)!=1 or text.count('<head>')!=1:raise ValueError('Unexpected 3D entry point')
  text=text.replace(module,'./assets/3d/north-wildwood-profile-3d.js?v='+digest(extend_buildings())[:16])
  text=text.replace('<head>','<head>\n<style id="nw-profile">'+css+'</style>')
@@ -109,7 +114,7 @@ def compose(base):
 if __name__=='__main__':
  p=Path(sys.argv[1])
  from history.timeline import stage
- result=compose(p.read_bytes())
+ result=compose(p.read_bytes(),p.parent)
  # The reliability suite assembles a standalone HTML copy in a temporary directory.
  # Pages and production assemble beside the selected observation snapshot.
  source=p.parent if p.name=='index.html' else Path(__file__).resolve().parents[2]

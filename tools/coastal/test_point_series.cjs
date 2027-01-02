@@ -2,6 +2,7 @@
 // The real reader still checks manifest fields, digests and cache keys.
 const assert = require("node:assert/strict");
 const { createHash, webcrypto } = require("node:crypto");
+const { gzipSync } = require("node:zlib");
 const fs = require("node:fs");
 const path = require("node:path");
 const vm = require("node:vm");
@@ -22,7 +23,7 @@ for (const [name, rgb] of Object.entries(terrain)) {
   planeHash[name] = hash(plane);
 }
 
-function fixture(fault, water) {
+function fixture(fault, water, tiles) {
   const counts = {index: 0, blocks: 0, queries: 0};
   const files = new Map();
   let current;
@@ -75,7 +76,8 @@ function fixture(fault, water) {
     return {width, height, data, close() {}};
   }
   const app = {
-    fetch, createImageBitmap, crypto: webcrypto, Blob, AbortSignal, URL,
+    fetch, createImageBitmap, crypto: webcrypto, Blob, AbortSignal, URL, Response, DecompressionStream,
+    northWildwoodPointTiles:tiles,
     FLOOD_COMPOSITE_CACHE_COMPACT: Boolean(water),
     northWildwoodWater: water, setTimeout,
     console: fault ? {warn() {}} : console,
@@ -140,6 +142,42 @@ function fixture(fault, water) {
 }
 
 async function test() {
+  // Exercise the production tile layout, in-flight sharing and verified
+  // fallback. A valid gzip with altered terrain must not change a reading.
+  for (const fault of ["valid","missing","corrupt","stale","empty"]) {
+    const area=128*128, data=Buffer.alloc(5*area);
+    data[area]=8; data[2*area]=3; data[3*area]=128; data[4*area]=24;
+    const name=hash(data);
+    const tiles={width:2186,height:2824,side:128,groupId:planeHash.groups,
+      groundId:planeHash.ground,names:[fault==="empty"?"":name]};
+    const f=fixture(null,null,tiles);
+    tiles.gridId=fault==="stale"?hash("older"):f.reader.gridId;
+    const rows=(await f.load(1))("mean");
+    f.app.currentFloodLayer._floodmapperFrame={entry:rows[27],phase:"slack",stage:3.5};
+    const fetch=f.app.fetch;
+    let tilesRead=0, rastersRead=0;
+    f.app.fetch=async url=>{
+      if(url==="./assets/point-depth/"+name+".bin"){
+        tilesRead++;
+        if(fault==="missing")return new Response(null,{status:404});
+        if(fault==="corrupt")data[4*area]++;
+        return new Response(gzipSync(data));
+      }
+      if(Object.values(planeHash).some(id=>url.endsWith(id+".png")))rastersRead++;
+      return fetch(url);
+    };
+    const sample=()=>f.reader.sample(39,-74);
+    for(const cell of [...await Promise.all([sample(),sample()]),await sample()]){
+      if(fault==="empty")assert.equal(cell,null);
+      else {
+        assert.equal(cell.group,group);
+        assert.equal(cell.elevation,2.4);
+        assert.equal(f.reader.shown(cell),depth(1,"mean",27,group)/1000);
+      }
+    }
+    assert.equal(tilesRead,["empty","stale"].includes(fault)?0:1,fault);
+    assert.equal(rastersRead,["empty","valid"].includes(fault)?0:2,fault);
+  }
   {
     const {app, listeners} = fixture();
     let refreshes = 0;

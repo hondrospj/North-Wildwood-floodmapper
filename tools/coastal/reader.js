@@ -311,6 +311,56 @@
     }
     return elevations;
   }
+  // Only parcel aggregation needs both full terrain rasters. A point uses
+  // the same routing group and elevation from one checksummed 128x128 tile.
+  const tiles=typeof northWildwoodPointTiles==="undefined"?null:northWildwoodPointTiles;
+  const tileCache=new Map(), tileLimit=FLOOD_COMPOSITE_CACHE_COMPACT?3:6;
+  async function loadTile(name,area){
+    const response=await fetch("./assets/point-depth/"+name+".bin",{signal:AbortSignal.timeout(2500)});
+    if(!response.ok)throw Error("Point terrain missing");
+    const stream=response.body.pipeThrough(new DecompressionStream("gzip"));
+    const data=new Uint8Array(await new Response(stream).arrayBuffer());
+    if(data.length!==area*5)throw Error("Invalid point terrain size");
+    await verifyBytes(data,name);
+    return data;
+  }
+  async function tiledCell(x,y){
+    const p=current||await past();
+    if(tiles.gridId!==p.gridId || tiles.groupId!==p.groupId || tiles.groundId!==p.groundId ||
+       tiles.width!==width || tiles.height!==height)return;
+    const side=tiles.side, area=side*side;
+    const name=tiles.names[Math.floor(y/side)*Math.ceil(width/side)+Math.floor(x/side)];
+    if(name==="")return null;
+    if(!id(name))return;
+    let request=tileCache.get(name);
+    if(!request){
+      request=loadTile(name,area);
+      tileCache.set(name,request);
+      if(tileCache.size>tileLimit)tileCache.delete(tileCache.keys().next().value);
+    }
+    let data;
+    try {data=await request;}
+    catch{
+      if(tileCache.get(name)===request)tileCache.delete(name);
+      return;
+    }
+    const k=(y%side)*side+x%side;
+    const group=(data[k]*256+data[k+area])*256+data[k+2*area];
+    const z=data[k+3*area]*256+data[k+4*area];
+    if(!group && !z)return null;
+    if(group && group<p.queryWidth*p.queryHeight && z)
+      return {group,cache:new Map(),elevation:(z-32768)/10};
+  }
+  async function landCell(x,y){
+    if(tiles && !gridPromise && typeof DecompressionStream==="function"){
+      const cell=await tiledCell(x,y);
+      // null is a verified empty cell. Only unavailable tiles need the full rasters.
+      if(cell!==undefined)return cell;
+    }
+    const g=await terrain();
+    const group=groupAt(g.groups[y],x);
+    return group?{group,cache:new Map(),elevation:(g.elevations[group]-32768)/10}:null;
+  }
   function terrain() {
     if(!gridPromise)gridPromise=Promise.resolve(current||past()).then(async p=>{
       const root=base+p.folder;
@@ -318,6 +368,7 @@
       const [ids,ground]=await Promise.all([rasterBlob(root+p.groupId+".png"),rasterBlob(root+p.groundId+".png")]);
       const groups=groupRows(await terrainPlane(ids,p.groupId));
       const elevations=groupElevations(groups,await terrainPlane(ground,p.groundId),p.queryWidth*p.queryHeight);
+      tileCache.clear();
       return {width,height,groups,elevations};
     }).catch(err=>{gridPromise=null;throw err;});
     return gridPromise;
@@ -395,10 +446,8 @@
       }
       return point;
     }
-    const g=await terrain();
-    const group=groupAt(g.groups[xy.y],xy.x);
-    if(!group)return null;
-    const point={group,cache:new Map(),elevation:(g.elevations[group]-32768)/10};
+    const point=await landCell(xy.x,xy.y);
+    if(!point)return null;
     await read(point,f.entry,f.phase,f.stage);
     return point;
   }
@@ -523,7 +572,7 @@
       e===display()?.entry?shown(p):depth(p,e,e?.hydraulicPhase,getStageValue(e));
     if(window.floodmapperHydraulicCatalog) Object.assign(window.floodmapperHydraulicCatalog,{
       getHydraulicOverlayRecord:overlay,getOverlayStage,sample,townDepth:shown});
-    window.coastalRasterMap={town,gridId,width,height,forecast,past,keyFor,lookup,overlay,sample,shown,prepare,measureParcel};
+    window.coastalRasterMap={town,gridId,width,height,pointTiles:Boolean(tiles),forecast,past,keyFor,lookup,overlay,sample,shown,prepare,measureParcel};
     return result;
   };
 })();

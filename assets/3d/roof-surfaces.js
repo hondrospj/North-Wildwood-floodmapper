@@ -1,5 +1,5 @@
 import { buildLandmarks, atlasSize } from "./landmarks.js?v=2c8ca7aad41c3e67";
-import { landmarkMaterial } from "./landmark-facades.js?v=7f97d8537bc23a9f";
+import { landmarkMaterial } from "./landmark-facades.js?v=c71f14161bac4960";
 
 // North Wildwood, NJ. Reconstructed roof planes are tied to the verified
 // footprint IDs. Window placement is inferred from wall geometry and story data.
@@ -712,7 +712,7 @@ function reconcileWalls(model, pairs) {
   return model;
 }
 
-async function getBinary(url, digest, rows) {
+async function getBinary(url, digest) {
   const r = await fetch(url, {signal: AbortSignal.timeout(60000)});
   if (!r.ok) throw new Error("Building geometry unavailable");
   const wire = await r.arrayBuffer();
@@ -720,29 +720,38 @@ async function getBinary(url, digest, rows) {
     ? await new Response(new Blob([wire]).stream().pipeThrough(new DecompressionStream("gzip"))).arrayBuffer() : wire;
   const hash = await crypto.subtle.digest("SHA-256", buffer);
   need(Array.from(new Uint8Array(hash), x=>x.toString(16).padStart(2,"0")).join("") === digest);
-  return decode(buffer, rows, buildLandmarks());
+  return buffer;
 }
 
 if (typeof WorkerGlobalScope !== "undefined" && self instanceof WorkerGlobalScope) {
   self.onmessage = async ({ data }) => {
     try {
-      const model = await getBinary(data.url,data.digest,data.rows);
+      // Fetch, decompress and verify the survey while the map loads the footprints.
+      const rows = new Promise(resolve => { self.onmessage = event => resolve(event.data); });
+      const [buffer, features] = await Promise.all([getBinary(data.url,data.digest), rows]);
+      const model = decode(buffer, features, buildLandmarks());
       reconcileWalls(model, data.pairs || []);
-      self.postMessage(model,[model.geometry,model.indices.buffer,model.drawIndices.buffer]);
+      // The inventory audit and pre-trim draw ranges are worker-only.
+      const {geometry,indices,picks,drawIndices,drawRanges,landmarks} = model;
+      self.postMessage({geometry,indices,picks,drawIndices,drawRanges,landmarks},
+        [geometry,indices.buffer,drawIndices.buffer]);
     } catch (e) { self.postMessage({error:e.message}); }
   };
 }
 
-let loaded;
-function prepare(config, features) {
-  if (loaded) return loaded;
-  const rows = features.map(({id,properties:p,geometry})=>({
+function buildingRows(config, features) {
+  return features.map(({id,properties:p,geometry})=>({
     infill: p.visualInfillM ? config.infill?.[id] : null,
     ring: p.visualInfillM ? geometry.coordinates[0] : null,
     visualGround: p.visualGroundNavd88Ft * .3048,
     id, alias:p.sameRoofAs, height:p.renderHeightM, grade:p.lidarGroundM, stories:Number(p.stories),
     foundation:Number(p.foundationHeightFt)||0, business:/^COM/.test(p.occupancyType||"")
   }));
+}
+
+let loaded;
+export function prepare(config, payload) {
+  if (loaded) return loaded;
   loaded = new Promise((resolve,reject)=>{
     const worker = new Worker(import.meta.url,{type:"module",name:"North Wildwood roof geometry"});
     const timeout=setTimeout(()=>finish(null,new Error("Roof geometry timed out")),75000);
@@ -752,7 +761,10 @@ function prepare(config, features) {
     }
     worker.onmessage=({data})=>finish(data,data.error ? new Error(data.error) : null);
     worker.onerror=e=>finish(null,new Error(e.message||"Roof worker unavailable"));
-    worker.postMessage({url:new URL(config.path,import.meta.url).href,digest:config.sha256,rows,pairs:config.sharedWalls});
+    worker.postMessage({url:new URL(config.path,import.meta.url).href,digest:config.sha256,pairs:config.sharedWalls});
+    Promise.resolve(payload).then(data => {
+      worker.postMessage(buildingRows(config,data.features));
+    }).catch(error => finish(null,error));
   }).catch(error=>{loaded=null;throw error});
   return loaded;
 }
@@ -861,9 +873,6 @@ void main() {
 function shader(gl,type,source) {
   const handle=gl.createShader(type);
   gl.shaderSource(handle,source);gl.compileShader(handle);
-  if (!gl.getShaderParameter(handle,gl.COMPILE_STATUS)) {
-    const msg=gl.getShaderInfoLog(handle);gl.deleteShader(handle);throw new Error(msg);
-  }
   return handle;
 }
 
@@ -935,7 +944,9 @@ function createLayer(model, options) {
     try {
       vs=shader(gl,gl.VERTEX_SHADER,vertexSource);fs=shader(gl,gl.FRAGMENT_SHADER,fragmentSource);
       program=gl.createProgram();gl.attachShader(program,vs);gl.attachShader(program,fs);gl.linkProgram(program);
-      if(!gl.getProgramParameter(program,gl.LINK_STATUS))throw new Error(gl.getProgramInfoLog(program));
+      // Submit both shaders before synchronizing with the graphics driver.
+      if(!gl.getProgramParameter(program,gl.LINK_STATUS))
+        throw new Error(gl.getProgramInfoLog(program) || gl.getShaderInfoLog(vs) || gl.getShaderInfoLog(fs));
       projection=gl.getUniformLocation(program,"u_projection");
       landmarkSampler=gl.getUniformLocation(program,"u_landmarks");
       const oldTexture=gl.getParameter(gl.TEXTURE_BINDING_2D);
@@ -1023,7 +1034,7 @@ function createLayer(model, options) {
 }
 
 export async function install(map,config,payload,options) {
-  const model=await prepare(config,payload.features);
+  const model=await prepare(config,payload);
   if (!options.current() || !map.getLayer(ORIGINAL) || map.getLayer(LAYER)) return;
   try {
     map.addLayer(createLayer(model,options),ORIGINAL);
