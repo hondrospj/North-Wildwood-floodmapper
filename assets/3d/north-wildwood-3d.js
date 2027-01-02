@@ -2388,7 +2388,7 @@
     });
   }
 
-  async function ensure3dMap() {
+  async function ensure3dMap(preloadBuildings) {
     if (glMapPromise) return glMapPromise;
     if (glMap && glStyleReady) return glMap;
     var initialization = { map: null, cancelled: false, cancelRenderer: null };
@@ -2441,6 +2441,18 @@
         canvasContextAttributes: { antialias: false }
       });
       initialization.map = glMap;
+      // A failed style request or unavailable WebGL must leave 2D lightweight.
+      // Overlap the renderer's first frame with buildings on explicit 3D entry.
+      if (preloadBuildings && TOWN_CONFIG?.structures?.buildings3dPath) {
+        var config = TOWN_CONFIG?.structures?.roofSurfaces;
+        var buildings = loadBuildingData();
+        buildings.catch(function () {}); // syncBuildings3d handles errors and retries.
+        if (config && buildingVisibilityPreference !== false && leafletZoom >= FLOOD_DEPTH_DETAIL_MIN_ZOOM - 1) {
+          import(new URL(config.module, APP_BASE).href)
+            .then(function (renderer) { return renderer.prepare(config, buildings); })
+            .catch(function () {}); // attachRoofSurfaces retains the height fallback.
+        }
+      }
       installFloodGlZoom(glMap);
       if (glMap.touchZoomRotate && typeof glMap.touchZoomRotate.disableRotation === "function") {
         glMap.touchZoomRotate.disableRotation();
@@ -2808,17 +2820,7 @@
       desired3dMode = true;
       setModeBusy(true);
       syncPersistentNavControl();
-      // Start required footprints alongside the renderer. Only prepare the
-      // optional detailed mesh on explicit 3D entry at neighborhood zoom.
-      var config = TOWN_CONFIG?.structures?.roofSurfaces;
-      var buildings = loadBuildingData();
-      buildings.catch(function () {}); // syncBuildings3d handles errors and retries.
-      if (config && buildingVisibilityPreference !== false && map.getZoom() >= FLOOD_DEPTH_DETAIL_MIN_ZOOM - 1) {
-        import(new URL(config.module, APP_BASE).href)
-          .then(function (renderer) { return renderer.prepare(config, buildings); })
-          .catch(function () {}); // attachRoofSurfaces retains the height fallback.
-      }
-      var nextMap = await ensure3dMap();
+      var nextMap = await ensure3dMap(true);
       if (nextMap) {
         transitionMode(true, Number.isFinite(pendingBearing) ? pendingBearing : nextMap.getBearing());
         return;

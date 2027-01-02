@@ -22,31 +22,41 @@
     {
       "source": "assets/3d/north-wildwood-3d.js",
       "beforeSha256": "862388e98e4504905145ee938ba4200c075a2511dbfd7bf7a605f483409efa2e",
-      "afterSha256": "03277826dc9324cb38d7fcd0437dbb5f4849643cad44fdeac92a84f7e6ec86ee",
+      "afterSha256": "fb33adabb0b055ebd2d3cdb75714a74c8b64c2cc8e605a5187ad60f1723a88c7",
       "edits": [
         [
-          112706,
-          112778,
+          112236,
+          112252,
+          ""
+        ],
+        [
+          112722,
+          112794,
           "await loadMapLibreRuntime("
         ],
         [
-          112958,
-          112970,
+          112974,
+          112986,
           "await load3dStyle();\n      requireCurrent()"
         ],
         [
-          115476,
-          115612,
+          115010,
+          115799,
           ""
         ],
         [
-          129780,
-          129899,
+          116281,
+          116417,
           ""
         ],
         [
-          132180,
-          132863,
+          130585,
+          130704,
+          ""
+        ],
+        [
+          133023,
+          133027,
           ""
         ]
       ]
@@ -175,7 +185,7 @@
     {
       "source": "index.html",
       "beforeSha256": "a44f51a009d4e9e7190d0dc551c9fb906b5afd5216c71df92171bc37792ed1f7",
-      "afterSha256": "d9244d1a53616a6b33a78f8ec650cd866bfcfdae0ac2c04937e24d8d8ce97643",
+      "afterSha256": "11e93db91f4382edc24c22c009e6cea8b84ea162c67dd99694905feb9f0030c4",
       "edits": [
         [
           6464,

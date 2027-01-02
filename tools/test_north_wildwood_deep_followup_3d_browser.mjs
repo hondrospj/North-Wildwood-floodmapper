@@ -45,16 +45,17 @@ try{
  }
  await page.locator('#exportAreaApplyBtn').click();await page.locator('#downloadModalCloseBtn').click();await page.setViewportSize({width:1440,height:1000});result.checks.push('Custom-area Apply/Cancel are reachable through real hit testing at four phone portrait/landscape sizes');
  // Keep the deliberate 3D outage separate from the export area interaction.
+ const buildingPattern='**/NorthWildwoodBuildings3D.geojson*',buildingRoutes=[];
+ const holdBuildings=route=>{buildingRoutes.push(route);};
+ await page.route(buildingPattern,holdBuildings);
  await page.route(stylePattern,holdStyle);
  await page.locator('.nw-simple-view').evaluate(track3dStartupTiming);
  const started=Date.now();await page.locator('.nw-simple-view').click();await page.waitForFunction(()=>Number.isFinite(window.__nww3dStartupTiming?.finishedAt),{},{timeout:23000});
  const fallback=await snapshot(),timing=await page.evaluate(()=>window.__nww3dStartupTiming),elapsedMs=timing.finishedAt-timing.startedAt;
  result.states.push({label:'style-stall-fallback',elapsedMs,driverElapsedMs:Date.now()-started,heldStyleRequests:styles.length,timing,...fallback});assert.ok(styles.length>=1,'The real configured style request is held during startup');assert.equal(timing.trustedClick,true);assert.ok(Number.isFinite(timing.startedAt)&&timing.startedAt<=timing.busyAt&&timing.busyAt<=timing.finishedAt);assert.equal(fallback.state.ready,false);assert.equal(fallback.busy,'false');assert.equal(await page.evaluate(()=>document.body.dataset.map3d),'fallback');assert.ok(elapsedMs<23000);
  const zoom=await page.evaluate(()=>map.getZoom());await page.locator('.nw-simple-zoom-in').click();await page.waitForFunction(expected=>map.getZoom()===expected,zoom+1,{timeout:3000});assert.equal(await page.evaluate(()=>map.getZoom()),zoom+1);result.checks.push('A stalled style request falls back within the complete 20-second startup budget and restores 2D zoom');
+ assert.equal(buildingRoutes.length,0,'Failed style startup must leave native buildings unloaded for retry');
  await page.unroute(stylePattern,holdStyle);for(const route of styles)await route.abort().catch(()=>{});
- const buildingPattern='**/NorthWildwoodBuildings3D.geojson*',buildingRoutes=[];
- const holdBuildings=route=>{buildingRoutes.push(route);};
- await page.route(buildingPattern,holdBuildings);
  await openLayerGroup(page, 'Buildings & Property');
  await page.locator('#parcelsToggle').click();await page.locator('#mapClickDepthBtn').waitFor({state:'visible'});
  await page.locator('#buildingsToggle').click();
